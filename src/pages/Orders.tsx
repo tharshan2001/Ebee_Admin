@@ -1,15 +1,33 @@
+import { useState, useEffect } from 'react'
 import { Plus, Search, Filter } from 'lucide-react'
 import { cn } from '../lib/utils'
-
-const orders = [
-  { id: 'ORD-1042', customer: 'James Wilson', address: '123 Main St', agent: 'Sarah K.', amount: 875.00, status: 'delivered', commissionStatus: 'locked', date: '2026-05-06' },
-  { id: 'ORD-1041', customer: 'Maria Garcia', address: '456 Oak Ave', agent: 'Mike R.', amount: 1240.00, status: 'out_for_delivery', commissionStatus: 'pending', date: '2026-05-06' },
-  { id: 'ORD-1040', customer: 'David Lee', address: '789 Pine Rd', agent: 'Lisa M.', amount: 650.00, status: 'processing', commissionStatus: 'pending', date: '2026-05-05' },
-  { id: 'ORD-1039', customer: 'Sarah Ahmed', address: '321 Elm St', agent: 'John D.', amount: 2100.00, status: 'delivered', commissionStatus: 'payable', date: '2026-05-05' },
-  { id: 'ORD-1038', customer: 'Tom Brown', address: '654 Maple Dr', agent: 'Amy S.', amount: 430.00, status: 'returned', commissionStatus: 'reversed', date: '2026-05-04' },
-]
+import { orderService } from '../services'
 
 export default function Orders() {
+  const [orders, setOrders] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchOrders()
+  }, [])
+
+  const fetchOrders = async () => {
+    try {
+      setLoading(true)
+      const data = await orderService.getAllOrders()
+      setOrders(data)
+    } catch (err) {
+      setError('Failed to load orders')
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) return <div className="p-8 text-center">Loading orders...</div>
+  if (error) return <div className="p-8 text-center text-red-500">{error}</div>
+
   return (
     <div>
       <div className="md:flex md:items-center md:justify-between">
@@ -72,19 +90,19 @@ export default function Orders() {
               {orders.map((order) => (
                 <tr key={order.id} className="hover:bg-[#f9fafb]">
                   <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-[400] tabular-nums text-[#1a1a1a] sm:pl-6 lg:pl-8">
-                    {order.id}
+                    {order.orderNumber || order.id}
                   </td>
                   <td className="whitespace-nowrap px-3 py-4">
                     <div>
-                      <p className="text-sm font-[400] text-[#1a1a1a]">{order.customer}</p>
-                      <p className="text-xs font-[400] text-[#6b7280]">{order.address}</p>
+                      <p className="text-sm font-[400] text-[#1a1a1a]">{order.customerName}</p>
+                      <p className="text-xs font-[400] text-[#6b7280]">{order.customerAddress}</p>
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
-                    {order.agent}
+                    {order.agentName || order.agentCodeUsed}
                   </td>
                   <td className="whitespace-nowrap px-3 py-4 text-right text-sm font-[400] tabular-nums text-[#1a1a1a]">
-                    LKR {order.amount.toFixed(2)}
+                    LKR {order.totalValue?.toLocaleString() || '0'}
                   </td>
                   <td className="whitespace-nowrap px-3 py-4">
                     <StatusBadge status={order.status} />

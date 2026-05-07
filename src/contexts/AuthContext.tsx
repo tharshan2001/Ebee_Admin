@@ -8,7 +8,7 @@ interface AuthContextType {
   isLoading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, role?: 'ADMIN' | 'AGENT') => Promise<void>;
+  register: (firstName: string, lastName: string, email: string, password: string, role?: 'ADMIN' | 'AGENT') => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }

@@ -11,7 +11,7 @@ interface AuthState {
   error: string | null;
 
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, role?: 'ADMIN' | 'AGENT') => Promise<void>;
+  register: (firstName: string, lastName: string, email: string, password: string, role?: 'ADMIN' | 'AGENT') => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
   setUser: (user: UserProfileResponse | null) => void;
@@ -57,27 +57,27 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      register: async (name: string, email: string, password: string, role = 'AGENT') => {
-        console.log('[AuthStore] Register started');
-        set({ isLoading: true, error: null });
-        try {
-          const userData = await authService.register({ name, email, password, role });
-          console.log('[AuthStore] Registration successful');
-          const user: UserProfileResponse = {
-            id: userData.id,
-            name: userData.name,
-            email: userData.email,
-            role: userData.role as 'ADMIN' | 'AGENT',
-            status: 'active',
-            createdAt: new Date().toISOString(),
-          };
-          set({
-            user,
-            isAuthenticated: true,
-            isLoading: false,
-          });
-        } catch (error) {
-          const axiosError = error as AxiosError<{message?: string}>;
+       register: async (firstName: string, lastName: string, email: string, password: string, role = 'AGENT') => {
+         console.log('[AuthStore] Register started');
+         set({ isLoading: true, error: null });
+         try {
+           const userData = await authService.register({ firstName, lastName, email, password, role });
+           console.log('[AuthStore] Registration successful');
+           const user: UserProfileResponse = {
+             id: userData.id,
+             name: `${firstName} ${lastName}`.trim(),
+             email: userData.email,
+             role: userData.role as 'ADMIN' | 'AGENT',
+             status: 'active',
+             createdAt: new Date().toISOString(),
+           };
+           set({
+             user,
+             isAuthenticated: true,
+             isLoading: false,
+           });
+         } catch (error) {
+           const axiosError = error as AxiosError<{message?: string}>;
           console.error('[AuthStore] Registration failed:', error);
           set({
             error: axiosError.response?.data?.message || 'Registration failed',

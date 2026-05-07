@@ -1,16 +1,40 @@
-import { Plus, Search, Filter } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Plus, Search, Filter, ChevronDown, ChevronUp } from 'lucide-react'
 import { cn } from '../lib/utils'
-
-// Mock data
-const agents = [
-  { id: '1', name: 'Sarah K.', code: 'SARAH5', tier: 'performance', commissionRate: 7, status: 'active', totalOrders: 28, totalCommission: 3450, lockedCommission: 890, paidCommission: 2560, avgOrderValue: 310 },
-  { id: '2', name: 'Mike R.', code: 'MIKE4', tier: 'default', commissionRate: 5, status: 'active', totalOrders: 24, totalCommission: 2890, lockedCommission: 650, paidCommission: 2240, avgOrderValue: 280 },
-  { id: '3', name: 'Lisa M.', code: 'LISA7', tier: 'performance', commissionRate: 7, status: 'active', totalOrders: 19, totalCommission: 2340, lockedCommission: 420, paidCommission: 1920, avgOrderValue: 295 },
-  { id: '4', name: 'John D.', code: 'JOHN2', tier: 'default', commissionRate: 5, status: 'active', totalOrders: 16, totalCommission: 1980, lockedCommission: 380, paidCommission: 1600, avgOrderValue: 275 },
-  { id: '5', name: 'Amy S.', code: 'AMY3', tier: 'default', commissionRate: 5, status: 'suspended', totalOrders: 14, totalCommission: 1650, lockedCommission: 0, paidCommission: 1650, avgOrderValue: 250 },
-]
+import { agentService, type AgentResponse } from '../services'
+import AgentCreateModal from '../components/agents/AgentCreateModal'
 
 export default function Agents() {
+  const [agents, setAgents] = useState<AgentResponse[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [expandedAgent, setExpandedAgent] = useState<string | null>(null)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+
+  useEffect(() => {
+    fetchAgents()
+  }, [])
+
+  const fetchAgents = async () => {
+    try {
+      setLoading(true)
+      const data = await agentService.getAllAgents()
+      setAgents(data)
+    } catch (err) {
+      setError('Failed to load agents')
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const toggleExpand = (id: string) => {
+    setExpandedAgent(expandedAgent === id ? null : id)
+  }
+
+  if (loading) return <div className="p-8 text-center">Loading agents...</div>
+  if (error) return <div className="p-8 text-center text-red-500">{error}</div>
+
   return (
     <div>
       <div className="md:flex md:items-center md:justify-between">
@@ -21,7 +45,10 @@ export default function Agents() {
           </p>
         </div>
         <div className="mt-4 flex gap-3 md:ml-4 md:mt-0">
-          <button className="btn-secondary flex items-center gap-2">
+          <button 
+            onClick={() => setIsCreateModalOpen(true)}
+            className="btn-secondary flex items-center gap-2"
+          >
             <Plus className="h-4 w-4" />
             Add Agent
           </button>
@@ -55,76 +82,148 @@ export default function Agents() {
             <thead>
               <tr>
                 <th className="py-3.5 pl-4 pr-3 text-left text-sm font-[400] text-[#6b7280] sm:pl-6 lg:pl-8">
-                  Agent
+                  Agent Name
                 </th>
                 <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
                   Code
                 </th>
                 <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Tier
+                  Phone
                 </th>
                 <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Orders
+                  NIC
                 </th>
-                <th className="px-3 py-3.5 text-right text-sm font-[400] text-[#6b7280]">
-                  Total Commission
+                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
+                  Commission
                 </th>
-                <th className="px-3 py-3.5 text-right text-sm font-[400] text-[#6b7280]">
-                  Locked
+                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
+                  Sales
+                </th>
+                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
+                  Bank
                 </th>
                 <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
                   Status
+                </th>
+                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e5e7eb]">
               {agents.map((agent) => (
-                <tr key={agent.id} className="hover:bg-[#f9fafb]">
-                  <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm sm:pl-6 lg:pl-8">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3b82f6] text-xs font-[400] text-white">
-                        {agent.name[0]}
-                      </span>
-                      <div>
-                        <p className="font-[400] text-[#1a1a1a]">{agent.name}</p>
-                        <p className="text-xs font-[400] text-[#6b7280]">{agent.code}</p>
+                <>
+                  <tr key={agent.id} className="hover:bg-[#f9fafb]">
+                    <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm sm:pl-6 lg:pl-8">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3b82f6] text-xs font-[400] text-white">
+                          {(agent as any).firstName?.[0] || agent.agentCode[0]}
+                        </span>
+                        <div>
+                          <p className="font-[400] text-[#1a1a1a]">{(agent as any).fullName || agent.agentCode}</p>
+                          <p className="text-xs font-[400] text-[#6b7280]">{(agent as any).firstName} {(agent as any).lastName}</p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280] tabular-nums">
-                    {agent.code}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4">
-                    <span className={cn(
-                      "inline-flex rounded-[9999px] px-2 py-1 text-xs font-[400]",
-                      agent.tier === 'performance' ? "badge-info" : "badge-neutral"
-                    )}>
-                      {agent.tier === 'performance' ? `Performance (${agent.commissionRate}%)` : `Default (${agent.commissionRate}%)`}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] tabular-nums text-[#1a1a1a]">
-                    {agent.totalOrders}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-right text-sm font-[400] tabular-nums text-[#1a1a1a]">
-                    LKR {agent.totalCommission.toLocaleString()}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-right text-sm font-[400] tabular-nums text-[#b45309]">
-                    LKR {agent.lockedCommission.toLocaleString()}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4">
-                    <span className={cn(
-                      "inline-flex rounded-[9999px] px-2 py-1 text-xs font-[400]",
-                      agent.status === 'active' ? "badge-success" : "badge-danger"
-                    )}>
-                      {agent.status}
-                    </span>
-                  </td>
-                </tr>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280] tabular-nums">
+                      {agent.agentCode}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
+                      {agent.phoneNumber || '-'}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
+                      {agent.nicNumber || '-'}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4">
+                      <span className="inline-flex rounded-[9999px] px-2 py-1 text-xs font-[400] badge-info">
+                        {agent.commissionRate}%
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] tabular-nums text-[#1a1a1a]">
+                      LKR {agent.totalSales?.toLocaleString() || '0'}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
+                      {agent.bankName ? (
+                        <div>
+                          <p className="text-xs font-[400]">{agent.bankName}</p>
+                          <p className="text-xs text-[#6b7280]">{agent.bankAccountNumber || ''}</p>
+                        </div>
+                      ) : '-'}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4">
+                      <span className={cn(
+                        "inline-flex rounded-[9999px] px-2 py-1 text-xs font-[400]",
+                        agent.isActive ? "badge-success" : "badge-danger"
+                      )}>
+                        {agent.isActive ? 'active' : 'suspended'}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-4">
+                      <button
+                        onClick={() => toggleExpand(agent.id)}
+                        className="text-[#3b82f6] hover:text-[#2563eb]"
+                      >
+                        {expandedAgent === agent.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      </button>
+                    </td>
+                  </tr>
+                  {expandedAgent === agent.id && (
+                    <tr key={`${agent.id}-details`}>
+                      <td colSpan={9} className="bg-[#f9fafb] px-4 py-4 sm:px-6 lg:px-8">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                          {/* NIC Details */}
+                          <div className="rounded-lg border border-[#e5e7eb] p-4">
+                            <h4 className="text-sm font-[400] text-[#6b7280]">NIC Information</h4>
+                            <p className="mt-1 text-sm font-[400] text-[#1a1a1a]">{agent.nicNumber || 'Not provided'}</p>
+                            {agent.nicDocumentUrl && (
+                              <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-[#3b82f6] hover:underline">
+                                View NIC Document ({agent.nicDocumentName})
+                              </a>
+                            )}
+                          </div>
+
+                          {/* Bank Details */}
+                          <div className="rounded-lg border border-[#e5e7eb] p-4">
+                            <h4 className="text-sm font-[400] text-[#6b7280]">Bank Information</h4>
+                            <p className="mt-1 text-sm font-[400] text-[#1a1a1a]">{agent.bankName || 'Not provided'}</p>
+                            <p className="text-xs text-[#6b7280]">Account: {agent.bankAccountNumber || '-'}</p>
+                            <p className="text-xs text-[#6b7280]">Branch: {agent.bankBranch || '-'}</p>
+                            {agent.bankPassbookDocumentUrl && (
+                              <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-[#3b82f6] hover:underline">
+                                View Passbook ({agent.bankPassbookDocumentName})
+                              </a>
+                            )}
+                          </div>
+
+                          {/* Commission Details */}
+                          <div className="rounded-lg border border-[#e5e7eb] p-4">
+                            <h4 className="text-sm font-[400] text-[#6b7280]">Commission Details</h4>
+                            <p className="mt-1 text-sm font-[400] text-[#1a1a1a]">Rate: {agent.commissionRate}%</p>
+                            <p className="text-xs text-[#6b7280]">Total Earned: LKR {agent.totalCommission?.toLocaleString() || '0'}</p>
+                            <p className="text-xs text-[#6b7280]">Total Sales: LKR {agent.totalSales?.toLocaleString() || '0'}</p>
+                            <p className="text-xs text-[#6b7280]">Created: {new Date(agent.createdAt).toLocaleDateString()}</p>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Summary */}
+      <div className="mt-4 text-sm text-[#6b7280]">
+        Showing {agents.length} agents • {agents.filter(a => a.isActive).length} active • {agents.filter(a => !a.isActive).length} suspended
+      </div>
+
+      {/* Create Agent Modal */}
+      <AgentCreateModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSuccess={fetchAgents}
+      />
     </div>
   )
 }

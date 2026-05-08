@@ -1,55 +1,85 @@
 import api from './api';
-import type { Order, OrderStatus } from '../types';
 
 export interface OrderItemRequest {
-  productName: string;
+  productId: string;
   quantity: number;
-  unitPrice: number;
 }
 
-export interface OrderRequest {
-  customerId: string;
-  customerName: string;
-  customerAddress: string;
-  agentCodeUsed: string;
+export interface CreateOrderRequest {
+  agentId: string;
+  notes?: string;
   items: OrderItemRequest[];
 }
 
+export interface OrderItemResponse {
+  id: string;
+  productId: string;
+  productName: string;
+  productSku: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
+
+export interface OrderResponse {
+  id: string;
+  orderNumber: string;
+  agentId: string;
+  agentCode: string;
+  agentName: string;
+  totalAmount: number;
+  status: OrderStatus;
+  notes: string | null;
+  createdById: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+  items: OrderItemResponse[];
+}
+
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURNED';
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+}
+
 export const orderService = {
-  createOrder: async (data: OrderRequest): Promise<Order> => {
-    const response = await api.post('/orders', data);
-    return response.data.data;
+  createOrder: async (data: CreateOrderRequest): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>('/orders', data);
+    return response.data.data!;
   },
 
-  getOrderById: async (id: string): Promise<Order> => {
-    const response = await api.get(`/orders/${id}`);
-    return response.data.data;
+  getOrderById: async (id: string): Promise<OrderResponse> => {
+    const response = await api.get<ApiResponse<OrderResponse>>(`/orders/${id}`);
+    return response.data.data!;
   },
 
-  getOrderByNumber: async (orderNumber: string): Promise<Order> => {
-    const response = await api.get(`/orders/number/${orderNumber}`);
-    return response.data.data;
+  getOrderByNumber: async (orderNumber: string): Promise<OrderResponse> => {
+    const response = await api.get<ApiResponse<OrderResponse>>(`/orders/number/${orderNumber}`);
+    return response.data.data!;
   },
 
-  getOrdersByAgentId: async (agentId: string): Promise<Order[]> => {
-    const response = await api.get(`/orders/agent/${agentId}`);
-    return response.data.data;
+  getOrdersByAgentId: async (agentId: string): Promise<OrderResponse[]> => {
+    const response = await api.get<ApiResponse<OrderResponse[]>>(`/orders/agent/${agentId}`);
+    return response.data.data ?? [];
   },
 
-  getAllOrders: async (): Promise<Order[]> => {
-    const response = await api.get('/orders');
-    return response.data.data;
+  getAllOrders: async (): Promise<OrderResponse[]> => {
+    const response = await api.get<ApiResponse<OrderResponse[]>>('/orders');
+    return response.data.data ?? [];
   },
 
-  updateOrderStatus: async (id: string, status: OrderStatus): Promise<Order> => {
-    const response = await api.patch(`/orders/${id}/status`, null, {
-      params: { status },
-    });
-    return response.data.data;
+  updateOrderStatus: async (id: string, status: OrderStatus): Promise<OrderResponse> => {
+    const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/status?status=${status}`);
+    return response.data.data!;
   },
 
-  cancelOrder: async (id: string): Promise<Order> => {
-    const response = await api.patch(`/orders/${id}/cancel`);
-    return response.data.data;
+  cancelOrder: async (id: string): Promise<OrderResponse> => {
+    const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/cancel`);
+    return response.data.data!;
   },
 };
+
+export default orderService;

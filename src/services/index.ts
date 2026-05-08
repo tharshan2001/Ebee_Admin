@@ -1,6 +1,6 @@
 export { authService, type LoginRequest, type RegisterRequest, type AuthResponse } from './authService';
 export { userService, type UserRequest, type UserUpdateRequest } from './userService';
-export { orderService, type OrderRequest, type OrderItemRequest } from './orderService';
+export { orderService, type CreateOrderRequest, type OrderItemRequest, type OrderResponse, type OrderStatus } from './orderService';
 export { commissionService, type CommissionCalculateRequest, type CommissionStatus } from './commissionService';
 export { commissionConfigService, type CommissionConfigRequest, type CommissionConfigResponse } from './commissionConfigService';
 export { productService } from './productService';

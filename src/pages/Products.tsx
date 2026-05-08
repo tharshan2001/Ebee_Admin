@@ -1,20 +1,23 @@
 import { useState, useEffect } from 'react';
-import { productService } from '../services';
-import type { Product, ProductRequest } from '../types';
+import { productService, type ProductResponse, type InventoryResponse } from '../services/productService';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
-import { Pencil, Trash2, Eye, Search, ImagePlus, X, AlertCircle } from 'lucide-react';
+import { Pencil, Trash2, Eye, Search, ImagePlus, X, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, Minus } from 'lucide-react';
 
 export default function Products() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(null);
   const [showActiveOnly, setShowActiveOnly] = useState(false);
   const [searchSku, setSearchSku] = useState('');
-  const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
+  const [viewingProduct, setViewingProduct] = useState<ProductResponse | null>(null);
+  const [showStockModal, setShowStockModal] = useState(false);
+  const [stockProduct, setStockProduct] = useState<ProductResponse | null>(null);
+  const [stockHistory, setStockHistory] = useState<any[]>([]);
+  const [stockLoading, setStockLoading] = useState(false);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -22,11 +25,15 @@ export default function Products() {
     category: '',
     price: '',
     costPrice: '',
-    quantityInStock: '',
     description: '',
-    reorderLevel: '',
   });
   const [images, setImages] = useState<File[]>([]);
+
+  const [stockAdjust, setStockAdjust] = useState({
+    quantity: '',
+    movementType: 'IN' as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE',
+    notes: '',
+  });
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -47,12 +54,12 @@ export default function Products() {
 
   const openCreateModal = () => {
     setModalMode('create');
-    setFormData({ name: '', sku: '', category: '', price: '', costPrice: '', quantityInStock: '', description: '', reorderLevel: '' });
+    setFormData({ name: '', sku: '', category: '', price: '', costPrice: '', description: '' });
     setImages([]);
     setShowModal(true);
   };
 
-  const openEditModal = (product: Product) => {
+  const openEditModal = (product: ProductResponse) => {
     setModalMode('edit');
     setEditingProduct(product);
     setFormData({
@@ -61,9 +68,7 @@ export default function Products() {
       category: product.category,
       price: product.price.toString(),
       costPrice: product.costPrice.toString(),
-      quantityInStock: product.quantityInStock.toString(),
       description: product.description || '',
-      reorderLevel: product.reorderLevel?.toString() || '',
     });
     setImages([]);
     setShowModal(true);
@@ -72,25 +77,24 @@ export default function Products() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const productData: ProductRequest = {
+      const productData: {
+        name: string;
+        sku: string;
+        category: string;
+        price: number;
+        costPrice: number;
+        description?: string;
+        images?: File[];
+      } = {
         name: formData.name.trim(),
         sku: formData.sku.trim(),
         category: formData.category.trim(),
         price: parseFloat(formData.price),
         costPrice: parseFloat(formData.costPrice),
-        quantityInStock: parseInt(formData.quantityInStock),
       };
       
-      // Only add optional fields if they have valid values
       if (formData.description && formData.description.trim() !== '') {
         productData.description = formData.description.trim();
-      }
-      
-      if (formData.reorderLevel && formData.reorderLevel !== '') {
-        const reorderLevelNum = parseInt(formData.reorderLevel);
-        if (!isNaN(reorderLevelNum) && reorderLevelNum >= 0) {
-          productData.reorderLevel = reorderLevelNum;
-        }
       }
       
       if (images && images.length > 0) {
@@ -106,10 +110,9 @@ export default function Products() {
       }
 
       setShowModal(false);
-      setFormData({ name: '', sku: '', category: '', price: '', costPrice: '', quantityInStock: '', description: '', reorderLevel: '' });
+      setFormData({ name: '', sku: '', category: '', price: '', costPrice: '', description: '' });
       setImages([]);
       
-      // Reload products
       const data = showActiveOnly
         ? await productService.getActiveProducts()
         : await productService.getAllProducts();
@@ -153,26 +156,63 @@ export default function Products() {
     }
   };
 
+  const openStockModal = async (product: ProductResponse) => {
+    setStockProduct(product);
+    setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
+    setStockLoading(true);
+    try {
+      const history = await productService.getStockHistory(product.id);
+      setStockHistory(history);
+    } catch (error) {
+      console.error('Failed to load stock history:', error);
+      setStockHistory([]);
+    } finally {
+      setStockLoading(false);
+    }
+    setShowStockModal(true);
+  };
+
+  const handleStockAdjust = async () => {
+    if (!stockProduct || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0) return;
+    try {
+      await productService.adjustStock({
+        productId: stockProduct.id,
+        quantityChange: parseInt(stockAdjust.quantity),
+        movementType: stockAdjust.movementType,
+        notes: stockAdjust.notes || undefined,
+      });
+
+      const updated = await productService.getProductById(stockProduct.id);
+      setStockProduct(updated);
+      const history = await productService.getStockHistory(stockProduct.id);
+      setStockHistory(history);
+      setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
+
+      const data = showActiveOnly
+        ? await productService.getActiveProducts()
+        : await productService.getAllProducts();
+      setProducts(data);
+    } catch (error) {
+      console.error('Failed to adjust stock:', error);
+      alert(`Failed to adjust stock: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  };
+
   if (loading) return <div className="text-gray-900 p-8">Loading...</div>;
 
   return (
     <div>
-      {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Products</h1>
           <p className="text-gray-500 text-sm mt-1">{products.length} products found</p>
         </div>
-        <Button
-          onClick={openCreateModal}
-          className="bg-blue-600 hover:bg-blue-700 text-white"
-        >
+        <Button onClick={openCreateModal} className="bg-blue-600 hover:bg-blue-700 text-white">
           <ImagePlus className="w-4 h-4 mr-2" />
           Add Product
         </Button>
       </div>
 
-      {/* Search and Filter Bar */}
       <Card className="mb-6 p-4 bg-white border-gray-200">
         <div className="flex gap-4 items-center">
           <div className="flex-1 relative">
@@ -201,7 +241,6 @@ export default function Products() {
         </div>
       </Card>
 
-      {/* Product Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowModal(false)}>
           <Card className="p-6 bg-white border-gray-200 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
@@ -261,15 +300,6 @@ export default function Products() {
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm text-gray-600 mb-2">Quantity</label>
-                  <Input
-                    type="number"
-                    value={formData.quantityInStock}
-                    onChange={(e) => setFormData({ ...formData, quantityInStock: e.target.value })}
-                    required
-                  />
-                </div>
                 <div className="col-span-2">
                   <label className="block text-sm text-gray-600 mb-2">Description</label>
                   <textarea
@@ -278,15 +308,6 @@ export default function Products() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                     rows={3}
                     placeholder="Product description..."
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-600 mb-2">Reorder Level</label>
-                  <Input
-                    type="number"
-                    value={formData.reorderLevel}
-                    onChange={(e) => setFormData({ ...formData, reorderLevel: e.target.value })}
-                    placeholder="Optional"
                   />
                 </div>
               </div>
@@ -321,7 +342,6 @@ export default function Products() {
         </div>
       )}
 
-      {/* Product Detail Modal */}
       {viewingProduct && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setViewingProduct(null)}>
           <Card className="p-6 bg-white border-gray-200 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
@@ -354,22 +374,28 @@ export default function Products() {
               <p className="text-gray-600">Category: <span className="text-gray-900">{viewingProduct.category}</span></p>
               <p className="text-gray-600">Price: <span className="text-green-600 font-bold">${viewingProduct.price}</span></p>
               <p className="text-gray-600">Cost Price: <span className="text-gray-900">${viewingProduct.costPrice}</span></p>
-              <p className="text-gray-600">Stock: <span className="text-gray-900">{viewingProduct.quantityInStock}</span></p>
+              {viewingProduct.inventory && (
+                <>
+                  <p className="text-gray-600">Stock: <span className="text-gray-900">{viewingProduct.inventory.quantity}</span></p>
+                  <p className="text-gray-600">Available: <span className="text-gray-900">{viewingProduct.inventory.availableQuantity}</span></p>
+                  <p className="text-gray-600">Reserved: <span className="text-gray-900">{viewingProduct.inventory.reservedQuantity}</span></p>
+                </>
+              )}
               <p className="text-gray-600">
                 Status: <span className={viewingProduct.isActive ? 'text-green-600' : 'text-red-500'}>
                   {viewingProduct.isActive ? 'Active' : 'Inactive'}
                 </span>
               </p>
-              <p className="text-gray-600">Images: <span className="text-gray-900">{viewingProduct.imageUrls.length}</span></p>
             </div>
 
             <div className="flex gap-2 mt-6">
-              <Button 
-                onClick={() => { openEditModal(viewingProduct); setViewingProduct(null); }} 
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
+              <Button onClick={() => { openEditModal(viewingProduct); setViewingProduct(null); }} className="bg-blue-600 hover:bg-blue-700 text-white">
                 <Pencil className="w-4 h-4 mr-2" />
                 Edit
+              </Button>
+              <Button onClick={() => { openStockModal(viewingProduct); setViewingProduct(null); }} className="bg-green-600 hover:bg-green-700 text-white">
+                <Package className="w-4 h-4 mr-2" />
+                Manage Stock
               </Button>
               <Button onClick={() => setViewingProduct(null)} className="bg-gray-100 hover:bg-gray-200 text-gray-700">
                 Close
@@ -379,12 +405,111 @@ export default function Products() {
         </div>
       )}
 
-      {/* Product List */}
+      {showStockModal && stockProduct && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowStockModal(false)}>
+          <Card className="p-6 bg-white border-gray-200 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-4">
+              <h2 className="text-2xl font-bold text-gray-900">Stock: {stockProduct.name}</h2>
+              <button onClick={() => setShowStockModal(false)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-4 gap-4 mb-6">
+              <div className="bg-blue-50 p-4 rounded-lg text-center">
+                <Package className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-blue-600">{stockProduct.inventory?.quantity || 0}</p>
+                <p className="text-sm text-gray-600">Total Stock</p>
+              </div>
+              <div className="bg-green-50 p-4 rounded-lg text-center">
+                <TrendingUp className="w-8 h-8 text-green-600 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-green-600">{stockProduct.inventory?.availableQuantity || 0}</p>
+                <p className="text-sm text-gray-600">Available</p>
+              </div>
+              <div className="bg-yellow-50 p-4 rounded-lg text-center">
+                <TrendingDown className="w-8 h-8 text-yellow-600 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-yellow-600">{stockProduct.inventory?.reservedQuantity || 0}</p>
+                <p className="text-sm text-gray-600">Reserved</p>
+              </div>
+              <div className={`p-4 rounded-lg text-center ${stockProduct.inventory?.isLowStock ? 'bg-red-50' : 'bg-gray-50'}`}>
+                <AlertCircle className={`w-8 h-8 mx-auto mb-2 ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-gray-400'}`} />
+                <p className={`text-2xl font-bold ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-gray-600'}`}>
+                  {stockProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
+                </p>
+                <p className="text-sm text-gray-600">Status</p>
+              </div>
+            </div>
+
+            <div className="border-t pt-4 mb-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Adjust Stock</h3>
+              <div className="grid grid-cols-4 gap-3">
+                <select
+                  value={stockAdjust.movementType}
+                  onChange={(e) => setStockAdjust({ ...stockAdjust, movementType: e.target.value as any })}
+                  className="px-3 py-2 border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="IN">Stock In</option>
+                  <option value="OUT">Stock Out</option>
+                  <option value="ADJUSTMENT">Adjustment</option>
+                  <option value="RETURN">Return</option>
+                  <option value="DAMAGE">Damaged</option>
+                </select>
+                <Input
+                  type="number"
+                  min="1"
+                  placeholder="Quantity"
+                  value={stockAdjust.quantity}
+                  onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
+                />
+                <Input
+                  placeholder="Notes (optional)"
+                  value={stockAdjust.notes}
+                  onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
+                />
+                <Button onClick={handleStockAdjust} className="bg-green-600 hover:bg-green-700 text-white">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Update
+                </Button>
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
+                <History className="w-4 h-4 mr-2" />
+                Stock History
+              </h3>
+              {stockLoading ? (
+                <p className="text-gray-500">Loading history...</p>
+              ) : stockHistory.length === 0 ? (
+                <p className="text-gray-500">No stock history yet</p>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {stockHistory.map((movement) => (
+                    <div key={movement.id} className="flex items-center justify-between p-3 bg-gray-50 rounded text-sm">
+                      <div>
+                        <span className={`font-medium ${movement.quantityChange > 0 ? 'text-green-600' : 'text-red-500'}`}>
+                          {movement.quantityChange > 0 ? '+' : ''}{movement.quantityChange}
+                        </span>
+                        <span className="text-gray-600 ml-2">({movement.movementType})</span>
+                        {movement.notes && <span className="text-gray-500 ml-2">- {movement.notes}</span>}
+                      </div>
+                      <div className="text-gray-500 text-right">
+                        <p>{movement.createdByName}</p>
+                        <p className="text-xs">{new Date(movement.createdAt).toLocaleString()}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
       <div className="space-y-4">
         {products.map((product) => (
           <Card key={product.id} className="p-4 bg-white border-gray-200 hover:border-blue-500/50 transition-colors">
             <div className="flex gap-4 items-center">
-              {/* Product Image */}
               <div className="w-24 h-24 flex-shrink-0">
                 {product.imageUrls.length > 0 ? (
                   <img
@@ -400,7 +525,6 @@ export default function Products() {
                 )}
               </div>
 
-              {/* Product Details */}
               <div className="flex-1 min-w-0">
                 <h3 className="text-lg font-semibold text-gray-900 truncate">{product.name}</h3>
                 <div className="flex items-center gap-4 mt-1">
@@ -412,19 +536,26 @@ export default function Products() {
                 </div>
               </div>
 
-              {/* Price */}
               <div className="text-right">
                 <p className="text-green-600 font-bold text-lg">${product.price}</p>
-                <p className="text-gray-600 text-sm">Stock: {product.quantityInStock}</p>
+                <p className="text-gray-600 text-sm">
+                  Stock: {product.inventory?.quantity || 0}
+                  {product.inventory?.isLowStock && <span className="text-red-500 ml-1">Low</span>}
+                </p>
               </div>
 
-              {/* Actions */}
               <div className="flex gap-2 flex-shrink-0">
                 <Button
                   onClick={() => handleViewProduct(product.id)}
                   className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-3 py-2"
                 >
                   <Eye className="w-4 h-4" />
+                </Button>
+                <Button
+                  onClick={() => openStockModal(product)}
+                  className="bg-green-600 hover:bg-green-700 text-white text-sm px-3 py-2"
+                >
+                  <Package className="w-4 h-4" />
                 </Button>
                 <Button
                   onClick={() => openEditModal(product)}

@@ -1,20 +1,54 @@
-import type { Product } from '../types';
 import api from './api';
 
 export interface ProductResponse {
   id: string;
   name: string;
   sku: string;
-  description: string | undefined;
+  description: string | null;
   category: string;
   price: number;
   costPrice: number;
-  quantityInStock: number;
-  reorderLevel: number | undefined;
   isActive: boolean;
   imageUrls: string[];
+  inventory: InventoryResponse | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface InventoryResponse {
+  id: string;
+  productId: string;
+  productName: string;
+  productSku: string;
+  quantity: number;
+  reservedQuantity: number;
+  availableQuantity: number;
+  reorderLevel: number | null;
+  isLowStock: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StockMovementResponse {
+  id: string;
+  productId: string;
+  productName: string;
+  productSku: string;
+  quantityChange: number;
+  quantityBefore: number;
+  quantityAfter: number;
+  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE';
+  notes: string | null;
+  createdById: string;
+  createdByName: string;
+  createdByEmail: string;
+  createdAt: string;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
 }
 
 export interface CreateProductRequest {
@@ -23,9 +57,7 @@ export interface CreateProductRequest {
   category: string;
   price: number;
   costPrice: number;
-  quantityInStock: number;
   description?: string;
-  reorderLevel?: number;
   images?: File[];
 }
 
@@ -35,16 +67,15 @@ export interface UpdateProductRequest {
   category?: string;
   price?: number;
   costPrice?: number;
-  quantityInStock?: number;
   description?: string;
-  reorderLevel?: number;
   images?: File[];
 }
 
-export interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T | null;
+export interface StockAdjustRequest {
+  productId: string;
+  quantityChange: number;
+  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE';
+  notes?: string;
 }
 
 class ProductService {
@@ -75,10 +106,8 @@ class ProductService {
     formData.append('category', request.category);
     formData.append('price', String(request.price));
     formData.append('costPrice', String(request.costPrice));
-    formData.append('quantityInStock', String(request.quantityInStock));
 
     if (request.description) formData.append('description', request.description);
-    if (request.reorderLevel !== undefined) formData.append('reorderLevel', String(request.reorderLevel));
 
     if (request.images && request.images.length > 0) {
       request.images.forEach((image) => {
@@ -98,9 +127,7 @@ class ProductService {
     if (request.category !== undefined) formData.append('category', request.category);
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
-    if (request.quantityInStock !== undefined) formData.append('quantityInStock', String(request.quantityInStock));
     if (request.description !== undefined) formData.append('description', request.description);
-    if (request.reorderLevel !== undefined) formData.append('reorderLevel', String(request.reorderLevel));
 
     if (request.images && request.images.length > 0) {
       request.images.forEach((image) => {
@@ -124,6 +151,31 @@ class ProductService {
 
   async deleteProduct(id: string): Promise<void> {
     await api.delete<ApiResponse<void>>(`/products/${id}`);
+  }
+
+  async getInventoryByProduct(productId: string): Promise<InventoryResponse> {
+    const { data } = await api.get<ApiResponse<InventoryResponse>>(`/inventory/product/${productId}`);
+    return data.data!;
+  }
+
+  async getAllInventories(): Promise<InventoryResponse[]> {
+    const { data } = await api.get<ApiResponse<InventoryResponse[]>>('/inventory');
+    return data.data ?? [];
+  }
+
+  async getLowStockInventories(): Promise<InventoryResponse[]> {
+    const { data } = await api.get<ApiResponse<InventoryResponse[]>>('/inventory/low-stock');
+    return data.data ?? [];
+  }
+
+  async adjustStock(request: StockAdjustRequest): Promise<InventoryResponse> {
+    const { data } = await api.post<ApiResponse<InventoryResponse>>('/inventory/adjust', request);
+    return data.data!;
+  }
+
+  async getStockHistory(productId: string): Promise<StockMovementResponse[]> {
+    const { data } = await api.get<ApiResponse<StockMovementResponse[]>>(`/inventory/product/${productId}/history`);
+    return data.data ?? [];
   }
 }
 

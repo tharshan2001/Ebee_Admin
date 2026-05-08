@@ -16,14 +16,14 @@ export interface RegisterRequest {
 }
 
 export interface AuthResponse {
-  token: string;
-  refreshToken: string;
-  userId: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  expiresAt: string;
+  token?: string;
+  refreshToken?: string;
+  userId?: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  role?: string;
+  expiresAt?: string;
 }
 
 export interface UserResponse {

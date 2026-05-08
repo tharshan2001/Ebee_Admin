@@ -31,15 +31,16 @@ export const useAuthStore = create<AuthState>()(
         try {
           const authData = await authService.login({ email, password });
           console.log('[AuthStore] Login successful, authData:', authData);
-          // Map the auth response to UserProfileResponse format
+          // Handle possibly undefined fields
           const user: UserProfileResponse = {
-            id: authData.userId,
-            name: `${authData.firstName} ${authData.lastName}`.trim(),
-            email: authData.email,
-            role: authData.role as 'ADMIN' | 'AGENT',
+            id: authData.userId || '',
+            name: `${authData.firstName || ''} ${authData.lastName || ''}`.trim() || email,
+            email: authData.email || email,
+            role: (authData.role as 'ADMIN' | 'AGENT') || 'AGENT',
             status: 'active',
             createdAt: new Date().toISOString(),
           };
+          console.log('[AuthStore] Setting user state:', user);
           set({
             user,
             isAuthenticated: true,

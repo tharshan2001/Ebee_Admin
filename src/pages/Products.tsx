@@ -174,10 +174,15 @@ export default function Products() {
 
   const handleStockAdjust = async () => {
     if (!stockProduct || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0) return;
+    
+    const qty = parseInt(stockAdjust.quantity);
+    // For OUT/RETURN/DAMAGE, send negative to subtract
+    const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty;
+    
     try {
       await productService.adjustStock({
         productId: stockProduct.id,
-        quantityChange: parseInt(stockAdjust.quantity),
+        quantityChange,
         movementType: stockAdjust.movementType,
         notes: stockAdjust.notes || undefined,
       });

@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Pencil, Trash2, Eye, Search, ImagePlus, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Pencil, Trash2, Eye, Search, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const stockAdjustTypes = {
   IN: 'Stock In',
@@ -252,13 +252,52 @@ export default function Products() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="bg-background pb-4 space-y-4 shrink-0">
         <div className="flex items-center justify-between pt-1">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Products</h1>
-            <p className="text-muted-foreground text-sm mt-1">{filteredProducts.length} of {products.length} products</p>
-          </div>
-          <Button onClick={openCreateModal}>
-            <ImagePlus /> Add Product
+
+          <Button onClick={openCreateModal} className="ml-auto">
+            <Plus /> Add Product
           </Button>
+        </div>
+
+        <div className="flex gap-3 items-center">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by name or SKU..."
+              value={localSearch}
+              onChange={(e) => { setLocalSearch(e.target.value); setCurrentPage(1); }}
+              className="pl-10"
+            />
+          </div>
+          <Select value={categoryFilter} onValueChange={(v) => { if (v !== null) { setCategoryFilter(v); setCurrentPage(1); } }}>
+            <SelectTrigger className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map(cat => (
+                <SelectItem key={cat} value={cat}>{cat === 'all' ? 'All Categories' : cat}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={stockFilter} onValueChange={(v) => { if (v !== null) { setStockFilter(v); setCurrentPage(1); } }}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Stock</SelectItem>
+              <SelectItem value="in">In Stock</SelectItem>
+              <SelectItem value="low">Low Stock</SelectItem>
+              <SelectItem value="out">Out of Stock</SelectItem>
+            </SelectContent>
+          </Select>
+          <label className="flex items-center gap-2 text-muted-foreground cursor-pointer whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={showActiveOnly}
+              onChange={(e) => setShowActiveOnly(e.target.checked)}
+              className="rounded border-border bg-background text-primary"
+            />
+            <span className="text-sm">Active Only</span>
+          </label>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
@@ -587,47 +626,6 @@ export default function Products() {
       </Dialog>
 
       <div className="flex-1 overflow-y-auto min-h-0 pr-2 space-y-3">
-        <div className="flex gap-3 items-center">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name or SKU..."
-              value={localSearch}
-              onChange={(e) => { setLocalSearch(e.target.value); setCurrentPage(1); }}
-              className="pl-10"
-            />
-          </div>
-          <Select value={categoryFilter} onValueChange={(v) => { if (v !== null) { setCategoryFilter(v); setCurrentPage(1); } }}>
-            <SelectTrigger className="w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map(cat => (
-                <SelectItem key={cat} value={cat}>{cat === 'all' ? 'All Categories' : cat}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={stockFilter} onValueChange={(v) => { if (v !== null) { setStockFilter(v); setCurrentPage(1); } }}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Stock</SelectItem>
-              <SelectItem value="in">In Stock</SelectItem>
-              <SelectItem value="low">Low Stock</SelectItem>
-              <SelectItem value="out">Out of Stock</SelectItem>
-            </SelectContent>
-          </Select>
-          <label className="flex items-center gap-2 text-muted-foreground cursor-pointer whitespace-nowrap">
-            <input
-              type="checkbox"
-              checked={showActiveOnly}
-              onChange={(e) => setShowActiveOnly(e.target.checked)}
-              className="rounded border-border bg-background text-primary"
-            />
-            <span className="text-sm">Active Only</span>
-          </label>
-        </div>
         <div className="border border-border rounded-lg overflow-hidden">
           <Table>
             <TableHeader>

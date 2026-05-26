@@ -195,11 +195,8 @@ export default function Orders() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Orders</h2>
-            <p className="text-sm text-muted-foreground">Track and manage customer orders</p>
-          </div>
-          <Button onClick={openCreateModal}>
+
+          <Button onClick={openCreateModal} className="ml-auto">
             <Plus /> Create Order
           </Button>
         </div>

@@ -30,13 +30,8 @@ export default function Commissions() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Commission Engine</h2>
-            <p className="text-sm text-muted-foreground">
-              Track commission lifecycle: Pending → Locked → Payable → Paid
-            </p>
-          </div>
-          <div className="flex gap-3">
+
+          <div className="flex gap-3 ml-auto">
             <Button className="flex items-center gap-2">
               <Send className="h-4 w-4" />
               Run Payout Batch

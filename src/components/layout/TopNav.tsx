@@ -1,6 +1,6 @@
-import { Bell, Search, LogOut, ChevronDown, User } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { Bell, LogOut, ChevronDown, User } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
-import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -10,8 +10,20 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 
+const pageNames: Record<string, string> = {
+  '/': 'Dashboard',
+  '/agents': 'Agents',
+  '/orders': 'Orders',
+  '/products': 'Products',
+  '/delivery': 'Delivery',
+  '/commissions': 'Commissions',
+  '/reports': 'Reports',
+}
+
 export default function TopNav() {
   const { user, logout } = useAuth()
+  const location = useLocation()
+  const currentPage = pageNames[location.pathname] || ''
 
   const handleLogout = async () => {
     await logout()
@@ -24,22 +36,7 @@ export default function TopNav() {
   return (
     <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-card px-4 sm:gap-x-6 sm:px-6 lg:px-8">
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
-        <form className="relative flex flex-1" action="#" method="GET">
-          <label htmlFor="search-field" className="sr-only">
-            Search
-          </label>
-          <Search
-            className="pointer-events-none absolute inset-y-0 left-0 h-full w-5 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            id="search-field"
-            className="h-full border-0 py-0 pl-8 pr-0 text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-transparent sm:text-sm shadow-none"
-            placeholder="Search orders, agents, reports..."
-            type="search"
-            name="search"
-          />
-        </form>
+        <h1 className="text-lg font-semibold text-foreground">{currentPage}</h1>
         <div className="flex items-center gap-x-4 lg:gap-x-6">
           <button
             type="button"

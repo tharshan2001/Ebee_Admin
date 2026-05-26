@@ -84,15 +84,11 @@ export default function Agents() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Agent Management</h2>
-            <p className="text-sm text-muted-foreground">
-              Manage affiliate agents, commission tiers, and performance
-            </p>
-          </div>
+
           <Button
             variant="outline"
             onClick={() => setIsCreateModalOpen(true)}
+            className="ml-auto"
           >
             <Plus className="h-4 w-4" />
             Add Agent

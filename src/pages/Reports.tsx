@@ -9,13 +9,8 @@ export default function Reports() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Reports & Analytics</h2>
-            <p className="text-sm text-muted-foreground">
-              Commission liability, delivery performance, and agent reports
-            </p>
-          </div>
-          <Button variant="outline" className="flex items-center gap-2">
+
+          <Button variant="outline" className="flex items-center gap-2 ml-auto">
             <Download className="h-4 w-4" />
             Export All
           </Button>

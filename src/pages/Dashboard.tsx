@@ -33,15 +33,8 @@ export default function Dashboard() {
     <div>
       <BlurFade>
         <div className="md:flex md:items-center md:justify-between">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">
-              Dashboard
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Welcome back, Admin. Here's what's happening today.
-            </p>
-          </div>
-          <div className="mt-4 flex md:ml-4 md:mt-0">
+
+          <div className="mt-4 flex md:ml-auto md:mt-0">
             <Button variant="outline">Export Report</Button>
           </div>
         </div>

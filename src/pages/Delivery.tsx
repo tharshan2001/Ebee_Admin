@@ -25,13 +25,8 @@ export default function Delivery() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Delivery Dispatch</h2>
-            <p className="text-sm text-muted-foreground">
-              Kanban board for assigning and tracking deliveries
-            </p>
-          </div>
-          <Button variant="outline" className="flex items-center gap-2">
+
+          <Button variant="outline" className="flex items-center gap-2 ml-auto">
             <Truck className="h-4 w-4" />
             Assign Driver
           </Button>

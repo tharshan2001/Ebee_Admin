@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { productService, type ProductResponse, type InventoryResponse } from '../services/productService';
+import { productService, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,7 @@ export default function Products() {
   const [viewingProduct, setViewingProduct] = useState<ProductResponse | null>(null);
   const [showStockModal, setShowStockModal] = useState(false);
   const [stockProduct, setStockProduct] = useState<ProductResponse | null>(null);
-  const [stockHistory, setStockHistory] = useState<any[]>([]);
+  const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
   const [stockLoading, setStockLoading] = useState(false);
   
   const [formData, setFormData] = useState({
@@ -121,25 +121,14 @@ export default function Products() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const productData: {
-        name: string;
-        sku: string;
-        category: string;
-        price: number;
-        costPrice: number;
-        description?: string;
-        images?: File[];
-      } = {
+      const productData: UpdateProductRequest = {
         name: formData.name.trim(),
         sku: formData.sku.trim(),
         category: formData.category.trim(),
         price: parseFloat(formData.price),
         costPrice: parseFloat(formData.costPrice),
+        description: formData.description.trim(),
       };
-      
-      if (formData.description && formData.description.trim() !== '') {
-        productData.description = formData.description.trim();
-      }
       
       if (images && images.length > 0) {
         productData.images = images;
@@ -333,7 +322,7 @@ export default function Products() {
       </div>
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{modalMode === 'edit' ? 'Edit Product' : 'Create Product'}</DialogTitle>
           </DialogHeader>
@@ -397,26 +386,61 @@ export default function Products() {
             </div>
             <div className="space-y-2">
               <Label>
-                Images (max 10) {modalMode === 'edit' && '- Add more images'}
+                Images (max 10) {modalMode === 'edit' ? '- Add more images' : ''}
               </Label>
+
+              {modalMode === 'edit' && editingProduct && editingProduct.imageUrls.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs text-muted-foreground">Existing images</p>
+                  <div className="flex flex-wrap gap-2">
+                    {editingProduct.imageUrls.map((url, idx) => (
+                      <div key={idx} className="relative w-20 h-20 rounded-md overflow-hidden border group">
+                        <img src={url} alt="" className="w-full h-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {images.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs text-muted-foreground">New images</p>
+                  <div className="flex flex-wrap gap-2">
+                    {images.map((file, idx) => (
+                      <div key={idx} className="relative w-20 h-20 rounded-md overflow-hidden border group">
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setImages(images.filter((_, i) => i !== idx))}
+                          className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <Input
                 type="file"
                 multiple
                 accept="image/*"
                 onChange={(e) => {
                   const newFiles = Array.from(e.target.files || []);
-                  if (images.length + newFiles.length <= 10) {
+                  const existingTotal = (editingProduct?.imageUrls.length || 0) + images.length;
+                  if (existingTotal + newFiles.length <= 10) {
                     setImages([...images, ...newFiles]);
                   } else {
                     alert('Maximum 10 images allowed');
                   }
+                  e.target.value = '';
                 }}
               />
-              {images.length > 0 && (
-                <div className="text-sm text-muted-foreground">
-                  {images.length} image(s) selected
-                </div>
-              )}
             </div>
             <Button type="submit" className="w-full">
               {modalMode === 'edit' ? 'Update Product' : 'Create Product'}
@@ -426,7 +450,7 @@ export default function Products() {
       </Dialog>
 
       <Dialog open={!!viewingProduct} onOpenChange={(open) => { if (!open) setViewingProduct(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{viewingProduct?.name}</DialogTitle>
           </DialogHeader>
@@ -484,7 +508,7 @@ export default function Products() {
       </Dialog>
 
       <Dialog open={showStockModal} onOpenChange={setShowStockModal}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Package className="w-5 h-5 text-primary" />
@@ -533,7 +557,7 @@ export default function Products() {
                 <div className="flex gap-2 items-end">
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
-                    <Select value={stockAdjust.movementType} onValueChange={(value: any) => setStockAdjust({ ...stockAdjust, movementType: value })}>
+                    <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' })}>
                       <SelectTrigger className="w-32">
                         <SelectValue />
                       </SelectTrigger>

@@ -120,6 +120,16 @@ class ProductService {
   }
 
   async updateProduct(id: string, request: UpdateProductRequest): Promise<ProductResponse> {
+    console.log(`[productService] updateProduct called - id: ${id}`, {
+      name: request.name,
+      sku: request.sku,
+      category: request.category,
+      price: request.price,
+      costPrice: request.costPrice,
+      description: request.description,
+      imagesCount: request.images?.length ?? 0,
+    });
+
     const formData = new FormData();
 
     if (request.name !== undefined) formData.append('name', request.name);
@@ -135,7 +145,20 @@ class ProductService {
       });
     }
 
+    console.log(`[productService] Sending PATCH /products/${id}`, {
+      formDataKeys: Array.from(formData.keys()),
+      formDataHasImageFiles: request.images && request.images.length > 0,
+    });
+
     const { data } = await api.patch<ApiResponse<ProductResponse>>(`/products/${id}`, formData);
+
+    console.log(`[productService] updateProduct response - id: ${id}`, {
+      success: data.success,
+      message: data.message,
+      productName: data.data?.name,
+      imageUrls: data.data?.imageUrls,
+    });
+
     return data.data!;
   }
 

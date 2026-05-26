@@ -11,6 +11,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Pencil, Trash2, Eye, Search, ImagePlus, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
 
+const stockAdjustTypes = {
+  IN: 'Stock In',
+  OUT: 'Stock Out',
+  ADJUSTMENT: 'Adjust',
+  RETURN: 'Return',
+  DAMAGE: 'Damaged',
+} as const
+
 export default function Products() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +48,7 @@ export default function Products() {
     movementType: 'IN' as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE',
     notes: '',
   });
+  const [stockAdjusting, setStockAdjusting] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [localSearch, setLocalSearch] = useState('');
@@ -212,6 +221,7 @@ export default function Products() {
     const qty = parseInt(stockAdjust.quantity);
     const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty;
     
+    setStockAdjusting(true);
     try {
       await productService.adjustStock({
         productId: stockProduct.id,
@@ -233,6 +243,8 @@ export default function Products() {
     } catch (error) {
       console.error('Failed to adjust stock:', error);
       alert(`Failed to adjust stock: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setStockAdjusting(false);
     }
   };
 
@@ -433,101 +445,143 @@ export default function Products() {
       </Dialog>
 
       <Dialog open={showStockModal} onOpenChange={setShowStockModal}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Stock: {stockProduct?.name}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Package className="w-5 h-5 text-primary" />
+              {stockProduct?.name}
+            </DialogTitle>
+            {stockProduct && (
+              <DialogDescription>
+                SKU: {stockProduct.sku} &middot; {stockProduct.category}
+              </DialogDescription>
+            )}
           </DialogHeader>
 
           {stockProduct && (
-            <>
-              <div className="grid grid-cols-4 gap-4">
-                <div className="bg-blue-50 p-4 rounded-lg text-center">
-                  <Package className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-blue-600">{stockProduct.inventory?.quantity || 0}</p>
-                  <p className="text-sm text-muted-foreground">Total Stock</p>
-                </div>
-                <div className="bg-green-50 p-4 rounded-lg text-center">
-                  <TrendingUp className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-green-600">{stockProduct.inventory?.availableQuantity || 0}</p>
-                  <p className="text-sm text-muted-foreground">Available</p>
-                </div>
-                <div className="bg-yellow-50 p-4 rounded-lg text-center">
-                  <TrendingDown className="w-8 h-8 text-yellow-600 mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-yellow-600">{stockProduct.inventory?.reservedQuantity || 0}</p>
-                  <p className="text-sm text-muted-foreground">Reserved</p>
-                </div>
-                <div className={`p-4 rounded-lg text-center ${stockProduct.inventory?.isLowStock ? 'bg-red-50' : 'bg-muted'}`}>
-                  <AlertCircle className={`w-8 h-8 mx-auto mb-2 ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-muted-foreground'}`} />
-                  <p className={`text-2xl font-bold ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-muted-foreground'}`}>
-                    {stockProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Status</p>
-                </div>
+            <div className="flex flex-col min-h-0 max-h-[65vh]">
+              <div className="grid grid-cols-4 gap-2">
+                <Card>
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold text-foreground">{stockProduct.inventory?.quantity || 0}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Total</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold text-emerald-600">{stockProduct.inventory?.availableQuantity || 0}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Available</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-2.5 text-center">
+                    <p className="text-xl font-bold text-amber-600">{stockProduct.inventory?.reservedQuantity || 0}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Reserved</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className={`p-2.5 text-center ${stockProduct.inventory?.isLowStock ? 'bg-destructive/5' : ''}`}>
+                    <p className={`text-xl font-bold ${stockProduct.inventory?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      {stockProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Status</p>
+                  </CardContent>
+                </Card>
               </div>
 
-              <div className="border-t pt-4">
-                <h3 className="font-semibold mb-3">Adjust Stock</h3>
-                <div className="grid grid-cols-4 gap-3">
-                  <Select value={stockAdjust.movementType} onValueChange={(value: any) => setStockAdjust({ ...stockAdjust, movementType: value })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="IN">Stock In</SelectItem>
-                      <SelectItem value="OUT">Stock Out</SelectItem>
-                      <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
-                      <SelectItem value="RETURN">Return</SelectItem>
-                      <SelectItem value="DAMAGE">Damaged</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    type="number"
-                    min="1"
-                    placeholder="Quantity"
-                    value={stockAdjust.quantity}
-                    onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
-                  />
-                  <Input
-                    placeholder="Notes (optional)"
-                    value={stockAdjust.notes}
-                    onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
-                  />
-                  <Button onClick={handleStockAdjust}>
-                    <Plus /> Update
+              <div className="border-t pt-3 mt-3">
+                <h3 className="text-sm font-semibold mb-2">Adjust Stock</h3>
+                <div className="flex gap-2 items-end">
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
+                    <Select value={stockAdjust.movementType} onValueChange={(value: any) => setStockAdjust({ ...stockAdjust, movementType: value })}>
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="IN">Stock In</SelectItem>
+                        <SelectItem value="OUT">Stock Out</SelectItem>
+                        <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
+                        <SelectItem value="RETURN">Return</SelectItem>
+                        <SelectItem value="DAMAGE">Damaged</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1 block">Qty</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      placeholder="0"
+                      value={stockAdjust.quantity}
+                      onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
+                      className="w-20"
+                    />
+                  </div>
+                  <Button onClick={handleStockAdjust} disabled={stockAdjusting} className="shrink-0">
+                    {stockAdjusting ? (
+                      <span className="flex items-center gap-1"><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Apply</span>
+                    ) : (
+                      <><Plus className="h-4 w-4" /> Apply</>
+                    )}
                   </Button>
                 </div>
+                <div className="mt-2">
+                  <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Reason for adjustment..."
+                      value={stockAdjust.notes}
+                      onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
+                      className="flex-1"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="border-t pt-4">
-                <h3 className="font-semibold mb-3 flex items-center">
-                  <History className="w-4 h-4 mr-2" />
+              <div className="border-t pt-3 mt-3 flex flex-col min-h-0 flex-1">
+                <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-muted-foreground" />
                   Stock History
                 </h3>
                 {stockLoading ? (
-                  <p className="text-muted-foreground">Loading history...</p>
+                  <p className="text-sm text-muted-foreground">Loading history...</p>
                 ) : stockHistory.length === 0 ? (
-                  <p className="text-muted-foreground">No stock history yet</p>
+                  <div className="text-center py-6">
+                    <Package className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No stock history yet</p>
+                  </div>
                 ) : (
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {stockHistory.map((movement) => (
-                      <div key={movement.id} className="flex items-center justify-between p-3 bg-muted rounded text-sm">
-                        <div>
-                          <span className={`font-medium ${movement.quantityChange > 0 ? 'text-green-600' : 'text-destructive'}`}>
-                            {movement.quantityChange > 0 ? '+' : ''}{movement.quantityChange}
-                          </span>
-                          <span className="text-muted-foreground ml-2">({movement.movementType})</span>
-                          {movement.notes && <span className="text-muted-foreground ml-2">- {movement.notes}</span>}
+                  <div className="space-y-1 overflow-y-auto min-h-0 pr-1">
+                    {stockHistory.map((movement) => {
+                      const isIn = movement.quantityChange > 0
+                      const typeLabel = stockAdjustTypes[movement.movementType as keyof typeof stockAdjustTypes] || movement.movementType
+                      return (
+                        <div key={movement.id} className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm hover:bg-muted transition-colors">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className={`font-medium tabular-nums shrink-0 ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
+                              {isIn ? '+' : ''}{movement.quantityChange}
+                            </span>
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4.5 font-normal shrink-0">
+                              {typeLabel}
+                            </Badge>
+                            {movement.notes && (
+                              <span className="text-muted-foreground text-xs truncate">{movement.notes}</span>
+                            )}
+                          </div>
+                          <div className="text-right text-xs text-muted-foreground shrink-0 ml-3">
+                            <p>{movement.createdByName}</p>
+                            <p className="text-[11px]">{new Date(movement.createdAt).toLocaleString()}</p>
+                          </div>
                         </div>
-                        <div className="text-muted-foreground text-right">
-                          <p>{movement.createdByName}</p>
-                          <p className="text-xs">{new Date(movement.createdAt).toLocaleString()}</p>
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>
-            </>
+            </div>
           )}
         </DialogContent>
       </Dialog>

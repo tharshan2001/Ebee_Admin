@@ -1,9 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { productService, type ProductResponse, type InventoryResponse } from '../services/productService';
-import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
-import { Input } from '../components/ui/input';
-import { Pencil, Trash2, Eye, Search, ImagePlus, X, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, Minus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Pencil, Trash2, Eye, Search, ImagePlus, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function Products() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
@@ -35,6 +41,13 @@ export default function Products() {
     notes: '',
   });
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [localSearch, setLocalSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [stockFilter, setStockFilter] = useState('all');
+  const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
+  const pageSize = 10;
+
   useEffect(() => {
     const loadProducts = async () => {
       setLoading(true);
@@ -51,6 +64,28 @@ export default function Products() {
     };
     loadProducts();
   }, [showActiveOnly]);
+
+  const categories = useMemo(() => {
+    const cats = new Set(products.map(p => p.category));
+    return ['all', ...Array.from(cats)];
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    let result = products;
+    const q = localSearch.toLowerCase();
+    if (q) result = result.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
+    if (categoryFilter !== 'all') result = result.filter(p => p.category === categoryFilter);
+    if (stockFilter === 'low') result = result.filter(p => p.inventory?.isLowStock);
+    else if (stockFilter === 'out') result = result.filter(p => !p.inventory?.quantity);
+    else if (stockFilter === 'in') result = result.filter(p => p.inventory?.quantity && !p.inventory?.isLowStock);
+    return result;
+  }, [products, localSearch, categoryFilter, stockFilter]);
+
+  const totalPages = Math.ceil(filteredProducts.length / pageSize);
+  const paginatedProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const activeCount = products.filter(p => p.isActive).length;
+  const lowStockCount = products.filter(p => p.inventory?.isLowStock).length;
 
   const openCreateModal = () => {
     setModalMode('create');
@@ -124,7 +159,6 @@ export default function Products() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this product?')) return;
     try {
       await productService.deleteProduct(id);
       const data = showActiveOnly
@@ -176,7 +210,6 @@ export default function Products() {
     if (!stockProduct || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0) return;
     
     const qty = parseInt(stockAdjust.quantity);
-    // For OUT/RETURN/DAMAGE, send negative to subtract
     const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty;
     
     try {
@@ -203,388 +236,508 @@ export default function Products() {
     }
   };
 
-  if (loading) return <div className="text-gray-900 p-8">Loading...</div>;
-
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Products</h1>
-          <p className="text-gray-500 text-sm mt-1">{products.length} products found</p>
-        </div>
-        <Button onClick={openCreateModal} className="bg-blue-600 hover:bg-blue-700 text-white">
-          <ImagePlus className="w-4 h-4 mr-2" />
-          Add Product
-        </Button>
-      </div>
-
-      <Card className="mb-6 p-4 bg-white border-gray-200">
-        <div className="flex gap-4 items-center">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by SKU..."
-              value={searchSku}
-              onChange={(e) => setSearchSku(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearchBySku()}
-              className="w-full pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="bg-background pb-4 space-y-4 shrink-0">
+        <div className="flex items-center justify-between pt-1">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Products</h1>
+            <p className="text-muted-foreground text-sm mt-1">{filteredProducts.length} of {products.length} products</p>
           </div>
-          <Button onClick={handleSearchBySku} className="bg-gray-100 hover:bg-gray-200 text-gray-700">
-            Search
+          <Button onClick={openCreateModal}>
+            <ImagePlus /> Add Product
           </Button>
-          <label className="flex items-center gap-2 text-gray-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={showActiveOnly}
-              onChange={(e) => setShowActiveOnly(e.target.checked)}
-              className="rounded border-gray-300 bg-white text-blue-600"
-            />
-            <span className="text-sm">Active Only</span>
-          </label>
         </div>
-      </Card>
 
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowModal(false)}>
-          <Card className="p-6 bg-white border-gray-200 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-2xl font-bold text-gray-900">
-                {modalMode === 'edit' ? 'Edit Product' : 'Create Product'}
-              </h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-            
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm text-gray-600 mb-2">Name</label>
-                  <Input
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-600 mb-2">SKU</label>
-                  <Input
-                    value={formData.sku}
-                    onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                    required
-                    disabled={modalMode === 'edit'}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-600 mb-2">Category</label>
-                  <Input
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-600 mb-2">Price</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-600 mb-2">Cost Price</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={formData.costPrice}
-                    onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-sm text-gray-600 mb-2">Description</label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                    rows={3}
-                    placeholder="Product description..."
-                  />
-                </div>
+        <div className="grid grid-cols-3 gap-3">
+          <Card>
+            <CardContent className="p-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">Total Products</p>
+                <Package className="w-3.5 h-3.5 text-muted-foreground" />
               </div>
-              <div>
-                <label className="block text-sm text-gray-600 mb-2">
-                  Images (max 10) {modalMode === 'edit' && '- Add more images'}
-                </label>
-                <Input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={(e) => {
-                    const newFiles = Array.from(e.target.files || []);
-                    if (images.length + newFiles.length <= 10) {
-                      setImages([...images, ...newFiles]);
-                    } else {
-                      alert('Maximum 10 images allowed');
-                    }
-                  }}
-                />
-                {images.length > 0 && (
-                  <div className="mt-2 text-sm text-gray-600">
-                    {images.length} image(s) selected
-                  </div>
-                )}
+              <p className="text-xl font-bold mt-0.5">{products.length}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">Active</p>
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
               </div>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
-                {modalMode === 'edit' ? 'Update Product' : 'Create Product'}
-              </Button>
-            </form>
+              <p className="text-xl font-bold mt-0.5">{activeCount}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">Low Stock</p>
+                <AlertCircle className="w-3.5 h-3.5 text-destructive" />
+              </div>
+              <p className="text-xl font-bold mt-0.5 text-destructive">{lowStockCount}</p>
+            </CardContent>
           </Card>
         </div>
-      )}
 
-      {viewingProduct && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setViewingProduct(null)}>
-          <Card className="p-6 bg-white border-gray-200 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-2xl font-bold text-gray-900">{viewingProduct.name}</h2>
-              <button onClick={() => setViewingProduct(null)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-            
-            {viewingProduct.imageUrls.length > 0 && (
-              <div className="mb-4">
-                <img
-                  src={viewingProduct.imageUrls[0]}
-                  alt={viewingProduct.name}
-                  className="w-full h-64 object-cover rounded"
+      </div>
+
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{modalMode === 'edit' ? 'Edit Product' : 'Create Product'}</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Name</Label>
+                <Input
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  required
                 />
-                {viewingProduct.imageUrls.length > 1 && (
-                  <div className="grid grid-cols-5 gap-2 mt-2">
-                    {viewingProduct.imageUrls.map((url, idx) => (
-                      <img key={idx} src={url} alt="" className="w-full h-16 object-cover rounded" />
+              </div>
+              <div className="space-y-2">
+                <Label>SKU</Label>
+                <Input
+                  value={formData.sku}
+                  onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+                  required
+                  disabled={modalMode === 'edit'}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Category</Label>
+                <Input
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Price</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={formData.price}
+                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Cost Price</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={formData.costPrice}
+                  onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="col-span-2 space-y-2">
+                <Label>Description</Label>
+                <Textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={3}
+                  placeholder="Product description..."
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>
+                Images (max 10) {modalMode === 'edit' && '- Add more images'}
+              </Label>
+              <Input
+                type="file"
+                multiple
+                accept="image/*"
+                onChange={(e) => {
+                  const newFiles = Array.from(e.target.files || []);
+                  if (images.length + newFiles.length <= 10) {
+                    setImages([...images, ...newFiles]);
+                  } else {
+                    alert('Maximum 10 images allowed');
+                  }
+                }}
+              />
+              {images.length > 0 && (
+                <div className="text-sm text-muted-foreground">
+                  {images.length} image(s) selected
+                </div>
+              )}
+            </div>
+            <Button type="submit" className="w-full">
+              {modalMode === 'edit' ? 'Update Product' : 'Create Product'}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!viewingProduct} onOpenChange={(open) => { if (!open) setViewingProduct(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{viewingProduct?.name}</DialogTitle>
+          </DialogHeader>
+
+          {viewingProduct && (
+            <>
+              {viewingProduct.imageUrls.length > 0 && (
+                <div>
+                  <img
+                    src={viewingProduct.imageUrls[0]}
+                    alt={viewingProduct.name}
+                    className="w-full h-64 object-cover rounded"
+                  />
+                  {viewingProduct.imageUrls.length > 1 && (
+                    <div className="grid grid-cols-5 gap-2 mt-2">
+                      {viewingProduct.imageUrls.map((url, idx) => (
+                        <img key={idx} src={url} alt="" className="w-full h-16 object-cover rounded" />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-2 text-sm">
+                <p className="text-muted-foreground">SKU: <span className="text-foreground">{viewingProduct.sku}</span></p>
+                <p className="text-muted-foreground">Category: <span className="text-foreground">{viewingProduct.category}</span></p>
+                <p className="text-muted-foreground">Price: <span className="text-green-600 font-bold">${viewingProduct.price}</span></p>
+                <p className="text-muted-foreground">Cost Price: <span className="text-foreground">${viewingProduct.costPrice}</span></p>
+                {viewingProduct.inventory && (
+                  <>
+                    <p className="text-muted-foreground">Stock: <span className="text-foreground">{viewingProduct.inventory.quantity}</span></p>
+                    <p className="text-muted-foreground">Available: <span className="text-foreground">{viewingProduct.inventory.availableQuantity}</span></p>
+                    <p className="text-muted-foreground">Reserved: <span className="text-foreground">{viewingProduct.inventory.reservedQuantity}</span></p>
+                  </>
+                )}
+                <p className="text-muted-foreground">
+                  Status:{' '}
+                  <Badge className={viewingProduct.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
+                    {viewingProduct.isActive ? 'Active' : 'Inactive'}
+                  </Badge>
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+                <Button onClick={() => { openEditModal(viewingProduct); setViewingProduct(null); }}>
+                  <Pencil /> Edit
+                </Button>
+                <Button variant="secondary" onClick={() => { openStockModal(viewingProduct); setViewingProduct(null); }}>
+                  <Package /> Manage Stock
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showStockModal} onOpenChange={setShowStockModal}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Stock: {stockProduct?.name}</DialogTitle>
+          </DialogHeader>
+
+          {stockProduct && (
+            <>
+              <div className="grid grid-cols-4 gap-4">
+                <div className="bg-blue-50 p-4 rounded-lg text-center">
+                  <Package className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-blue-600">{stockProduct.inventory?.quantity || 0}</p>
+                  <p className="text-sm text-muted-foreground">Total Stock</p>
+                </div>
+                <div className="bg-green-50 p-4 rounded-lg text-center">
+                  <TrendingUp className="w-8 h-8 text-green-600 mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-green-600">{stockProduct.inventory?.availableQuantity || 0}</p>
+                  <p className="text-sm text-muted-foreground">Available</p>
+                </div>
+                <div className="bg-yellow-50 p-4 rounded-lg text-center">
+                  <TrendingDown className="w-8 h-8 text-yellow-600 mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-yellow-600">{stockProduct.inventory?.reservedQuantity || 0}</p>
+                  <p className="text-sm text-muted-foreground">Reserved</p>
+                </div>
+                <div className={`p-4 rounded-lg text-center ${stockProduct.inventory?.isLowStock ? 'bg-red-50' : 'bg-muted'}`}>
+                  <AlertCircle className={`w-8 h-8 mx-auto mb-2 ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-muted-foreground'}`} />
+                  <p className={`text-2xl font-bold ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-muted-foreground'}`}>
+                    {stockProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">Status</p>
+                </div>
+              </div>
+
+              <div className="border-t pt-4">
+                <h3 className="font-semibold mb-3">Adjust Stock</h3>
+                <div className="grid grid-cols-4 gap-3">
+                  <Select value={stockAdjust.movementType} onValueChange={(value: any) => setStockAdjust({ ...stockAdjust, movementType: value })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="IN">Stock In</SelectItem>
+                      <SelectItem value="OUT">Stock Out</SelectItem>
+                      <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
+                      <SelectItem value="RETURN">Return</SelectItem>
+                      <SelectItem value="DAMAGE">Damaged</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    type="number"
+                    min="1"
+                    placeholder="Quantity"
+                    value={stockAdjust.quantity}
+                    onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Notes (optional)"
+                    value={stockAdjust.notes}
+                    onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
+                  />
+                  <Button onClick={handleStockAdjust}>
+                    <Plus /> Update
+                  </Button>
+                </div>
+              </div>
+
+              <div className="border-t pt-4">
+                <h3 className="font-semibold mb-3 flex items-center">
+                  <History className="w-4 h-4 mr-2" />
+                  Stock History
+                </h3>
+                {stockLoading ? (
+                  <p className="text-muted-foreground">Loading history...</p>
+                ) : stockHistory.length === 0 ? (
+                  <p className="text-muted-foreground">No stock history yet</p>
+                ) : (
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {stockHistory.map((movement) => (
+                      <div key={movement.id} className="flex items-center justify-between p-3 bg-muted rounded text-sm">
+                        <div>
+                          <span className={`font-medium ${movement.quantityChange > 0 ? 'text-green-600' : 'text-destructive'}`}>
+                            {movement.quantityChange > 0 ? '+' : ''}{movement.quantityChange}
+                          </span>
+                          <span className="text-muted-foreground ml-2">({movement.movementType})</span>
+                          {movement.notes && <span className="text-muted-foreground ml-2">- {movement.notes}</span>}
+                        </div>
+                        <div className="text-muted-foreground text-right">
+                          <p>{movement.createdByName}</p>
+                          <p className="text-xs">{new Date(movement.createdAt).toLocaleString()}</p>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 )}
               </div>
-            )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
-            <div className="space-y-2 text-sm">
-              <p className="text-gray-600">SKU: <span className="text-gray-900">{viewingProduct.sku}</span></p>
-              <p className="text-gray-600">Category: <span className="text-gray-900">{viewingProduct.category}</span></p>
-              <p className="text-gray-600">Price: <span className="text-green-600 font-bold">${viewingProduct.price}</span></p>
-              <p className="text-gray-600">Cost Price: <span className="text-gray-900">${viewingProduct.costPrice}</span></p>
-              {viewingProduct.inventory && (
-                <>
-                  <p className="text-gray-600">Stock: <span className="text-gray-900">{viewingProduct.inventory.quantity}</span></p>
-                  <p className="text-gray-600">Available: <span className="text-gray-900">{viewingProduct.inventory.availableQuantity}</span></p>
-                  <p className="text-gray-600">Reserved: <span className="text-gray-900">{viewingProduct.inventory.reservedQuantity}</span></p>
-                </>
-              )}
-              <p className="text-gray-600">
-                Status: <span className={viewingProduct.isActive ? 'text-green-600' : 'text-red-500'}>
-                  {viewingProduct.isActive ? 'Active' : 'Inactive'}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex gap-2 mt-6">
-              <Button onClick={() => { openEditModal(viewingProduct); setViewingProduct(null); }} className="bg-blue-600 hover:bg-blue-700 text-white">
-                <Pencil className="w-4 h-4 mr-2" />
-                Edit
-              </Button>
-              <Button onClick={() => { openStockModal(viewingProduct); setViewingProduct(null); }} className="bg-green-600 hover:bg-green-700 text-white">
-                <Package className="w-4 h-4 mr-2" />
-                Manage Stock
-              </Button>
-              <Button onClick={() => setViewingProduct(null)} className="bg-gray-100 hover:bg-gray-200 text-gray-700">
-                Close
-              </Button>
-            </div>
-          </Card>
+      <div className="flex-1 overflow-y-auto min-h-0 pr-2 space-y-3">
+        <div className="flex gap-3 items-center">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by name or SKU..."
+              value={localSearch}
+              onChange={(e) => { setLocalSearch(e.target.value); setCurrentPage(1); }}
+              className="pl-10"
+            />
+          </div>
+          <Select value={categoryFilter} onValueChange={(v) => { if (v !== null) { setCategoryFilter(v); setCurrentPage(1); } }}>
+            <SelectTrigger className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map(cat => (
+                <SelectItem key={cat} value={cat}>{cat === 'all' ? 'All Categories' : cat}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={stockFilter} onValueChange={(v) => { if (v !== null) { setStockFilter(v); setCurrentPage(1); } }}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Stock</SelectItem>
+              <SelectItem value="in">In Stock</SelectItem>
+              <SelectItem value="low">Low Stock</SelectItem>
+              <SelectItem value="out">Out of Stock</SelectItem>
+            </SelectContent>
+          </Select>
+          <label className="flex items-center gap-2 text-muted-foreground cursor-pointer whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={showActiveOnly}
+              onChange={(e) => setShowActiveOnly(e.target.checked)}
+              className="rounded border-border bg-background text-primary"
+            />
+            <span className="text-sm">Active Only</span>
+          </label>
         </div>
-      )}
-
-      {showStockModal && stockProduct && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowStockModal(false)}>
-          <Card className="p-6 bg-white border-gray-200 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-2xl font-bold text-gray-900">Stock: {stockProduct.name}</h2>
-              <button onClick={() => setShowStockModal(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-4 gap-4 mb-6">
-              <div className="bg-blue-50 p-4 rounded-lg text-center">
-                <Package className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-blue-600">{stockProduct.inventory?.quantity || 0}</p>
-                <p className="text-sm text-gray-600">Total Stock</p>
-              </div>
-              <div className="bg-green-50 p-4 rounded-lg text-center">
-                <TrendingUp className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-green-600">{stockProduct.inventory?.availableQuantity || 0}</p>
-                <p className="text-sm text-gray-600">Available</p>
-              </div>
-              <div className="bg-yellow-50 p-4 rounded-lg text-center">
-                <TrendingDown className="w-8 h-8 text-yellow-600 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-yellow-600">{stockProduct.inventory?.reservedQuantity || 0}</p>
-                <p className="text-sm text-gray-600">Reserved</p>
-              </div>
-              <div className={`p-4 rounded-lg text-center ${stockProduct.inventory?.isLowStock ? 'bg-red-50' : 'bg-gray-50'}`}>
-                <AlertCircle className={`w-8 h-8 mx-auto mb-2 ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-gray-400'}`} />
-                <p className={`text-2xl font-bold ${stockProduct.inventory?.isLowStock ? 'text-red-600' : 'text-gray-600'}`}>
-                  {stockProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
-                </p>
-                <p className="text-sm text-gray-600">Status</p>
-              </div>
-            </div>
-
-            <div className="border-t pt-4 mb-4">
-              <h3 className="font-semibold text-gray-900 mb-3">Adjust Stock</h3>
-              <div className="grid grid-cols-4 gap-3">
-                <select
-                  value={stockAdjust.movementType}
-                  onChange={(e) => setStockAdjust({ ...stockAdjust, movementType: e.target.value as any })}
-                  className="px-3 py-2 border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="IN">Stock In</option>
-                  <option value="OUT">Stock Out</option>
-                  <option value="ADJUSTMENT">Adjustment</option>
-                  <option value="RETURN">Return</option>
-                  <option value="DAMAGE">Damaged</option>
-                </select>
-                <Input
-                  type="number"
-                  min="1"
-                  placeholder="Quantity"
-                  value={stockAdjust.quantity}
-                  onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
-                />
-                <Input
-                  placeholder="Notes (optional)"
-                  value={stockAdjust.notes}
-                  onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
-                />
-                <Button onClick={handleStockAdjust} className="bg-green-600 hover:bg-green-700 text-white">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Update
-                </Button>
-              </div>
-            </div>
-
-            <div className="border-t pt-4">
-              <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
-                <History className="w-4 h-4 mr-2" />
-                Stock History
-              </h3>
-              {stockLoading ? (
-                <p className="text-gray-500">Loading history...</p>
-              ) : stockHistory.length === 0 ? (
-                <p className="text-gray-500">No stock history yet</p>
-              ) : (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {stockHistory.map((movement) => (
-                    <div key={movement.id} className="flex items-center justify-between p-3 bg-gray-50 rounded text-sm">
-                      <div>
-                        <span className={`font-medium ${movement.quantityChange > 0 ? 'text-green-600' : 'text-red-500'}`}>
-                          {movement.quantityChange > 0 ? '+' : ''}{movement.quantityChange}
-                        </span>
-                        <span className="text-gray-600 ml-2">({movement.movementType})</span>
-                        {movement.notes && <span className="text-gray-500 ml-2">- {movement.notes}</span>}
-                      </div>
-                      <div className="text-gray-500 text-right">
-                        <p>{movement.createdByName}</p>
-                        <p className="text-xs">{new Date(movement.createdAt).toLocaleString()}</p>
-                      </div>
+        <div className="border border-border rounded-lg overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead className="w-[60px]">Image</TableHead>
+                <TableHead>Product</TableHead>
+                <TableHead>SKU</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">Stock</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right w-[140px]">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                </TableRow>
+              ) : paginatedProducts.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No products found</TableCell>
+                </TableRow>
+              ) : paginatedProducts.map((product) => (
+                <TableRow key={product.id} className="group hover:bg-muted/50">
+                  <TableCell>
+                    <div
+                      className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer"
+                      onClick={() => handleViewProduct(product.id)}
+                    >
+                      {product.imageUrls.length > 0 ? (
+                        <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <ShoppingCart className="w-4 h-4 text-muted-foreground/40" />
+                        </div>
+                      )}
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </Card>
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className="font-medium text-foreground cursor-pointer hover:text-primary transition-colors"
+                      onClick={() => handleViewProduct(product.id)}
+                    >
+                      {product.name}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">{product.sku}</TableCell>
+                  <TableCell>{product.category}</TableCell>
+                  <TableCell className="text-right font-medium">${product.price}</TableCell>
+                  <TableCell className="text-right">
+                    <span className={product.inventory?.isLowStock ? 'text-destructive font-medium' : ''}>
+                      {product.inventory?.quantity || 0}
+                      {product.inventory?.isLowStock && <span className="text-destructive text-xs ml-1">Low</span>}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      className={
+                        product.isActive
+                          ? 'bg-emerald-500/90 text-white'
+                          : 'bg-muted-foreground/80 text-background'
+                      }
+                    >
+                      {product.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon-sm" onClick={() => handleViewProduct(product.id)}>
+                        <Eye className="size-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" onClick={() => openStockModal(product)}>
+                        <Package className="size-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" onClick={() => openEditModal(product)}>
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
-      )}
-
-      <div className="space-y-4">
-        {products.map((product) => (
-          <Card key={product.id} className="p-4 bg-white border-gray-200 hover:border-blue-500/50 transition-colors">
-            <div className="flex gap-4 items-center">
-              <div className="w-24 h-24 flex-shrink-0">
-                {product.imageUrls.length > 0 ? (
-                  <img
-                    src={product.imageUrls[0]}
-                    alt={product.name}
-                    className="w-full h-full object-cover rounded cursor-pointer"
-                    onClick={() => handleViewProduct(product.id)}
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gray-100 rounded flex items-center justify-center">
-                    <AlertCircle className="w-8 h-8 text-gray-400" />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <h3 className="text-lg font-semibold text-gray-900 truncate">{product.name}</h3>
-                <div className="flex items-center gap-4 mt-1">
-                  <p className="text-gray-600 text-sm">SKU: {product.sku}</p>
-                  <p className="text-gray-600 text-sm">Category: {product.category}</p>
-                  <span className={`text-sm ${product.isActive ? 'text-green-600' : 'text-red-500'}`}>
-                    {product.isActive ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <p className="text-green-600 font-bold text-lg">${product.price}</p>
-                <p className="text-gray-600 text-sm">
-                  Stock: {product.inventory?.quantity || 0}
-                  {product.inventory?.isLowStock && <span className="text-red-500 ml-1">Low</span>}
-                </p>
-              </div>
-
-              <div className="flex gap-2 flex-shrink-0">
-                <Button
-                  onClick={() => handleViewProduct(product.id)}
-                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-3 py-2"
-                >
-                  <Eye className="w-4 h-4" />
-                </Button>
-                <Button
-                  onClick={() => openStockModal(product)}
-                  className="bg-green-600 hover:bg-green-700 text-white text-sm px-3 py-2"
-                >
-                  <Package className="w-4 h-4" />
-                </Button>
-                <Button
-                  onClick={() => openEditModal(product)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-sm px-3 py-2"
-                >
-                  <Pencil className="w-4 h-4" />
-                </Button>
-                <Button
-                  onClick={() => handleDelete(product.id)}
-                  className="bg-red-50 text-red-500 hover:bg-red-100 text-sm px-3 py-2"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ))}
       </div>
 
-      {products.length === 0 && !loading && (
-        <div className="text-center text-gray-500 py-12">
-          No products found
+      {!loading && totalPages > 1 && (
+        <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, filteredProducts.length)} of {filteredProducts.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="size-4" /> Previous
+            </Button>
+            {(() => {
+              const pages: (number | string)[] = [];
+              if (totalPages <= 5) {
+                for (let i = 1; i <= totalPages; i++) pages.push(i);
+              } else {
+                pages.push(1);
+                if (currentPage > 3) pages.push('...');
+                const start = Math.max(2, currentPage - 1);
+                const end = Math.min(totalPages - 1, currentPage + 1);
+                for (let i = start; i <= end; i++) pages.push(i);
+                if (currentPage < totalPages - 2) pages.push('...');
+                pages.push(totalPages);
+              }
+              return pages.map((page, i) =>
+                typeof page === 'string' ? (
+                  <span key={`e${i}`} className="px-1">...</span>
+                ) : (
+                  <Button
+                    key={page}
+                    variant={page === currentPage ? 'default' : 'outline'}
+                    size="sm"
+                    className="min-w-9"
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </Button>
+                )
+              );
+            })()}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              Next <ChevronRight className="size-4" />
+            </Button>
+          </div>
         </div>
       )}
+
+      <Dialog open={!!deleteConfirmProduct} onOpenChange={(open) => { if (!open) setDeleteConfirmProduct(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete Product</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete <strong>{deleteConfirmProduct?.name}</strong>? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={() => setDeleteConfirmProduct(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={async () => {
+              if (deleteConfirmProduct) {
+                await handleDelete(deleteConfirmProduct.id);
+                setDeleteConfirmProduct(null);
+              }
+            }}>Delete</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

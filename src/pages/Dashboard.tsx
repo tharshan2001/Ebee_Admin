@@ -5,204 +5,195 @@ import {
   Truck,
   TrendingUp,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
 } from 'lucide-react'
-import { cn } from '../lib/utils'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { NumberTicker } from '@/components/ui/number-ticker'
+import { BlurFade } from '@/components/ui/blur-fade'
 
-// Mock data for KPIs
 const kpis = [
-  { name: 'Orders Today', value: '47', change: '+12%', trend: 'up', icon: ShoppingCart },
-  { name: 'Active Agents', value: '128', change: '+5%', trend: 'up', icon: Users },
-  { name: 'Commission Locked', value: '$12,450', change: '+$2,100', trend: 'up', icon: DollarSign },
-  { name: 'Deliveries Today', value: '34', change: '-3%', trend: 'down', icon: Truck },
+  { name: 'Orders Today', value: 47, change: '+12%', trend: 'up', icon: ShoppingCart, prefix: '' },
+  { name: 'Active Agents', value: 128, change: '+5%', trend: 'up', icon: Users, prefix: '' },
+  { name: 'Commission Locked', value: 12450, change: '+$2,100', trend: 'up', icon: DollarSign, prefix: '$' },
+  { name: 'Deliveries Today', value: 34, change: '-3%', trend: 'down', icon: Truck, prefix: '' },
 ]
+
+const statusBadges: Record<string, { className: string; label: string }> = {
+  processing: { className: 'text-[#2fd6a1] border-[rgba(47,214,161,0.4)]', label: 'Processing' },
+  out_for_delivery: { className: 'text-[#818cf8] border-[rgba(129,140,248,0.4)]', label: 'Out for Delivery' },
+  delivered: { className: 'text-emerald-600 border-emerald-200', label: 'Delivered' },
+  locked: { className: 'text-amber-600 border-amber-200', label: 'Commission Locked' },
+}
 
 export default function Dashboard() {
   return (
     <div>
-      {/* Page header */}
-      <div className="md:flex md:items-center md:justify-between">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-heading text-[#1a1a1a]">
-            Dashboard
-          </h2>
-          <p className="mt-2 text-sm font-[400] text-[#6b7280]">
-            Welcome back, Admin. Here's what's happening today.
-          </p>
-        </div>
-        <div className="mt-4 flex md:ml-4 md:mt-0">
-          <button className="btn-secondary">
-            Export Report
-          </button>
-        </div>
-      </div>
-
-      {/* KPICards */}
-      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map((kpi) => (
-          <div key={kpi.name} className="card-elevated">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-[400] text-[#6b7280]">{kpi.name}</p>
-                <p className="mt-2 text-3xl font-[300] tracking-[-0.96px] text-[#1a1a1a] tabular-nums">
-                  {kpi.value}
-                </p>
-              </div>
-              <div className="rounded-[6px] bg-[#f9fafb] p-3 border border-[#e5e7eb]">
-                <kpi.icon className="h-6 w-6 text-[#3b82f6]" aria-hidden="true" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-center text-sm">
-              {kpi.trend === 'up' ? (
-                <ArrowUpRight className="h-4 w-4 text-[#10b981]" />
-              ) : (
-                <ArrowDownRight className="h-4 w-4 text-[#ef4444]" />
-              )}
-              <span className={cn(
-                "ml-1 font-[400] tabular-nums",
-                kpi.trend === 'up' ? "text-[#10b981]" : "text-[#ef4444]"
-              )}>
-                {kpi.change}
-              </span>
-              <span className="ml-2 text-[#6b7280] font-[400]">vs last week</span>
-            </div>
+      <BlurFade>
+        <div className="md:flex md:items-center md:justify-between">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">
+              Dashboard
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Welcome back, Admin. Here's what's happening today.
+            </p>
           </div>
+          <div className="mt-4 flex md:ml-4 md:mt-0">
+            <Button variant="outline">Export Report</Button>
+          </div>
+        </div>
+      </BlurFade>
+
+      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((kpi, idx) => (
+          <BlurFade key={kpi.name} delay={idx * 0.05}>
+            <Card className="relative overflow-hidden">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">{kpi.name}</p>
+                    <p className="mt-2 text-3xl font-light tracking-tight text-foreground tabular-nums">
+                      {kpi.prefix && <span className="text-base font-normal text-muted-foreground">{kpi.prefix}</span>}
+                      <NumberTicker value={kpi.value} />
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-muted p-3">
+                    <kpi.icon className="h-6 w-6 text-primary" aria-hidden="true" />
+                  </div>
+                </div>
+                <div className="mt-4 flex items-center text-sm">
+                  {kpi.trend === 'up' ? (
+                    <ArrowUpRight className="h-4 w-4 text-emerald-500" />
+                  ) : (
+                    <ArrowDownRight className="h-4 w-4 text-destructive" />
+                  )}
+                  <span className={`ml-1 font-medium tabular-nums ${kpi.trend === 'up' ? 'text-emerald-500' : 'text-destructive'}`}>
+                    {kpi.change}
+                  </span>
+                  <span className="ml-2 text-muted-foreground">vs last week</span>
+                </div>
+              </CardContent>
+            </Card>
+          </BlurFade>
         ))}
       </div>
 
-      {/* Charts Section */}
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Sales Chart */}
-        <div className="card-elevated">
-          <h3 className="text-subheading text-[#1a1a1a]">Sales Overview</h3>
-          <p className="mt-1 text-sm font-[400] text-[#6b7280]">
-            30-day performance comparison
-          </p>
-          <div className="mt-6 h-64 flex items-center justify-center border border-dashed border-[#e5e7eb] rounded-[8px]">
-            <div className="text-center">
-              <TrendingUp className="mx-auto h-12 w-12 text-[#3b82f6]" />
-              <p className="mt-2 text-sm font-[400] text-[#6b7280]">
-                Chart visualization will render here
+        <BlurFade>
+          <Card>
+            <CardContent className="p-6">
+              <h3 className="text-base font-medium text-foreground">Sales Overview</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                30-day performance comparison
               </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Agent Leaderboard Preview */}
-        <div className="card-elevated">
-          <h3 className="text-subheading text-[#1a1a1a]">Top Agents</h3>
-          <p className="mt-1 text-sm font-[400] text-[#6b7280]">
-            Current month performance
-          </p>
-          <div className="mt-6 space-y-4">
-            {[
-              { rank: 1, name: 'Sarah K.', commissions: 'LKR 3,450', orders: 28 },
-              { rank: 2, name: 'Mike R.', commissions: 'LKR 2,890', orders: 24 },
-              { rank: 3, name: 'Lisa M.', commissions: 'LKR 2,340', orders: 19 },
-              { rank: 4, name: 'John D.', commissions: 'LKR 1,980', orders: 16 },
-              { rank: 5, name: 'Amy S.', commissions: 'LKR 1,650', orders: 14 },
-            ].map((agent) => (
-              <div key={agent.rank} className="flex items-center justify-between border-b border-[#e5e7eb] pb-4 last:border-0 last:pb-0">
-                <div className="flex items-center gap-3">
-                  <span className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-full text-sm font-[400]",
-                    agent.rank === 1 ? "bg-[#3b82f6] text-white" :
-                    agent.rank === 2 ? "bg-[#60a5fa] text-white" :
-                    agent.rank === 3 ? "bg-[#f9fafb] text-[#1a1a1a] border border-[#e5e7eb]" :
-                    "bg-[#f9fafb] text-[#6b7280] border border-[#e5e7eb]"
-                  )}>
-                    {agent.rank}
-                  </span>
-                  <div>
-                    <p className="text-sm font-[400] text-[#1a1a1a]">{agent.name}</p>
-                    <p className="text-xs font-[400] text-[#6b7280]">{agent.orders} orders</p>
-                  </div>
+              <div className="mt-6 flex h-64 items-center justify-center rounded-lg border border-dashed border-border">
+                <div className="text-center">
+                  <TrendingUp className="mx-auto h-12 w-12 text-primary" />
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Chart visualization will render here
+                  </p>
                 </div>
-                <p className="text-sm font-[400] tabular-nums text-[#1a1a1a]">{agent.commissions}</p>
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
+        </BlurFade>
 
-      {/* Recent Orders Table */}
-      <div className="mt-8 card-elevated">
-        <h3 className="text-subheading text-[#1a1a1a]">Recent Orders</h3>
-        <div className="mt-6 flow-root">
-          <div className="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
-            <table className="min-w-full divide-y divide-[#e5e7eb]">
-              <thead>
-                <tr>
-                  <th className="py-3.5 pl-4 pr-3 text-left text-sm font-[400] text-[#6b7280] sm:pl-6 lg:pl-8">
-                    Order ID
-                  </th>
-                  <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                    Customer
-                  </th>
-                  <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                    Agent
-                  </th>
-                  <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                    Amount
-                  </th>
-                  <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e5e7eb]">
+        <BlurFade delay={0.1}>
+          <Card>
+            <CardContent className="p-6">
+              <h3 className="text-base font-medium text-foreground">Top Agents</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Current month performance
+              </p>
+              <div className="mt-6 space-y-4">
                 {[
-                  { id: 'ORD-1042', customer: 'James Wilson', agent: 'Sarah K.', amount: 'LKR 875.00', status: 'delivered' },
-                  { id: 'ORD-1041', customer: 'Maria Garcia', agent: 'Mike R.', amount: 'LKR 1,240.00', status: 'out_for_delivery' },
-                  { id: 'ORD-1040', customer: 'David Lee', agent: 'Lisa M.', amount: 'LKR 650.00', status: 'processing' },
-                  { id: 'ORD-1039', customer: 'Sarah Ahmed', agent: 'John D.', amount: 'LKR 2,100.00', status: 'delivered' },
-                  { id: 'ORD-1038', customer: 'Tom Brown', agent: 'Amy S.', amount: 'LKR 430.00', status: 'locked' },
-                ].map((order) => (
-                  <tr key={order.id} className="hover:bg-[#f9fafb]">
-                    <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-[400] tabular-nums text-[#1a1a1a] sm:pl-6 lg:pl-8">
-                      {order.id}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4">
+                  { rank: 1, name: 'Sarah K.', commissions: 'LKR 3,450', orders: 28 },
+                  { rank: 2, name: 'Mike R.', commissions: 'LKR 2,890', orders: 24 },
+                  { rank: 3, name: 'Lisa M.', commissions: 'LKR 2,340', orders: 19 },
+                  { rank: 4, name: 'John D.', commissions: 'LKR 1,980', orders: 16 },
+                  { rank: 5, name: 'Amy S.', commissions: 'LKR 1,650', orders: 14 },
+                ].map((agent) => (
+                  <div key={agent.rank} className="flex items-center justify-between border-b border-border pb-4 last:border-0 last:pb-0">
+                    <div className="flex items-center gap-3">
+                      <Badge
+                        variant={agent.rank <= 3 ? 'default' : 'outline'}
+                        className={`flex h-8 w-8 items-center justify-center rounded-full p-0 text-sm ${
+                          agent.rank === 1
+                            ? 'bg-primary text-primary-foreground'
+                            : agent.rank === 2
+                              ? 'bg-blue-400 text-white'
+                              : agent.rank === 3
+                                ? 'bg-muted text-foreground border-border'
+                                : 'bg-muted text-muted-foreground border-border'
+                        }`}
+                      >
+                        {agent.rank}
+                      </Badge>
                       <div>
-                        <p className="text-sm font-[400] text-[#1a1a1a]">{order.customer}</p>
+                        <p className="text-sm font-medium text-foreground">{agent.name}</p>
+                        <p className="text-xs text-muted-foreground">{agent.orders} orders</p>
                       </div>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
-                      {order.agent}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] tabular-nums text-[#1a1a1a]">
-                      {order.amount}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4">
-                      <StatusBadge status={order.status} />
-                    </td>
-                  </tr>
+                    </div>
+                    <p className="text-sm font-medium tabular-nums text-foreground">{agent.commissions}</p>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </div>
+            </CardContent>
+          </Card>
+        </BlurFade>
       </div>
+
+      <BlurFade delay={0.15}>
+        <div className="mt-8">
+          <Card>
+            <CardContent className="p-6">
+              <h3 className="text-base font-medium text-foreground">Recent Orders</h3>
+              <div className="mt-6">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order ID</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Agent</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {[
+                      { id: 'ORD-1042', customer: 'James Wilson', agent: 'Sarah K.', amount: 'LKR 875.00', status: 'delivered' },
+                      { id: 'ORD-1041', customer: 'Maria Garcia', agent: 'Mike R.', amount: 'LKR 1,240.00', status: 'out_for_delivery' },
+                      { id: 'ORD-1040', customer: 'David Lee', agent: 'Lisa M.', amount: 'LKR 650.00', status: 'processing' },
+                      { id: 'ORD-1039', customer: 'Sarah Ahmed', agent: 'John D.', amount: 'LKR 2,100.00', status: 'delivered' },
+                      { id: 'ORD-1038', customer: 'Tom Brown', agent: 'Amy S.', amount: 'LKR 430.00', status: 'locked' },
+                    ].map((order) => {
+                      const badge = statusBadges[order.status] || { className: '', label: order.status }
+                      return (
+                        <TableRow key={order.id}>
+                          <TableCell className="font-medium tabular-nums text-foreground">{order.id}</TableCell>
+                          <TableCell>
+                            <span className="text-foreground">{order.customer}</span>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{order.agent}</TableCell>
+                          <TableCell className="tabular-nums text-foreground">{order.amount}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={badge.className}>
+                              {badge.label}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </BlurFade>
     </div>
-  )
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const badges: Record<string, {class: string, label: string}> = {
-    'processing': { class: 'bg-[rgba(47,214,161,0.2)] text-[#2fd6a1] border border-[rgba(47,214,161,0.4)]', label: 'Processing' },
-    'out_for_delivery': { class: 'bg-[rgba(129,140,248,0.2)] text-[#818cf8] border border-[rgba(129,140,248,0.4)]', label: 'Out for Delivery' },
-    'delivered': { class: 'badge-success', label: 'Delivered' },
-    'locked': { class: 'badge-warning', label: 'Commission Locked' },
-  }
-
-  const badge = badges[status] || { class: 'badge-neutral', label: status }
-
-  return (
-    <span className={cn(
-      "inline-flex items-center rounded-[9999px] px-2 py-1 text-xs font-[400]",
-      badge.class
-    )}>
-      {badge.label}
-    </span>
   )
 }

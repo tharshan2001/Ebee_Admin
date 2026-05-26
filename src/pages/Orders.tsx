@@ -2,11 +2,16 @@ import { useState, useEffect } from 'react';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { productService, type ProductResponse } from '../services/productService';
-import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
-import { Input } from '../components/ui/input';
-import { Plus, Search, Eye, X, CheckCircle, XCircle, Package } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Plus, Search, Eye, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
   { value: 'PENDING', label: 'Pending', color: 'bg-yellow-100 text-yellow-800' },
@@ -18,6 +23,8 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
   { value: 'RETURNED', label: 'Returned', color: 'bg-gray-100 text-gray-800' },
 ];
 
+const ITEMS_PER_PAGE = 10
+
 export default function Orders() {
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,6 +32,7 @@ export default function Orders() {
   const [viewingOrder, setViewingOrder] = useState<OrderResponse | null>(null);
   const [searchOrder, setSearchOrder] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState(1);
   
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [products, setProducts] = useState<ProductResponse[]>([]);
@@ -150,263 +158,346 @@ export default function Orders() {
     return true;
   });
 
-  if (loading) return <div className="p-8 text-center">Loading orders...</div>;
+  const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE)
+  const paginatedOrders = filteredOrders.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  const getPageNumbers = () => {
+    const pages: (number | string)[] = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      if (currentPage > 3) pages.push('...')
+      const start = Math.max(2, currentPage - 1)
+      const end = Math.min(totalPages - 1, currentPage + 1)
+      for (let i = start; i <= end; i++) pages.push(i)
+      if (currentPage < totalPages - 2) pages.push('...')
+      pages.push(totalPages)
+    }
+    return pages
+  }
+
+  const orderStats = [
+    { label: 'Total', count: orders.length, icon: ClipboardList, color: 'text-primary', bg: 'bg-primary/10' },
+    { label: 'Pending', count: orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/10' },
+    { label: 'Processing', count: orders.filter(o => o.status === 'PROCESSING').length, icon: Truck, color: 'text-purple-600', bg: 'bg-purple-600/10' },
+    { label: 'Delivered', count: orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-600/10' },
+    { label: 'Cancelled', count: orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length, icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/10' },
+  ]
+
+  if (loading) return <div className="flex justify-center p-8 text-muted-foreground">Loading orders...</div>;
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Orders</h1>
-          <p className="text-gray-500 text-sm mt-1">{orders.length} orders</p>
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Header */}
+      <div className="shrink-0 pb-4 space-y-4 bg-background">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">Orders</h2>
+            <p className="text-sm text-muted-foreground">Track and manage customer orders</p>
+          </div>
+          <Button onClick={openCreateModal}>
+            <Plus /> Create Order
+          </Button>
         </div>
-        <Button onClick={openCreateModal} className="bg-blue-600 hover:bg-blue-700 text-white">
-          <Plus className="w-4 h-4 mr-2" />
-          Create Order
-        </Button>
-      </div>
 
-      <Card className="mb-6 p-4 bg-white border-gray-200">
+        {/* Stats */}
+        <div className="grid grid-cols-5 gap-4">
+          {orderStats.map(s => {
+            const Icon = s.icon
+            return (
+              <Card key={s.label}>
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className={`rounded-lg ${s.bg} p-2`}>
+                    <Icon className={`h-5 w-5 ${s.color}`} />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">{s.label}</p>
+                    <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+
+        {/* Search + Filter */}
         <div className="flex gap-4 items-center">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
               type="text"
               placeholder="Search by order number..."
               value={searchOrder}
               onChange={(e) => setSearchOrder(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearchOrder()}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="pl-10"
             />
           </div>
-          <Button onClick={handleSearchOrder} className="bg-gray-100 hover:bg-gray-200">
+          <Button variant="secondary" onClick={handleSearchOrder}>
             Search
           </Button>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md"
-          >
-            <option value="">All Statuses</option>
-            {STATUS_OPTIONS.map(s => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
+          <Select value={statusFilter} onValueChange={(value) => value !== null && setStatusFilter(value)}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Statuses</SelectItem>
+              {STATUS_OPTIONS.map(s => (
+                <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-      </Card>
+      </div>
 
-      {/* Create Order Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowModal(false)}>
-          <Card className="p-6 bg-white max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Create Order</h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Agent *</label>
-                <select
-                  value={formData.agentId}
-                  onChange={(e) => setFormData({ ...formData, agentId: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  required
-                >
-                  <option value="">Select Agent</option>
-                  {agents.filter(a => a.isActive).map(a => (
-                    <option key={a.id} value={a.id}>
-                      {a.agentCode} - {a.fullName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-                <textarea
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  rows={2}
-                  placeholder="Optional notes..."
-                />
-              </div>
-
-              <div>
-                <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm font-medium text-gray-700">Products *</label>
-                  <Button type="button" onClick={handleAddItem} className="text-sm bg-gray-100 hover:bg-gray-200">
-                    <Plus className="w-4 h-4 mr-1" /> Add Product
+      {/* Order list */}
+      <div className="flex-1 overflow-y-auto min-h-0 space-y-3">
+        {filteredOrders.length === 0 ? (
+          <div className="flex justify-center py-12 text-muted-foreground">No orders found</div>
+        ) : (
+          paginatedOrders.map((order) => (
+            <Card key={order.id} className="hover:ring-blue-500/50">
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3">
+                      <p className="font-mono text-sm font-medium">{order.orderNumber}</p>
+                      <Badge className={getStatusColor(order.status)}>
+                        {order.status}
+                      </Badge>
+                    </div>
+                    <p className="text-muted-foreground text-sm mt-1">
+                      {order.agentCode} - {order.agentName}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-lg">LKR {order.totalAmount.toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">{order.items.length} item(s)</p>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => setViewingOrder(order)} className="ml-4">
+                    <Eye />
                   </Button>
                 </div>
-                {orderItems.map((item, idx) => (
-                  <div key={idx} className="flex gap-2 mb-2 items-center">
-                    <select
-                      value={item.productId}
-                      onChange={(e) => handleItemChange(idx, 'productId', e.target.value)}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-md"
-                    >
-                      <option value="">Select Product</option>
+              </CardContent>
+            </Card>
+          ))
+        )}
+
+        {/* Pagination */}
+        {filteredOrders.length > 0 && (
+          <div className="flex items-center justify-between px-2 pt-2 pb-4">
+            <p className="text-sm text-muted-foreground">
+              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredOrders.length)} of {filteredOrders.length} orders
+            </p>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              {getPageNumbers().map((page, i) =>
+                typeof page === 'string' ? (
+                  <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+                ) : (
+                  <Button
+                    key={page}
+                    variant={page === currentPage ? 'default' : 'outline'}
+                    size="icon"
+                    className="h-8 w-8 text-xs"
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </Button>
+                )
+              )}
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Create Order Dialog */}
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create Order</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Agent *</Label>
+              <Select value={formData.agentId} onValueChange={(value) => value !== null && setFormData({ ...formData, agentId: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Agent" />
+                </SelectTrigger>
+                <SelectContent>
+                  {agents.filter(a => a.isActive).map(a => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.agentCode} - {a.fullName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Notes</Label>
+              <Textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                rows={2}
+                placeholder="Optional notes..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <Label>Products *</Label>
+                <Button type="button" variant="secondary" size="sm" onClick={handleAddItem}>
+                  <Plus /> Add Product
+                </Button>
+              </div>
+              {orderItems.map((item, idx) => (
+                <div key={idx} className="flex gap-2 items-center">
+                  <Select value={item.productId} onValueChange={(value) => value !== null && handleItemChange(idx, 'productId', value)}>
+                    <SelectTrigger className="flex-1">
+                      <SelectValue placeholder="Select Product" />
+                    </SelectTrigger>
+                    <SelectContent>
                       {products.map(p => (
-                        <option key={p.id} value={p.id}>
+                        <SelectItem key={p.id} value={p.id}>
                           {p.name} ({p.sku}) - Stock: {p.inventory?.quantity || 0}
-                        </option>
+                        </SelectItem>
                       ))}
-                    </select>
-                    <Input
-                      type="number"
-                      min="1"
-                      value={item.quantity}
-                      onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
-                      className="w-20"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(idx)}
-                      className="text-red-500 hover:text-red-700"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={item.quantity}
+                    onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
+                    className="w-20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem(idx)}
+                    className="text-destructive hover:text-destructive/80"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              ))}
+              {orderItems.length === 0 && (
+                <p className="text-muted-foreground text-sm">Click "Add Product" to add items</p>
+              )}
+            </div>
+
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? 'Creating...' : 'Create Order'}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Order Dialog */}
+      <Dialog open={!!viewingOrder} onOpenChange={(open) => { if (!open) setViewingOrder(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Order {viewingOrder?.orderNumber}</DialogTitle>
+            {viewingOrder && (
+              <DialogDescription>
+                {new Date(viewingOrder.createdAt).toLocaleString()}
+              </DialogDescription>
+            )}
+          </DialogHeader>
+
+          {viewingOrder && (
+            <>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Agent:</span>
+                  <span className="font-medium">{viewingOrder.agentCode} - {viewingOrder.agentName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Status:</span>
+                  <Badge className={getStatusColor(viewingOrder.status)}>
+                    {viewingOrder.status}
+                  </Badge>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total:</span>
+                  <span className="font-bold text-lg">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
+                </div>
+                {viewingOrder.notes && (
+                  <div>
+                    <span className="text-muted-foreground">Notes:</span>
+                    <p className="mt-1">{viewingOrder.notes}</p>
                   </div>
-                ))}
-                {orderItems.length === 0 && (
-                  <p className="text-gray-500 text-sm">Click "Add Product" to add items</p>
                 )}
               </div>
 
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                {submitting ? 'Creating...' : 'Create Order'}
-              </Button>
-            </form>
-          </Card>
-        </div>
-      )}
-
-      {/* View Order Modal */}
-      {viewingOrder && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setViewingOrder(null)}>
-          <Card className="p-6 bg-white max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <h2 className="text-xl font-bold">Order {viewingOrder.orderNumber}</h2>
-                <p className="text-sm text-gray-500">
-                  {new Date(viewingOrder.createdAt).toLocaleString()}
-                </p>
-              </div>
-              <button onClick={() => setViewingOrder(null)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-500">Agent:</span>
-                <span className="font-medium">{viewingOrder.agentCode} - {viewingOrder.agentName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Status:</span>
-                <span className={cn("px-2 py-0.5 rounded text-xs", getStatusColor(viewingOrder.status))}>
-                  {viewingOrder.status}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Total:</span>
-                <span className="font-bold text-lg">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
-              </div>
-              {viewingOrder.notes && (
-                <div>
-                  <span className="text-gray-500">Notes:</span>
-                  <p className="mt-1">{viewingOrder.notes}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-4 border-t pt-4">
-              <h3 className="font-semibold mb-2">Items</h3>
-              <div className="space-y-2">
-                {viewingOrder.items.map((item, idx) => (
-                  <div key={idx} className="flex justify-between items-center text-sm">
-                    <div>
-                      <p className="font-medium">{item.productName}</p>
-                      <p className="text-gray-500">{item.productSku} x {item.quantity}</p>
+              <div className="border-t pt-4">
+                <h3 className="font-semibold mb-2">Items</h3>
+                <div className="space-y-2">
+                  {viewingOrder.items.map((item, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-sm">
+                      <div>
+                        <p className="font-medium">{item.productName}</p>
+                        <p className="text-muted-foreground">{item.productSku} x {item.quantity}</p>
+                      </div>
+                      <p className="font-medium">LKR {item.subtotal.toLocaleString()}</p>
                     </div>
-                    <p className="font-medium">LKR {item.subtotal.toLocaleString()}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-6 flex gap-2 flex-wrap">
-              {viewingOrder.status === 'PENDING' && (
-                <>
-                  <Button onClick={() => handleStatusChange(viewingOrder.id, 'CONFIRMED')} className="bg-blue-600 text-white">
-                    Confirm
-                  </Button>
-                  <Button onClick={() => handleCancelOrder(viewingOrder.id)} className="bg-red-600 text-white">
-                    Cancel
-                  </Button>
-                </>
-              )}
-              {viewingOrder.status === 'CONFIRMED' && (
-                <Button onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')} className="bg-purple-600 text-white">
-                  Start Processing
-                </Button>
-              )}
-              {viewingOrder.status === 'PROCESSING' && (
-                <Button onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')} className="bg-indigo-600 text-white">
-                  Mark Shipped
-                </Button>
-              )}
-              {viewingOrder.status === 'SHIPPED' && (
-                <Button onClick={() => handleStatusChange(viewingOrder.id, 'DELIVERED')} className="bg-green-600 text-white">
-                  Mark Delivered
-                </Button>
-              )}
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {/* Orders List */}
-      <div className="space-y-3">
-        {filteredOrders.map((order) => (
-          <Card key={order.id} className="p-4 bg-white border-gray-200 hover:border-blue-500/50">
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3">
-                  <p className="font-mono text-sm font-medium">{order.orderNumber}</p>
-                  <span className={cn("px-2 py-0.5 rounded text-xs", getStatusColor(order.status))}>
-                    {order.status}
-                  </span>
+                  ))}
                 </div>
-                <p className="text-sm text-gray-500 mt-1">
-                  {order.agentCode} - {order.agentName}
-                </p>
               </div>
-              <div className="text-right">
-                <p className="font-bold text-lg">LKR {order.totalAmount.toLocaleString()}</p>
-                <p className="text-xs text-gray-500">{order.items.length} item(s)</p>
-              </div>
-              <Button
-                onClick={() => setViewingOrder(order)}
-                className="ml-4 bg-gray-100 hover:bg-gray-200"
-              >
-                <Eye className="w-4 h-4" />
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
 
-      {filteredOrders.length === 0 && !loading && (
-        <div className="text-center text-gray-500 py-12">No orders found</div>
-      )}
+              <div className="flex gap-2 flex-wrap">
+                {viewingOrder.status === 'PENDING' && (
+                  <>
+                    <Button onClick={() => handleStatusChange(viewingOrder.id, 'CONFIRMED')}>
+                      Confirm
+                    </Button>
+                    <Button variant="destructive" onClick={() => handleCancelOrder(viewingOrder.id)}>
+                      Cancel
+                    </Button>
+                  </>
+                )}
+                {viewingOrder.status === 'CONFIRMED' && (
+                  <Button onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')}>
+                    Start Processing
+                  </Button>
+                )}
+                {viewingOrder.status === 'PROCESSING' && (
+                  <Button onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')}>
+                    Mark Shipped
+                  </Button>
+                )}
+                {viewingOrder.status === 'SHIPPED' && (
+                  <Button onClick={() => handleStatusChange(viewingOrder.id, 'DELIVERED')}>
+                    Mark Delivered
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

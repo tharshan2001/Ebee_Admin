@@ -1,7 +1,9 @@
 import { Truck, MapPin } from 'lucide-react'
-import { cn } from '../lib/utils'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
 
-// Kanban board columns
 const columns = [
   { id: 'ready', title: 'Ready for Delivery', color: '[#00d992]' },
   { id: 'en_route', title: 'En Route', color: '[#818cf8]' },
@@ -19,81 +21,86 @@ const deliveries = [
 
 export default function Delivery() {
   return (
-    <div>
-      <div className="md:flex md:items-center md:justify-between">
-        <div>
-          <h2 className="text-heading text-[#1a1a1a]">Delivery Dispatch</h2>
-          <p className="mt-2 text-sm font-[400] text-[#6b7280]">
-            Kanban board for assigning and tracking deliveries
-          </p>
-        </div>
-        <div className="mt-4 flex gap-3 md:ml-4 md:mt-0">
-          <button className="btn-secondary flex items-center gap-2">
-            <Truck className="h-4 w-4" />
-            Assign Driver
-          </button>
-        </div>
-      </div>
-
-      {/* Live Map Placeholder */}
-      <div className="mt-6 card-elevated">
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Header */}
+      <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-          <h3 className="text-subheading text-[#1a1a1a]">Live Driver Map</h3>
-          <span className="flex items-center gap-2 text-sm font-[400] text-[#6b7280]">
-            <span className="h-2 w-2 rounded-full bg-[#10b981]"></span>
-            3 Drivers On Duty
-          </span>
-        </div>
-        <div className="mt-4 h-64 rounded-[8px] border border-[#e5e7eb] bg-[#f9fafb] flex items-center justify-center">
-          <div className="text-center">
-            <MapPin className="mx-auto h-12 w-12 text-[#3b82f6]" />
-            <p className="mt-2 text-sm font-[400] text-[#6b7280]">
-              Live GPS map view will render here
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">Delivery Dispatch</h2>
+            <p className="text-sm text-muted-foreground">
+              Kanban board for assigning and tracking deliveries
             </p>
           </div>
+          <Button variant="outline" className="flex items-center gap-2">
+            <Truck className="h-4 w-4" />
+            Assign Driver
+          </Button>
         </div>
+
+        {/* Live Map Placeholder */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-foreground">Live Driver Map</h3>
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+                3 Drivers On Duty
+              </span>
+            </div>
+            <div className="mt-3 flex h-32 items-center justify-center rounded-lg border border-border bg-muted">
+              <div className="text-center">
+                <MapPin className="mx-auto h-8 w-8 text-primary" />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Live GPS map view will render here
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Kanban Board */}
-      <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {columns.map((column) => {
-          const columnDeliveries = deliveries.filter(d => d.status === column.id)
-          return (
-            <div key={column.id} className="card">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-[400] text-[#1a1a1a] flex items-center gap-2">
-                  <span className={cn(
-                    "h-2 w-2 rounded-full",
-                    column.color === '[#00d992]' && "bg-[#10b981]",
-                    column.color === '[#818cf8]' && "bg-[#60a5fa]",
-                    column.color === '[#008b00]' && "bg-[#10b981]",
-                    column.color === '[#fb565b]' && "bg-[#ef4444]"
-                  )}></span>
-                  {column.title}
-                </h4>
-                <span className="rounded-[9999px] bg-[#f9fafb] px-2 py-0.5 text-xs font-[400] text-[#6b7280] border border-[#e5e7eb]">
-                  {columnDeliveries.length}
-                </span>
-              </div>
-              <div className="mt-4 space-y-3">
-                {columnDeliveries.map((delivery) => (
-                  <div key={delivery.id} className="rounded-[8px] border border-[#e5e7eb] p-3 hover:border-[#3b82f6] cursor-pointer transition-colors bg-white">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-[400] tabular-nums text-[#6b7280]">{delivery.orderId}</span>
-                      <span className="text-xs font-[400] text-[#6b7280]">{delivery.driver}</span>
-                    </div>
-                    <p className="mt-2 text-sm font-[400] text-[#1a1a1a]">{delivery.customer}</p>
-                    <p className="text-xs font-[400] text-[#6b7280]">{delivery.product}</p>
-                    <p className="mt-1 text-xs font-[400] text-[#6b7280] flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      {delivery.address}
-                    </p>
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 h-full">
+          {columns.map((column) => {
+            const columnDeliveries = deliveries.filter(d => d.status === column.id)
+            return (
+              <Card key={column.id} className="flex flex-col">
+                <CardContent className="p-4 flex flex-col min-h-0">
+                  <div className="flex items-center justify-between shrink-0">
+                    <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
+                      <span className={cn(
+                        "h-2 w-2 rounded-full",
+                        column.color === '[#00d992]' && "bg-emerald-500",
+                        column.color === '[#818cf8]' && "bg-blue-400",
+                        column.color === '[#008b00]' && "bg-emerald-500",
+                        column.color === '[#fb565b]' && "bg-destructive"
+                      )}></span>
+                      {column.title}
+                    </h4>
+                    <Badge variant="secondary">{columnDeliveries.length}</Badge>
                   </div>
-                ))}
-              </div>
-            </div>
-          )
-        })}
+                  <div className="mt-3 flex-1 space-y-2 overflow-y-auto min-h-0">
+                    {columnDeliveries.map((delivery) => (
+                      <div key={delivery.id} className="rounded-lg border border-border p-3 hover:border-primary cursor-pointer transition-colors bg-card">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs tabular-nums text-muted-foreground">{delivery.orderId}</span>
+                          <span className="text-xs text-muted-foreground">{delivery.driver}</span>
+                        </div>
+                        <p className="mt-1 text-sm font-medium text-foreground">{delivery.customer}</p>
+                        <p className="text-xs text-muted-foreground">{delivery.product}</p>
+                        <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1">
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          {delivery.address}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
       </div>
     </div>
   )

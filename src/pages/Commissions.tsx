@@ -1,5 +1,8 @@
-import { Download, Send } from 'lucide-react'
-import { cn } from '../lib/utils'
+import { Download, Send, Lock, DollarSign, BarChart3 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 
 const commissions = [
   { id: '1', agentName: 'Sarah K.', orderId: 'ORD-1042', amount: 87.50, status: 'locked', lockedUntil: '2026-05-16' },
@@ -10,109 +13,134 @@ const commissions = [
   { id: '6', agentName: 'Amy S.', orderId: 'ORD-1038', amount: 43.00, status: 'reversed', lockedUntil: null },
 ]
 
+const statusBadges: Record<string, { className: string; label: string }> = {
+  pending: { className: 'text-[#2fd6a1] border-[rgba(47,214,161,0.4)]', label: 'Pending' },
+  locked: { className: 'text-amber-600 border-amber-200', label: 'Locked' },
+  payable: { className: 'text-emerald-600 border-emerald-200', label: 'Payable' },
+  paid: { className: 'text-emerald-600 border-emerald-200', label: 'Paid' },
+  reversed: { className: 'text-destructive border-destructive/30', label: 'Reversed' },
+}
+
 export default function Commissions() {
   const totalLocked = commissions.filter(c => c.status === 'locked').reduce((sum, c) => sum + c.amount, 0)
   const totalPayable = commissions.filter(c => c.status === 'payable').reduce((sum, c) => sum + c.amount, 0)
 
   return (
-    <div>
-      <div className="md:flex md:items-center md:justify-between">
-        <div>
-          <h2 className="text-heading text-[#1a1a1a]">Commission Engine</h2>
-          <p className="mt-2 text-sm font-[400] text-[#6b7280]">
-            Track commission lifecycle: Pending → Locked → Payable → Paid
-          </p>
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Header */}
+      <div className="shrink-0 pb-4 space-y-4 bg-background">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">Commission Engine</h2>
+            <p className="text-sm text-muted-foreground">
+              Track commission lifecycle: Pending → Locked → Payable → Paid
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <Button className="flex items-center gap-2">
+              <Send className="h-4 w-4" />
+              Run Payout Batch
+            </Button>
+            <Button variant="outline" className="flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
+          </div>
         </div>
-        <div className="mt-4 flex gap-3 md:ml-4 md:mt-0">
-          <button className="btn-primary flex items-center gap-2">
-            <Send className="h-4 w-4" />
-            Run Payout Batch
-          </button>
-          <button className="btn-secondary flex items-center gap-2">
-            <Download className="h-4 w-4" />
-            Export
-          </button>
-        </div>
-      </div>
 
-      {/* Summary Cards */}
-      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <div className="card-elevated">
-          <p className="text-sm font-[400] text-[#6b7280]">Total Locked</p>
-          <p className="mt-2 text-3xl font-[300] tracking-[-0.96px] text-[#b45309] tabular-nums">
-            LKR {totalLocked.toLocaleString(undefined, {minimumFractionDigits: 2})}
-          </p>
-          <p className="mt-1 text-xs font-[400] text-[#6b7280]">10-day hold period</p>
-        </div>
-        <div className="card-elevated">
-          <p className="text-sm font-[400] text-[#6b7280]">Available for Payout</p>
-          <p className="mt-2 text-3xl font-[300] tracking-[-0.96px] text-[#10b981] tabular-nums">
-            LKR {totalPayable.toLocaleString(undefined, {minimumFractionDigits: 2})}
-          </p>
-          <p className="mt-1 text-xs font-[400] text-[#6b7280]">Ready to process</p>
-        </div>
-        <div className="card-elevated">
-          <p className="text-sm font-[400] text-[#6b7280]">Total Liability</p>
-          <p className="mt-2 text-3xl font-[300] tracking-[-0.96px] text-[#1a1a1a] tabular-nums">
-            LKR {(totalLocked + totalPayable).toLocaleString(undefined, {minimumFractionDigits: 2})}
-          </p>
-          <p className="mt-1 text-xs font-[400] text-[#6b7280]">Cash flow exposure</p>
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-amber-600/10 p-2">
+                  <Lock className="h-5 w-5 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Locked</p>
+                  <p className="text-2xl font-semibold tabular-nums text-amber-600">
+                    LKR {totalLocked.toLocaleString(undefined, {minimumFractionDigits: 2})}
+                  </p>
+                  <p className="text-xs text-muted-foreground">10-day hold period</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-emerald-500/10 p-2">
+                  <DollarSign className="h-5 w-5 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Available for Payout</p>
+                  <p className="text-2xl font-semibold tabular-nums text-emerald-500">
+                    LKR {totalPayable.toLocaleString(undefined, {minimumFractionDigits: 2})}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Ready to process</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-primary/10 p-2">
+                  <BarChart3 className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Liability</p>
+                  <p className="text-2xl font-semibold tabular-nums text-foreground">
+                    LKR {(totalLocked + totalPayable).toLocaleString(undefined, {minimumFractionDigits: 2})}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Cash flow exposure</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
       {/* Commissions Table */}
-      <div className="mt-6 card-elevated">
-        <div className="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
-          <table className="min-w-full divide-y divide-[#e5e7eb]">
-            <thead>
-              <tr>
-                <th className="py-3.5 pl-4 pr-3 text-left text-sm font-[400] text-[#6b7280] sm:pl-6 lg:pl-8">Agent</th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">Order ID</th>
-                <th className="px-3 py-3.5 text-right text-sm font-[400] text-[#6b7280]">Amount</th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">Status</th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">Locked Until</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#e5e7eb]">
-              {commissions.map((commission) => (
-                <tr key={commission.id} className="hover:bg-[#f9fafb]">
-                  <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-[400] text-[#1a1a1a] sm:pl-6 lg:pl-8">
-                    {commission.agentName}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] tabular-nums text-[#6b7280]">
-                    {commission.orderId}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-right text-sm font-[400] tabular-nums text-[#1a1a1a]">
-                    LKR {commission.amount.toFixed(2)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4">
-                    <CommissionStatusBadge status={commission.status} />
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
-                    {commission.lockedUntil || '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="font-normal text-muted-foreground">Agent</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Order ID</TableHead>
+                  <TableHead className="font-normal text-muted-foreground text-right">Amount</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Status</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Locked Until</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {commissions.map((commission) => {
+                  const badge = statusBadges[commission.status] || { className: '', label: commission.status }
+                  return (
+                    <TableRow key={commission.id}>
+                      <TableCell className="font-medium text-foreground">{commission.agentName}</TableCell>
+                      <TableCell className="tabular-nums text-muted-foreground">{commission.orderId}</TableCell>
+                      <TableCell className="text-right tabular-nums text-foreground">
+                        LKR {commission.amount.toFixed(2)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={badge.className}>
+                          {badge.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {commission.lockedUntil || '—'}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     </div>
-  )
-}
-
-function CommissionStatusBadge({ status }: { status: string }) {
-  const badges: Record<string, {class: string, label: string}> = {
-    'pending': { class: 'bg-[rgba(47,214,161,0.2)] text-[#2fd6a1] border border-[rgba(47,214,161,0.4)]', label: 'Pending' },
-    'locked': { class: 'badge-warning', label: 'Locked' },
-    'payable': { class: 'badge-success', label: 'Payable' },
-    'paid': { class: 'badge-success', label: 'Paid' },
-    'reversed': { class: 'badge-danger', label: 'Reversed' },
-  }
-  const badge = badges[status] || { class: 'badge-neutral', label: status }
-  return (
-    <span className={cn("inline-flex rounded-[9999px] px-2 py-1 text-xs font-[400]", badge.class)}>
-      {badge.label}
-    </span>
   )
 }

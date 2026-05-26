@@ -1,8 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Filter, ChevronDown, ChevronUp } from 'lucide-react'
-import { cn } from '../lib/utils'
+import { Plus, Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Users, UserCheck, UserX } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
+
+const ITEMS_PER_PAGE = 10
 
 export default function Agents() {
   const [agents, setAgents] = useState<AgentResponse[]>([])
@@ -10,6 +17,8 @@ export default function Agents() {
   const [error, setError] = useState<string | null>(null)
   const [expandedAgent, setExpandedAgent] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
     fetchAgents()
@@ -32,190 +41,286 @@ export default function Agents() {
     setExpandedAgent(expandedAgent === id ? null : id)
   }
 
-  if (loading) return <div className="p-8 text-center">Loading agents...</div>
-  if (error) return <div className="p-8 text-center text-red-500">{error}</div>
+  const filteredAgents = agents.filter((a) => {
+    if (!search.trim()) return true
+    const q = search.toLowerCase()
+    return (
+      a.agentCode.toLowerCase().includes(q) ||
+      a.phoneNumber?.toLowerCase().includes(q) ||
+      a.nicNumber?.toLowerCase().includes(q)
+    )
+  })
+
+  const totalPages = Math.ceil(filteredAgents.length / ITEMS_PER_PAGE)
+  const paginatedAgents = filteredAgents.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  )
+
+  const totalActive = agents.filter(a => a.isActive).length
+  const totalSuspended = agents.filter(a => !a.isActive).length
+
+  const getPageNumbers = () => {
+    const pages: (number | string)[] = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      if (currentPage > 3) pages.push('...')
+      const start = Math.max(2, currentPage - 1)
+      const end = Math.min(totalPages - 1, currentPage + 1)
+      for (let i = start; i <= end; i++) pages.push(i)
+      if (currentPage < totalPages - 2) pages.push('...')
+      pages.push(totalPages)
+    }
+    return pages
+  }
+
+  if (loading) return <div className="p-8 text-center text-muted-foreground">Loading agents...</div>
+  if (error) return <div className="p-8 text-center text-destructive">{error}</div>
 
   return (
-    <div>
-      <div className="md:flex md:items-center md:justify-between">
-        <div>
-          <h2 className="text-heading text-[#1a1a1a]">Agent Management</h2>
-          <p className="mt-2 text-sm font-[400] text-[#6b7280]">
-            Manage affiliate agents, commission tiers, and performance
-          </p>
-        </div>
-        <div className="mt-4 flex gap-3 md:ml-4 md:mt-0">
-          <button 
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Header */}
+      <div className="shrink-0 pb-4 space-y-4 bg-background">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">Agent Management</h2>
+            <p className="text-sm text-muted-foreground">
+              Manage affiliate agents, commission tiers, and performance
+            </p>
+          </div>
+          <Button
+            variant="outline"
             onClick={() => setIsCreateModalOpen(true)}
-            className="btn-secondary flex items-center gap-2"
           >
             <Plus className="h-4 w-4" />
             Add Agent
-          </button>
+          </Button>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-4">
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-primary/10 p-2">
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Agents</p>
+                <p className="text-2xl font-semibold tabular-nums">{agents.length}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-emerald-500/10 p-2">
+                <UserCheck className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Active</p>
+                <p className="text-2xl font-semibold tabular-nums">{totalActive}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-destructive/10 p-2">
+                <UserX className="h-5 w-5 text-destructive" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Suspended</p>
+                <p className="text-2xl font-semibold tabular-nums">{totalSuspended}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="Search by code, phone, or NIC..."
+            className="w-full pl-10"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setCurrentPage(1) }}
+          />
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="mt-6 card">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b7280]" />
-            <input
-              type="text"
-              placeholder="Search agents..."
-              className="input w-full pl-10"
-            />
+      {/* Table area */}
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="font-normal text-muted-foreground">Agent Name</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Code</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Phone</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">NIC</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Commission</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Sales</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Bank</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">Status</TableHead>
+                  <TableHead className="font-normal text-muted-foreground"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedAgents.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="h-32 text-center text-muted-foreground">
+                      No agents found
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  paginatedAgents.map((agent) => (
+                    <TableRow key={agent.id}>
+                      <TableCell className="pl-4 sm:pl-6 lg:pl-8">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+                              {(agent as any).firstName?.[0] || agent.agentCode[0]}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="text-foreground">{(agent as any).fullName || agent.agentCode}</p>
+                            <p className="text-xs text-muted-foreground">{(agent as any).firstName} {(agent as any).lastName}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="tabular-nums text-muted-foreground">
+                        {agent.agentCode}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {agent.phoneNumber || '-'}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {agent.nicNumber || '-'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
+                          {agent.commissionRate}%
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="tabular-nums text-foreground">
+                        LKR {agent.totalSales?.toLocaleString() || '0'}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {agent.bankName ? (
+                          <div>
+                            <p className="text-xs">{agent.bankName}</p>
+                            <p className="text-xs text-muted-foreground">{agent.bankAccountNumber || ''}</p>
+                          </div>
+                        ) : '-'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={agent.isActive ? 'default' : 'destructive'} className={agent.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}>
+                          {agent.isActive ? 'active' : 'suspended'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <button
+                          onClick={() => toggleExpand(agent.id)}
+                          className="text-primary hover:text-primary/80"
+                        >
+                          {expandedAgent === agent.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                        </button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+              {/* Expandable detail rows (rendered outside TableBody hack) */}
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Expandable details */}
+        {paginatedAgents.map((agent) =>
+          expandedAgent === agent.id && (
+            <Card key={`${agent.id}-details`} className="mt-0 rounded-t-none border-t-0">
+              <CardContent className="p-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="rounded-lg border border-border p-4">
+                    <p className="text-sm text-muted-foreground">NIC Information</p>
+                    <p className="mt-1 text-sm text-foreground">{agent.nicNumber || 'Not provided'}</p>
+                    {agent.nicDocumentUrl && (
+                      <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary hover:underline">
+                        View NIC Document ({agent.nicDocumentName})
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg border border-border p-4">
+                    <p className="text-sm text-muted-foreground">Bank Information</p>
+                    <p className="mt-1 text-sm text-foreground">{agent.bankName || 'Not provided'}</p>
+                    <p className="text-xs text-muted-foreground">Account: {agent.bankAccountNumber || '-'}</p>
+                    <p className="text-xs text-muted-foreground">Branch: {agent.bankBranch || '-'}</p>
+                    {agent.bankPassbookDocumentUrl && (
+                      <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary hover:underline">
+                        View Passbook ({agent.bankPassbookDocumentName})
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg border border-border p-4">
+                    <p className="text-sm text-muted-foreground">Commission Details</p>
+                    <p className="mt-1 text-sm text-foreground">Rate: {agent.commissionRate}%</p>
+                    <p className="text-xs text-muted-foreground">Total Earned: LKR {agent.totalCommission?.toLocaleString() || '0'}</p>
+                    <p className="text-xs text-muted-foreground">Total Sales: LKR {agent.totalSales?.toLocaleString() || '0'}</p>
+                    <p className="text-xs text-muted-foreground">Created: {new Date(agent.createdAt).toLocaleDateString()}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )
+        )}
+
+        {/* Pagination */}
+        {filteredAgents.length > 0 && (
+          <div className="flex items-center justify-between px-2 py-4">
+            <p className="text-sm text-muted-foreground">
+              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length} agents
+            </p>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              {getPageNumbers().map((page, i) =>
+                typeof page === 'string' ? (
+                  <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+                ) : (
+                  <Button
+                    key={page}
+                    variant={page === currentPage ? 'default' : 'outline'}
+                    size="icon"
+                    className="h-8 w-8 text-xs"
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </Button>
+                )
+              )}
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <button className="btn-secondary flex items-center gap-2">
-              <Filter className="h-4 w-4" />
-              Filter
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Agents Table */}
-      <div className="mt-6 card-elevated">
-        <div className="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
-          <table className="min-w-full divide-y divide-[#e5e7eb]">
-            <thead>
-              <tr>
-                <th className="py-3.5 pl-4 pr-3 text-left text-sm font-[400] text-[#6b7280] sm:pl-6 lg:pl-8">
-                  Agent Name
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Code
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Phone
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  NIC
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Commission
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Sales
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Bank
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                  Status
-                </th>
-                <th className="px-3 py-3.5 text-left text-sm font-[400] text-[#6b7280]">
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#e5e7eb]">
-              {agents.map((agent) => (
-                <>
-                  <tr key={agent.id} className="hover:bg-[#f9fafb]">
-                    <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm sm:pl-6 lg:pl-8">
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3b82f6] text-xs font-[400] text-white">
-                          {(agent as any).firstName?.[0] || agent.agentCode[0]}
-                        </span>
-                        <div>
-                          <p className="font-[400] text-[#1a1a1a]">{(agent as any).fullName || agent.agentCode}</p>
-                          <p className="text-xs font-[400] text-[#6b7280]">{(agent as any).firstName} {(agent as any).lastName}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280] tabular-nums">
-                      {agent.agentCode}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
-                      {agent.phoneNumber || '-'}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
-                      {agent.nicNumber || '-'}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4">
-                      <span className="inline-flex rounded-[9999px] px-2 py-1 text-xs font-[400] badge-info">
-                        {agent.commissionRate}%
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] tabular-nums text-[#1a1a1a]">
-                      LKR {agent.totalSales?.toLocaleString() || '0'}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-sm font-[400] text-[#6b7280]">
-                      {agent.bankName ? (
-                        <div>
-                          <p className="text-xs font-[400]">{agent.bankName}</p>
-                          <p className="text-xs text-[#6b7280]">{agent.bankAccountNumber || ''}</p>
-                        </div>
-                      ) : '-'}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4">
-                      <span className={cn(
-                        "inline-flex rounded-[9999px] px-2 py-1 text-xs font-[400]",
-                        agent.isActive ? "badge-success" : "badge-danger"
-                      )}>
-                        {agent.isActive ? 'active' : 'suspended'}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-4">
-                      <button
-                        onClick={() => toggleExpand(agent.id)}
-                        className="text-[#3b82f6] hover:text-[#2563eb]"
-                      >
-                        {expandedAgent === agent.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                      </button>
-                    </td>
-                  </tr>
-                  {expandedAgent === agent.id && (
-                    <tr key={`${agent.id}-details`}>
-                      <td colSpan={9} className="bg-[#f9fafb] px-4 py-4 sm:px-6 lg:px-8">
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                          {/* NIC Details */}
-                          <div className="rounded-lg border border-[#e5e7eb] p-4">
-                            <h4 className="text-sm font-[400] text-[#6b7280]">NIC Information</h4>
-                            <p className="mt-1 text-sm font-[400] text-[#1a1a1a]">{agent.nicNumber || 'Not provided'}</p>
-                            {agent.nicDocumentUrl && (
-                              <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-[#3b82f6] hover:underline">
-                                View NIC Document ({agent.nicDocumentName})
-                              </a>
-                            )}
-                          </div>
-
-                          {/* Bank Details */}
-                          <div className="rounded-lg border border-[#e5e7eb] p-4">
-                            <h4 className="text-sm font-[400] text-[#6b7280]">Bank Information</h4>
-                            <p className="mt-1 text-sm font-[400] text-[#1a1a1a]">{agent.bankName || 'Not provided'}</p>
-                            <p className="text-xs text-[#6b7280]">Account: {agent.bankAccountNumber || '-'}</p>
-                            <p className="text-xs text-[#6b7280]">Branch: {agent.bankBranch || '-'}</p>
-                            {agent.bankPassbookDocumentUrl && (
-                              <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-[#3b82f6] hover:underline">
-                                View Passbook ({agent.bankPassbookDocumentName})
-                              </a>
-                            )}
-                          </div>
-
-                          {/* Commission Details */}
-                          <div className="rounded-lg border border-[#e5e7eb] p-4">
-                            <h4 className="text-sm font-[400] text-[#6b7280]">Commission Details</h4>
-                            <p className="mt-1 text-sm font-[400] text-[#1a1a1a]">Rate: {agent.commissionRate}%</p>
-                            <p className="text-xs text-[#6b7280]">Total Earned: LKR {agent.totalCommission?.toLocaleString() || '0'}</p>
-                            <p className="text-xs text-[#6b7280]">Total Sales: LKR {agent.totalSales?.toLocaleString() || '0'}</p>
-                            <p className="text-xs text-[#6b7280]">Created: {new Date(agent.createdAt).toLocaleDateString()}</p>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Summary */}
-      <div className="mt-4 text-sm text-[#6b7280]">
-        Showing {agents.length} agents • {agents.filter(a => a.isActive).length} active • {agents.filter(a => !a.isActive).length} suspended
+        )}
       </div>
 
       {/* Create Agent Modal */}

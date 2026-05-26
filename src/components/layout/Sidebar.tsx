@@ -24,9 +24,9 @@ const navigation = [
 export default function Sidebar() {
   return (
     <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-64 lg:flex-col">
-      <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-[#e5e7eb] bg-white px-6 pb-4">
-        <div className="flex h-16 shrink-0 items-center border-b border-[#e5e7eb]">
-          <h1 className="text-xl font-[300] tracking-[-0.64px] text-[#1a1a1a] text-heading">
+      <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-border bg-card px-6 pb-4">
+        <div className="flex h-16 shrink-0 items-center border-b border-border">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             Ebee Portal
           </h1>
         </div>
@@ -42,9 +42,9 @@ export default function Sidebar() {
                       className={({ isActive }) =>
                         cn(
                           isActive
-                            ? 'bg-[#dbeafe] text-[#3b82f6] border-l-2 border-[#3b82f6]'
-                            : 'text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#1a1a1a]',
-                          'group flex gap-x-3 rounded-[6px] p-2 text-caption'
+                            ? 'bg-primary/10 text-primary border-l-2 border-primary'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                          'group flex gap-x-3 rounded-[6px] p-2 text-sm'
                         )
                       }
                     >
@@ -64,9 +64,9 @@ export default function Sidebar() {
                 className={({ isActive }) =>
                   cn(
                     isActive
-                      ? 'bg-[#dbeafe] text-[#3b82f6] border-l-2 border-[#3b82f6]'
-                      : 'text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#1a1a1a]',
-                    'group -mx-2 flex gap-x-3 rounded-[6px] p-2 text-caption'
+                      ? 'bg-primary/10 text-primary border-l-2 border-primary'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    'group -mx-2 flex gap-x-3 rounded-[6px] p-2 text-sm'
                   )
                 }
               >

@@ -13,6 +13,7 @@ import {
 const pageNames: Record<string, string> = {
   '/': 'Dashboard',
   '/agents': 'Agents',
+  '/customers': 'Customers',
   '/orders': 'Orders',
   '/products': 'Products',
   '/delivery': 'Delivery',

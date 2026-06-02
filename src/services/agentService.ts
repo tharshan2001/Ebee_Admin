@@ -1,42 +1,54 @@
 import api from './api';
-import type { Agent } from '../types';
 
 export interface AgentRequest {
-  userId: string;
-  agentCode: string;
-  phoneNumber: string;
+  email: string;
+  firstName: string;
+  lastName: string;
   commissionRate: number;
-  nicNumber: string;
-  bankAccountNumber: string;
-  bankName: string;
-  branchName: string;
+  district: string;
+  address?: string;
+  phoneNumber?: string;
+  nicNumber?: string;
+  bankAccountNumber?: string;
+  bankName?: string;
+  bankBranch?: string;
 }
 
 export interface AgentUpdateRequest {
-  phoneNumber?: string;
+  agentCode?: string;
   commissionRate?: number;
+  district?: string;
+  address?: string;
+  phoneNumber?: string;
+  nicNumber?: string;
   bankAccountNumber?: string;
   bankName?: string;
-  branchName?: string;
+  bankBranch?: string;
 }
 
 export interface AgentResponse {
   id: string;
   userId: string;
+  email: string;
   firstName: string;
   lastName: string;
   fullName: string;
   agentCode: string;
+  address: string | null;
+  district: string;
   phoneNumber: string;
   commissionRate: number;
   totalSales: number;
   totalCommission: number;
   isActive: boolean;
+  userStatus: string;
   nicNumber: string;
   nicDocumentUrl?: string;
   nicDocumentName?: string;
+  nicDocumentType?: string;
   bankPassbookDocumentUrl?: string;
   bankPassbookDocumentName?: string;
+  bankPassbookDocumentType?: string;
   bankAccountNumber: string;
   bankName: string;
   bankBranch: string;
@@ -44,37 +56,51 @@ export interface AgentResponse {
   updatedAt: string;
 }
 
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+}
+
 export const agentService = {
   createAgent: async (data: AgentRequest, nicDocument?: File, bankPassbook?: File): Promise<AgentResponse> => {
     const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      formData.append(key, String(value));
-    });
+    formData.append('email', data.email);
+    formData.append('firstName', data.firstName);
+    formData.append('lastName', data.lastName);
+    formData.append('commissionRate', String(data.commissionRate));
+    formData.append('district', data.district);
+    if (data.address) formData.append('address', data.address);
+    if (data.phoneNumber) formData.append('phoneNumber', data.phoneNumber);
+    if (data.nicNumber) formData.append('nicNumber', data.nicNumber);
+    if (data.bankAccountNumber) formData.append('bankAccountNumber', data.bankAccountNumber);
+    if (data.bankName) formData.append('bankName', data.bankName);
+    if (data.bankBranch) formData.append('bankBranch', data.bankBranch);
     if (nicDocument) formData.append('nicDocument', nicDocument);
-    if (bankPassbook) formData.append('bankPassbook', bankPassbook);
+    if (bankPassbook) formData.append('bankPassbookDocument', bankPassbook);
 
-    const response = await api.post('/agents', formData);
-    return response.data.data;
+    const response = await api.post<ApiResponse<AgentResponse>>('/agents', formData);
+    return response.data.data!;
   },
 
   getAgentById: async (id: string): Promise<AgentResponse> => {
-    const response = await api.get(`/agents/${id}`);
-    return response.data.data;
+    const response = await api.get<ApiResponse<AgentResponse>>(`/agents/${id}`);
+    return response.data.data!;
   },
 
   getAgentByUserId: async (userId: string): Promise<AgentResponse> => {
-    const response = await api.get(`/agents/user/${userId}`);
-    return response.data.data;
+    const response = await api.get<ApiResponse<AgentResponse>>(`/agents/user/${userId}`);
+    return response.data.data!;
   },
 
   getAllAgents: async (): Promise<AgentResponse[]> => {
-    const response = await api.get('/agents');
-    return response.data.data;
+    const response = await api.get<ApiResponse<AgentResponse[]>>('/agents');
+    return response.data.data ?? [];
   },
 
   getAgentByCode: async (agentCode: string): Promise<AgentResponse> => {
-    const response = await api.get(`/agents/code/${agentCode}`);
-    return response.data.data;
+    const response = await api.get<ApiResponse<AgentResponse>>(`/agents/code/${agentCode}`);
+    return response.data.data!;
   },
 
   updateAgent: async (id: string, data: AgentUpdateRequest, nicDocument?: File, bankPassbook?: File): Promise<AgentResponse> => {
@@ -83,10 +109,10 @@ export const agentService = {
       if (value !== undefined) formData.append(key, String(value));
     });
     if (nicDocument) formData.append('nicDocument', nicDocument);
-    if (bankPassbook) formData.append('bankPassbook', bankPassbook);
+    if (bankPassbook) formData.append('bankPassbookDocument', bankPassbook);
 
-    const response = await api.patch(`/agents/${id}`, formData);
-    return response.data.data;
+    const response = await api.patch<ApiResponse<AgentResponse>>(`/agents/${id}`, formData);
+    return response.data.data!;
   },
 
   deleteAgent: async (id: string): Promise<void> => {
@@ -94,9 +120,11 @@ export const agentService = {
   },
 
   updateCommissionRate: async (id: string, commissionRate: number): Promise<AgentResponse> => {
-    const response = await api.patch(`/agents/${id}/commission-rate`, null, {
+    const response = await api.patch<ApiResponse<AgentResponse>>(`/agents/${id}/commission-rate`, null, {
       params: { commissionRate },
     });
-    return response.data.data;
+    return response.data.data!;
   },
 };
+
+export default agentService;

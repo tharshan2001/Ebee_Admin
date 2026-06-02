@@ -7,6 +7,7 @@ import {
   DollarSign,
   BarChart3,
   Package,
+  ContactRound,
   Settings
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -14,6 +15,7 @@ import { cn } from '../../lib/utils'
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Products', href: '/products', icon: Package },
+  { name: 'Customers', href: '/customers', icon: ContactRound },
   { name: 'Agents', href: '/agents', icon: Users },
   { name: 'Orders', href: '/orders', icon: ShoppingCart },
   { name: 'Delivery', href: '/delivery', icon: Truck },

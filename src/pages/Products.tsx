@@ -477,8 +477,8 @@ export default function Products() {
               <div className="space-y-2 text-sm">
                 <p className="text-muted-foreground">SKU: <span className="text-foreground">{viewingProduct.sku}</span></p>
                 <p className="text-muted-foreground">Category: <span className="text-foreground">{viewingProduct.category}</span></p>
-                <p className="text-muted-foreground">Price: <span className="text-green-600 font-bold">${viewingProduct.price}</span></p>
-                <p className="text-muted-foreground">Cost Price: <span className="text-foreground">${viewingProduct.costPrice}</span></p>
+                <p className="text-muted-foreground">Price: <span className="text-green-600 font-bold">LKR {viewingProduct.price}</span></p>
+                <p className="text-muted-foreground">Cost Price: <span className="text-foreground">LKR {viewingProduct.costPrice}</span></p>
                 {viewingProduct.inventory && (
                   <>
                     <p className="text-muted-foreground">Stock: <span className="text-foreground">{viewingProduct.inventory.quantity}</span></p>
@@ -699,7 +699,7 @@ export default function Products() {
                   </TableCell>
                   <TableCell className="text-muted-foreground tabular-nums">{product.sku}</TableCell>
                   <TableCell>{product.category}</TableCell>
-                  <TableCell className="text-right font-medium">${product.price}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">LKR {product.price}</TableCell>
                   <TableCell className="text-right">
                     <span className={product.inventory?.isLowStock ? 'text-destructive font-medium' : ''}>
                       {product.inventory?.quantity || 0}

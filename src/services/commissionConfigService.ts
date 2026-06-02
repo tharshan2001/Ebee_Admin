@@ -2,32 +2,46 @@ import api from './api';
 
 export interface CommissionConfigRequest {
   name: string;
-  tier: 'default' | 'performance' | 'custom';
-  rate: number;
-  minOrders?: number;
+  commissionRate: number;
+  type: 'DEFAULT' | 'PERFORMANCE';
+  minAmount?: number;
+  maxAmount?: number | null;
+  appliesTo: string;
   isActive?: boolean;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
 }
 
 export interface CommissionConfigResponse {
   id: string;
   name: string;
-  tier: string;
-  rate: number;
-  minOrders: number;
+  commissionRate: number;
+  type: 'DEFAULT' | 'PERFORMANCE';
+  minAmount: number;
+  maxAmount: number | null;
+  appliesTo: string;
   isActive: boolean;
+  effectiveFrom: string;
+  effectiveTo: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+}
+
 export const commissionConfigService = {
   createConfig: async (data: CommissionConfigRequest): Promise<CommissionConfigResponse> => {
-    const response = await api.post('/commission-configs', data);
-    return response.data.data;
+    const response = await api.post<ApiResponse<CommissionConfigResponse>>('/commission-configs', data);
+    return response.data.data!;
   },
 
-  updateConfig: async (id: string, data: CommissionConfigRequest): Promise<CommissionConfigResponse> => {
-    const response = await api.patch(`/commission-configs/${id}`, data);
-    return response.data.data;
+  updateConfig: async (id: string, data: Partial<CommissionConfigRequest>): Promise<CommissionConfigResponse> => {
+    const response = await api.patch<ApiResponse<CommissionConfigResponse>>(`/commission-configs/${id}`, data);
+    return response.data.data!;
   },
 
   deleteConfig: async (id: string): Promise<void> => {
@@ -35,17 +49,29 @@ export const commissionConfigService = {
   },
 
   getConfigById: async (id: string): Promise<CommissionConfigResponse> => {
-    const response = await api.get(`/commission-configs/${id}`);
-    return response.data.data;
+    const response = await api.get<ApiResponse<CommissionConfigResponse>>(`/commission-configs/${id}`);
+    return response.data.data!;
   },
 
   getAllConfigs: async (): Promise<CommissionConfigResponse[]> => {
-    const response = await api.get('/commission-configs');
-    return response.data.data;
+    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>('/commission-configs');
+    return response.data.data ?? [];
   },
 
   getActiveConfigs: async (): Promise<CommissionConfigResponse[]> => {
-    const response = await api.get('/commission-configs/active');
-    return response.data.data;
+    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>('/commission-configs/active');
+    return response.data.data ?? [];
+  },
+
+  getByType: async (type: 'DEFAULT' | 'PERFORMANCE'): Promise<CommissionConfigResponse[]> => {
+    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>(`/commission-configs/type/${type}`);
+    return response.data.data ?? [];
+  },
+
+  getActiveByType: async (type: 'DEFAULT' | 'PERFORMANCE'): Promise<CommissionConfigResponse[]> => {
+    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>(`/commission-configs/type/${type}/active`);
+    return response.data.data ?? [];
   },
 };
+
+export default commissionConfigService;

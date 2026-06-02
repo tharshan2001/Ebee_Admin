@@ -7,6 +7,7 @@ export interface OrderItemRequest {
 
 export interface CreateOrderRequest {
   agentId: string;
+  customerPhoneNumber?: string;
   notes?: string;
   items: OrderItemRequest[];
 }
@@ -27,6 +28,9 @@ export interface OrderResponse {
   agentId: string;
   agentCode: string;
   agentName: string;
+  customerId: string | null;
+  customerName: string | null;
+  customerPhone: string | null;
   totalAmount: number;
   status: OrderStatus;
   notes: string | null;

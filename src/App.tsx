@@ -7,6 +7,7 @@ import TopNav from './components/layout/TopNav'
 import Dashboard from './pages/Dashboard'
 import Agents from './pages/Agents'
 import Orders from './pages/Orders'
+import Customers from './pages/Customers'
 import Delivery from './pages/Delivery'
 import Commissions from './pages/Commissions'
 import Reports from './pages/Reports'
@@ -75,6 +76,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Orders />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/customers"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Customers />
                   </AppLayout>
                 </ProtectedRoute>
               }

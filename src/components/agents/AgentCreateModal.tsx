@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { X, Upload, CheckCircle } from 'lucide-react'
+import { Upload, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { agentService, authService } from '../../services'
+import { agentService } from '../../services'
 import type { AgentRequest } from '../../services/agentService'
 
 interface Props {
@@ -20,26 +21,38 @@ interface CreatedAgentInfo {
   fullName: string
 }
 
+const DISTRICTS = [
+  { value: 'Jaffna', label: 'Jaffna (JF)' },
+  { value: 'Kilinochchi', label: 'Kilinochchi (KN)' },
+  { value: 'Mannar', label: 'Mannar (MN)' },
+  { value: 'Mullaitivu', label: 'Mullaitivu (ML)' },
+  { value: 'Vavuniya', label: 'Vavuniya (VN)' },
+  { value: 'Trincomalee', label: 'Trincomalee (TM)' },
+  { value: 'Batticaloa', label: 'Batticaloa (BC)' },
+  { value: 'Ampara', label: 'Ampara (AP)' },
+]
+
 export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) {
   const [formData, setFormData] = useState<AgentRequest>({
-    userId: '',
-    agentCode: '',
-    phoneNumber: '',
+    email: '',
+    firstName: '',
+    lastName: '',
     commissionRate: 10,
+    district: '',
+    address: '',
+    phoneNumber: '',
     nicNumber: '',
     bankAccountNumber: '',
     bankName: '',
-    branchName: '',
+    bankBranch: '',
   })
-  const [agentEmail, setAgentEmail] = useState('')
-  const [agentPassword, setAgentPassword] = useState('')
   const [nicDocument, setNicDocument] = useState<File | null>(null)
   const [bankPassbook, setBankPassbook] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdAgent, setCreatedAgent] = useState<CreatedAgentInfo | null>(null)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({
       ...prev,
@@ -62,23 +75,17 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
     setCreatedAgent(null)
 
     try {
-      const registerResponse = await authService.register({
-        firstName: (formData as any).firstName || formData.agentCode,
-        lastName: (formData as any).lastName || '',
-        email: agentEmail,
-        password: agentPassword,
-        role: 'AGENT',
-      })
-
-      const updatedFormData = { ...formData, userId: registerResponse.id }
-
-      const response = await agentService.createAgent(updatedFormData, nicDocument || undefined, bankPassbook || undefined)
+      const response = await agentService.createAgent(
+        formData,
+        nicDocument || undefined,
+        bankPassbook || undefined
+      )
 
       setCreatedAgent({
-        email: agentEmail,
-        password: agentPassword,
+        email: formData.email,
+        password: (response as any).generatedPassword || 'Auto-generated (check email/SMS)',
         agentCode: response.agentCode,
-        fullName: response.fullName || response.agentCode || '',
+        fullName: response.fullName,
       })
       onSuccess()
     } catch (err: any) {
@@ -99,7 +106,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
               <CheckCircle className="h-8 w-8 text-emerald-500" />
               <div>
                 <DialogTitle>Agent Created Successfully!</DialogTitle>
-                <DialogDescription>Share these credentials with the agent</DialogDescription>
+                <DialogDescription>Welcome notification sent via email and SMS</DialogDescription>
               </div>
             </div>
 
@@ -126,6 +133,9 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
               <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
                 ⚠️ Save this password! It won't be shown again.
               </div>
+              <div className="mt-2 text-xs text-emerald-700">
+                A welcome notification with these credentials has been sent to the agent via email and SMS.
+              </div>
             </div>
 
             <DialogFooter>
@@ -147,95 +157,23 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Agent Code & Personal Email */}
+              {/* Email & Name */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="agentCode" className="text-sm font-normal text-muted-foreground mb-1 block">Agent Code</Label>
+                  <Label htmlFor="email" className="text-sm font-normal text-muted-foreground mb-1 block">Email *</Label>
                   <Input
-                    id="agentCode"
-                    type="text"
-                    name="agentCode"
-                    value={formData.agentCode}
-                    onChange={handleChange}
-                    required
-                    placeholder="e.g., AGT-001"
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="agentEmail" className="text-sm font-normal text-muted-foreground mb-1 block">Agent's Email</Label>
-                  <Input
-                    id="agentEmail"
+                    id="email"
                     type="email"
-                    value={agentEmail}
-                    onChange={(e) => setAgentEmail(e.target.value)}
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
                     required
                     placeholder="agent@email.com"
                     className="w-full"
                   />
                 </div>
-              </div>
-
-              {/* Agent Name */}
-              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="firstName" className="text-sm font-normal text-muted-foreground mb-1 block">First Name</Label>
-                  <Input
-                    id="firstName"
-                    type="text"
-                    name="firstName"
-                    value={(formData as any).firstName || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
-                    required
-                    placeholder="First name"
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="lastName" className="text-sm font-normal text-muted-foreground mb-1 block">Last Name</Label>
-                  <Input
-                    id="lastName"
-                    type="text"
-                    name="lastName"
-                    value={(formData as any).lastName || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
-                    required
-                    placeholder="Last name"
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <Label htmlFor="agentPassword" className="text-sm font-normal text-muted-foreground mb-1 block">Set Password</Label>
-                <Input
-                  id="agentPassword"
-                  type="password"
-                  value={agentPassword}
-                  onChange={(e) => setAgentPassword(e.target.value)}
-                  required
-                  placeholder="Set login password for agent"
-                  className="w-full"
-                />
-              </div>
-
-              {/* Phone & Commission Rate */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="phoneNumber" className="text-sm font-normal text-muted-foreground mb-1 block">Phone Number</Label>
-                  <Input
-                    id="phoneNumber"
-                    type="tel"
-                    name="phoneNumber"
-                    value={formData.phoneNumber}
-                    onChange={handleChange}
-                    placeholder="e.g., 555-1234"
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="commissionRate" className="text-sm font-normal text-muted-foreground mb-1 block">Commission Rate (%)</Label>
+                  <Label htmlFor="commissionRate" className="text-sm font-normal text-muted-foreground mb-1 block">Commission Rate (%) *</Label>
                   <Input
                     id="commissionRate"
                     type="number"
@@ -251,6 +189,81 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="firstName" className="text-sm font-normal text-muted-foreground mb-1 block">First Name *</Label>
+                  <Input
+                    id="firstName"
+                    type="text"
+                    name="firstName"
+                    value={formData.firstName}
+                    onChange={handleChange}
+                    required
+                    placeholder="First name"
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="lastName" className="text-sm font-normal text-muted-foreground mb-1 block">Last Name *</Label>
+                  <Input
+                    id="lastName"
+                    type="text"
+                    name="lastName"
+                    value={formData.lastName}
+                    onChange={handleChange}
+                    required
+                    placeholder="Last name"
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              {/* District */}
+              <div>
+                <Label htmlFor="district" className="text-sm font-normal text-muted-foreground mb-1 block">District *</Label>
+                <Select
+                  value={formData.district}
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, district: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select District" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DISTRICTS.map(d => (
+                      <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Address & Phone */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="address" className="text-sm font-normal text-muted-foreground mb-1 block">Address</Label>
+                  <Input
+                    id="address"
+                    type="text"
+                    name="address"
+                    value={formData.address || ''}
+                    onChange={handleChange}
+                    placeholder="123 Main Street, Jaffna"
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="phoneNumber" className="text-sm font-normal text-muted-foreground mb-1 block">Phone Number</Label>
+                  <Input
+                    id="phoneNumber"
+                    type="tel"
+                    name="phoneNumber"
+                    value={formData.phoneNumber || ''}
+                    onChange={handleChange}
+                    placeholder="0771234567"
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
               {/* NIC Number */}
               <div>
                 <Label htmlFor="nicNumber" className="text-sm font-normal text-muted-foreground mb-1 block">NIC Number</Label>
@@ -258,7 +271,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
                   id="nicNumber"
                   type="text"
                   name="nicNumber"
-                  value={formData.nicNumber}
+                  value={formData.nicNumber || ''}
                   onChange={handleChange}
                   placeholder="National ID number"
                   className="w-full"
@@ -293,19 +306,19 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
                       id="bankName"
                       type="text"
                       name="bankName"
-                      value={formData.bankName}
+                      value={formData.bankName || ''}
                       onChange={handleChange}
                       placeholder="e.g., Bank ABC"
                       className="w-full"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="branchName" className="text-sm font-normal text-muted-foreground mb-1 block">Branch Name</Label>
+                    <Label htmlFor="bankBranch" className="text-sm font-normal text-muted-foreground mb-1 block">Branch Name</Label>
                     <Input
-                      id="branchName"
+                      id="bankBranch"
                       type="text"
-                      name="branchName"
-                      value={formData.branchName}
+                      name="bankBranch"
+                      value={formData.bankBranch || ''}
                       onChange={handleChange}
                       placeholder="e.g., Main Branch"
                       className="w-full"
@@ -318,7 +331,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
                     id="bankAccountNumber"
                     type="text"
                     name="bankAccountNumber"
-                    value={formData.bankAccountNumber}
+                    value={formData.bankAccountNumber || ''}
                     onChange={handleChange}
                     placeholder="Bank account number"
                     className="w-full"
@@ -346,18 +359,10 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
 
               {/* Actions */}
               <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onClose}
-                  disabled={loading}
-                >
+                <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={loading}
-                >
+                <Button type="submit" disabled={loading}>
                   {loading ? 'Creating...' : 'Create Agent'}
                 </Button>
               </div>

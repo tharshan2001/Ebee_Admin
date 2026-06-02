@@ -46,8 +46,12 @@ export default function Agents() {
     const q = search.toLowerCase()
     return (
       a.agentCode.toLowerCase().includes(q) ||
+      a.fullName.toLowerCase().includes(q) ||
+      a.firstName.toLowerCase().includes(q) ||
+      a.lastName.toLowerCase().includes(q) ||
       a.phoneNumber?.toLowerCase().includes(q) ||
-      a.nicNumber?.toLowerCase().includes(q)
+      a.nicNumber?.toLowerCase().includes(q) ||
+      a.district?.toLowerCase().includes(q)
     )
   })
 
@@ -155,6 +159,7 @@ export default function Agents() {
                   <TableHead className="font-normal text-muted-foreground">Agent Name</TableHead>
                   <TableHead className="font-normal text-muted-foreground">Code</TableHead>
                   <TableHead className="font-normal text-muted-foreground">Phone</TableHead>
+                  <TableHead className="font-normal text-muted-foreground">District</TableHead>
                   <TableHead className="font-normal text-muted-foreground">NIC</TableHead>
                   <TableHead className="font-normal text-muted-foreground">Commission</TableHead>
                   <TableHead className="font-normal text-muted-foreground">Sales</TableHead>
@@ -166,7 +171,7 @@ export default function Agents() {
               <TableBody>
                 {paginatedAgents.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-32 text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
                       No agents found
                     </TableCell>
                   </TableRow>
@@ -177,12 +182,12 @@ export default function Agents() {
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
                             <AvatarFallback className="bg-primary text-xs text-primary-foreground">
-                              {(agent as any).firstName?.[0] || agent.agentCode[0]}
+                              {agent.firstName?.[0] || agent.agentCode[0]}
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="text-foreground">{(agent as any).fullName || agent.agentCode}</p>
-                            <p className="text-xs text-muted-foreground">{(agent as any).firstName} {(agent as any).lastName}</p>
+                            <p className="text-foreground">{agent.fullName || agent.agentCode}</p>
+                            <p className="text-xs text-muted-foreground">{agent.firstName} {agent.lastName}</p>
                           </div>
                         </div>
                       </TableCell>
@@ -191,6 +196,9 @@ export default function Agents() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {agent.phoneNumber || '-'}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {agent.district || '-'}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {agent.nicNumber || '-'}
@@ -242,6 +250,8 @@ export default function Agents() {
                   <div className="rounded-lg border border-border p-4">
                     <p className="text-sm text-muted-foreground">NIC Information</p>
                     <p className="mt-1 text-sm text-foreground">{agent.nicNumber || 'Not provided'}</p>
+                    {agent.address && <p className="text-xs text-muted-foreground mt-1">Address: {agent.address}</p>}
+                    {agent.district && <p className="text-xs text-muted-foreground">District: {agent.district}</p>}
                     {agent.nicDocumentUrl && (
                       <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary hover:underline">
                         View NIC Document ({agent.nicDocumentName})

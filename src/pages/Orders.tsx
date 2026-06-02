@@ -38,6 +38,7 @@ export default function Orders() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [formData, setFormData] = useState({
     agentId: '',
+    customerPhoneNumber: '',
     notes: '',
   });
   const [orderItems, setOrderItems] = useState<{ productId: string; quantity: number }[]>([]);
@@ -60,7 +61,7 @@ export default function Orders() {
   };
 
   const openCreateModal = async () => {
-    setFormData({ agentId: '', notes: '' });
+    setFormData({ agentId: '', customerPhoneNumber: '', notes: '' });
     setOrderItems([]);
     try {
       const [agentsData, productsData] = await Promise.all([
@@ -115,6 +116,7 @@ export default function Orders() {
       setSubmitting(true);
       const request: CreateOrderRequest = {
         agentId: formData.agentId,
+        customerPhoneNumber: formData.customerPhoneNumber.trim() || undefined,
         notes: formData.notes || undefined,
         items: validItems,
       };
@@ -354,6 +356,15 @@ export default function Orders() {
             </div>
 
             <div className="space-y-2">
+              <Label>Customer Phone</Label>
+              <Input
+                value={formData.customerPhoneNumber}
+                onChange={(e) => setFormData({ ...formData, customerPhoneNumber: e.target.value })}
+                placeholder="+94771234567 (optional)"
+              />
+            </div>
+
+            <div className="space-y-2">
               <Label>Notes</Label>
               <Textarea
                 value={formData.notes}
@@ -431,6 +442,18 @@ export default function Orders() {
                   <span className="text-muted-foreground">Agent:</span>
                   <span className="font-medium">{viewingOrder.agentCode} - {viewingOrder.agentName}</span>
                 </div>
+                {viewingOrder.customerName && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Customer:</span>
+                    <span className="font-medium">{viewingOrder.customerName}</span>
+                  </div>
+                )}
+                {viewingOrder.customerPhone && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Customer Phone:</span>
+                    <span className="font-medium tabular-nums">{viewingOrder.customerPhone}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Status:</span>
                   <Badge className={getStatusColor(viewingOrder.status)}>

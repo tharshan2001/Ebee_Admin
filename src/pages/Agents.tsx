@@ -204,9 +204,14 @@ export default function Agents() {
                         {agent.nicNumber || '-'}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary">
-                          {agent.commissionRate}%
-                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="secondary">
+                            {agent.commissionRate}%
+                          </Badge>
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 font-normal text-muted-foreground">
+                            {agent.commissionType || 'DEFAULT'}
+                          </Badge>
+                        </div>
                       </TableCell>
                       <TableCell className="tabular-nums text-foreground">
                         LKR {agent.totalSales?.toLocaleString() || '0'}
@@ -273,7 +278,7 @@ export default function Agents() {
 
                   <div className="rounded-lg border border-border p-4">
                     <p className="text-sm text-muted-foreground">Commission Details</p>
-                    <p className="mt-1 text-sm text-foreground">Rate: {agent.commissionRate}%</p>
+                    <p className="mt-1 text-sm text-foreground">Rate: {agent.commissionRate}% ({agent.commissionType || 'DEFAULT'})</p>
                     <p className="text-xs text-muted-foreground">Total Earned: LKR {agent.totalCommission?.toLocaleString() || '0'}</p>
                     <p className="text-xs text-muted-foreground">Total Sales: LKR {agent.totalSales?.toLocaleString() || '0'}</p>
                     <p className="text-xs text-muted-foreground">Created: {new Date(agent.createdAt).toLocaleDateString()}</p>

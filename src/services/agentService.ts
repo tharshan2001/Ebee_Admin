@@ -17,6 +17,7 @@ export interface AgentRequest {
 export interface AgentUpdateRequest {
   agentCode?: string;
   commissionRate?: number;
+  commissionType?: 'DEFAULT' | 'CUSTOM';
   district?: string;
   address?: string;
   phoneNumber?: string;
@@ -38,6 +39,7 @@ export interface AgentResponse {
   district: string;
   phoneNumber: string;
   commissionRate: number;
+  commissionType: 'DEFAULT' | 'CUSTOM';
   totalSales: number;
   totalCommission: number;
   isActive: boolean;

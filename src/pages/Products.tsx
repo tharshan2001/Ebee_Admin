@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { productService, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Pencil, Trash2, Eye, Search, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { Pencil, Trash2, Eye, Search, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText } from 'lucide-react';
 
 const stockAdjustTypes = {
   IN: 'Stock In',
@@ -42,6 +43,7 @@ export default function Products() {
     description: '',
   });
   const [images, setImages] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [stockAdjust, setStockAdjust] = useState({
     quantity: '',
@@ -321,131 +323,159 @@ export default function Products() {
 
       </div>
 
-      <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{modalMode === 'edit' ? 'Edit Product' : 'Create Product'}</DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Name</Label>
-                <Input
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>SKU</Label>
-                <Input
-                  value={formData.sku}
-                  onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                  required
-                  disabled={modalMode === 'edit'}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Category</Label>
-                <Input
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Price</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Cost Price</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={formData.costPrice}
-                  onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="col-span-2 space-y-2">
-                <Label>Description</Label>
-                <Textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
-                  placeholder="Product description..."
-                />
-              </div>
+      <Dialog open={showModal} onOpenChange={(open) => { if (!open) { setShowModal(false); } }}>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <div>
+              <DialogTitle className="text-base">{modalMode === 'edit' ? 'Edit Product' : 'Create Product'}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">{modalMode === 'edit' ? 'Update product details and images' : 'Fill in the product details below'}</p>
             </div>
-            <div className="space-y-2">
-              <Label>
-                Images (max 10) {modalMode === 'edit' ? '- Add more images' : ''}
-              </Label>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowModal(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
 
-              {modalMode === 'edit' && editingProduct && editingProduct.imageUrls.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-xs text-muted-foreground">Existing images</p>
-                  <div className="flex flex-wrap gap-2">
-                    {editingProduct.imageUrls.map((url, idx) => (
-                      <div key={idx} className="relative w-20 h-20 rounded-md overflow-hidden border group">
-                        <img src={url} alt="" className="w-full h-full object-cover" />
-                      </div>
-                    ))}
-                  </div>
+          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
+
+            {/* Basic Information */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <Package className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <Label htmlFor="name" className="text-xs text-muted-foreground mb-1.5 block">Name *</Label>
+                  <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-8 text-sm" />
                 </div>
-              )}
+                <div>
+                  <Label htmlFor="sku" className="text-xs text-muted-foreground mb-1.5 block">SKU *</Label>
+                  <Input id="sku" value={formData.sku} onChange={(e) => setFormData({ ...formData, sku: e.target.value })} required disabled={modalMode === 'edit'} placeholder="e.g., PRD-001" className="h-8 text-sm" />
+                </div>
+                <div>
+                  <Label htmlFor="category" className="text-xs text-muted-foreground mb-1.5 block">Category *</Label>
+                  <Input id="category" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} required placeholder="e.g., Electronics" className="h-8 text-sm" />
+                </div>
+              </div>
+            </section>
 
-              {images.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-xs text-muted-foreground">New images</p>
-                  <div className="flex flex-wrap gap-2">
-                    {images.map((file, idx) => (
-                      <div key={idx} className="relative w-20 h-20 rounded-md overflow-hidden border group">
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
+            <Separator />
+
+            {/* Pricing */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pricing</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="price" className="text-xs text-muted-foreground mb-1.5 block">Price (LKR) *</Label>
+                  <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-8 text-sm" />
+                </div>
+                <div>
+                  <Label htmlFor="costPrice" className="text-xs text-muted-foreground mb-1.5 block">Cost Price (LKR) *</Label>
+                  <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-8 text-sm" />
+                </div>
+              </div>
+            </section>
+
+            <Separator />
+
+            {/* Description */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
+              </div>
+              <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={2} placeholder="Product description..." className="text-sm" />
+            </section>
+
+            <Separator />
+
+            {/* Images */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <Image className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Images (max 10)</span>
+              </div>
+
+              <div className="grid grid-cols-5 gap-2">
+                {Array.from({ length: 10 }).map((_, i) => {
+                  const existingUrls = modalMode === 'edit' && editingProduct ? editingProduct.imageUrls : []
+                  const existingCount = existingUrls.length
+                  const isExisting = i < existingCount
+                  const isNew = !isExisting && i < existingCount + images.length
+
+                  if (isExisting) {
+                    return (
+                      <div key={`existing-${i}`} className="relative aspect-square rounded-md overflow-hidden border bg-muted">
+                        <img src={existingUrls[i]} alt="" className="w-full h-full object-cover" />
+                        <span className="absolute bottom-1 left-1 bg-black/60 text-[9px] text-white px-1 py-0.5 rounded">Existing</span>
+                      </div>
+                    )
+                  }
+
+                  if (isNew) {
+                    const fileIdx = i - existingCount
+                    const file = images[fileIdx]
+                    return (
+                      <div key={`new-${i}`} className="relative aspect-square rounded-md overflow-hidden border bg-muted group">
+                        <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
                         <button
                           type="button"
-                          onClick={() => setImages(images.filter((_, i) => i !== idx))}
-                          className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
+                          onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))}
+                          className="absolute top-1 right-1 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
                         >
                           ×
                         </button>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    )
+                  }
 
-              <Input
+                  return (
+                    <button
+                      type="button"
+                      key={`empty-${i}`}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="aspect-square rounded-md border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-muted/30 transition-colors"
+                    >
+                      <Upload className="h-5 w-5 text-muted-foreground/40" />
+                      <span className="text-[10px] text-muted-foreground/40">Slot {i + 1}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <input
+                ref={fileInputRef}
                 type="file"
                 multiple
                 accept="image/*"
                 onChange={(e) => {
-                  const newFiles = Array.from(e.target.files || []);
-                  const existingTotal = (editingProduct?.imageUrls.length || 0) + images.length;
-                  if (existingTotal + newFiles.length <= 10) {
-                    setImages([...images, ...newFiles]);
+                  const newFiles = Array.from(e.target.files || [])
+                  const existingCount = (modalMode === 'edit' && editingProduct ? editingProduct.imageUrls.length : 0)
+                  const remaining = 10 - existingCount - images.length
+                  if (newFiles.length <= remaining) {
+                    setImages([...images, ...newFiles])
                   } else {
-                    alert('Maximum 10 images allowed');
+                    alert(`Maximum 10 images allowed. You can add ${remaining} more.`)
                   }
-                  e.target.value = '';
+                  e.target.value = ''
                 }}
+                className="hidden"
               />
-            </div>
-            <Button type="submit" className="w-full">
+            </section>
+
+          </form>
+
+          <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
+            <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" onClick={handleSubmit}>
               {modalMode === 'edit' ? 'Update Product' : 'Create Product'}
             </Button>
-          </form>
+          </div>
         </DialogContent>
       </Dialog>
 

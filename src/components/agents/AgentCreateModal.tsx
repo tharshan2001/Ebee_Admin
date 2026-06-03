@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { Upload, CheckCircle } from 'lucide-react'
+import { useState, useRef } from 'react'
+import { Upload, X, CheckCircle, User, MapPin, CreditCard, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Separator } from '@/components/ui/separator'
 import { agentService } from '../../services'
 import type { AgentRequest } from '../../services/agentService'
 
@@ -37,7 +38,6 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
     email: '',
     firstName: '',
     lastName: '',
-    commissionRate: 10,
     district: '',
     address: '',
     phoneNumber: '',
@@ -51,21 +51,12 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdAgent, setCreatedAgent] = useState<CreatedAgentInfo | null>(null)
+  const nicRef = useRef<HTMLInputElement>(null)
+  const passbookRef = useRef<HTMLInputElement>(null)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: name === 'commissionRate' ? parseFloat(value) || 0 : value
-    }))
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, type: 'nic' | 'bank') => {
-    const file = e.target.files?.[0]
-    if (file) {
-      if (type === 'nic') setNicDocument(file)
-      else setBankPassbook(file)
-    }
+    setFormData(prev => ({ ...prev, [name]: value }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -97,135 +88,106 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
 
   if (!isOpen) return null
 
+  if (createdAgent) {
+    return (
+      <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { setCreatedAgent(null); onClose() } }}>
+        <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
+          <div className="p-6 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10">
+              <CheckCircle className="h-7 w-7 text-emerald-500" />
+            </div>
+            <DialogTitle className="text-lg mb-1">Agent Created Successfully</DialogTitle>
+            <p className="text-sm text-muted-foreground mb-5">Welcome notification sent via email and SMS</p>
+
+            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 text-left">
+              <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider mb-3">Login Credentials</p>
+              <div className="space-y-2.5">
+                {[
+                  { label: 'Agent Name', value: createdAgent.fullName },
+                  { label: 'Agent Code', value: createdAgent.agentCode },
+                  { label: 'Email', value: createdAgent.email },
+                  { label: 'Password', value: createdAgent.password, mono: true },
+                ].map(item => (
+                  <div key={item.label} className="flex items-center justify-between">
+                    <span className="text-xs text-emerald-700">{item.label}</span>
+                    <span className={`text-xs font-semibold text-emerald-900 ${item.mono ? 'font-mono' : ''}`}>
+                      {item.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
+                Save this password — it won't be shown again.
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-border p-4 flex justify-center">
+            <Button onClick={() => { setCreatedAgent(null); onClose() }} className="px-8">
+              Done
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !createdAgent) onClose() }}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto p-6" showCloseButton={!createdAgent}>
-        {createdAgent ? (
-          <>
-            <div className="flex items-center gap-3 mb-4">
-              <CheckCircle className="h-8 w-8 text-emerald-500" />
+      <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+          <div>
+            <DialogTitle className="text-base">Create New Agent</DialogTitle>
+            <p className="text-xs text-muted-foreground mt-0.5">Fill in the agent details below</p>
+          </div>
+          <Button variant="ghost" size="icon" className="size-7" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
+
+          {error && (
+            <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm border border-destructive/20">
+              {error}
+            </div>
+          )}
+
+          {/* Personal Information */}
+          <section>
+            <div className="flex items-center gap-2 mb-3">
+              <User className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Personal Information</span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
               <div>
-                <DialogTitle>Agent Created Successfully!</DialogTitle>
-                <DialogDescription>Welcome notification sent via email and SMS</DialogDescription>
+                <Label htmlFor="firstName" className="text-xs text-muted-foreground mb-1.5 block">First Name *</Label>
+                <Input id="firstName" name="firstName" value={formData.firstName} onChange={handleChange} required placeholder="John" className="h-8 text-sm" />
               </div>
-            </div>
-
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mb-4">
-              <p className="text-sm font-semibold text-emerald-800 mb-3">Login Credentials</p>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-emerald-700">Agent Name:</span>
-                  <span className="text-sm font-semibold text-emerald-900">{createdAgent.fullName}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-emerald-700">Agent Code:</span>
-                  <span className="text-sm font-semibold text-emerald-900">{createdAgent.agentCode}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-emerald-700">Email:</span>
-                  <span className="text-sm font-semibold text-emerald-900">{createdAgent.email}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-emerald-700">Password:</span>
-                  <span className="text-sm font-semibold text-emerald-900 font-mono">{createdAgent.password}</span>
-                </div>
-              </div>
-              <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
-                ⚠️ Save this password! It won't be shown again.
-              </div>
-              <div className="mt-2 text-xs text-emerald-700">
-                A welcome notification with these credentials has been sent to the agent via email and SMS.
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button onClick={() => { setCreatedAgent(null); onClose() }}>
-                Done
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center justify-between mb-4">
-              <DialogTitle>Create New Agent</DialogTitle>
-            </div>
-
-            {error && (
-              <div className="mb-4 p-3 bg-destructive/10 text-destructive rounded-lg text-sm border border-destructive/20">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Email & Name */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="email" className="text-sm font-normal text-muted-foreground mb-1 block">Email *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    placeholder="agent@email.com"
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="commissionRate" className="text-sm font-normal text-muted-foreground mb-1 block">Commission Rate (%) *</Label>
-                  <Input
-                    id="commissionRate"
-                    type="number"
-                    name="commissionRate"
-                    value={formData.commissionRate}
-                    onChange={handleChange}
-                    required
-                    min="0"
-                    max="100"
-                    step="0.5"
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="firstName" className="text-sm font-normal text-muted-foreground mb-1 block">First Name *</Label>
-                  <Input
-                    id="firstName"
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleChange}
-                    required
-                    placeholder="First name"
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="lastName" className="text-sm font-normal text-muted-foreground mb-1 block">Last Name *</Label>
-                  <Input
-                    id="lastName"
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleChange}
-                    required
-                    placeholder="Last name"
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              {/* District */}
               <div>
-                <Label htmlFor="district" className="text-sm font-normal text-muted-foreground mb-1 block">District *</Label>
-                <Select
-                  value={formData.district}
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, district: value }))}
-                >
-                  <SelectTrigger>
+                <Label htmlFor="lastName" className="text-xs text-muted-foreground mb-1.5 block">Last Name *</Label>
+                <Input id="lastName" name="lastName" value={formData.lastName} onChange={handleChange} required placeholder="Doe" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="email" className="text-xs text-muted-foreground mb-1.5 block">Email *</Label>
+                <Input id="email" type="email" name="email" value={formData.email} onChange={handleChange} required placeholder="agent@email.com" className="h-8 text-sm" />
+              </div>
+            </div>
+          </section>
+
+          <Separator />
+
+          {/* Location & Contact */}
+          <section>
+            <div className="flex items-center gap-2 mb-3">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Location & Contact</span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label htmlFor="district" className="text-xs text-muted-foreground mb-1.5 block">District *</Label>
+                <Select value={formData.district} onValueChange={(value) => setFormData(prev => ({ ...prev, district: value }))}>
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Select District" />
                   </SelectTrigger>
                   <SelectContent>
@@ -235,140 +197,82 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
                   </SelectContent>
                 </Select>
               </div>
-
-              {/* Address & Phone */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="address" className="text-sm font-normal text-muted-foreground mb-1 block">Address</Label>
-                  <Input
-                    id="address"
-                    type="text"
-                    name="address"
-                    value={formData.address || ''}
-                    onChange={handleChange}
-                    placeholder="123 Main Street, Jaffna"
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="phoneNumber" className="text-sm font-normal text-muted-foreground mb-1 block">Phone Number</Label>
-                  <Input
-                    id="phoneNumber"
-                    type="tel"
-                    name="phoneNumber"
-                    value={formData.phoneNumber || ''}
-                    onChange={handleChange}
-                    placeholder="0771234567"
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              {/* NIC Number */}
               <div>
-                <Label htmlFor="nicNumber" className="text-sm font-normal text-muted-foreground mb-1 block">NIC Number</Label>
-                <Input
-                  id="nicNumber"
-                  type="text"
-                  name="nicNumber"
-                  value={formData.nicNumber || ''}
-                  onChange={handleChange}
-                  placeholder="National ID number"
-                  className="w-full"
-                />
+                <Label htmlFor="phoneNumber" className="text-xs text-muted-foreground mb-1.5 block">Phone Number</Label>
+                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber || ''} onChange={handleChange} placeholder="0771234567" className="h-8 text-sm" />
               </div>
-
-              {/* NIC Document Upload */}
               <div>
-                <Label htmlFor="nicDocument" className="text-sm font-normal text-muted-foreground mb-1 block">NIC Document</Label>
-                <label htmlFor="nicDocument" className="flex items-center gap-2 p-3 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary">
-                  <Upload className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
-                    {nicDocument ? nicDocument.name : 'Click to upload NIC document'}
-                  </span>
-                  <input
-                    id="nicDocument"
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => handleFileChange(e, 'nic')}
-                    className="hidden"
-                  />
-                </label>
+                <Label htmlFor="address" className="text-xs text-muted-foreground mb-1.5 block">Address</Label>
+                <Input id="address" name="address" value={formData.address || ''} onChange={handleChange} placeholder="123 Main Street" className="h-8 text-sm" />
               </div>
+            </div>
+          </section>
 
-              {/* Bank Details */}
-              <div className="border-t border-border pt-4">
-                <p className="text-sm font-semibold text-foreground mb-3">Bank Details</p>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="bankName" className="text-sm font-normal text-muted-foreground mb-1 block">Bank Name</Label>
-                    <Input
-                      id="bankName"
-                      type="text"
-                      name="bankName"
-                      value={formData.bankName || ''}
-                      onChange={handleChange}
-                      placeholder="e.g., Bank ABC"
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="bankBranch" className="text-sm font-normal text-muted-foreground mb-1 block">Branch Name</Label>
-                    <Input
-                      id="bankBranch"
-                      type="text"
-                      name="bankBranch"
-                      value={formData.bankBranch || ''}
-                      onChange={handleChange}
-                      placeholder="e.g., Main Branch"
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <Label htmlFor="bankAccountNumber" className="text-sm font-normal text-muted-foreground mb-1 block">Account Number</Label>
-                  <Input
-                    id="bankAccountNumber"
-                    type="text"
-                    name="bankAccountNumber"
-                    value={formData.bankAccountNumber || ''}
-                    onChange={handleChange}
-                    placeholder="Bank account number"
-                    className="w-full"
-                  />
-                </div>
+          <Separator />
+
+          {/* Identity */}
+          <section>
+            <div className="flex items-center gap-2 mb-3">
+              <FileText className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Identity</span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <Label htmlFor="nicNumber" className="text-xs text-muted-foreground mb-1.5 block">NIC Number</Label>
+                <Input id="nicNumber" name="nicNumber" value={formData.nicNumber || ''} onChange={handleChange} placeholder="National ID number" className="h-8 text-sm" />
               </div>
-
-              {/* Bank Passbook Upload */}
               <div>
-                <Label htmlFor="bankPassbook" className="text-sm font-normal text-muted-foreground mb-1 block">Bank Passbook Document</Label>
-                <label htmlFor="bankPassbook" className="flex items-center gap-2 p-3 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary">
-                  <Upload className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
-                    {bankPassbook ? bankPassbook.name : 'Click to upload passbook document'}
-                  </span>
-                  <input
-                    id="bankPassbook"
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => handleFileChange(e, 'bank')}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={loading}>
-                  {loading ? 'Creating...' : 'Create Agent'}
+                <Label className="text-xs text-muted-foreground mb-1.5 block">NIC Document</Label>
+                <input ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
+                <Button type="button" variant="outline" className="h-8 w-full text-xs gap-1.5" onClick={() => nicRef.current?.click()}>
+                  <Upload className="h-3.5 w-3.5" />
+                  {nicDocument ? nicDocument.name.substring(0, 16) + (nicDocument.name.length > 16 ? '…' : '') : 'Upload'}
                 </Button>
               </div>
-            </form>
-          </>
-        )}
+            </div>
+          </section>
+
+          <Separator />
+
+          {/* Bank Details */}
+          <section>
+            <div className="flex items-center gap-2 mb-3">
+              <CreditCard className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Bank Details</span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label htmlFor="bankName" className="text-xs text-muted-foreground mb-1.5 block">Bank Name</Label>
+                <Input id="bankName" name="bankName" value={formData.bankName || ''} onChange={handleChange} placeholder="e.g., Bank of Ceylon" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="bankBranch" className="text-xs text-muted-foreground mb-1.5 block">Branch</Label>
+                <Input id="bankBranch" name="bankBranch" value={formData.bankBranch || ''} onChange={handleChange} placeholder="Main Branch" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="bankAccountNumber" className="text-xs text-muted-foreground mb-1.5 block">Account Number</Label>
+                <Input id="bankAccountNumber" name="bankAccountNumber" value={formData.bankAccountNumber || ''} onChange={handleChange} placeholder="e.g., 1234567890" className="h-8 text-sm" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <input ref={passbookRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setBankPassbook(e.target.files?.[0] || null)} className="hidden" />
+              <Button type="button" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => passbookRef.current?.click()}>
+                <Upload className="h-3.5 w-3.5" />
+                {bankPassbook ? bankPassbook.name.substring(0, 30) + (bankPassbook.name.length > 30 ? '…' : '') : 'Upload Passbook Document'}
+              </Button>
+            </div>
+          </section>
+
+        </form>
+
+        <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={loading} onClick={handleSubmit} className="min-w-[120px]">
+            {loading ? 'Creating…' : 'Create Agent'}
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   )

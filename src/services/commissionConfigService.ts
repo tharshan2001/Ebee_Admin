@@ -3,7 +3,7 @@ import api from './api';
 export interface CommissionConfigRequest {
   name: string;
   commissionRate: number;
-  type: 'DEFAULT' | 'PERFORMANCE';
+  type: 'DEFAULT';
   minAmount?: number;
   maxAmount?: number | null;
   appliesTo: string;
@@ -16,7 +16,7 @@ export interface CommissionConfigResponse {
   id: string;
   name: string;
   commissionRate: number;
-  type: 'DEFAULT' | 'PERFORMANCE';
+  type: 'DEFAULT';
   minAmount: number;
   maxAmount: number | null;
   appliesTo: string;
@@ -68,14 +68,9 @@ export const commissionConfigService = {
     return response.data.data ?? [];
   },
 
-  getByType: async (type: 'DEFAULT' | 'PERFORMANCE'): Promise<CommissionConfigResponse[]> => {
-    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>(`/commission-configs/type/${type}`);
-    return response.data.data ?? [];
-  },
-
-  getActiveByType: async (type: 'DEFAULT' | 'PERFORMANCE'): Promise<CommissionConfigResponse[]> => {
-    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>(`/commission-configs/type/${type}/active`);
-    return response.data.data ?? [];
+  getDefaultConfig: async (): Promise<CommissionConfigResponse> => {
+    const response = await api.get<ApiResponse<CommissionConfigResponse>>('/commission-configs/default');
+    return response.data.data!;
   },
 };
 

@@ -188,13 +188,13 @@ export default function Commissions() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead className="font-normal text-muted-foreground">Agent</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Order</TableHead>
-                  <TableHead className="font-normal text-muted-foreground text-right">Order Amount</TableHead>
-                  <TableHead className="font-normal text-muted-foreground text-right">Rate</TableHead>
-                  <TableHead className="font-normal text-muted-foreground text-right">Commission</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Status</TableHead>
-                  <TableHead className="font-normal text-muted-foreground text-right w-16">Action</TableHead>
+                  <TableHead>Agent</TableHead>
+                  <TableHead>Order</TableHead>
+                  <TableHead className="text-right">Order Amount</TableHead>
+                  <TableHead className="text-right">Rate</TableHead>
+                  <TableHead className="text-right">Commission</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right w-16">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -8,6 +8,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
+import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 
 const ITEMS_PER_PAGE = 10
 
@@ -17,6 +18,7 @@ export default function Agents() {
   const [error, setError] = useState<string | null>(null)
   const [expandedAgent, setExpandedAgent] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [commissionDialogAgent, setCommissionDialogAgent] = useState<AgentResponse | null>(null)
   const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
 
@@ -156,16 +158,16 @@ export default function Agents() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-normal text-muted-foreground">Agent Name</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Code</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Phone</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">District</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">NIC</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Commission</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Sales</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Bank</TableHead>
-                  <TableHead className="font-normal text-muted-foreground">Status</TableHead>
-                  <TableHead className="font-normal text-muted-foreground"></TableHead>
+                  <TableHead>Agent Name</TableHead>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>District</TableHead>
+                  <TableHead>NIC</TableHead>
+                  <TableHead>Commission</TableHead>
+                  <TableHead>Sales</TableHead>
+                  <TableHead>Bank</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -209,7 +211,7 @@ export default function Agents() {
                             {agent.commissionRate}%
                           </Badge>
                           <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 font-normal text-muted-foreground">
-                            {agent.commissionType || 'DEFAULT'}
+                            {agent.commissionType}
                           </Badge>
                         </div>
                       </TableCell>
@@ -278,10 +280,18 @@ export default function Agents() {
 
                   <div className="rounded-lg border border-border p-4">
                     <p className="text-sm text-muted-foreground">Commission Details</p>
-                    <p className="mt-1 text-sm text-foreground">Rate: {agent.commissionRate}% ({agent.commissionType || 'DEFAULT'})</p>
+                    <p className="mt-1 text-sm text-foreground">Rate: {agent.commissionRate}%</p>
                     <p className="text-xs text-muted-foreground">Total Earned: LKR {agent.totalCommission?.toLocaleString() || '0'}</p>
                     <p className="text-xs text-muted-foreground">Total Sales: LKR {agent.totalSales?.toLocaleString() || '0'}</p>
                     <p className="text-xs text-muted-foreground">Created: {new Date(agent.createdAt).toLocaleDateString()}</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3 w-full"
+                      onClick={() => setCommissionDialogAgent(agent)}
+                    >
+                      Edit Commission
+                    </Button>
                   </div>
                 </div>
               </CardContent>
@@ -340,6 +350,19 @@ export default function Agents() {
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={fetchAgents}
       />
+
+      {/* Commission Dialog */}
+      {commissionDialogAgent && (
+        <AgentCommissionDialog
+          isOpen={commissionDialogAgent !== null}
+          onClose={() => setCommissionDialogAgent(null)}
+          agent={commissionDialogAgent}
+          onUpdate={(updated) => {
+            setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
+            setCommissionDialogAgent(null)
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -4,7 +4,6 @@ export interface AgentRequest {
   email: string;
   firstName: string;
   lastName: string;
-  commissionRate: number;
   district: string;
   address?: string;
   phoneNumber?: string;
@@ -17,7 +16,7 @@ export interface AgentRequest {
 export interface AgentUpdateRequest {
   agentCode?: string;
   commissionRate?: number;
-  commissionType?: 'DEFAULT' | 'CUSTOM';
+  commissionType?: 'DEFAULT' | 'PERFORMANCE';
   district?: string;
   address?: string;
   phoneNumber?: string;
@@ -39,7 +38,7 @@ export interface AgentResponse {
   district: string;
   phoneNumber: string;
   commissionRate: number;
-  commissionType: 'DEFAULT' | 'CUSTOM';
+  commissionType: 'DEFAULT' | 'PERFORMANCE';
   totalSales: number;
   totalCommission: number;
   isActive: boolean;
@@ -70,7 +69,6 @@ export const agentService = {
     formData.append('email', data.email);
     formData.append('firstName', data.firstName);
     formData.append('lastName', data.lastName);
-    formData.append('commissionRate', String(data.commissionRate));
     formData.append('district', data.district);
     if (data.address) formData.append('address', data.address);
     if (data.phoneNumber) formData.append('phoneNumber', data.phoneNumber);

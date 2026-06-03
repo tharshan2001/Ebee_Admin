@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { toast } from 'sonner';
 import { productService, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
+import { categoryService, type Category } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Pencil, Trash2, Eye, Search, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText } from 'lucide-react';
+import { cn } from '../lib/utils';
 
 const stockAdjustTypes = {
   IN: 'Stock In',
@@ -20,7 +23,7 @@ const stockAdjustTypes = {
   DAMAGE: 'Damaged',
 } as const
 
-export default function Products() {
+export default function ProductList() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -57,6 +60,7 @@ export default function Products() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
+  const [activeCategories, setActiveCategories] = useState<Category[]>([]);
   const pageSize = 10;
 
   useEffect(() => {
@@ -103,6 +107,7 @@ export default function Products() {
     setFormData({ name: '', sku: '', category: '', price: '', costPrice: '', description: '' });
     setImages([]);
     setShowModal(true);
+    categoryService.getAll().then(setActiveCategories).catch(() => {});
   };
 
   const openEditModal = (product: ProductResponse) => {
@@ -118,7 +123,8 @@ export default function Products() {
     });
     setImages([]);
     setShowModal(true);
-  };
+    categoryService.getAll().then(setActiveCategories).catch(() => {});
+};
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,8 +146,10 @@ export default function Products() {
       
       if (modalMode === 'edit' && editingProduct) {
         await productService.updateProduct(editingProduct.id, productData);
+        toast.success('Product updated');
       } else {
         await productService.createProduct(productData);
+        toast.success('Product created');
       }
 
       setShowModal(false);
@@ -154,19 +162,21 @@ export default function Products() {
       setProducts(data);
     } catch (error) {
       console.error('[Products] Failed to save product:', error);
-      alert(`Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await productService.deleteProduct(id);
+      toast.success('Product deleted');
       const data = showActiveOnly
         ? await productService.getActiveProducts()
         : await productService.getAllProducts();
       setProducts(data);
     } catch (error) {
       console.error('Failed to delete product:', error);
+      toast.error('Failed to delete product');
     }
   };
 
@@ -177,7 +187,7 @@ export default function Products() {
       setViewingProduct(product);
     } catch (error) {
       console.error('Product not found:', error);
-      alert('Product not found');
+      toast.error('Product not found');
     }
   };
 
@@ -231,9 +241,10 @@ export default function Products() {
         ? await productService.getActiveProducts()
         : await productService.getAllProducts();
       setProducts(data);
+      toast.success('Stock adjusted');
     } catch (error) {
       console.error('Failed to adjust stock:', error);
-      alert(`Failed to adjust stock: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to adjust stock: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setStockAdjusting(false);
     }
@@ -242,53 +253,62 @@ export default function Products() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="bg-background pb-4 space-y-4 shrink-0">
-        <div className="flex items-center justify-between pt-1">
-
-          <Button onClick={openCreateModal} className="ml-auto">
-            <Plus /> Add Product
-          </Button>
-        </div>
-
-        <div className="flex gap-3 items-center">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
-              placeholder="Search by name or SKU..."
+              placeholder="Search products..."
               value={localSearch}
               onChange={(e) => { setLocalSearch(e.target.value); setCurrentPage(1); }}
-              className="pl-10"
+              className="pl-8 h-8 text-sm"
             />
           </div>
           <Select value={categoryFilter} onValueChange={(v) => { if (v !== null) { setCategoryFilter(v); setCurrentPage(1); } }}>
-            <SelectTrigger className="w-44">
-              <SelectValue />
+            <SelectTrigger className="w-[130px] h-8 text-xs">
+              <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
               {categories.map(cat => (
-                <SelectItem key={cat} value={cat}>{cat === 'all' ? 'All Categories' : cat}</SelectItem>
+                <SelectItem key={cat} value={cat}>{cat === 'all' ? 'All' : cat}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={stockFilter} onValueChange={(v) => { if (v !== null) { setStockFilter(v); setCurrentPage(1); } }}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
+            <SelectTrigger className="w-[120px] h-8 text-xs">
+              <SelectValue placeholder="Stock" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Stock</SelectItem>
+              <SelectItem value="all">All</SelectItem>
               <SelectItem value="in">In Stock</SelectItem>
               <SelectItem value="low">Low Stock</SelectItem>
               <SelectItem value="out">Out of Stock</SelectItem>
             </SelectContent>
           </Select>
-          <label className="flex items-center gap-2 text-muted-foreground cursor-pointer whitespace-nowrap">
-            <input
-              type="checkbox"
-              checked={showActiveOnly}
-              onChange={(e) => setShowActiveOnly(e.target.checked)}
-              className="rounded border-border bg-background text-primary"
-            />
-            <span className="text-sm">Active Only</span>
-          </label>
+          <button
+            onClick={() => setShowActiveOnly(!showActiveOnly)}
+            className={cn(
+              'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border transition-colors',
+              showActiveOnly
+                ? 'bg-primary/10 text-primary border-primary/30'
+                : 'text-muted-foreground border-border hover:bg-muted hover:text-foreground'
+            )}
+          >
+            <span className={cn(
+              'flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border transition-colors',
+              showActiveOnly
+                ? 'bg-primary border-primary text-primary-foreground'
+                : 'border-muted-foreground/40'
+            )}>
+              {showActiveOnly && <span className="text-[9px]">✓</span>}
+            </span>
+            Active
+          </button>
+          <div className="ml-auto">
+            <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8">
+              <Plus className="h-3.5 w-3.5" />
+              Add Product
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
@@ -325,7 +345,7 @@ export default function Products() {
 
       <Dialog open={showModal} onOpenChange={(open) => { if (!open) { setShowModal(false); } }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
               <DialogTitle className="text-base">{modalMode === 'edit' ? 'Edit Product' : 'Create Product'}</DialogTitle>
               <p className="text-xs text-muted-foreground mt-0.5">{modalMode === 'edit' ? 'Update product details and images' : 'Fill in the product details below'}</p>
@@ -335,26 +355,35 @@ export default function Products() {
             </Button>
           </div>
 
-          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
+          <form onSubmit={handleSubmit} className="px-6 py-4 space-y-3">
 
             {/* Basic Information */}
             <section>
-              <div className="flex items-center gap-2 mb-3">
-                <Package className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
+              <div className="flex items-center gap-2 mb-2">
+                <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <Label htmlFor="name" className="text-xs text-muted-foreground mb-1.5 block">Name *</Label>
-                  <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-8 text-sm" />
+                  <Label htmlFor="name" className="text-[11px] text-muted-foreground mb-1 block">Name *</Label>
+                  <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="sku" className="text-xs text-muted-foreground mb-1.5 block">SKU *</Label>
-                  <Input id="sku" value={formData.sku} onChange={(e) => setFormData({ ...formData, sku: e.target.value })} required disabled={modalMode === 'edit'} placeholder="e.g., PRD-001" className="h-8 text-sm" />
+                  <Label htmlFor="sku" className="text-[11px] text-muted-foreground mb-1 block">SKU *</Label>
+                  <Input id="sku" value={formData.sku} onChange={(e) => setFormData({ ...formData, sku: e.target.value })} required disabled={modalMode === 'edit'} placeholder="e.g., PRD-001" className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="category" className="text-xs text-muted-foreground mb-1.5 block">Category *</Label>
-                  <Input id="category" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} required placeholder="e.g., Electronics" className="h-8 text-sm" />
+                  <Label htmlFor="category" className="text-[11px] text-muted-foreground mb-1 block">Category *</Label>
+                  <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
+                    <SelectTrigger className="h-7 text-xs">
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {activeCategories.map(cat => (
+                        <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </section>
@@ -363,18 +392,18 @@ export default function Products() {
 
             {/* Pricing */}
             <section>
-              <div className="flex items-center gap-2 mb-3">
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pricing</span>
+              <div className="flex items-center gap-2 mb-2">
+                <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Pricing</span>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label htmlFor="price" className="text-xs text-muted-foreground mb-1.5 block">Price (LKR) *</Label>
-                  <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-8 text-sm" />
+                  <Label htmlFor="price" className="text-[11px] text-muted-foreground mb-1 block">Price (LKR) *</Label>
+                  <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="costPrice" className="text-xs text-muted-foreground mb-1.5 block">Cost Price (LKR) *</Label>
-                  <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-8 text-sm" />
+                  <Label htmlFor="costPrice" className="text-[11px] text-muted-foreground mb-1 block">Cost Price (LKR) *</Label>
+                  <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-7 text-xs" />
                 </div>
               </div>
             </section>
@@ -383,23 +412,23 @@ export default function Products() {
 
             {/* Description */}
             <section>
-              <div className="flex items-center gap-2 mb-3">
-                <FileText className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
+              <div className="flex items-center gap-2 mb-2">
+                <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
               </div>
-              <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={2} placeholder="Product description..." className="text-sm" />
+              <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={1} placeholder="Product description..." className="text-xs min-h-[28px]" />
             </section>
 
             <Separator />
 
             {/* Images */}
             <section>
-              <div className="flex items-center gap-2 mb-3">
-                <Image className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Images (max 10)</span>
+              <div className="flex items-center gap-2 mb-2">
+                <Image className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images (max 10)</span>
               </div>
 
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-5 gap-1.5">
                 {Array.from({ length: 10 }).map((_, i) => {
                   const existingUrls = modalMode === 'edit' && editingProduct ? editingProduct.imageUrls : []
                   const existingCount = existingUrls.length
@@ -408,9 +437,9 @@ export default function Products() {
 
                   if (isExisting) {
                     return (
-                      <div key={`existing-${i}`} className="relative aspect-square rounded-md overflow-hidden border bg-muted">
+                      <div key={`existing-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted">
                         <img src={existingUrls[i]} alt="" className="w-full h-full object-cover" />
-                        <span className="absolute bottom-1 left-1 bg-black/60 text-[9px] text-white px-1 py-0.5 rounded">Existing</span>
+                        <span className="absolute bottom-0.5 left-0.5 bg-black/60 text-[8px] text-white px-1 py-0.5 rounded">Existing</span>
                       </div>
                     )
                   }
@@ -419,12 +448,12 @@ export default function Products() {
                     const fileIdx = i - existingCount
                     const file = images[fileIdx]
                     return (
-                      <div key={`new-${i}`} className="relative aspect-square rounded-md overflow-hidden border bg-muted group">
+                      <div key={`new-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted group">
                         <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))}
-                          className="absolute top-1 right-1 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
+                          className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/60 text-white rounded-full text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
                         >
                           ×
                         </button>
@@ -437,10 +466,10 @@ export default function Products() {
                       type="button"
                       key={`empty-${i}`}
                       onClick={() => fileInputRef.current?.click()}
-                      className="aspect-square rounded-md border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-muted/30 transition-colors"
+                      className="aspect-square rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-0.5 hover:border-primary/50 hover:bg-muted/30 transition-colors"
                     >
-                      <Upload className="h-5 w-5 text-muted-foreground/40" />
-                      <span className="text-[10px] text-muted-foreground/40">Slot {i + 1}</span>
+                      <Upload className="h-3.5 w-3.5 text-muted-foreground/40" />
+                      <span className="text-[8px] text-muted-foreground/40">Slot {i + 1}</span>
                     </button>
                   )
                 })}
@@ -458,7 +487,7 @@ export default function Products() {
                   if (newFiles.length <= remaining) {
                     setImages([...images, ...newFiles])
                   } else {
-                    alert(`Maximum 10 images allowed. You can add ${remaining} more.`)
+                    toast.error(`Maximum 10 images allowed. You can add ${remaining} more.`)
                   }
                   e.target.value = ''
                 }}
@@ -468,7 +497,7 @@ export default function Products() {
 
           </form>
 
-          <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
+          <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
             <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>
               Cancel
             </Button>
@@ -480,59 +509,153 @@ export default function Products() {
       </Dialog>
 
       <Dialog open={!!viewingProduct} onOpenChange={(open) => { if (!open) setViewingProduct(null); }}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{viewingProduct?.name}</DialogTitle>
-          </DialogHeader>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+            <div>
+              <DialogTitle className="text-base">{viewingProduct?.name}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">SKU: {viewingProduct?.sku}</p>
+            </div>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingProduct(null)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
 
           {viewingProduct && (
-            <>
+            <div className="px-6 py-4 space-y-3">
+
+              {/* Images */}
               {viewingProduct.imageUrls.length > 0 && (
-                <div>
-                  <img
-                    src={viewingProduct.imageUrls[0]}
-                    alt={viewingProduct.name}
-                    className="w-full h-64 object-cover rounded"
-                  />
-                  {viewingProduct.imageUrls.length > 1 && (
-                    <div className="grid grid-cols-5 gap-2 mt-2">
-                      {viewingProduct.imageUrls.map((url, idx) => (
-                        <img key={idx} src={url} alt="" className="w-full h-16 object-cover rounded" />
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <section>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Image className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images ({viewingProduct.imageUrls.length})</span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {viewingProduct.imageUrls.map((url, idx) => (
+                      <div key={idx} className="aspect-square rounded overflow-hidden border bg-muted">
+                        <img src={url} alt="" className="w-full h-full object-contain" />
+                      </div>
+                    ))}
+                  </div>
+                </section>
               )}
 
-              <div className="space-y-2 text-sm">
-                <p className="text-muted-foreground">SKU: <span className="text-foreground">{viewingProduct.sku}</span></p>
-                <p className="text-muted-foreground">Category: <span className="text-foreground">{viewingProduct.category}</span></p>
-                <p className="text-muted-foreground">Price: <span className="text-green-600 font-bold">LKR {viewingProduct.price}</span></p>
-                <p className="text-muted-foreground">Cost Price: <span className="text-foreground">LKR {viewingProduct.costPrice}</span></p>
-                {viewingProduct.inventory && (
-                  <>
-                    <p className="text-muted-foreground">Stock: <span className="text-foreground">{viewingProduct.inventory.quantity}</span></p>
-                    <p className="text-muted-foreground">Available: <span className="text-foreground">{viewingProduct.inventory.availableQuantity}</span></p>
-                    <p className="text-muted-foreground">Reserved: <span className="text-foreground">{viewingProduct.inventory.reservedQuantity}</span></p>
-                  </>
-                )}
-                <p className="text-muted-foreground">
-                  Status:{' '}
-                  <Badge className={viewingProduct.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                    {viewingProduct.isActive ? 'Active' : 'Inactive'}
-                  </Badge>
-                </p>
-              </div>
+              <Separator />
 
-              <div className="flex gap-2">
-                <Button onClick={() => { openEditModal(viewingProduct); setViewingProduct(null); }}>
+              {/* Basic Information */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Category</p>
+                    <p className="text-xs font-medium">{viewingProduct.category}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Status</p>
+                    <Badge variant={viewingProduct.isActive ? 'default' : 'destructive'} className={viewingProduct.isActive ? 'bg-emerald-500/10 text-emerald-600 mt-0.5' : 'mt-0.5'}>
+                      {viewingProduct.isActive ? 'active' : 'inactive'}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Description</p>
+                    <p className="text-xs text-foreground">{viewingProduct.description || '—'}</p>
+                  </div>
+                </div>
+              </section>
+
+              <Separator />
+
+              {/* Pricing & Inventory */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Pricing &amp; Inventory</span>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Price</p>
+                    <p className="text-xs font-medium text-green-600">LKR {viewingProduct.price}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Cost Price</p>
+                    <p className="text-xs font-medium">LKR {viewingProduct.costPrice}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Stock</p>
+                    <p className="text-xs font-medium">{viewingProduct.inventory?.quantity ?? '—'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Available</p>
+                    <p className="text-xs font-medium text-emerald-600">{viewingProduct.inventory?.availableQuantity ?? '—'}</p>
+                  </div>
+                  {viewingProduct.inventory && (
+                    <>
+                      <div>
+                        <p className="text-[11px] text-muted-foreground">Reserved</p>
+                        <p className="text-xs font-medium text-amber-600">{viewingProduct.inventory.reservedQuantity}</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-muted-foreground">Low Stock</p>
+                        <p className={`text-xs font-medium ${viewingProduct.inventory.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          {viewingProduct.inventory.isLowStock ? 'Yes' : 'No'}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </section>
+
+              <div className="flex gap-2 pt-1">
+                <Button size="sm" onClick={() => { openEditModal(viewingProduct); setViewingProduct(null); }}>
                   <Pencil /> Edit
                 </Button>
-                <Button variant="secondary" onClick={() => { openStockModal(viewingProduct); setViewingProduct(null); }}>
+                <Button size="sm" variant="secondary" onClick={() => { openStockModal(viewingProduct); setViewingProduct(null); }}>
                   <Package /> Manage Stock
                 </Button>
+                {viewingProduct.isActive ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                    onClick={async () => {
+                      if (!window.confirm(`Deactivate product "${viewingProduct.name}"?`)) return
+                      try {
+                        const updated = await productService.deactivateProduct(viewingProduct.id)
+                        setProducts(prev => prev.map(p => p.id === updated.id ? updated : p))
+                        setViewingProduct(updated)
+                        toast.success(`"${updated.name}" deactivated`)
+                      } catch {
+                        toast.error('Failed to deactivate product')
+                      }
+                    }}
+                  >
+                    Deactivate
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
+                    onClick={async () => {
+                      if (!window.confirm(`Activate product "${viewingProduct.name}"?`)) return
+                      try {
+                        const updated = await productService.activateProduct(viewingProduct.id)
+                        setProducts(prev => prev.map(p => p.id === updated.id ? updated : p))
+                        setViewingProduct(updated)
+                        toast.success(`"${updated.name}" activated`)
+                      } catch {
+                        toast.error('Failed to activate product')
+                      }
+                    }}
+                  >
+                    Activate
+                  </Button>
+                )}
               </div>
-            </>
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -738,13 +861,10 @@ export default function Products() {
                   </TableCell>
                   <TableCell>
                     <Badge
-                      className={
-                        product.isActive
-                          ? 'bg-emerald-500/90 text-white'
-                          : 'bg-muted-foreground/80 text-background'
-                      }
+                      variant={product.isActive ? 'default' : 'destructive'}
+                      className={product.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}
                     >
-                      {product.isActive ? 'Active' : 'Inactive'}
+                      {product.isActive ? 'active' : 'inactive'}
                     </Badge>
                   </TableCell>
                   <TableCell>

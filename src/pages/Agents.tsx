@@ -1,14 +1,18 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Users, UserCheck, UserX } from 'lucide-react'
+import { toast } from 'sonner'
+import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Separator } from '@/components/ui/separator'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
+import AgentEditModal from '../components/agents/AgentEditModal'
 
 const ITEMS_PER_PAGE = 10
 
@@ -16,7 +20,8 @@ export default function Agents() {
   const [agents, setAgents] = useState<AgentResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [expandedAgent, setExpandedAgent] = useState<string | null>(null)
+  const [viewingAgent, setViewingAgent] = useState<AgentResponse | null>(null)
+  const [editAgent, setEditAgent] = useState<AgentResponse | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [commissionDialogAgent, setCommissionDialogAgent] = useState<AgentResponse | null>(null)
   const [search, setSearch] = useState('')
@@ -37,10 +42,6 @@ export default function Agents() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const toggleExpand = (id: string) => {
-    setExpandedAgent(expandedAgent === id ? null : id)
   }
 
   const filteredAgents = agents.filter((a) => {
@@ -233,10 +234,10 @@ export default function Agents() {
                       </TableCell>
                       <TableCell>
                         <button
-                          onClick={() => toggleExpand(agent.id)}
+                          onClick={() => setViewingAgent(agent)}
                           className="text-primary hover:text-primary/80"
                         >
-                          {expandedAgent === agent.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          <ExternalLink className="h-4 w-4" />
                         </button>
                       </TableCell>
                     </TableRow>
@@ -248,60 +249,11 @@ export default function Agents() {
           </CardContent>
         </Card>
 
-        {/* Expandable details */}
-        {paginatedAgents.map((agent) =>
-          expandedAgent === agent.id && (
-            <Card key={`${agent.id}-details`} className="mt-0 rounded-t-none border-t-0">
-              <CardContent className="p-4 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div className="rounded-lg border border-border p-4">
-                    <p className="text-sm text-muted-foreground">NIC Information</p>
-                    <p className="mt-1 text-sm text-foreground">{agent.nicNumber || 'Not provided'}</p>
-                    {agent.address && <p className="text-xs text-muted-foreground mt-1">Address: {agent.address}</p>}
-                    {agent.district && <p className="text-xs text-muted-foreground">District: {agent.district}</p>}
-                    {agent.nicDocumentUrl && (
-                      <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary hover:underline">
-                        View NIC Document ({agent.nicDocumentName})
-                      </a>
-                    )}
-                  </div>
-
-                  <div className="rounded-lg border border-border p-4">
-                    <p className="text-sm text-muted-foreground">Bank Information</p>
-                    <p className="mt-1 text-sm text-foreground">{agent.bankName || 'Not provided'}</p>
-                    <p className="text-xs text-muted-foreground">Account: {agent.bankAccountNumber || '-'}</p>
-                    <p className="text-xs text-muted-foreground">Branch: {agent.bankBranch || '-'}</p>
-                    {agent.bankPassbookDocumentUrl && (
-                      <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary hover:underline">
-                        View Passbook ({agent.bankPassbookDocumentName})
-                      </a>
-                    )}
-                  </div>
-
-                  <div className="rounded-lg border border-border p-4">
-                    <p className="text-sm text-muted-foreground">Commission Details</p>
-                    <p className="mt-1 text-sm text-foreground">Rate: {agent.commissionRate}%</p>
-                    <p className="text-xs text-muted-foreground">Total Earned: LKR {agent.totalCommission?.toLocaleString() || '0'}</p>
-                    <p className="text-xs text-muted-foreground">Total Sales: LKR {agent.totalSales?.toLocaleString() || '0'}</p>
-                    <p className="text-xs text-muted-foreground">Created: {new Date(agent.createdAt).toLocaleDateString()}</p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-3 w-full"
-                      onClick={() => setCommissionDialogAgent(agent)}
-                    >
-                      Edit Commission
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )
-        )}
+        </div>
 
         {/* Pagination */}
         {filteredAgents.length > 0 && (
-          <div className="flex items-center justify-between px-2 py-4">
+          <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
             <p className="text-sm text-muted-foreground">
               Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length} agents
             </p>
@@ -342,7 +294,219 @@ export default function Agents() {
             </div>
           </div>
         )}
-      </div>
+
+      {/* View Agent Dialog */}
+      <Dialog open={!!viewingAgent} onOpenChange={(open) => { if (!open) setViewingAgent(null); }}>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+            <div>
+              <DialogTitle className="text-base">{viewingAgent?.fullName || viewingAgent?.agentCode}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">Code: {viewingAgent?.agentCode}</p>
+            </div>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingAgent(null)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {viewingAgent && (
+            <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
+              {/* Personal Information */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <User className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Personal Information</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Email:</span>
+                    <span className="font-medium text-right">{viewingAgent.email}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Phone:</span>
+                    <span className="font-medium text-right">{viewingAgent.phoneNumber || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">First Name:</span>
+                    <span className="font-medium text-right">{viewingAgent.firstName}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Last Name:</span>
+                    <span className="font-medium text-right">{viewingAgent.lastName}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Status:</span>
+                    <span className="font-medium text-right">
+                      <Badge variant={viewingAgent.isActive ? 'default' : 'destructive'} className={viewingAgent.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}>
+                        {viewingAgent.isActive ? 'Active' : 'Suspended'}
+                      </Badge>
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">User Status:</span>
+                    <span className="font-medium text-right">{viewingAgent.userStatus}</span>
+                  </div>
+                </div>
+              </section>
+
+              <Separator />
+
+              {/* Identity & Address */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Identity &amp; Address</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">NIC Number:</span>
+                    <span className="font-medium text-right">{viewingAgent.nicNumber || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">District:</span>
+                    <span className="font-medium text-right">{viewingAgent.district}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Address:</span>
+                    <span className="font-medium text-right max-w-[200px] truncate" title={viewingAgent.address || ''}>{viewingAgent.address || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">NIC Document:</span>
+                    <span className="font-medium text-right">
+                      {viewingAgent.nicDocumentUrl ? (
+                        <a href={viewingAgent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                          {viewingAgent.nicDocumentName || 'View'}
+                        </a>
+                      ) : '-'}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <Separator />
+
+              {/* Bank Information */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <Building className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Bank Information</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Bank Name:</span>
+                    <span className="font-medium text-right">{viewingAgent.bankName || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Account Number:</span>
+                    <span className="font-medium text-right">{viewingAgent.bankAccountNumber || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Branch:</span>
+                    <span className="font-medium text-right">{viewingAgent.bankBranch || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Passbook:</span>
+                    <span className="font-medium text-right">
+                      {viewingAgent.bankPassbookDocumentUrl ? (
+                        <a href={viewingAgent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                          {viewingAgent.bankPassbookDocumentName || 'View'}
+                        </a>
+                      ) : '-'}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <Separator />
+
+              {/* Commission Details */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <Banknote className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Commission Details</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Commission Rate:</span>
+                    <span className="font-medium text-right">{viewingAgent.commissionRate}%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Commission Type:</span>
+                    <span className="font-medium text-right">{viewingAgent.commissionType}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total Earned:</span>
+                    <span className="font-medium text-right">LKR {viewingAgent.totalCommission?.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total Sales:</span>
+                    <span className="font-medium text-right">LKR {viewingAgent.totalSales?.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Created:</span>
+                    <span className="font-medium text-right">{new Date(viewingAgent.createdAt).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              </section>
+
+              <div className="flex gap-2 pt-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => { setEditAgent(viewingAgent); setViewingAgent(null); }}
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => { setCommissionDialogAgent(viewingAgent); setViewingAgent(null); }}
+                >
+                  Edit Commission
+                </Button>
+                {viewingAgent.isActive ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                    onClick={async () => {
+                      if (!window.confirm(`Deactivate agent ${viewingAgent.agentCode}?`)) return
+                      try {
+                        const updated = await agentService.deactivateAgent(viewingAgent.id)
+                        setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
+                        setViewingAgent(updated)
+                        toast.success(`${updated.agentCode} deactivated`)
+                      } catch {
+                        toast.error('Failed to deactivate agent')
+                      }
+                    }}
+                  >
+                    Deactivate
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
+                    onClick={async () => {
+                      if (!window.confirm(`Activate agent ${viewingAgent.agentCode}?`)) return
+                      try {
+                        const updated = await agentService.activateAgent(viewingAgent.id)
+                        setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
+                        setViewingAgent(updated)
+                        toast.success(`${updated.agentCode} activated`)
+                      } catch {
+                        toast.error('Failed to activate agent')
+                      }
+                    }}
+                  >
+                    Activate
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Create Agent Modal */}
       <AgentCreateModal
@@ -360,6 +524,19 @@ export default function Agents() {
           onUpdate={(updated) => {
             setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
             setCommissionDialogAgent(null)
+          }}
+        />
+      )}
+
+      {/* Edit Agent Modal */}
+      {editAgent && (
+        <AgentEditModal
+          isOpen={editAgent !== null}
+          onClose={() => setEditAgent(null)}
+          agent={editAgent}
+          onSuccess={(updated) => {
+            setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
+            setEditAgent(null)
           }}
         />
       )}

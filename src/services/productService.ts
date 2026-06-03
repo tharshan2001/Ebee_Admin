@@ -176,6 +176,16 @@ class ProductService {
     await api.delete<ApiResponse<void>>(`/products/${id}`);
   }
 
+  async activateProduct(id: string): Promise<ProductResponse> {
+    const { data } = await api.patch<ApiResponse<ProductResponse>>(`/products/${id}/activate`);
+    return data.data!;
+  }
+
+  async deactivateProduct(id: string): Promise<ProductResponse> {
+    const { data } = await api.patch<ApiResponse<ProductResponse>>(`/products/${id}/deactivate`);
+    return data.data!;
+  }
+
   async getInventoryByProduct(productId: string): Promise<InventoryResponse> {
     const { data } = await api.get<ApiResponse<InventoryResponse>>(`/inventory/product/${productId}`);
     return data.data!;

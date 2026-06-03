@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
-import { Upload, X, CheckCircle, User, MapPin, CreditCard, FileText } from 'lucide-react'
+import { Upload, X, User, MapPin, CreditCard, FileText } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -8,19 +9,6 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { agentService } from '../../services'
 import type { AgentRequest } from '../../services/agentService'
-
-interface Props {
-  isOpen: boolean
-  onClose: () => void
-  onSuccess: () => void
-}
-
-interface CreatedAgentInfo {
-  email: string
-  password: string
-  agentCode: string
-  fullName: string
-}
 
 const DISTRICTS = [
   { value: 'Jaffna', label: 'Jaffna (JF)' },
@@ -32,6 +20,12 @@ const DISTRICTS = [
   { value: 'Batticaloa', label: 'Batticaloa (BC)' },
   { value: 'Ampara', label: 'Ampara (AP)' },
 ]
+
+interface Props {
+  isOpen: boolean
+  onClose: () => void
+  onSuccess: () => void
+}
 
 export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) {
   const [formData, setFormData] = useState<AgentRequest>({
@@ -50,7 +44,6 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
   const [bankPassbook, setBankPassbook] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [createdAgent, setCreatedAgent] = useState<CreatedAgentInfo | null>(null)
   const nicRef = useRef<HTMLInputElement>(null)
   const passbookRef = useRef<HTMLInputElement>(null)
 
@@ -63,7 +56,6 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
     e.preventDefault()
     setLoading(true)
     setError(null)
-    setCreatedAgent(null)
 
     try {
       const response = await agentService.createAgent(
@@ -71,14 +63,9 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
         nicDocument || undefined,
         bankPassbook || undefined
       )
-
-      setCreatedAgent({
-        email: formData.email,
-        password: (response as any).generatedPassword || 'Auto-generated (check email/SMS)',
-        agentCode: response.agentCode,
-        fullName: response.fullName,
-      })
+      toast.success(`${response.fullName} (${response.agentCode}) created successfully`)
       onSuccess()
+      onClose()
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to create agent')
     } finally {
@@ -88,52 +75,8 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
 
   if (!isOpen) return null
 
-  if (createdAgent) {
-    return (
-      <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { setCreatedAgent(null); onClose() } }}>
-        <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
-          <div className="p-6 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10">
-              <CheckCircle className="h-7 w-7 text-emerald-500" />
-            </div>
-            <DialogTitle className="text-lg mb-1">Agent Created Successfully</DialogTitle>
-            <p className="text-sm text-muted-foreground mb-5">Welcome notification sent via email and SMS</p>
-
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 text-left">
-              <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider mb-3">Login Credentials</p>
-              <div className="space-y-2.5">
-                {[
-                  { label: 'Agent Name', value: createdAgent.fullName },
-                  { label: 'Agent Code', value: createdAgent.agentCode },
-                  { label: 'Email', value: createdAgent.email },
-                  { label: 'Password', value: createdAgent.password, mono: true },
-                ].map(item => (
-                  <div key={item.label} className="flex items-center justify-between">
-                    <span className="text-xs text-emerald-700">{item.label}</span>
-                    <span className={`text-xs font-semibold text-emerald-900 ${item.mono ? 'font-mono' : ''}`}>
-                      {item.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
-                Save this password — it won't be shown again.
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-border p-4 flex justify-center">
-            <Button onClick={() => { setCreatedAgent(null); onClose() }} className="px-8">
-              Done
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    )
-  }
-
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !createdAgent) onClose() }}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
@@ -263,16 +206,15 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) 
             </div>
           </section>
 
+          <div className="flex items-center justify-end gap-3 border-t border-border -mx-6 -mb-5 mt-5 px-6 py-4">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading} className="min-w-[120px]">
+              {loading ? 'Creating…' : 'Create Agent'}
+            </Button>
+          </div>
         </form>
-
-        <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={loading} onClick={handleSubmit} className="min-w-[120px]">
-            {loading ? 'Creating…' : 'Create Agent'}
-          </Button>
-        </div>
       </DialogContent>
     </Dialog>
   )

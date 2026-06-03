@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -38,9 +39,10 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
         commissionType,
         ...(commissionType === 'PERFORMANCE' ? { commissionRate: parseFloat(commissionRate) } : {}),
       })
+      toast.success(`${updated.agentCode} commission updated`)
       onUpdate(updated)
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to update commission settings')
+      toast.error(err.response?.data?.message || 'Failed to update commission')
     } finally {
       setSaving(false)
     }

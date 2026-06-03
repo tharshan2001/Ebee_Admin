@@ -80,7 +80,12 @@ export const agentService = {
     if (bankPassbook) formData.append('bankPassbookDocument', bankPassbook);
 
     const response = await api.post<ApiResponse<AgentResponse>>('/agents', formData);
-    return response.data.data!;
+    const raw = response.data.data as any;
+    return {
+      ...raw,
+      id: raw.agentId,
+      fullName: `${raw.firstName} ${raw.lastName}`,
+    } as AgentResponse;
   },
 
   getAgentById: async (id: string): Promise<AgentResponse> => {
@@ -117,6 +122,16 @@ export const agentService = {
 
   deleteAgent: async (id: string): Promise<void> => {
     await api.delete(`/agents/${id}`);
+  },
+
+  activateAgent: async (id: string): Promise<AgentResponse> => {
+    const response = await api.patch<ApiResponse<AgentResponse>>(`/agents/${id}/activate`);
+    return response.data.data!;
+  },
+
+  deactivateAgent: async (id: string): Promise<AgentResponse> => {
+    const response = await api.patch<ApiResponse<AgentResponse>>(`/agents/${id}/deactivate`);
+    return response.data.data!;
   },
 
   updateCommissionRate: async (id: string, commissionRate: number): Promise<AgentResponse> => {

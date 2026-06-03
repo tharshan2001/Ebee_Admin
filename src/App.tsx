@@ -11,7 +11,8 @@ import Customers from './pages/Customers'
 import Delivery from './pages/Delivery'
 import Commissions from './pages/Commissions'
 import Reports from './pages/Reports'
-import Products from './pages/Products'
+import ProductList from './pages/ProductList'
+import Categories from './pages/Categories'
 import Login from './pages/Login'
 import './index.css'
 
@@ -125,7 +126,17 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Products />
+                    <ProductList />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/products/categories"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Categories />
                   </AppLayout>
                 </ProtectedRoute>
               }

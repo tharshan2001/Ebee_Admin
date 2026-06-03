@@ -11,3 +11,4 @@ export { payoutService } from './payoutService';
 export { leadService } from './leadService';
 export { agentService, type AgentRequest, type AgentUpdateRequest, type AgentResponse } from './agentService';
 export { customerService, type CustomerRequest, type CustomerResponse } from './customerService';
+export { categoryService, type Category } from './categoryService';

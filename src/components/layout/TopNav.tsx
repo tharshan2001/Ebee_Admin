@@ -16,6 +16,7 @@ const pageNames: Record<string, string> = {
   '/customers': 'Customers',
   '/orders': 'Orders',
   '/products': 'Products',
+  '/products/categories': 'Categories',
   '/delivery': 'Delivery',
   '/commissions': 'Commissions',
   '/reports': 'Reports',
@@ -36,18 +37,9 @@ export default function TopNav() {
 
   return (
     <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-card px-4 sm:gap-x-6 sm:px-6 lg:px-8">
-      <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
+      <div className="flex flex-1 items-center gap-x-4 self-stretch lg:gap-x-6">
         <h1 className="text-lg font-semibold text-foreground">{currentPage}</h1>
-        <div className="flex items-center gap-x-4 lg:gap-x-6">
-          <button
-            type="button"
-            className="-m-2.5 p-2.5 text-muted-foreground hover:text-foreground"
-          >
-            <span className="sr-only">View notifications</span>
-            <Bell className="h-6 w-6" aria-hidden="true" />
-          </button>
-
-          <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-border" />
+        <div className="ml-auto flex items-center gap-x-4 lg:gap-x-6">
           <div>
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-x-4 outline-none">
@@ -84,6 +76,16 @@ export default function TopNav() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+
+          <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-border" />
+
+          <button
+            type="button"
+            className="-m-2.5 p-2.5 text-muted-foreground hover:text-foreground"
+          >
+            <span className="sr-only">View notifications</span>
+            <Bell className="h-6 w-6" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>

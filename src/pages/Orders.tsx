@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { productService, type ProductResponse } from '../services/productService';
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Plus, Search, Eye, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck } from 'lucide-react';
+import { Plus, Search, Eye, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Loader2, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
@@ -44,6 +44,33 @@ export default function Orders() {
   const [orderItems, setOrderItems] = useState<{ productItemCode: string; quantity: number }[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
+  const [agentSearch, setAgentSearch] = useState('');
+  const [showAgentDropdown, setShowAgentDropdown] = useState(false);
+  const agentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (agentRef.current && !agentRef.current.contains(e.target as Node)) {
+        setShowAgentDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredAgents = useMemo(() => {
+    if (!agentSearch.trim()) return agents.filter(a => a.isActive);
+    const q = agentSearch.toLowerCase();
+    return agents.filter(a =>
+      a.isActive && (
+        a.agentCode.toLowerCase().includes(q) ||
+        a.fullName.toLowerCase().includes(q) ||
+        a.email?.toLowerCase().includes(q) ||
+        a.phone?.includes(q)
+      )
+    );
+  }, [agents, agentSearch]);
+
   useEffect(() => {
     fetchOrders();
   }, []);
@@ -62,6 +89,7 @@ export default function Orders() {
 
   const openCreateModal = async () => {
     setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
+    setAgentSearch('');
     setOrderItems([]);
     try {
       const [agentsData, productsData] = await Promise.all([
@@ -103,7 +131,12 @@ export default function Orders() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.agentCode || orderItems.length === 0) {
-      alert('Please select agent and at least one product');
+      alert('Please select an agent and add at least one product');
+      return;
+    }
+    const validAgent = agents.find(a => a.agentCode === formData.agentCode);
+    if (!validAgent) {
+      alert('Please select a valid agent from the suggestions');
       return;
     }
     const validItems = orderItems.filter(i => i.productItemCode && i.quantity > 0);
@@ -340,20 +373,47 @@ export default function Orders() {
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-2" ref={agentRef}>
               <Label>Agent *</Label>
-              <Select value={formData.agentCode} onValueChange={(value) => value !== null && setFormData({ ...formData, agentCode: value })}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select Agent" />
-                </SelectTrigger>
-                <SelectContent>
-                  {agents.filter(a => a.isActive).map(a => (
-                    <SelectItem key={a.id} value={a.agentCode}>
-                      {a.agentCode} - {a.fullName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="relative">
+                <Input
+                  value={agentSearch}
+                  onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); }}
+                  onFocus={() => setShowAgentDropdown(true)}
+                  placeholder="Search by code, name, phone, or email..."
+                  className="pr-8"
+                />
+                {formData.agentCode && !agentSearch && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Selected: {formData.agentCode}
+                  </p>
+                )}
+                {showAgentDropdown && (
+                  <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-md shadow-md max-h-48 overflow-y-auto">
+                    {filteredAgents.length === 0 ? (
+                      <p className="text-xs text-muted-foreground p-2">No agents found</p>
+                    ) : filteredAgents.slice(0, 20).map(a => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        className={cn(
+                          'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
+                          formData.agentCode === a.agentCode && 'bg-accent'
+                        )}
+                        onClick={() => {
+                          setFormData({ ...formData, agentCode: a.agentCode });
+                          setAgentSearch(`${a.agentCode} - ${a.fullName}`);
+                          setShowAgentDropdown(false);
+                        }}
+                      >
+                        <span className="font-medium">{a.agentCode}</span>
+                        <span className="text-muted-foreground">- {a.fullName}</span>
+                        {formData.agentCode === a.agentCode && <Check className="h-3 w-3 ml-auto text-primary" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2">

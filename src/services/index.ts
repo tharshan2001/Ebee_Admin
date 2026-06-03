@@ -1,6 +1,6 @@
 export { authService, type LoginRequest, type RegisterRequest, type AuthResponse } from './authService';
 export { userService, type UserRequest, type UserUpdateRequest } from './userService';
-export { orderService, type CreateOrderRequest, type OrderItemRequest, type OrderResponse, type OrderStatus } from './orderService';
+export { orderService, type CreateOrderRequest, type OrderItemRequest, type OrderItemResponse, type OrderResponse, type OrderStatus } from './orderService';
 export { commissionService, type CommissionCalculateRequest, type CommissionResponse, type CommissionStatus } from './commissionService';
 export { commissionConfigService, type CommissionConfigRequest, type CommissionConfigResponse } from './commissionConfigService';
 export { productService } from './productService';
@@ -10,5 +10,5 @@ export { driverService } from './driverService';
 export { payoutService } from './payoutService';
 export { leadService } from './leadService';
 export { agentService, type AgentRequest, type AgentUpdateRequest, type AgentResponse } from './agentService';
-export { customerService, type CustomerRequest, type CustomerResponse } from './customerService';
+export { customerService, type CustomerRequest, type CustomerUpdateRequest, type CustomerResponse, type AddressRequest, type AddressResponse } from './customerService';
 export { categoryService, type Category } from './categoryService';

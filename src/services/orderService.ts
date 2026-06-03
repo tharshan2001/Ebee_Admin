@@ -70,6 +70,11 @@ export const orderService = {
     return response.data.data ?? [];
   },
 
+  getOrdersByCustomerId: async (customerId: string): Promise<OrderResponse[]> => {
+    const response = await api.get<ApiResponse<OrderResponse[]>>(`/orders/customer/${customerId}`);
+    return response.data.data ?? [];
+  },
+
   getAllOrders: async (): Promise<OrderResponse[]> => {
     const response = await api.get<ApiResponse<OrderResponse[]>>('/orders');
     return response.data.data ?? [];

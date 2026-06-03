@@ -1,12 +1,12 @@
 import api from './api';
 
 export interface OrderItemRequest {
-  productId: string;
+  productItemCode: string;
   quantity: number;
 }
 
 export interface CreateOrderRequest {
-  agentId: string;
+  agentCode: string;
   customerPhoneNumber?: string;
   notes?: string;
   items: OrderItemRequest[];
@@ -16,7 +16,7 @@ export interface OrderItemResponse {
   id: string;
   productId: string;
   productName: string;
-  productSku: string;
+  productItemCode: string;
   quantity: number;
   unitPrice: number;
   subtotal: number;

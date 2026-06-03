@@ -39,7 +39,7 @@ export default function ProductList() {
   
   const [formData, setFormData] = useState({
     name: '',
-    sku: '',
+    itemCode: '',
     category: '',
     price: '',
     costPrice: '',
@@ -88,7 +88,7 @@ export default function ProductList() {
   const filteredProducts = useMemo(() => {
     let result = products;
     const q = localSearch.toLowerCase();
-    if (q) result = result.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
+    if (q) result = result.filter(p => p.name.toLowerCase().includes(q) || p.itemCode.toLowerCase().includes(q));
     if (categoryFilter !== 'all') result = result.filter(p => p.category === categoryFilter);
     if (stockFilter === 'low') result = result.filter(p => p.inventory?.isLowStock);
     else if (stockFilter === 'out') result = result.filter(p => !p.inventory?.quantity);
@@ -104,7 +104,7 @@ export default function ProductList() {
 
   const openCreateModal = () => {
     setModalMode('create');
-    setFormData({ name: '', sku: '', category: '', price: '', costPrice: '', description: '' });
+    setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '' });
     setImages([]);
     setShowModal(true);
     categoryService.getAll().then(setActiveCategories).catch(() => {});
@@ -115,7 +115,7 @@ export default function ProductList() {
     setEditingProduct(product);
     setFormData({
       name: product.name,
-      sku: product.sku,
+      itemCode: product.itemCode,
       category: product.category,
       price: product.price.toString(),
       costPrice: product.costPrice.toString(),
@@ -131,7 +131,7 @@ export default function ProductList() {
     try {
       const productData: UpdateProductRequest = {
         name: formData.name.trim(),
-        sku: formData.sku.trim(),
+        itemCode: formData.itemCode.trim(),
         category: formData.category.trim(),
         price: parseFloat(formData.price),
         costPrice: parseFloat(formData.costPrice),
@@ -153,7 +153,7 @@ export default function ProductList() {
       }
 
       setShowModal(false);
-      setFormData({ name: '', sku: '', category: '', price: '', costPrice: '', description: '' });
+      setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '' });
       setImages([]);
       
       const data = showActiveOnly
@@ -162,7 +162,7 @@ export default function ProductList() {
       setProducts(data);
     } catch (error) {
       console.error('[Products] Failed to save product:', error);
-      toast.error(`Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
     }
   };
 
@@ -244,7 +244,7 @@ export default function ProductList() {
       toast.success('Stock adjusted');
     } catch (error) {
       console.error('Failed to adjust stock:', error);
-      toast.error(`Failed to adjust stock: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(`Failed to adjust stock: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
     } finally {
       setStockAdjusting(false);
     }
@@ -369,8 +369,8 @@ export default function ProductList() {
                   <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="sku" className="text-[11px] text-muted-foreground mb-1 block">SKU *</Label>
-                  <Input id="sku" value={formData.sku} onChange={(e) => setFormData({ ...formData, sku: e.target.value })} required disabled={modalMode === 'edit'} placeholder="e.g., PRD-001" className="h-7 text-xs" />
+                  <Label htmlFor="itemCode" className="text-[11px] text-muted-foreground mb-1 block">Item Code *</Label>
+                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={modalMode === 'edit'} placeholder="e.g., PRD-001" className="h-7 text-xs" />
                 </div>
                 <div>
                   <Label htmlFor="category" className="text-[11px] text-muted-foreground mb-1 block">Category *</Label>
@@ -487,7 +487,7 @@ export default function ProductList() {
                   if (newFiles.length <= remaining) {
                     setImages([...images, ...newFiles])
                   } else {
-                    toast.error(`Maximum 10 images allowed. You can add ${remaining} more.`)
+                    toast.error(`Maximum 10 images allowed. You can add ${remaining} more.`, { style: { width: '420px' } })
                   }
                   e.target.value = ''
                 }}
@@ -513,7 +513,7 @@ export default function ProductList() {
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
               <DialogTitle className="text-base">{viewingProduct?.name}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">SKU: {viewingProduct?.sku}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Item Code: {viewingProduct?.itemCode}</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingProduct(null)}>
               <X className="h-4 w-4" />
@@ -669,7 +669,7 @@ export default function ProductList() {
             </DialogTitle>
             {stockProduct && (
               <DialogDescription>
-                SKU: {stockProduct.sku} &middot; {stockProduct.category}
+                Item Code: {stockProduct.itemCode} &middot; {stockProduct.category}
               </DialogDescription>
             )}
           </DialogHeader>
@@ -809,7 +809,7 @@ export default function ProductList() {
               <TableRow className="bg-muted/50">
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product</TableHead>
-                <TableHead>SKU</TableHead>
+                <TableHead>Item Code</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="text-right">Stock</TableHead>
@@ -850,7 +850,7 @@ export default function ProductList() {
                       {product.name}
                     </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">{product.sku}</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">{product.itemCode}</TableCell>
                   <TableCell>{product.category}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">LKR {product.price}</TableCell>
                   <TableCell className="text-right">

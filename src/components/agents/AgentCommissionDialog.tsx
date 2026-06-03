@@ -42,7 +42,7 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
       toast.success(`${updated.agentCode} commission updated`)
       onUpdate(updated)
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update commission')
+      toast.error(err.response?.data?.message || 'Failed to update commission', { style: { width: '420px' } })
     } finally {
       setSaving(false)
     }

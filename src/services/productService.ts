@@ -3,7 +3,7 @@ import api from './api';
 export interface ProductResponse {
   id: string;
   name: string;
-  sku: string;
+  itemCode: string;
   description: string | null;
   category: string;
   price: number;
@@ -19,7 +19,7 @@ export interface InventoryResponse {
   id: string;
   productId: string;
   productName: string;
-  productSku: string;
+  productItemCode: string;
   quantity: number;
   reservedQuantity: number;
   availableQuantity: number;
@@ -33,7 +33,7 @@ export interface StockMovementResponse {
   id: string;
   productId: string;
   productName: string;
-  productSku: string;
+  productItemCode: string;
   quantityChange: number;
   quantityBefore: number;
   quantityAfter: number;
@@ -53,17 +53,12 @@ export interface ApiResponse<T> {
 
 export interface CreateProductRequest {
   name: string;
-  sku: string;
-  category: string;
-  price: number;
-  costPrice: number;
-  description?: string;
-  images?: File[];
+  itemCode: string;
 }
 
 export interface UpdateProductRequest {
   name?: string;
-  sku?: string;
+  itemCode?: string;
   category?: string;
   price?: number;
   costPrice?: number;
@@ -94,15 +89,15 @@ class ProductService {
     return data.data!;
   }
 
-  async getProductBySku(sku: string): Promise<ProductResponse> {
-    const { data } = await api.get<ApiResponse<ProductResponse>>(`/products/sku/${sku}`);
+  async getProductByItemCode(itemCode: string): Promise<ProductResponse> {
+    const { data } = await api.get<ApiResponse<ProductResponse>>(`/products/item-code/${itemCode}`);
     return data.data!;
   }
 
   async createProduct(request: CreateProductRequest): Promise<ProductResponse> {
     const formData = new FormData();
     formData.append('name', request.name);
-    formData.append('sku', request.sku);
+    formData.append('itemCode', request.itemCode);
     formData.append('category', request.category);
     formData.append('price', String(request.price));
     formData.append('costPrice', String(request.costPrice));
@@ -122,7 +117,7 @@ class ProductService {
   async updateProduct(id: string, request: UpdateProductRequest): Promise<ProductResponse> {
     console.log(`[productService] updateProduct called - id: ${id}`, {
       name: request.name,
-      sku: request.sku,
+      itemCode: request.itemCode,
       category: request.category,
       price: request.price,
       costPrice: request.costPrice,
@@ -133,7 +128,7 @@ class ProductService {
     const formData = new FormData();
 
     if (request.name !== undefined) formData.append('name', request.name);
-    if (request.sku !== undefined) formData.append('sku', request.sku);
+    if (request.itemCode !== undefined) formData.append('itemCode', request.itemCode);
     if (request.category !== undefined) formData.append('category', request.category);
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));

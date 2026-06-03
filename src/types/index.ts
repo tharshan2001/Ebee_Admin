@@ -124,7 +124,7 @@ export interface UserProfileResponse extends UserResponse {
 export interface Product {
   id: string;
   name: string;
-  sku: string;
+  itemCode: string;
   category: string;
   price: number;
   costPrice: number;
@@ -139,7 +139,7 @@ export interface Product {
 
 export interface ProductRequest {
   name: string;
-  sku: string;
+  itemCode: string;
   category: string;
   price: number;
   costPrice: number;

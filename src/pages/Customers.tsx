@@ -141,7 +141,7 @@ export default function Customers() {
       setShowModal(false);
       fetchCustomers();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to save customer');
+      toast.error(err.response?.data?.message || 'Failed to save customer', { style: { width: '420px' } });
     } finally {
       setSubmitting(false);
     }

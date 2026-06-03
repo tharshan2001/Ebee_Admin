@@ -37,11 +37,11 @@ export default function Orders() {
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [formData, setFormData] = useState({
-    agentId: '',
+    agentCode: '',
     customerPhoneNumber: '',
     notes: '',
   });
-  const [orderItems, setOrderItems] = useState<{ productId: string; quantity: number }[]>([]);
+  const [orderItems, setOrderItems] = useState<{ productItemCode: string; quantity: number }[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function Orders() {
   };
 
   const openCreateModal = async () => {
-    setFormData({ agentId: '', customerPhoneNumber: '', notes: '' });
+    setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
     setOrderItems([]);
     try {
       const [agentsData, productsData] = await Promise.all([
@@ -69,7 +69,7 @@ export default function Orders() {
         productService.getActiveProducts(),
       ]);
       setAgents(agentsData);
-      setProducts(productsData.filter(p => (p.inventory?.quantity || 0) > 0));
+      setProducts(productsData.filter(p => (p.inventory?.availableQuantity || 0) > 0));
     } catch (err) {
       console.error('Failed to load agents/products:', err);
     }
@@ -94,7 +94,7 @@ export default function Orders() {
     setOrderItems(orderItems.filter((_, i) => i !== index));
   };
 
-  const handleItemChange = (index: number, field: 'productId' | 'quantity', value: string | number) => {
+  const handleItemChange = (index: number, field: 'productItemCode' | 'quantity', value: string | number) => {
     const newItems = [...orderItems];
     newItems[index] = { ...newItems[index], [field]: value };
     setOrderItems(newItems);
@@ -102,11 +102,11 @@ export default function Orders() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.agentId || orderItems.length === 0) {
+    if (!formData.agentCode || orderItems.length === 0) {
       alert('Please select agent and at least one product');
       return;
     }
-    const validItems = orderItems.filter(i => i.productId && i.quantity > 0);
+    const validItems = orderItems.filter(i => i.productItemCode && i.quantity > 0);
     if (validItems.length === 0) {
       alert('Please add at least one valid product');
       return;
@@ -115,7 +115,7 @@ export default function Orders() {
     try {
       setSubmitting(true);
       const request: CreateOrderRequest = {
-        agentId: formData.agentId,
+        agentCode: formData.agentCode,
         customerPhoneNumber: formData.customerPhoneNumber.trim() || undefined,
         notes: formData.notes || undefined,
         items: validItems,
@@ -342,13 +342,13 @@ export default function Orders() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label>Agent *</Label>
-              <Select value={formData.agentId} onValueChange={(value) => value !== null && setFormData({ ...formData, agentId: value })}>
+              <Select value={formData.agentCode} onValueChange={(value) => value !== null && setFormData({ ...formData, agentCode: value })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Agent" />
                 </SelectTrigger>
                 <SelectContent>
                   {agents.filter(a => a.isActive).map(a => (
-                    <SelectItem key={a.id} value={a.id}>
+                    <SelectItem key={a.id} value={a.agentCode}>
                       {a.agentCode} - {a.fullName}
                     </SelectItem>
                   ))}
@@ -384,14 +384,14 @@ export default function Orders() {
               </div>
               {orderItems.map((item, idx) => (
                 <div key={idx} className="flex gap-2 items-center">
-                  <Select value={item.productId} onValueChange={(value) => value !== null && handleItemChange(idx, 'productId', value)}>
+                  <Select value={item.productItemCode} onValueChange={(value) => value !== null && handleItemChange(idx, 'productItemCode', value)}>
                     <SelectTrigger className="flex-1">
                       <SelectValue placeholder="Select Product" />
                     </SelectTrigger>
                     <SelectContent>
                       {products.map(p => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name} ({p.sku}) - Stock: {p.inventory?.quantity || 0}
+                        <SelectItem key={p.id} value={p.itemCode}>
+                          {p.name} ({p.itemCode}) - Stock: {p.inventory?.availableQuantity || 0}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -480,7 +480,7 @@ export default function Orders() {
                     <div key={idx} className="flex justify-between items-center text-sm">
                       <div>
                         <p className="font-medium">{item.productName}</p>
-                        <p className="text-muted-foreground">{item.productSku} x {item.quantity}</p>
+                        <p className="text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
                       </div>
                       <p className="font-medium">LKR {item.subtotal.toLocaleString()}</p>
                     </div>

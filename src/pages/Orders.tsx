@@ -42,16 +42,27 @@ export default function Orders() {
     notes: '',
   });
   const [orderItems, setOrderItems] = useState<{ productItemCode: string; quantity: number }[]>([]);
+  const orderItemsRef = useRef(orderItems);
+  useEffect(() => { orderItemsRef.current = orderItems; }, [orderItems]);
+  const formDataRef = useRef(formData);
+  useEffect(() => { formDataRef.current = formData; }, [formData]);
   const [submitting, setSubmitting] = useState(false);
 
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
   const agentRef = useRef<HTMLDivElement>(null);
 
+  const [productSearch, setProductSearch] = useState<string[]>([]);
+  const [activeProductIndex, setActiveProductIndex] = useState<number | null>(null);
+  const productsRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (agentRef.current && !agentRef.current.contains(e.target as Node)) {
         setShowAgentDropdown(false);
+      }
+      if (productsRef.current && !productsRef.current.contains(e.target as Node)) {
+        setActiveProductIndex(null);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -91,6 +102,8 @@ export default function Orders() {
     setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
     setAgentSearch('');
     setOrderItems([]);
+    setProductSearch([]);
+    setActiveProductIndex(null);
     try {
       const [agentsData, productsData] = await Promise.all([
         agentService.getAllAgents(),
@@ -115,31 +128,46 @@ export default function Orders() {
   };
 
   const handleAddItem = () => {
-    setOrderItems([...orderItems, { productId: '', quantity: 1 }]);
+    setOrderItems(prev => [...prev, { productItemCode: '', quantity: 1 }]);
+    setProductSearch(prev => [...prev, '']);
   };
 
   const handleRemoveItem = (index: number) => {
-    setOrderItems(orderItems.filter((_, i) => i !== index));
+    setOrderItems(prev => prev.filter((_, i) => i !== index));
+    setProductSearch(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleItemChange = (index: number, field: 'productItemCode' | 'quantity', value: string | number) => {
-    const newItems = [...orderItems];
-    newItems[index] = { ...newItems[index], [field]: value };
-    setOrderItems(newItems);
+    setOrderItems(prev => {
+      const newItems = [...prev];
+      newItems[index] = { ...newItems[index], [field]: value };
+      return newItems;
+    });
+  };
+
+  const filteredProducts = (search: string) => {
+    if (!search.trim()) return products;
+    const q = search.toLowerCase();
+    return products.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      p.itemCode.toLowerCase().includes(q)
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.agentCode || orderItems.length === 0) {
+    const currentItems = orderItemsRef.current;
+    const currentFormData = formDataRef.current;
+    if (!currentFormData.agentCode || currentItems.length === 0) {
       alert('Please select an agent and add at least one product');
       return;
     }
-    const validAgent = agents.find(a => a.agentCode === formData.agentCode);
+    const validAgent = agents.find(a => a.agentCode === currentFormData.agentCode);
     if (!validAgent) {
       alert('Please select a valid agent from the suggestions');
       return;
     }
-    const validItems = orderItems.filter(i => i.productItemCode && i.quantity > 0);
+    const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0);
     if (validItems.length === 0) {
       alert('Please add at least one valid product');
       return;
@@ -148,9 +176,9 @@ export default function Orders() {
     try {
       setSubmitting(true);
       const request: CreateOrderRequest = {
-        agentCode: formData.agentCode,
-        customerPhoneNumber: formData.customerPhoneNumber.trim() || undefined,
-        notes: formData.notes || undefined,
+        agentCode: currentFormData.agentCode,
+        customerPhoneNumber: currentFormData.customerPhoneNumber.trim() || undefined,
+        notes: currentFormData.notes || undefined,
         items: validItems,
       };
       await orderService.createOrder(request);
@@ -372,7 +400,7 @@ export default function Orders() {
             <DialogTitle>Create Order</DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4 pb-36">
             <div className="space-y-2" ref={agentRef}>
               <Label>Agent *</Label>
               <div className="relative">
@@ -435,7 +463,7 @@ export default function Orders() {
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2" ref={productsRef}>
               <div className="flex justify-between items-center">
                 <Label>Products *</Label>
                 <Button type="button" variant="secondary" size="sm" onClick={handleAddItem}>
@@ -443,32 +471,66 @@ export default function Orders() {
                 </Button>
               </div>
               {orderItems.map((item, idx) => (
-                <div key={idx} className="flex gap-2 items-center">
-                  <Select value={item.productItemCode} onValueChange={(value) => value !== null && handleItemChange(idx, 'productItemCode', value)}>
-                    <SelectTrigger className="flex-1">
-                      <SelectValue placeholder="Select Product" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {products.map(p => (
-                        <SelectItem key={p.id} value={p.itemCode}>
-                          {p.name} ({p.itemCode}) - Stock: {p.inventory?.availableQuantity || 0}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div key={idx} className="flex gap-2 items-start">
+                  <div className="flex-1 relative">
+                    <Input
+                      value={productSearch[idx] || ''}
+                      onChange={(e) => {
+                        setProductSearch(prev => {
+                          const next = [...prev];
+                          next[idx] = e.target.value;
+                          return next;
+                        });
+                        setActiveProductIndex(idx);
+                      }}
+                      onFocus={() => setActiveProductIndex(idx)}
+                      placeholder="Search product by name or item code..."
+                      className="h-8 text-xs pr-8"
+                    />
+                    {activeProductIndex === idx && (
+                      <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-md shadow-md max-h-40 overflow-y-auto">
+                        {filteredProducts(productSearch[idx] || '').length === 0 ? (
+                          <p className="text-xs text-muted-foreground p-2">No products found</p>
+                        ) : filteredProducts(productSearch[idx] || '').slice(0, 20).map(p => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className={cn(
+                              'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
+                              item.productItemCode === p.itemCode && 'bg-accent'
+                            )}
+                            onClick={() => {
+                              handleItemChange(idx, 'productItemCode', p.itemCode);
+                              setProductSearch(prev => {
+                                const next = [...prev];
+                                next[idx] = `${p.name} (${p.itemCode})`;
+                                return next;
+                              });
+                              setActiveProductIndex(null);
+                            }}
+                          >
+                            <span className="font-medium truncate">{p.name}</span>
+                            <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
+                            <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
+                            {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   <Input
                     type="number"
                     min="1"
                     value={item.quantity}
                     onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
-                    className="w-20"
+                    className="w-20 h-8 text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => handleRemoveItem(idx)}
-                    className="text-destructive hover:text-destructive/80"
+                    className="text-destructive hover:text-destructive/80 mt-1"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               ))}

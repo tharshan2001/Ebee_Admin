@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Eye, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Loader2, Check, Package, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -271,26 +272,25 @@ export default function Orders() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-
-          <Button onClick={openCreateModal} className="ml-auto">
-            <Plus /> Create Order
+          <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto">
+            <Plus className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-5 gap-4">
+        <div className="grid grid-cols-5 gap-3">
           {orderStats.map(s => {
             const Icon = s.icon
             return (
               <Card key={s.label}>
-                <CardContent className="p-4 flex items-center gap-3">
-                  <div className={`rounded-lg ${s.bg} p-2`}>
-                    <Icon className={`h-5 w-5 ${s.color}`} />
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">{s.label}</p>
+                    <div className={`rounded-md ${s.bg} p-1.5`}>
+                      <Icon className={`h-3.5 w-3.5 ${s.color}`} />
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{s.label}</p>
-                    <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
-                  </div>
+                  <p className="text-xl font-bold mt-0.5 tabular-nums">{s.count}</p>
                 </CardContent>
               </Card>
             )
@@ -298,23 +298,20 @@ export default function Orders() {
         </div>
 
         {/* Search + Filter */}
-        <div className="flex gap-4 items-center">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search by order number..."
+              placeholder="Search orders..."
               value={searchOrder}
               onChange={(e) => setSearchOrder(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearchOrder()}
-              className="pl-10"
+              className="pl-8 h-8 text-sm"
             />
           </div>
-          <Button variant="secondary" onClick={handleSearchOrder}>
-            Search
-          </Button>
           <Select value={statusFilter} onValueChange={(value) => value !== null && setStatusFilter(value)}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[140px] h-8 text-xs">
               <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
             <SelectContent>
@@ -328,38 +325,77 @@ export default function Orders() {
       </div>
 
       {/* Order list */}
-      <div className="flex-1 overflow-y-auto min-h-0 space-y-3">
+      <div className="flex-1 overflow-y-auto min-h-0 pr-2">
         {filteredOrders.length === 0 ? (
           <div className="flex justify-center py-12 text-muted-foreground">No orders found</div>
         ) : (
-          paginatedOrders.map((order) => (
-            <Card key={order.id} className="hover:ring-blue-500/50">
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3">
-                      <p className="font-mono text-sm font-medium">{order.orderNumber}</p>
-                      <Badge className={getStatusColor(order.status)}>
+          <div className="border border-border rounded-lg overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead>Order #</TableHead>
+                  <TableHead>Agent</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="text-center">Items</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-right w-[60px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedOrders.map(order => (
+                  <TableRow key={order.id} className="group hover:bg-muted/30">
+                    <TableCell>
+                      <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-xs">{order.agentName}</span>
+                      <p className="text-[11px] text-muted-foreground">{order.agentCode}</p>
+                    </TableCell>
+                    <TableCell>
+                      {order.customerName ? (
+                        <>
+                          <span className="text-xs">{order.customerName}</span>
+                          {order.customerPhone && (
+                            <p className="text-[11px] text-muted-foreground tabular-nums">{order.customerPhone}</p>
+                          )}
+                        </>
+                      ) : order.customerPhone ? (
+                        <span className="text-xs tabular-nums">{order.customerPhone}</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <span className="text-xs text-muted-foreground">{order.items.length}</span>
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums text-xs">
+                      LKR {order.totalAmount.toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={cn(getStatusColor(order.status), 'text-[11px] px-2 py-0.5 font-normal')}>
                         {order.status}
                       </Badge>
-                    </div>
-                    <p className="text-muted-foreground text-sm mt-1">
-                      {order.agentCode} - {order.agentName}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-lg">LKR {order.totalAmount.toLocaleString()}</p>
-                    <p className="text-xs text-muted-foreground">{order.items.length} item(s)</p>
-                  </div>
-                  <Button variant="ghost" size="icon" onClick={() => setViewingOrder(order)} className="ml-4">
-                    <Eye />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {new Date(order.createdAt).toLocaleDateString()}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon-sm" onClick={() => setViewingOrder(order)}>
+                          <Eye className="size-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
-
       </div>
 
       {/* Pagination */}
@@ -371,12 +407,12 @@ export default function Orders() {
           <div className="flex items-center gap-1">
             <Button
               variant="outline"
-              size="icon"
-              className="h-8 w-8"
+              size="sm"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              className="h-8"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="size-4" /> Previous
             </Button>
             {getPageNumbers().map((page, i) =>
               typeof page === 'string' ? (
@@ -385,8 +421,8 @@ export default function Orders() {
                 <Button
                   key={page}
                   variant={page === currentPage ? 'default' : 'outline'}
-                  size="icon"
-                  className="h-8 w-8 text-xs"
+                  size="sm"
+                  className="min-w-9 h-8 text-xs"
                   onClick={() => setCurrentPage(page)}
                 >
                   {page}
@@ -395,12 +431,12 @@ export default function Orders() {
             )}
             <Button
               variant="outline"
-              size="icon"
-              className="h-8 w-8"
+              size="sm"
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              className="h-8"
             >
-              <ChevronRight className="h-4 w-4" />
+              Next <ChevronRight className="size-4" />
             </Button>
           </div>
         </div>
@@ -594,96 +630,118 @@ export default function Orders() {
 
       {/* View Order Dialog */}
       <Dialog open={!!viewingOrder} onOpenChange={(open) => { if (!open) setViewingOrder(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Order {viewingOrder?.orderNumber}</DialogTitle>
-            {viewingOrder && (
-              <DialogDescription>
-                {new Date(viewingOrder.createdAt).toLocaleString()}
-              </DialogDescription>
-            )}
-          </DialogHeader>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+            <div>
+              <DialogTitle className="text-base">Order {viewingOrder?.orderNumber}</DialogTitle>
+              {viewingOrder && (
+                <p className="text-xs text-muted-foreground mt-0.5">{new Date(viewingOrder.createdAt).toLocaleString()}</p>
+              )}
+            </div>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingOrder(null)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
 
           {viewingOrder && (
-            <>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Agent:</span>
-                  <span className="font-medium">{viewingOrder.agentCode} - {viewingOrder.agentName}</span>
-                </div>
-                {viewingOrder.customerName && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Customer:</span>
-                    <span className="font-medium">{viewingOrder.customerName}</span>
-                  </div>
-                )}
-                {viewingOrder.customerPhone && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Customer Phone:</span>
-                    <span className="font-medium tabular-nums">{viewingOrder.customerPhone}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Status:</span>
-                  <Badge className={getStatusColor(viewingOrder.status)}>
-                    {viewingOrder.status}
-                  </Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Total:</span>
-                  <span className="font-bold text-lg">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
-                </div>
-                {viewingOrder.notes && (
-                  <div>
-                    <span className="text-muted-foreground">Notes:</span>
-                    <p className="mt-1">{viewingOrder.notes}</p>
-                  </div>
-                )}
-              </div>
+            <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
 
-              <div className="border-t pt-4">
-                <h3 className="font-semibold mb-2">Items</h3>
-                <div className="space-y-2">
+              {/* Order Details */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Details</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Agent:</span>
+                    <span className="font-medium text-right">{viewingOrder.agentCode} - {viewingOrder.agentName}</span>
+                  </div>
+                  {viewingOrder.customerName && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Customer:</span>
+                      <span className="font-medium text-right">{viewingOrder.customerName}</span>
+                    </div>
+                  )}
+                  {viewingOrder.customerPhone && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Phone:</span>
+                      <span className="font-medium text-right tabular-nums">{viewingOrder.customerPhone}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Status:</span>
+                    <Badge className={cn(getStatusColor(viewingOrder.status), 'text-[11px] px-2 py-0.5 font-normal')}>
+                      {viewingOrder.status}
+                    </Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total:</span>
+                    <span className="font-semibold text-right">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
+                  </div>
+                  {viewingOrder.notes && (
+                    <div className="col-span-2">
+                      <span className="text-muted-foreground">Notes:</span>
+                      <p className="mt-0.5 text-xs">{viewingOrder.notes}</p>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              <Separator />
+
+              {/* Items */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    Items ({viewingOrder.items.length})
+                  </span>
+                </div>
+                <div className="space-y-1.5">
                   {viewingOrder.items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-sm">
-                      <div>
-                        <p className="font-medium">{item.productName}</p>
-                        <p className="text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
+                    <div key={idx} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium truncate">{item.productName}</p>
+                        <p className="text-[11px] text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
                       </div>
-                      <p className="font-medium">LKR {item.subtotal.toLocaleString()}</p>
+                      <p className="text-xs font-medium tabular-nums shrink-0 ml-4">LKR {item.subtotal.toLocaleString()}</p>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
 
-              <div className="flex gap-2 flex-wrap">
+              <Separator />
+
+              {/* Actions */}
+              <div className="flex gap-2 flex-wrap pt-1">
                 {viewingOrder.status === 'PENDING' && (
                   <>
-                    <Button onClick={() => handleStatusChange(viewingOrder.id, 'CONFIRMED')}>
+                    <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'CONFIRMED')}>
                       Confirm
                     </Button>
-                    <Button variant="destructive" onClick={() => handleCancelOrder(viewingOrder.id)}>
+                    <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleCancelOrder(viewingOrder.id)}>
                       Cancel
                     </Button>
                   </>
                 )}
                 {viewingOrder.status === 'CONFIRMED' && (
-                  <Button onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')}>
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')}>
                     Start Processing
                   </Button>
                 )}
                 {viewingOrder.status === 'PROCESSING' && (
-                  <Button onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')}>
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')}>
                     Mark Shipped
                   </Button>
                 )}
                 {viewingOrder.status === 'SHIPPED' && (
-                  <Button onClick={() => handleStatusChange(viewingOrder.id, 'DELIVERED')}>
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'DELIVERED')}>
                     Mark Delivered
                   </Button>
                 )}
               </div>
-            </>
+            </div>
           )}
         </DialogContent>
       </Dialog>

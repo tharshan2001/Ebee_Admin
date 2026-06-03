@@ -3,14 +3,13 @@ import { orderService, type OrderResponse, type OrderStatus, type CreateOrderReq
 import { agentService, type AgentResponse } from '../services/agentService';
 import { productService, type ProductResponse } from '../services/productService';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Plus, Search, Eye, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Loader2, Check } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { Plus, Search, Eye, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Loader2, Check, Package, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
@@ -158,13 +157,25 @@ export default function Orders() {
     e.preventDefault();
     const currentItems = orderItemsRef.current;
     const currentFormData = formDataRef.current;
-    if (!currentFormData.agentCode || currentItems.length === 0) {
-      alert('Please select an agent and add at least one product');
+    if (!currentFormData.agentCode) {
+      alert('Please select an agent');
+      return;
+    }
+    if (!currentFormData.customerPhoneNumber.trim()) {
+      alert('Please enter a customer phone number');
+      return;
+    }
+    if (currentItems.length === 0) {
+      alert('Please add at least one product');
       return;
     }
     const validAgent = agents.find(a => a.agentCode === currentFormData.agentCode);
     if (!validAgent) {
       alert('Please select a valid agent from the suggestions');
+      return;
+    }
+    if (!currentFormData.customerPhoneNumber.trim()) {
+      alert('Please enter a customer phone number');
       return;
     }
     const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0);
@@ -177,7 +188,7 @@ export default function Orders() {
       setSubmitting(true);
       const request: CreateOrderRequest = {
         agentCode: currentFormData.agentCode,
-        customerPhoneNumber: currentFormData.customerPhoneNumber.trim() || undefined,
+        customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
         notes: currentFormData.notes || undefined,
         items: validItems,
       };
@@ -394,154 +405,187 @@ export default function Orders() {
       )}
 
       {/* Create Order Dialog */}
-      <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create Order</DialogTitle>
-          </DialogHeader>
+      <Dialog open={showModal} onOpenChange={(open) => { if (!open) setShowModal(false); }}>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <div>
+              <DialogTitle className="text-base">Create Order</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">Select an agent, customer, and products</p>
+            </div>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowModal(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4 pb-36">
-            <div className="space-y-2" ref={agentRef}>
-              <Label>Agent *</Label>
-              <div className="relative">
-                <Input
-                  value={agentSearch}
-                  onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); }}
-                  onFocus={() => setShowAgentDropdown(true)}
-                  placeholder="Search by code, name, phone, or email..."
-                  className="pr-8"
-                />
-                {formData.agentCode && !agentSearch && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Selected: {formData.agentCode}
-                  </p>
-                )}
-                {showAgentDropdown && (
-                  <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-md shadow-md max-h-48 overflow-y-auto">
-                    {filteredAgents.length === 0 ? (
-                      <p className="text-xs text-muted-foreground p-2">No agents found</p>
-                    ) : filteredAgents.slice(0, 20).map(a => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        className={cn(
-                          'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
-                          formData.agentCode === a.agentCode && 'bg-accent'
-                        )}
-                        onClick={() => {
-                          setFormData({ ...formData, agentCode: a.agentCode });
-                          setAgentSearch(`${a.agentCode} - ${a.fullName}`);
-                          setShowAgentDropdown(false);
-                        }}
-                      >
-                        <span className="font-medium">{a.agentCode}</span>
-                        <span className="text-muted-foreground">- {a.fullName}</span>
-                        {formData.agentCode === a.agentCode && <Check className="h-3 w-3 ml-auto text-primary" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
+          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
+            {/* Order Information */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Information</span>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Customer Phone</Label>
-              <Input
-                value={formData.customerPhoneNumber}
-                onChange={(e) => setFormData({ ...formData, customerPhoneNumber: e.target.value })}
-                placeholder="+94771234567 (optional)"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Textarea
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                rows={2}
-                placeholder="Optional notes..."
-              />
-            </div>
-
-            <div className="space-y-2" ref={productsRef}>
-              <div className="flex justify-between items-center">
-                <Label>Products *</Label>
-                <Button type="button" variant="secondary" size="sm" onClick={handleAddItem}>
-                  <Plus /> Add Product
-                </Button>
-              </div>
-              {orderItems.map((item, idx) => (
-                <div key={idx} className="flex gap-2 items-start">
-                  <div className="flex-1 relative">
+              <div className="grid grid-cols-2 gap-3">
+                <div ref={agentRef}>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Agent *</Label>
+                  <div className="relative">
                     <Input
-                      value={productSearch[idx] || ''}
-                      onChange={(e) => {
-                        setProductSearch(prev => {
-                          const next = [...prev];
-                          next[idx] = e.target.value;
-                          return next;
-                        });
-                        setActiveProductIndex(idx);
-                      }}
-                      onFocus={() => setActiveProductIndex(idx)}
-                      placeholder="Search product by name or item code..."
-                      className="h-8 text-xs pr-8"
+                      value={agentSearch}
+                      onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); }}
+                      onFocus={() => setShowAgentDropdown(true)}
+                      placeholder="Search by code, name, phone, or email..."
+                      className="h-8 text-sm pr-8"
                     />
-                    {activeProductIndex === idx && (
-                      <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-md shadow-md max-h-40 overflow-y-auto">
-                        {filteredProducts(productSearch[idx] || '').length === 0 ? (
-                          <p className="text-xs text-muted-foreground p-2">No products found</p>
-                        ) : filteredProducts(productSearch[idx] || '').slice(0, 20).map(p => (
+                    {formData.agentCode && !agentSearch && (
+                      <p className="text-xs text-muted-foreground mt-1">Selected: {formData.agentCode}</p>
+                    )}
+                    {showAgentDropdown && (
+                      <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                        {filteredAgents.length === 0 ? (
+                          <p className="text-xs text-muted-foreground p-2">No agents found</p>
+                        ) : filteredAgents.slice(0, 20).map(a => (
                           <button
-                            key={p.id}
+                            key={a.id}
                             type="button"
                             className={cn(
                               'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
-                              item.productItemCode === p.itemCode && 'bg-accent'
+                              formData.agentCode === a.agentCode && 'bg-accent'
                             )}
                             onClick={() => {
-                              handleItemChange(idx, 'productItemCode', p.itemCode);
-                              setProductSearch(prev => {
-                                const next = [...prev];
-                                next[idx] = `${p.name} (${p.itemCode})`;
-                                return next;
-                              });
-                              setActiveProductIndex(null);
+                              setFormData({ ...formData, agentCode: a.agentCode });
+                              setAgentSearch(`${a.agentCode} - ${a.fullName}`);
+                              setShowAgentDropdown(false);
                             }}
                           >
-                            <span className="font-medium truncate">{p.name}</span>
-                            <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
-                            <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
-                            {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                            <span className="font-medium">{a.agentCode}</span>
+                            <span className="text-muted-foreground">- {a.fullName}</span>
+                            {formData.agentCode === a.agentCode && <Check className="h-3 w-3 ml-auto text-primary" />}
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={item.quantity}
-                    onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
-                    className="w-20 h-8 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(idx)}
-                    className="text-destructive hover:text-destructive/80 mt-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
                 </div>
-              ))}
-              {orderItems.length === 0 && (
-                <p className="text-muted-foreground text-sm">Click "Add Product" to add items</p>
-              )}
-            </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Phone *</Label>
+                  <Input
+                    value={formData.customerPhoneNumber}
+                    onChange={(e) => setFormData({ ...formData, customerPhoneNumber: e.target.value })}
+                    placeholder="+94771234567"
+                    className="h-8 text-sm"
+                  />
+                </div>
+              </div>
+            </section>
 
-            <Button type="submit" disabled={submitting} className="w-full">
-              {submitting ? 'Creating...' : 'Create Order'}
-            </Button>
+            <Separator />
+
+            {/* Products */}
+            <section>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
+                </div>
+                <Button type="button" variant="secondary" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
+                  <Plus className="h-3.5 w-3.5" /> Add Product
+                </Button>
+              </div>
+              <div ref={productsRef} className="space-y-2">
+                {orderItems.map((item, idx) => (
+                  <div key={idx} className="flex gap-2 items-start">
+                    <div className="flex-1 relative">
+                      <Input
+                        value={productSearch[idx] || ''}
+                        onChange={(e) => {
+                          setProductSearch(prev => {
+                            const next = [...prev];
+                            next[idx] = e.target.value;
+                            return next;
+                          });
+                          setActiveProductIndex(idx);
+                        }}
+                        onFocus={() => setActiveProductIndex(idx)}
+                        placeholder="Search product by name or item code..."
+                        className="h-8 text-sm pr-8"
+                      />
+                      {activeProductIndex === idx && (
+                        <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-40 overflow-y-auto">
+                          {filteredProducts(productSearch[idx] || '').length === 0 ? (
+                            <p className="text-xs text-muted-foreground p-2">No products found</p>
+                          ) : filteredProducts(productSearch[idx] || '').slice(0, 20).map(p => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              className={cn(
+                                'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
+                                item.productItemCode === p.itemCode && 'bg-accent'
+                              )}
+                              onClick={() => {
+                                handleItemChange(idx, 'productItemCode', p.itemCode);
+                                setProductSearch(prev => {
+                                  const next = [...prev];
+                                  next[idx] = `${p.name} (${p.itemCode})`;
+                                  return next;
+                                });
+                                setActiveProductIndex(null);
+                              }}
+                            >
+                              <span className="font-medium truncate">{p.name}</span>
+                              <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
+                              <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
+                              {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={item.quantity}
+                      onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
+                      className="w-20 h-8 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveItem(idx)}
+                      className="text-destructive hover:text-destructive/80 mt-1.5"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                {orderItems.length === 0 && (
+                  <p className="text-xs text-muted-foreground py-2">Click "Add Product" to add items</p>
+                )}
+              </div>
+            </section>
+
+            <Separator />
+
+            {/* Notes */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
+              </div>
+              <Textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                rows={2}
+                placeholder="Optional notes..."
+                className="text-sm"
+              />
+            </section>
+
+            <div className="flex items-center justify-end gap-3 border-t border-border -mx-6 -mb-5 mt-5 px-6 py-4">
+              <Button type="button" variant="ghost" onClick={() => setShowModal(false)} disabled={submitting}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={submitting} className="min-w-[120px]">
+                {submitting ? 'Creating…' : 'Create Order'}
+              </Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

@@ -10,6 +10,7 @@ export interface CommissionResponse {
   id: string;
   agentId: string;
   agentName: string;
+  agentCode: string;
   orderId: string;
   orderNumber: string;
   orderAmount: number;

@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { commissionService, type CommissionResponse, type CommissionStatus } from '../services/commissionService';
-import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,15 +30,29 @@ export default function Commissions() {
   const [viewingAgentName, setViewingAgentName] = useState('');
   const [dialogLoading, setDialogLoading] = useState(false);
 
-  const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [agentFilter, setAgentFilter] = useState<string>('');
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
   const agentRef = useRef<HTMLDivElement>(null);
 
+  const agentOptions = useMemo(() => {
+    const map = new Map<string, { agentId: string; agentCode: string; agentName: string }>();
+    commissions.forEach(c => {
+      if (!map.has(c.agentId)) {
+        map.set(c.agentId, { agentId: c.agentId, agentCode: c.agentCode, agentName: c.agentName });
+      }
+    });
+    return [...map.values()].sort((a, b) => a.agentCode.localeCompare(b.agentCode));
+  }, [commissions]);
+
+  const filteredAgentOptions = agentOptions.filter(a => {
+    if (!agentSearch.trim()) return true;
+    const q = agentSearch.toLowerCase();
+    return a.agentCode.toLowerCase().includes(q) || a.agentName.toLowerCase().includes(q);
+  });
+
   useEffect(() => {
     fetchCommissions();
-    fetchAgents();
   }, []);
 
   useEffect(() => {
@@ -51,21 +64,6 @@ export default function Commissions() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  const fetchAgents = async () => {
-    try {
-      const data = await agentService.getAllAgents();
-      setAgents(data);
-    } catch (err) {
-      console.error('Failed to load agents:', err);
-    }
-  };
-
-  const filteredAgentOptions = agents.filter(a => {
-    if (!agentSearch.trim()) return true;
-    const q = agentSearch.toLowerCase();
-    return a.agentCode.toLowerCase().includes(q) || a.fullName.toLowerCase().includes(q);
-  });
 
   const fetchCommissions = async () => {
     try {
@@ -182,14 +180,14 @@ export default function Commissions() {
                 </button>
                 {filteredAgentOptions.slice(0, 20).map(a => (
                   <button
-                    key={a.id}
+                    key={a.agentId}
                     type="button"
-                    className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent', agentFilter === a.id && 'bg-accent')}
-                    onClick={() => { setAgentFilter(a.id); setAgentSearch(`${a.agentCode} - ${a.fullName}`); setShowAgentDropdown(false); setCurrentPage(1); }}
+                    className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent', agentFilter === a.agentId && 'bg-accent')}
+                    onClick={() => { setAgentFilter(a.agentId); setAgentSearch(`${a.agentCode} - ${a.agentName}`); setShowAgentDropdown(false); setCurrentPage(1); }}
                   >
                     <span className="font-medium">{a.agentCode}</span>
-                    <span className="text-muted-foreground">- {a.fullName}</span>
-                    {agentFilter === a.id && <Check className="h-3 w-3 ml-auto text-primary" />}
+                    <span className="text-muted-foreground">- {a.agentName}</span>
+                    {agentFilter === a.agentId && <Check className="h-3 w-3 ml-auto text-primary" />}
                   </button>
                 ))}
               </div>

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Lock, DollarSign, BarChart3, Eye, Search, ChevronLeft, ChevronRight, ArrowLeft, CheckCircle2, XCircle, Play, CreditCard } from 'lucide-react';
+import { Lock, DollarSign, BarChart3, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, CheckCircle2, XCircle, Play, CreditCard } from 'lucide-react';
 
 const STATUS_BADGES: Record<string, { className: string; label: string }> = {
   CALCULATED: { className: 'text-blue-600 border-blue-200', label: 'Calculated' },
@@ -220,7 +220,7 @@ export default function Commissions() {
                       <TableCell className="text-right">
                         <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
                           <Button variant="ghost" size="icon-sm" onClick={() => viewAgentHistory(agent)}>
-                            <Eye className="size-3.5" />
+                            <ArrowRight className="size-3.5" />
                           </Button>
                         </div>
                       </TableCell>

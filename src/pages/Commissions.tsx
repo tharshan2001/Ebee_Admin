@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { commissionService, type CommissionResponse } from '../services/commissionService';
 import { agentService, type AgentResponse } from '../services/agentService';
@@ -22,16 +23,20 @@ const AGENTS_PER_PAGE = 10;
 const COMMISSIONS_PER_PAGE = 10;
 
 export default function Commissions() {
-  const [view, setView] = useState<'list' | 'history'>('list');
+  const { agentId: agentIdParam } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const isHistoryView = !!agentIdParam;
+  const search = searchParams.get('search') || '';
+  const agentPage = parseInt(searchParams.get('page') || '1', 10);
+  const commissionPage = parseInt(searchParams.get('cp') || '1', 10);
+
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [agentPage, setAgentPage] = useState(1);
-
   const [selectedAgent, setSelectedAgent] = useState<AgentResponse | null>(null);
   const [agentCommissions, setAgentCommissions] = useState<CommissionResponse[]>([]);
   const [commissionsLoading, setCommissionsLoading] = useState(false);
-  const [commissionPage, setCommissionPage] = useState(1);
   const [actionLoading, setActionLoading] = useState(false);
   const [allCommissions, setAllCommissions] = useState<CommissionResponse[]>([]);
 
@@ -39,6 +44,15 @@ export default function Commissions() {
     fetchAgents();
     fetchAllCommissions();
   }, []);
+
+  useEffect(() => {
+    if (agentIdParam) {
+      loadAgentHistory(agentIdParam);
+    } else {
+      setSelectedAgent(null);
+      setAgentCommissions([]);
+    }
+  }, [agentIdParam]);
 
   const fetchAgents = async () => {
     try {
@@ -61,25 +75,61 @@ export default function Commissions() {
     }
   };
 
-  const viewAgentHistory = async (agent: AgentResponse) => {
-    setSelectedAgent(agent);
-    setView('history');
-    setCommissionPage(1);
+  const loadAgentHistory = async (agentId: string) => {
     setCommissionsLoading(true);
     try {
-      const data = await commissionService.getCommissionsByAgent(agent.id);
-      setAgentCommissions(data);
+      const [agent, commissions] = await Promise.all([
+        agentService.getAgentById(agentId),
+        commissionService.getCommissionsByAgent(agentId),
+      ]);
+      setSelectedAgent(agent);
+      setAgentCommissions(commissions);
     } catch {
+      setSelectedAgent(null);
       setAgentCommissions([]);
     } finally {
       setCommissionsLoading(false);
     }
   };
 
+  const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === undefined || value === '') {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  const viewAgentHistory = (agent: AgentResponse) => {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (agentPage > 1) params.set('page', String(agentPage));
+    navigate(`/commissions/${agent.id}?${params.toString()}`, { replace: true });
+  };
+
   const backToList = () => {
-    setView('list');
-    setSelectedAgent(null);
-    setAgentCommissions([]);
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (agentPage > 1) params.set('page', String(agentPage));
+    navigate(`/commissions?${params.toString()}`, { replace: true });
+  };
+
+  const handleSearchChange = (value: string) => {
+    updateSearchParams({ search: value || undefined, page: undefined });
+  };
+
+  const setAgentPage = (page: number) => {
+    updateSearchParams({ page: page > 1 ? String(page) : undefined });
+  };
+
+  const setCommissionPage = (page: number) => {
+    updateSearchParams({ cp: page > 1 ? String(page) : undefined });
   };
 
   const handleAction = async (action: string, commission: CommissionResponse) => {
@@ -137,7 +187,7 @@ export default function Commissions() {
     agentPage * AGENTS_PER_PAGE
   );
 
-  if (view === 'list') {
+  if (!isHistoryView) {
     if (agentsLoading) {
       return <div className="flex justify-center p-8 text-muted-foreground">Loading agents...</div>;
     }
@@ -197,7 +247,7 @@ export default function Commissions() {
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setAgentPage(1); }}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Search by agent code or name..."
                 className="pl-8 h-8 text-sm"
               />
@@ -261,7 +311,7 @@ export default function Commissions() {
               {Math.min(agentPage * AGENTS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length}
             </p>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.max(1, p - 1))} disabled={agentPage === 1} className="h-8">
+              <Button variant="outline" size="sm" onClick={() => setAgentPage(Math.max(1, agentPage - 1))} disabled={agentPage === 1} className="h-8">
                 <ChevronLeft className="size-4" /> Previous
               </Button>
               {(() => {
@@ -287,7 +337,7 @@ export default function Commissions() {
                   )
                 );
               })()}
-              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.min(agentTotalPages, p + 1))} disabled={agentPage === agentTotalPages} className="h-8">
+              <Button variant="outline" size="sm" onClick={() => setAgentPage(Math.min(agentTotalPages, agentPage + 1))} disabled={agentPage === agentTotalPages} className="h-8">
                 Next <ChevronRight className="size-4" />
               </Button>
             </div>
@@ -475,7 +525,7 @@ export default function Commissions() {
             {Math.min(commissionPage * COMMISSIONS_PER_PAGE, agentCommissions.length)} of {agentCommissions.length}
           </p>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.max(1, p - 1))} disabled={commissionPage === 1} className="h-8">
+            <Button variant="outline" size="sm" onClick={() => setCommissionPage(Math.max(1, commissionPage - 1))} disabled={commissionPage === 1} className="h-8">
               <ChevronLeft className="size-4" /> Previous
             </Button>
             {(() => {
@@ -501,7 +551,7 @@ export default function Commissions() {
                 )
               );
             })()}
-            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.min(commissionTotalPages, p + 1))} disabled={commissionPage === commissionTotalPages} className="h-8">
+            <Button variant="outline" size="sm" onClick={() => setCommissionPage(Math.min(commissionTotalPages, commissionPage + 1))} disabled={commissionPage === commissionTotalPages} className="h-8">
               Next <ChevronRight className="size-4" />
             </Button>
           </div>

@@ -1,7 +1,9 @@
-import { useLocation } from 'react-router-dom'
-import { Bell, LogOut, ChevronDown, User } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Bell, LogOut, ChevronDown, Settings as SettingsIcon } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -9,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { profileService, type ProfileResponse } from '@/services/profileService'
 
 const pageNames: Record<string, string> = {
   '/': 'Dashboard',
@@ -20,50 +23,90 @@ const pageNames: Record<string, string> = {
   '/delivery': 'Delivery',
   '/commissions': 'Commissions',
   '/reports': 'Reports',
+  '/settings': 'Settings',
 }
 
 export default function TopNav() {
   const { user, logout } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const currentPage = pageNames[location.pathname] || ''
+  const [profile, setProfile] = useState<ProfileResponse | null>(null)
+
+  useEffect(() => {
+    profileService.getProfile()
+      .then(setProfile)
+      .catch(() => {})
+  }, [])
 
   const handleLogout = async () => {
     await logout()
     window.location.href = '/login'
   }
 
-  const userInitial = user?.name?.charAt(0).toUpperCase() || 'A'
-  const userName = user?.name || 'Admin'
+  const initials = profile
+    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
+    : user?.name?.charAt(0).toUpperCase() || 'A'
+  const displayName = profile
+    ? `${profile.firstName} ${profile.lastName}`
+    : user?.name || 'Admin'
 
   return (
-    <div className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-x-4 border-b border-border bg-background px-4 sm:gap-x-6 sm:px-6 lg:px-8">
+    <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-background shadow-sm px-4 sm:gap-x-6 sm:px-6 lg:px-8">
       <div className="flex flex-1 items-center gap-x-4 self-stretch lg:gap-x-6">
-        <h1 className="text-base font-semibold text-foreground">{currentPage}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{currentPage}</h1>
+
         <div className="ml-auto flex items-center gap-x-4 lg:gap-x-6">
           <div>
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-x-3 outline-none">
-                <Avatar className="h-7 w-7">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={profile?.profilePictureUrl || undefined} />
                   <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                    {userInitial}
+                    {initials}
                   </AvatarFallback>
                 </Avatar>
                 <span className="hidden lg:flex lg:items-center">
                   <span className="text-sm text-foreground">
-                    {userName}
+                    {displayName}
                   </span>
                   <ChevronDown className="ml-1 h-3.5 w-3.5 text-stone" />
                 </span>
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="end" className="w-48">
-                <div className="px-2 py-2 text-sm">
-                  <div className="flex items-center gap-2 text-steel">
-                    <User className="h-4 w-4" />
-                    <span>{user?.email}</span>
+              <DropdownMenuContent align="end" className="w-56">
+                <div className="px-3 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src={profile?.profilePictureUrl || undefined} />
+                      <AvatarFallback className="bg-surface text-sm text-foreground">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
+                      <p className="text-xs text-steel truncate">{user?.email}</p>
+                    </div>
                   </div>
-                  <div className="mt-1 text-xs font-medium text-foreground">{user?.role}</div>
+                  {profile?.phoneNumber && (
+                    <p className="mt-2 text-xs text-steel">
+                      <span className="text-stone">Phone:</span> {profile.phoneNumber}
+                    </p>
+                  )}
+                  <div className="mt-2">
+                    <Badge variant="outline" className="text-[11px] uppercase tracking-wider capitalize">
+                      {profile?.role.toLowerCase() || user?.role.toLowerCase() || 'admin'}
+                    </Badge>
+                  </div>
                 </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => navigate('/settings')}
+                  className="gap-2 cursor-pointer"
+                >
+                  <SettingsIcon className="h-4 w-4" />
+                  Settings
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"

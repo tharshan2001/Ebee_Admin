@@ -197,7 +197,7 @@ export default function Commissions() {
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="shrink-0 pb-4 space-y-4 bg-background">
+        <div className="shrink-0 pb-4 space-y-4 bg-background border-b border-border">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Card>
               <CardContent className="p-4">
@@ -361,7 +361,7 @@ export default function Commissions() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-4 space-y-4 bg-background">
+      <div className="shrink-0 pb-4 space-y-4 bg-background border-b border-border">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
             <ArrowLeft className="size-4 mr-1" /> All Agents

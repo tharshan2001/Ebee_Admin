@@ -11,6 +11,7 @@ import Customers from './pages/Customers'
 import Delivery from './pages/Delivery'
 import Commissions from './pages/Commissions'
 import Reports from './pages/Reports'
+import Settings from './pages/Settings'
 import ProductList from './pages/ProductList'
 import Categories from './pages/Categories'
 import Login from './pages/Login'
@@ -32,9 +33,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-screen bg-background overflow-hidden">
+    <div className="h-screen overflow-hidden">
       <Sidebar />
-      <div className="lg:pl-56 h-full flex flex-col min-h-0">
+      <div className="lg:pl-64 h-full flex flex-col min-h-0">
         <TopNav />
         <main className="flex-1 flex flex-col min-h-0 py-6 px-4 sm:px-6 lg:px-8">
           {children}
@@ -127,6 +128,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Reports />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Settings />
                   </AppLayout>
                 </ProtectedRoute>
               }

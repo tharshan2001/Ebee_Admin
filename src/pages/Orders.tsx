@@ -274,7 +274,7 @@ export default function Orders() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 pb-4 space-y-4 bg-background">
+      <div className="shrink-0 pb-4 space-y-4 bg-background border-b border-border">
         <div className="flex items-center justify-between">
           <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto">
             <Plus className="h-3.5 w-3.5" /> Create Order

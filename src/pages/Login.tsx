@@ -25,11 +25,11 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
+    <div className="flex min-h-screen items-center justify-center bg-surface">
       <Card className="mx-auto max-w-sm w-full">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold">Ebee</CardTitle>
-          <CardDescription>Sign in to your account</CardDescription>
+          <CardTitle className="text-2xl font-semibold">Ebee</CardTitle>
+          <CardDescription className="text-sm text-steel">Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent>
           {error && (

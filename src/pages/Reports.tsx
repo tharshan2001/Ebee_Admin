@@ -24,7 +24,7 @@ export default function Reports() {
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Agent Performance Report</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-steel">
               Exportable spreadsheet with sales, commissions, and lock status
             </p>
             <div className="mt-6 space-y-4">
@@ -33,9 +33,9 @@ export default function Reports() {
                 { name: 'Mike R.', sales: 'LKR 19,800', commissions: 'LKR 1,386', locked: 'LKR 650', paid: 'LKR 736', avg: 'LKR 825' },
                 { name: 'Lisa M.', sales: 'LKR 15,200', commissions: 'LKR 1,064', locked: 'LKR 420', paid: 'LKR 644', avg: 'LKR 800' },
               ].map((agent) => (
-                <div key={agent.name} className="flex items-center justify-between border-b border-border pb-4 last:border-0">
+                <div key={agent.name} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0">
                   <p className="text-sm font-medium text-foreground w-24">{agent.name}</p>
-                  <div className="flex gap-6 text-xs tabular-nums text-muted-foreground">
+                  <div className="flex gap-6 text-xs tabular-nums text-steel">
                     <span className="w-20 text-right">{agent.sales}</span>
                     <span className="w-20 text-right">{agent.commissions}</span>
                     <span className="w-16 text-right text-amber-600">{agent.locked}</span>
@@ -44,7 +44,7 @@ export default function Reports() {
                 </div>
               ))}
             </div>
-            <Button variant="outline" className="mt-6 w-full">Download Full Report</Button>
+            <Button variant="outline" size="sm" className="mt-6 w-full">Download Full Report</Button>
           </CardContent>
         </Card>
 
@@ -52,7 +52,7 @@ export default function Reports() {
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Commission Liability Report</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-steel">
               Real-time financial exposure for cash flow forecasting
             </p>
             <div className="mt-6 space-y-4">
@@ -68,23 +68,23 @@ export default function Reports() {
                       "h-3 w-3 rounded-full",
                       item.color === 'amber' && "bg-amber-600",
                       item.color === 'emerald' && "bg-emerald-500",
-                      item.color === 'blue' && "bg-primary",
+                      item.color === 'blue' && "bg-ink",
                       item.color === 'red' && "bg-destructive"
                     )}></span>
                     <span className="text-sm font-medium text-foreground">{item.status}</span>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium tabular-nums text-foreground">{item.amount}</p>
-                    <p className="text-xs text-muted-foreground">{item.count} commissions</p>
+                    <p className="text-xs text-steel">{item.count} commissions</p>
                   </div>
                 </div>
               ))}
             </div>
-            <div className="mt-6 rounded-lg bg-muted p-4 border border-border">
+            <div className="mt-6 rounded-lg bg-surface p-4 border border-border">
               <p className="text-sm font-medium text-foreground">
                 Total Liability: <span className="tabular-nums">LKR 20,680</span>
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-steel">
                 Sum of Locked + Payable commissions (excludes paid/reversed)
               </p>
             </div>
@@ -95,7 +95,7 @@ export default function Reports() {
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Delivery Performance</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-steel">
               Driver-level statistics and failure rate analysis
             </p>
             <div className="mt-6 space-y-4">
@@ -104,9 +104,9 @@ export default function Reports() {
                 { driver: 'Steve K.', completed: 28, failed: 3, rate: '9.7%', avgTime: '28 min' },
                 { driver: 'Mark T.', completed: 19, failed: 1, rate: '5.0%', avgTime: '25 min' },
               ].map((driver) => (
-                <div key={driver.driver} className="flex items-center justify-between border-b border-border pb-4 last:border-0">
+                <div key={driver.driver} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0">
                   <p className="text-sm font-medium text-foreground w-24">{driver.driver}</p>
-                  <div className="flex gap-6 text-xs tabular-nums text-muted-foreground">
+                  <div className="flex gap-6 text-xs tabular-nums text-steel">
                     <span className="w-16 text-right text-emerald-500">{driver.completed}</span>
                     <span className="w-16 text-right text-destructive">{driver.failed}</span>
                     <span className="w-16 text-right">{driver.rate}</span>
@@ -122,13 +122,13 @@ export default function Reports() {
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Attribution Report</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-steel">
               Sales breakdown by referral source and channel
             </p>
-            <div className="mt-6 flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted">
+            <div className="mt-6 flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-surface">
               <div className="text-center">
-                <BarChart3 className="mx-auto h-10 w-10 text-primary" />
-                <p className="mt-2 text-sm text-muted-foreground">
+                <BarChart3 className="mx-auto h-10 w-10 text-ink" />
+                <p className="mt-2 text-sm text-steel">
                   Pie chart visualization will render here
                 </p>
               </div>
@@ -143,7 +143,7 @@ export default function Reports() {
                   <div className="flex items-center gap-2">
                     <span className={cn(
                       "h-3 w-3 rounded-full",
-                      item.color === 'blue' && "bg-primary",
+                      item.color === 'blue' && "bg-ink",
                       item.color === 'emerald' && "bg-emerald-500",
                       item.color === 'light-blue' && "bg-blue-400"
                     )}></span>

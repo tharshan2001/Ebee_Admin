@@ -289,14 +289,14 @@ export default function ProductList() {
             className={cn(
               'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border transition-colors',
               showActiveOnly
-                ? 'bg-primary/10 text-primary border-primary/30'
-                : 'text-muted-foreground border-border hover:bg-muted hover:text-foreground'
+                ? 'bg-surface text-foreground border-border'
+                : 'text-steel border-border hover:bg-surface hover:text-foreground'
             )}
           >
             <span className={cn(
               'flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border transition-colors',
               showActiveOnly
-                ? 'bg-primary border-primary text-primary-foreground'
+                ? 'bg-foreground border-foreground text-background'
                 : 'border-muted-foreground/40'
             )}>
               {showActiveOnly && <span className="text-[9px]">✓</span>}
@@ -311,32 +311,38 @@ export default function ProductList() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">Total Products</p>
-                <Package className="w-3.5 h-3.5 text-muted-foreground" />
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-surface p-2">
+                <Package className="h-5 w-5 text-foreground" />
               </div>
-              <p className="text-xl font-bold mt-0.5">{products.length}</p>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Products</p>
+                <p className="text-2xl font-semibold tabular-nums">{products.length}</p>
+              </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">Active</p>
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-emerald-500/10 p-2">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
               </div>
-              <p className="text-xl font-bold mt-0.5">{activeCount}</p>
+              <div>
+                <p className="text-sm text-muted-foreground">Active</p>
+                <p className="text-2xl font-semibold tabular-nums">{activeCount}</p>
+              </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">Low Stock</p>
-                <AlertCircle className="w-3.5 h-3.5 text-destructive" />
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-destructive/10 p-2">
+                <AlertCircle className="h-5 w-5 text-destructive" />
               </div>
-              <p className="text-xl font-bold mt-0.5 text-destructive">{lowStockCount}</p>
+              <div>
+                <p className="text-sm text-muted-foreground">Low Stock</p>
+                <p className="text-2xl font-semibold tabular-nums text-destructive">{lowStockCount}</p>
+        </div>
             </CardContent>
           </Card>
         </div>
@@ -861,8 +867,8 @@ export default function ProductList() {
                   </TableCell>
                   <TableCell>
                     <Badge
-                      variant={product.isActive ? 'default' : 'destructive'}
-                      className={product.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}
+                      variant="outline"
+                      className={product.isActive ? 'border-emerald-200 text-emerald-600' : 'border-destructive/30 text-destructive'}
                     >
                       {product.isActive ? 'active' : 'inactive'}
                     </Badge>
@@ -901,6 +907,7 @@ export default function ProductList() {
               size="sm"
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
+              className="h-8"
             >
               <ChevronLeft className="size-4" /> Previous
             </Button>
@@ -925,7 +932,7 @@ export default function ProductList() {
                     key={page}
                     variant={page === currentPage ? 'default' : 'outline'}
                     size="sm"
-                    className="min-w-9"
+                    className="min-w-9 h-8 text-xs"
                     onClick={() => setCurrentPage(page)}
                   >
                     {page}
@@ -938,6 +945,7 @@ export default function ProductList() {
               size="sm"
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
+              className="h-8"
             >
               Next <ChevronRight className="size-4" />
             </Button>

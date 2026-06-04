@@ -8,7 +8,7 @@ import {
   DollarSign,
   BarChart3,
   Package,
-  ContactRound,
+  UserCheck,
   Settings,
   Tags,
   ChevronDown,
@@ -25,7 +25,7 @@ const navigation = [
       { name: 'Categories', href: '/products/categories', icon: Tags },
     ],
   },
-  { name: 'Customers', href: '/customers', icon: ContactRound },
+  { name: 'Customers', href: '/customers', icon: UserCheck },
   { name: 'Agents', href: '/agents', icon: Users },
   { name: 'Orders', href: '/orders', icon: ShoppingCart },
   { name: 'Delivery', href: '/delivery', icon: Truck },
@@ -39,17 +39,17 @@ export default function Sidebar() {
   const [productsOpen, setProductsOpen] = useState(isProductsActive)
 
   return (
-    <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-64 lg:flex-col">
-      <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-border bg-card px-6 pb-4">
-        <div className="flex h-16 shrink-0 items-center border-b border-border">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+    <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-56 lg:flex-col">
+      <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-border bg-background px-4 pb-4">
+        <div className="flex h-14 shrink-0 items-center border-b border-border">
+          <h1 className="text-base font-semibold text-foreground">
             Ebee Portal
           </h1>
         </div>
         <nav className="flex flex-1 flex-col">
-          <ul role="list" className="flex flex-1 flex-col gap-y-7">
+          <ul role="list" className="flex flex-1 flex-col gap-y-1">
             <li>
-              <ul role="list" className="-mx-2 space-y-1">
+              <ul role="list" className="space-y-0.5">
                 {navigation.map((item) => {
                   if ('children' in item) {
                     return (
@@ -58,22 +58,22 @@ export default function Sidebar() {
                           onClick={() => setProductsOpen(!productsOpen)}
                           className={cn(
                             isProductsActive && !productsOpen
-                              ? 'bg-primary/10 text-primary border-l-2 border-primary'
-                              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                            'group flex w-full items-center gap-x-3 rounded-[6px] p-2 text-sm'
+                              ? 'bg-surface text-ink font-medium'
+                              : 'text-steel hover:bg-surface hover:text-ink',
+                            'group flex w-full items-center gap-x-3 rounded-md px-3 py-1.5 text-sm'
                           )}
                         >
-                          <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                          <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                           <span className="flex-1 text-left">{item.name}</span>
                           <ChevronDown
                             className={cn(
-                              'h-4 w-4 transition-transform',
+                              'h-3.5 w-3.5 transition-transform text-stone',
                               productsOpen && 'rotate-180'
                             )}
                           />
                         </button>
                         {productsOpen && (
-                          <ul className="mt-1 space-y-0.5 pl-8">
+                          <ul className="mt-0.5 space-y-0.5 pl-8">
                             {item.children.map((child) => (
                               <li key={child.name}>
                                 <NavLink
@@ -82,9 +82,9 @@ export default function Sidebar() {
                                   className={({ isActive }) =>
                                     cn(
                                       isActive
-                                        ? 'bg-primary/10 text-primary'
-                                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                                      'group flex items-center gap-2.5 rounded-[6px] px-2 py-1.5 text-sm'
+                                        ? 'bg-surface text-ink font-medium'
+                                        : 'text-steel hover:bg-surface hover:text-ink',
+                                      'group flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm'
                                     )
                                   }
                                 >
@@ -107,13 +107,13 @@ export default function Sidebar() {
                         className={({ isActive }) =>
                           cn(
                             isActive
-                              ? 'bg-primary/10 text-primary border-l-2 border-primary'
-                              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                            'group flex gap-x-3 rounded-[6px] p-2 text-sm'
+                              ? 'bg-surface text-ink font-medium'
+                              : 'text-steel hover:bg-surface hover:text-ink',
+                            'group flex gap-x-3 rounded-md px-3 py-1.5 text-sm'
                           )
                         }
                       >
-                        <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {item.name}
                       </NavLink>
                     </li>
@@ -121,19 +121,19 @@ export default function Sidebar() {
                 })}
               </ul>
             </li>
-            <li className="mt-auto">
+            <li className="mt-auto pt-4">
               <NavLink
                 to="/settings"
                 className={({ isActive }) =>
                   cn(
                     isActive
-                      ? 'bg-primary/10 text-primary border-l-2 border-primary'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                    'group -mx-2 flex gap-x-3 rounded-[6px] p-2 text-sm'
+                      ? 'bg-surface text-ink font-medium'
+                      : 'text-steel hover:bg-surface hover:text-ink',
+                    'group -mx-0 flex gap-x-3 rounded-md px-3 py-1.5 text-sm'
                   )
                 }
               >
-                <Settings className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Settings
               </NavLink>
             </li>

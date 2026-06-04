@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { customerService, type CustomerResponse, type CustomerRequest, type CustomerUpdateRequest } from '../services/customerService';
 import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService';
@@ -10,7 +10,8 @@ import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX } from 'lucide-react';
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
   PENDING: 'bg-yellow-100 text-yellow-800',
@@ -141,23 +142,22 @@ export default function Customers() {
       setShowModal(false);
       fetchCustomers();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to save customer', { style: { width: '420px' } });
+      toast.error(err.response?.data?.message || 'Failed to save customer');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const filteredCustomers = useMemo(() => {
-    if (!search.trim()) return customers;
+  const filteredCustomers = customers.filter((c) => {
+    if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return customers.filter(
-      c =>
-        c.firstName.toLowerCase().includes(q) ||
-        c.lastName.toLowerCase().includes(q) ||
-        c.phoneNumber.includes(q) ||
-        (c.email?.toLowerCase().includes(q) ?? false)
+    return (
+      c.firstName.toLowerCase().includes(q) ||
+      c.lastName.toLowerCase().includes(q) ||
+      c.phoneNumber.includes(q) ||
+      (c.email?.toLowerCase().includes(q) ?? false)
     );
-  }, [customers, search]);
+  });
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
   const paginatedCustomers = filteredCustomers.slice(
@@ -165,141 +165,198 @@ export default function Customers() {
     currentPage * ITEMS_PER_PAGE
   );
 
-  if (loading) return <div className="flex justify-center p-8 text-muted-foreground">Loading customers...</div>;
+  const totalWithOrders = customers.filter(c => c.totalOrders > 0).length;
+  const totalNoOrders = customers.filter(c => c.totalOrders === 0).length;
+
+  const getPageNumbers = () => {
+    const pages: (number | string)[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (currentPage > 3) pages.push('...');
+      const start = Math.max(2, currentPage - 1);
+      const end = Math.min(totalPages - 1, currentPage + 1);
+      for (let i = start; i <= end; i++) pages.push(i);
+      if (currentPage < totalPages - 2) pages.push('...');
+      pages.push(totalPages);
+    }
+    return pages;
+  };
+
+  if (loading) return <div className="p-8 text-center text-muted-foreground">Loading customers...</div>;
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
+      {/* Header */}
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
-          <Button onClick={openCreateModal} className="ml-auto" size="sm">
-            <Plus /> Add Customer
+          <Button
+            variant="outline"
+            onClick={openCreateModal}
+            className="ml-auto"
+          >
+            <Plus className="h-4 w-4" />
+            Add Customer
           </Button>
         </div>
 
-        <div className="flex gap-4 items-center">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name, phone, or email..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              className="pl-10"
-            />
-          </div>
-        </div>
-
-        <div className="flex gap-2">
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-4">
           <Card>
-            <CardContent className="p-3 flex items-center gap-2">
-              <Users className="w-4 h-4 text-muted-foreground" />
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-surface p-2">
+                <Users className="h-5 w-5 text-foreground" />
+              </div>
               <div>
-                <p className="text-xs text-muted-foreground">Total Customers</p>
-                <p className="text-lg font-bold">{customers.length}</p>
+                <p className="text-sm text-muted-foreground">Total Customers</p>
+                <p className="text-2xl font-semibold tabular-nums">{customers.length}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-emerald-500/10 p-2">
+                <UserCheck className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">With Orders</p>
+                <p className="text-2xl font-semibold tabular-nums">{totalWithOrders}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-destructive/10 p-2">
+                <UserX className="h-5 w-5 text-destructive" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">No Orders</p>
+                <p className="text-2xl font-semibold tabular-nums">{totalNoOrders}</p>
               </div>
             </CardContent>
           </Card>
         </div>
+
+        {/* Search */}
+        <div className="relative max-w-xs">
+          <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="Search by name, phone, or email..."
+            className="w-full pl-8 h-8 text-sm"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setCurrentPage(1) }}
+          />
+        </div>
       </div>
 
+      {/* Table area */}
       <div className="flex-1 overflow-y-auto min-h-0">
         <Card>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/50">
-                  <TableHead>Name</TableHead>
+                <TableRow>
+                  <TableHead>Customer Name</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead className="w-10"></TableHead>
+                  <TableHead>Orders</TableHead>
+                  <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {paginatedCustomers.length === 0 ? (
-                  <TableRow>
-                      <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                  <TableRow className="bg-muted/50">
+                    <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
                       No customers found
                     </TableCell>
                   </TableRow>
-                ) : paginatedCustomers.map((customer) => (
-                  <TableRow key={customer.id} className="group hover:bg-muted/50">
-                    <TableCell className="font-medium text-foreground">
-                      {customer.firstName} {customer.lastName}
-                    </TableCell>
-                    <TableCell>
-                      <span className="inline-flex items-center gap-1 text-muted-foreground">
-                        <Phone className="w-3 h-3" />
-                        {customer.phoneNumber}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      {customer.email ? (
-                        <span className="inline-flex items-center gap-1 text-muted-foreground">
-                          <Mail className="w-3 h-3" />
-                          {customer.email}
+                ) : (
+                  paginatedCustomers.map((customer) => (
+                    <TableRow key={customer.id}>
+                      <TableCell className="pl-4 sm:pl-6 lg:pl-8">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+                              {customer.firstName?.[0] || customer.lastName?.[0] || '?'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="text-foreground">{customer.firstName} {customer.lastName}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3 h-3" />
+                          {customer.phoneNumber}
                         </span>
-                      ) : (
-                        <span className="text-muted-foreground/50">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <button onClick={() => handleViewCustomer(customer)} className="text-primary hover:text-primary/80">
-                        <ExternalLink className="h-4 w-4" />
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {customer.email ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Mail className="w-3 h-3" />
+                            {customer.email}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground/50">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="tabular-nums text-foreground">
+                        {customer.totalOrders}
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="icon-sm" onClick={() => handleViewCustomer(customer)}>
+                          <ExternalLink className="size-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
               </TableBody>
             </Table>
           </CardContent>
         </Card>
       </div>
 
-      {!loading && totalPages > 1 && (
+      {/* Pagination */}
+      {filteredCustomers.length > 0 && (
         <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
-          <p>
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;
-            {Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length}
+          <p className="text-sm text-muted-foreground">
+            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length} customers
           </p>
           <div className="flex items-center gap-1">
             <Button
-              variant="outline" size="sm"
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              variant="outline"
+              size="sm"
+              className="h-8"
               disabled={currentPage === 1}
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
             >
               <ChevronLeft className="size-4" /> Previous
             </Button>
-            {(() => {
-              const pages: (number | string)[] = [];
-              if (totalPages <= 5) {
-                for (let i = 1; i <= totalPages; i++) pages.push(i);
-              } else {
-                pages.push(1);
-                if (currentPage > 3) pages.push('...');
-                const start = Math.max(2, currentPage - 1);
-                const end = Math.min(totalPages - 1, currentPage + 1);
-                for (let i = start; i <= end; i++) pages.push(i);
-                if (currentPage < totalPages - 2) pages.push('...');
-                pages.push(totalPages);
-              }
-              return pages.map((page, i) =>
-                typeof page === 'string' ? (
-                  <span key={`e${i}`} className="px-1">...</span>
-                ) : (
-                  <Button
-                    key={page}
-                    variant={page === currentPage ? 'default' : 'outline'}
-                    size="sm" className="min-w-9"
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </Button>
-                )
-              );
-            })()}
+            {getPageNumbers().map((page, i) =>
+              typeof page === 'string' ? (
+                <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+              ) : (
+                <Button
+                  key={page}
+                  variant={page === currentPage ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-w-9 h-8 text-xs"
+                  onClick={() => setCurrentPage(page)}
+                >
+                  {page}
+                </Button>
+              )
+            )}
             <Button
-              variant="outline" size="sm"
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              variant="outline"
+              size="sm"
+              className="h-8"
               disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
             >
               Next <ChevronRight className="size-4" />
             </Button>
@@ -309,7 +366,7 @@ export default function Customers() {
 
       {/* View Customer Dialog */}
       <Dialog open={!!viewingCustomer} onOpenChange={(open) => { if (!open) setViewingCustomer(null); }}>
-        <DialogContent className="sm:max-w-2xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
               <DialogTitle className="text-base">{viewingCustomer?.firstName} {viewingCustomer?.lastName}</DialogTitle>
@@ -321,56 +378,63 @@ export default function Customers() {
           </div>
 
           {viewingCustomer && (
-            <div className="px-6 py-4 space-y-3 max-h-[65vh] overflow-y-auto">
+            <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
               {/* Contact Information */}
               <section>
-                <div className="flex items-center gap-2 mb-3">
+                <div className="flex items-center gap-2 mb-2">
                   <User className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Contact Information</span>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                    <p className="text-[10px] text-muted-foreground mb-0.5">Full Name</p>
-                    <p className="text-sm font-medium">{viewingCustomer.firstName} {viewingCustomer.lastName}</p>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">First Name:</span>
+                    <span className="font-medium text-right">{viewingCustomer.firstName}</span>
                   </div>
-                  <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                    <p className="text-[10px] text-muted-foreground mb-0.5">Phone</p>
-                    <p className="text-sm font-medium tabular-nums">{viewingCustomer.phoneNumber}</p>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Last Name:</span>
+                    <span className="font-medium text-right">{viewingCustomer.lastName}</span>
                   </div>
-                  <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                    <p className="text-[10px] text-muted-foreground mb-0.5">Email</p>
-                    <p className="text-sm font-medium truncate">{viewingCustomer.email || '—'}</p>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Phone:</span>
+                    <span className="font-medium text-right">{viewingCustomer.phoneNumber}</span>
                   </div>
-                  <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                    <p className="text-[10px] text-muted-foreground mb-0.5">Orders</p>
-                    <p className="text-sm font-medium">{viewingCustomer.totalOrders}</p>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Email:</span>
+                    <span className="font-medium text-right">{viewingCustomer.email || '—'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total Orders:</span>
+                    <span className="font-medium text-right">{viewingCustomer.totalOrders}</span>
                   </div>
                 </div>
               </section>
 
               {viewingCustomer.address && (
                 <>
+                  <Separator />
+
+                  {/* Address */}
                   <section>
-                    <div className="flex items-center gap-2 mb-3">
+                    <div className="flex items-center gap-2 mb-2">
                       <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                        <p className="text-[10px] text-muted-foreground mb-0.5">Street</p>
-                        <p className="text-sm font-medium">{viewingCustomer.address.street || '—'}</p>
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Street:</span>
+                        <span className="font-medium text-right">{viewingCustomer.address.street || '—'}</span>
                       </div>
-                      <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                        <p className="text-[10px] text-muted-foreground mb-0.5">City</p>
-                        <p className="text-sm font-medium">{viewingCustomer.address.city || '—'}</p>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">City:</span>
+                        <span className="font-medium text-right">{viewingCustomer.address.city || '—'}</span>
                       </div>
-                      <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                        <p className="text-[10px] text-muted-foreground mb-0.5">District</p>
-                        <p className="text-sm font-medium">{viewingCustomer.address.district || '—'}</p>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">District:</span>
+                        <span className="font-medium text-right">{viewingCustomer.address.district || '—'}</span>
                       </div>
-                      <div className="bg-muted/30 rounded-lg px-3 py-2.5">
-                        <p className="text-[10px] text-muted-foreground mb-0.5">Postal Code</p>
-                        <p className="text-sm font-medium">{viewingCustomer.address.postalCode || '—'}</p>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Postal Code:</span>
+                        <span className="font-medium text-right">{viewingCustomer.address.postalCode || '—'}</span>
                       </div>
                     </div>
                   </section>
@@ -378,6 +442,8 @@ export default function Customers() {
               )}
 
               <Separator />
+
+              {/* Orders */}
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground" />

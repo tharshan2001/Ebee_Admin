@@ -262,7 +262,7 @@ export default function Orders() {
   }
 
   const orderStats = [
-    { label: 'Total', count: orders.length, icon: ClipboardList, color: 'text-primary', bg: 'bg-primary/10' },
+    { label: 'Total', count: orders.length, icon: ClipboardList, color: 'text-foreground', bg: 'bg-surface' },
     { label: 'Pending', count: orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/10' },
     { label: 'Processing', count: orders.filter(o => o.status === 'PROCESSING').length, icon: Truck, color: 'text-purple-600', bg: 'bg-purple-600/10' },
     { label: 'Delivered', count: orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-600/10' },
@@ -282,19 +282,19 @@ export default function Orders() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
           {orderStats.map(s => {
             const Icon = s.icon
             return (
               <Card key={s.label}>
-                <CardContent className="p-3">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground">{s.label}</p>
-                    <div className={`rounded-md ${s.bg} p-1.5`}>
-                      <Icon className={`h-3.5 w-3.5 ${s.color}`} />
-                    </div>
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className={`rounded-lg ${s.bg} p-2`}>
+                    <Icon className={`h-5 w-5 ${s.color}`} />
                   </div>
-                  <p className="text-xl font-bold mt-0.5 tabular-nums">{s.count}</p>
+                  <div>
+                    <p className="text-sm text-muted-foreground">{s.label}</p>
+                    <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
+                  </div>
                 </CardContent>
               </Card>
             )
@@ -331,7 +331,7 @@ export default function Orders() {
       {/* Order list */}
       <div className="flex-1 overflow-y-auto min-h-0 pr-2">
         {filteredOrders.length === 0 ? (
-          <div className="flex justify-center py-12 text-muted-foreground">No orders found</div>
+          <div className="flex justify-center py-8 text-muted-foreground">No orders found</div>
         ) : (
           <div className="border border-border rounded-lg overflow-hidden">
             <Table>
@@ -378,7 +378,7 @@ export default function Orders() {
                       LKR {order.totalAmount.toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      <Badge className={cn(getStatusColor(order.status), 'text-[11px] px-2 py-0.5 font-normal')}>
+                      <Badge variant="outline" className={cn(getStatusColor(order.status), 'text-[11px] px-2 py-0.5 font-normal')}>
                         {order.status}
                       </Badge>
                     </TableCell>
@@ -675,7 +675,7 @@ export default function Orders() {
                   )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
-                    <Badge className={cn(getStatusColor(viewingOrder.status), 'text-[11px] px-2 py-0.5 font-normal')}>
+                    <Badge variant="outline" className={cn(getStatusColor(viewingOrder.status), 'text-[11px] px-2 py-0.5 font-normal')}>
                       {viewingOrder.status}
                     </Badge>
                   </div>

@@ -26,7 +26,7 @@ export default function Delivery() {
       <div className="shrink-0 pb-4 space-y-4 bg-background">
         <div className="flex items-center justify-between">
 
-          <Button variant="outline" className="flex items-center gap-2 ml-auto">
+          <Button variant="outline" size="sm" className="flex items-center gap-2 ml-auto">
             <Truck className="h-4 w-4" />
             Assign Driver
           </Button>
@@ -37,15 +37,15 @@ export default function Delivery() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium text-foreground">Live Driver Map</h3>
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-2 text-xs text-steel">
                 <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
                 3 Drivers On Duty
               </span>
             </div>
-            <div className="mt-3 flex h-32 items-center justify-center rounded-lg border border-border bg-muted">
+            <div className="mt-3 flex h-32 items-center justify-center rounded-lg border border-border bg-surface">
               <div className="text-center">
-                <MapPin className="mx-auto h-8 w-8 text-primary" />
-                <p className="mt-1 text-xs text-muted-foreground">
+                <MapPin className="mx-auto h-8 w-8 text-ink" />
+                <p className="mt-1 text-xs text-steel">
                   Live GPS map view will render here
                 </p>
               </div>
@@ -77,14 +77,14 @@ export default function Delivery() {
                   </div>
                   <div className="mt-3 flex-1 space-y-2 overflow-y-auto min-h-0">
                     {columnDeliveries.map((delivery) => (
-                      <div key={delivery.id} className="rounded-lg border border-border p-3 hover:border-primary cursor-pointer transition-colors bg-card">
+                      <div key={delivery.id} className="rounded-lg border border-border p-3 hover:border-ink cursor-pointer transition-colors bg-card">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs tabular-nums text-muted-foreground">{delivery.orderId}</span>
-                          <span className="text-xs text-muted-foreground">{delivery.driver}</span>
+                          <span className="text-xs tabular-nums text-steel">{delivery.orderId}</span>
+                          <span className="text-xs text-steel">{delivery.driver}</span>
                         </div>
                         <p className="mt-1 text-sm font-medium text-foreground">{delivery.customer}</p>
-                        <p className="text-xs text-muted-foreground">{delivery.product}</p>
-                        <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1">
+                        <p className="text-xs text-steel">{delivery.product}</p>
+                        <p className="mt-1 text-xs text-steel flex items-center gap-1">
                           <MapPin className="h-3 w-3 shrink-0" />
                           {delivery.address}
                         </p>

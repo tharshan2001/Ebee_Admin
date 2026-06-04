@@ -106,7 +106,7 @@ export default function Categories() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 space-y-4">
+      <div className="shrink-0 pb-4 bg-background space-y-4">
         {error && (
           <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm border border-destructive/20">
             {error}
@@ -153,7 +153,7 @@ export default function Categories() {
               ) : categories.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={3}>
-                    <div className="flex flex-col items-center justify-center py-10 text-center">
+                    <div className="flex flex-col items-center justify-center py-8 text-center">
                       <Tags className="h-8 w-8 text-muted-foreground/40 mb-2" />
                       <p className="text-sm text-muted-foreground">No categories yet</p>
                       <p className="text-xs text-muted-foreground/60 mt-1">Create your first category above</p>

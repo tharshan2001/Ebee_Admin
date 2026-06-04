@@ -36,33 +36,33 @@ export default function TopNav() {
   const userName = user?.name || 'Admin'
 
   return (
-    <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-card px-4 sm:gap-x-6 sm:px-6 lg:px-8">
+    <div className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-x-4 border-b border-border bg-background px-4 sm:gap-x-6 sm:px-6 lg:px-8">
       <div className="flex flex-1 items-center gap-x-4 self-stretch lg:gap-x-6">
-        <h1 className="text-lg font-semibold text-foreground">{currentPage}</h1>
+        <h1 className="text-base font-semibold text-foreground">{currentPage}</h1>
         <div className="ml-auto flex items-center gap-x-4 lg:gap-x-6">
           <div>
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-x-4 outline-none">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+              <DropdownMenuTrigger className="flex items-center gap-x-3 outline-none">
+                <Avatar className="h-7 w-7">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">
                     {userInitial}
                   </AvatarFallback>
                 </Avatar>
                 <span className="hidden lg:flex lg:items-center">
-                  <span className="text-sm leading-6 text-foreground">
+                  <span className="text-sm text-foreground">
                     {userName}
                   </span>
-                  <ChevronDown className="ml-1 h-4 w-4 text-muted-foreground" />
+                  <ChevronDown className="ml-1 h-3.5 w-3.5 text-stone" />
                 </span>
               </DropdownMenuTrigger>
 
               <DropdownMenuContent align="end" className="w-48">
                 <div className="px-2 py-2 text-sm">
-                  <div className="flex items-center gap-2 text-muted-foreground">
+                  <div className="flex items-center gap-2 text-steel">
                     <User className="h-4 w-4" />
                     <span>{user?.email}</span>
                   </div>
-                  <div className="mt-1 text-xs font-medium text-primary">{user?.role}</div>
+                  <div className="mt-1 text-xs font-medium text-foreground">{user?.role}</div>
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -77,14 +77,14 @@ export default function TopNav() {
             </DropdownMenu>
           </div>
 
-          <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-border" />
+          <div className="hidden lg:block lg:h-5 lg:w-px lg:bg-border" />
 
           <button
             type="button"
-            className="-m-2.5 p-2.5 text-muted-foreground hover:text-foreground"
+            className="-m-2.5 p-2.5 text-steel hover:text-ink"
           >
             <span className="sr-only">View notifications</span>
-            <Bell className="h-6 w-6" aria-hidden="true" />
+            <Bell className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>

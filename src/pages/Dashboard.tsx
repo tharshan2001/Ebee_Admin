@@ -22,10 +22,10 @@ const kpis = [
 ]
 
 const statusBadges: Record<string, { className: string; label: string }> = {
-  processing: { className: 'text-[#2fd6a1] border-[rgba(47,214,161,0.4)]', label: 'Processing' },
-  out_for_delivery: { className: 'text-[#818cf8] border-[rgba(129,140,248,0.4)]', label: 'Out for Delivery' },
-  delivered: { className: 'text-emerald-600 border-emerald-200', label: 'Delivered' },
-  locked: { className: 'text-amber-600 border-amber-200', label: 'Commission Locked' },
+  processing: { className: 'border-brand-green/30 text-brand-green', label: 'Processing' },
+  out_for_delivery: { className: 'border-blue-300 text-blue-600', label: 'Out for Delivery' },
+  delivered: { className: 'border-emerald-200 text-emerald-600', label: 'Delivered' },
+  locked: { className: 'border-amber-200 text-amber-600', label: 'Commission Locked' },
 }
 
 export default function Dashboard() {
@@ -35,29 +35,29 @@ export default function Dashboard() {
         <div className="md:flex md:items-center md:justify-between">
 
           <div className="mt-4 flex md:ml-auto md:mt-0">
-            <Button variant="outline">Export Report</Button>
+            <Button variant="outline" size="sm">Export Report</Button>
           </div>
         </div>
       </BlurFade>
 
-      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((kpi, idx) => (
           <BlurFade key={kpi.name} delay={idx * 0.05}>
-            <Card className="relative overflow-hidden">
-              <CardContent className="p-6">
+            <Card>
+              <CardContent className="p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">{kpi.name}</p>
-                    <p className="mt-2 text-3xl font-light tracking-tight text-foreground tabular-nums">
-                      {kpi.prefix && <span className="text-base font-normal text-muted-foreground">{kpi.prefix}</span>}
+                    <p className="text-sm text-steel">{kpi.name}</p>
+                    <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                      {kpi.prefix && <span className="text-base font-normal text-steel">{kpi.prefix}</span>}
                       <NumberTicker value={kpi.value} />
                     </p>
                   </div>
-                  <div className="rounded-lg bg-muted p-3">
-                    <kpi.icon className="h-6 w-6 text-primary" aria-hidden="true" />
+                  <div className="rounded-lg bg-surface p-2.5">
+                    <kpi.icon className="h-5 w-5 text-ink" aria-hidden="true" />
                   </div>
                 </div>
-                <div className="mt-4 flex items-center text-sm">
+                <div className="mt-3 flex items-center text-sm">
                   {kpi.trend === 'up' ? (
                     <ArrowUpRight className="h-4 w-4 text-emerald-500" />
                   ) : (
@@ -66,7 +66,7 @@ export default function Dashboard() {
                   <span className={`ml-1 font-medium tabular-nums ${kpi.trend === 'up' ? 'text-emerald-500' : 'text-destructive'}`}>
                     {kpi.change}
                   </span>
-                  <span className="ml-2 text-muted-foreground">vs last week</span>
+                  <span className="ml-2 text-steel">vs last week</span>
                 </div>
               </CardContent>
             </Card>
@@ -79,13 +79,13 @@ export default function Dashboard() {
           <Card>
             <CardContent className="p-6">
               <h3 className="text-base font-medium text-foreground">Sales Overview</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-steel">
                 30-day performance comparison
               </p>
-              <div className="mt-6 flex h-64 items-center justify-center rounded-lg border border-dashed border-border">
+              <div className="mt-6 flex h-64 items-center justify-center rounded-lg border border-dashed border-border bg-surface">
                 <div className="text-center">
-                  <TrendingUp className="mx-auto h-12 w-12 text-primary" />
-                  <p className="mt-2 text-sm text-muted-foreground">
+                  <TrendingUp className="mx-auto h-10 w-10 text-ink" />
+                  <p className="mt-2 text-sm text-steel">
                     Chart visualization will render here
                   </p>
                 </div>
@@ -98,7 +98,7 @@ export default function Dashboard() {
           <Card>
             <CardContent className="p-6">
               <h3 className="text-base font-medium text-foreground">Top Agents</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-steel">
                 Current month performance
               </p>
               <div className="mt-6 space-y-4">
@@ -109,25 +109,25 @@ export default function Dashboard() {
                   { rank: 4, name: 'John D.', commissions: 'LKR 1,980', orders: 16 },
                   { rank: 5, name: 'Amy S.', commissions: 'LKR 1,650', orders: 14 },
                 ].map((agent) => (
-                  <div key={agent.rank} className="flex items-center justify-between border-b border-border pb-4 last:border-0 last:pb-0">
+                  <div key={agent.rank} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0 last:pb-0">
                     <div className="flex items-center gap-3">
                       <Badge
                         variant={agent.rank <= 3 ? 'default' : 'outline'}
-                        className={`flex h-8 w-8 items-center justify-center rounded-full p-0 text-sm ${
+                        className={`flex h-7 w-7 items-center justify-center rounded-full p-0 text-xs ${
                           agent.rank === 1
-                            ? 'bg-primary text-primary-foreground'
+                            ? 'bg-ink text-white'
                             : agent.rank === 2
-                              ? 'bg-blue-400 text-white'
+                              ? 'bg-surface text-steel border-border'
                               : agent.rank === 3
-                                ? 'bg-muted text-foreground border-border'
-                                : 'bg-muted text-muted-foreground border-border'
+                                ? 'bg-surface text-steel border-border'
+                                : 'bg-surface text-steel border-border'
                         }`}
                       >
                         {agent.rank}
                       </Badge>
                       <div>
                         <p className="text-sm font-medium text-foreground">{agent.name}</p>
-                        <p className="text-xs text-muted-foreground">{agent.orders} orders</p>
+                        <p className="text-xs text-steel">{agent.orders} orders</p>
                       </div>
                     </div>
                     <p className="text-sm font-medium tabular-nums text-foreground">{agent.commissions}</p>
@@ -144,7 +144,7 @@ export default function Dashboard() {
           <Card>
             <CardContent className="p-6">
               <h3 className="text-base font-medium text-foreground">Recent Orders</h3>
-              <div className="mt-6">
+              <div className="mt-4">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -167,10 +167,8 @@ export default function Dashboard() {
                       return (
                         <TableRow key={order.id}>
                           <TableCell className="font-medium tabular-nums text-foreground">{order.id}</TableCell>
-                          <TableCell>
-                            <span className="text-foreground">{order.customer}</span>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">{order.agent}</TableCell>
+                          <TableCell className="text-charcoal">{order.customer}</TableCell>
+                          <TableCell className="text-steel">{order.agent}</TableCell>
                           <TableCell className="tabular-nums text-foreground">{order.amount}</TableCell>
                           <TableCell>
                             <Badge variant="outline" className={badge.className}>

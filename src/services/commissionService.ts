@@ -14,6 +14,7 @@ export interface CommissionResponse {
   orderId: string;
   orderNumber: string;
   orderAmount: number;
+  agentTotalSales?: number;
   commissionRate: number;
   commissionAmount: number;
   status: CommissionStatus;

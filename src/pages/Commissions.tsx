@@ -33,9 +33,11 @@ export default function Commissions() {
   const [commissionsLoading, setCommissionsLoading] = useState(false);
   const [commissionPage, setCommissionPage] = useState(1);
   const [actionLoading, setActionLoading] = useState(false);
+  const [allCommissions, setAllCommissions] = useState<CommissionResponse[]>([]);
 
   useEffect(() => {
     fetchAgents();
+    fetchAllCommissions();
   }, []);
 
   const fetchAgents = async () => {
@@ -47,6 +49,15 @@ export default function Commissions() {
       console.error('Failed to load agents:', err);
     } finally {
       setAgentsLoading(false);
+    }
+  };
+
+  const fetchAllCommissions = async () => {
+    try {
+      const data = await commissionService.getAllCommissions();
+      setAllCommissions(data);
+    } catch {
+      console.error('Failed to load commissions');
     }
   };
 
@@ -105,6 +116,14 @@ export default function Commissions() {
   };
 
   // --- Agent List View ---
+
+  const agentSalesMap = new Map<string, number>();
+  for (const c of allCommissions) {
+    const existing = agentSalesMap.get(c.agentId);
+    if (c.agentTotalSales !== undefined && (existing === undefined || c.agentTotalSales > existing)) {
+      agentSalesMap.set(c.agentId, c.agentTotalSales);
+    }
+  }
 
   const filteredAgents = agents.filter(a => {
     if (!search.trim()) return true;
@@ -193,8 +212,7 @@ export default function Commissions() {
                 <TableHeader>
                   <TableRow className="bg-muted/50">
                     <TableHead>Agent Code</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>District</TableHead>
+                    {/* Name & District */}
                     <TableHead className="text-right">Rate</TableHead>
                     <TableHead className="text-right">Total Sales</TableHead>
                     <TableHead className="text-right">Total Commission</TableHead>
@@ -205,15 +223,14 @@ export default function Commissions() {
                 <TableBody>
                   {paginatedAgents.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No agents found</TableCell>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No agents found</TableCell>
                     </TableRow>
                   ) : paginatedAgents.map((agent) => (
                     <TableRow key={agent.id} className="group hover:bg-muted/50">
                       <TableCell className="font-medium">{agent.agentCode}</TableCell>
-                      <TableCell>{agent.fullName}</TableCell>
-                      <TableCell className="text-muted-foreground">{agent.district}</TableCell>
+                      {/* Name & District */}
                       <TableCell className="text-right tabular-nums">{agent.commissionRate}%</TableCell>
-                      <TableCell className="text-right tabular-nums">LKR {agent.totalSales.toLocaleString()}</TableCell>
+                      <TableCell className="text-right tabular-nums">LKR {(agentSalesMap.get(agent.id) ?? agent.totalSales).toLocaleString()}</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">
                         LKR {agent.totalCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </TableCell>
@@ -244,7 +261,7 @@ export default function Commissions() {
               {Math.min(agentPage * AGENTS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length}
             </p>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.max(1, p - 1))} disabled={agentPage === 1}>
+              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.max(1, p - 1))} disabled={agentPage === 1} className="h-8">
                 <ChevronLeft className="size-4" /> Previous
               </Button>
               {(() => {
@@ -264,13 +281,13 @@ export default function Commissions() {
                   typeof page === 'string' ? (
                     <span key={`e${i}`} className="px-1">...</span>
                   ) : (
-                    <Button key={page} variant={page === agentPage ? 'default' : 'outline'} size="sm" className="min-w-9" onClick={() => setAgentPage(page)}>
+                    <Button key={page} variant={page === agentPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setAgentPage(page)}>
                       {page}
                     </Button>
                   )
                 );
               })()}
-              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.min(agentTotalPages, p + 1))} disabled={agentPage === agentTotalPages}>
+              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.min(agentTotalPages, p + 1))} disabled={agentPage === agentTotalPages} className="h-8">
                 Next <ChevronRight className="size-4" />
               </Button>
             </div>
@@ -301,18 +318,11 @@ export default function Commissions() {
           </Button>
           <div className="text-sm">
             <span className="font-semibold">{selectedAgent?.agentCode}</span>
-            <span className="text-muted-foreground mx-1">&mdash;</span>
-            <span>{selectedAgent?.fullName}</span>
-            {selectedAgent?.district && (
-              <>
-                <span className="text-muted-foreground mx-1">&middot;</span>
-                <span className="text-muted-foreground">{selectedAgent.district}</span>
-              </>
-            )}
+            {/* name & district comment out */}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
@@ -361,6 +371,21 @@ export default function Commissions() {
               </div>
             </CardContent>
           </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-surface p-2">
+                  <BarChart3 className="h-5 w-5 text-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Agent Total Sales</p>
+                  <p className="text-2xl font-semibold tabular-nums text-foreground">
+                    LKR {(selectedAgent ? (agentSalesMap.get(selectedAgent.id) ?? selectedAgent.totalSales) : 0).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
@@ -372,6 +397,7 @@ export default function Commissions() {
                 <TableRow className="bg-muted/50">
                   <TableHead>Order</TableHead>
                   <TableHead className="text-right">Order Amount</TableHead>
+                  <TableHead className="text-right">Agent Total Sales</TableHead>
                   <TableHead className="text-right">Rate</TableHead>
                   <TableHead className="text-right">Commission</TableHead>
                   <TableHead>Status</TableHead>
@@ -382,11 +408,11 @@ export default function Commissions() {
               <TableBody>
                 {commissionsLoading ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
                   </TableRow>
                 ) : paginatedCommissions.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
                   </TableRow>
                 ) : paginatedCommissions.map((c) => {
                   const badge = STATUS_BADGES[c.status];
@@ -394,6 +420,7 @@ export default function Commissions() {
                     <TableRow key={c.id} className="hover:bg-muted/50">
                       <TableCell className="tabular-nums text-muted-foreground">{c.orderNumber}</TableCell>
                       <TableCell className="text-right tabular-nums">LKR {c.orderAmount.toLocaleString()}</TableCell>
+                      <TableCell className="text-right tabular-nums">LKR {(c.agentTotalSales ?? selectedAgent?.totalSales ?? 0).toLocaleString()}</TableCell>
                       <TableCell className="text-right tabular-nums">{c.commissionRate}%</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">
                         LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -448,7 +475,7 @@ export default function Commissions() {
             {Math.min(commissionPage * COMMISSIONS_PER_PAGE, agentCommissions.length)} of {agentCommissions.length}
           </p>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.max(1, p - 1))} disabled={commissionPage === 1}>
+            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.max(1, p - 1))} disabled={commissionPage === 1} className="h-8">
               <ChevronLeft className="size-4" /> Previous
             </Button>
             {(() => {
@@ -468,13 +495,13 @@ export default function Commissions() {
                 typeof page === 'string' ? (
                   <span key={`e${i}`} className="px-1">...</span>
                 ) : (
-                  <Button key={page} variant={page === commissionPage ? 'default' : 'outline'} size="sm" className="min-w-9" onClick={() => setCommissionPage(page)}>
+                  <Button key={page} variant={page === commissionPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setCommissionPage(page)}>
                     {page}
                   </Button>
                 )
               );
             })()}
-            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.min(commissionTotalPages, p + 1))} disabled={commissionPage === commissionTotalPages}>
+            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.min(commissionTotalPages, p + 1))} disabled={commissionPage === commissionTotalPages} className="h-8">
               Next <ChevronRight className="size-4" />
             </Button>
           </div>

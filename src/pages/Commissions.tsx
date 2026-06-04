@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { commissionService, type CommissionResponse, type CommissionStatus } from '../services/commissionService';
+import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,8 +8,8 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Lock, DollarSign, BarChart3, Eye, CheckCircle2, XCircle, Play, CreditCard, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Lock, DollarSign, BarChart3, Eye, CheckCircle2, XCircle, Play, CreditCard, Search, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const STATUS_BADGES: Record<CommissionStatus, { className: string; label: string }> = {
   CALCULATED: { className: 'text-blue-600 border-blue-200', label: 'Calculated' },
@@ -27,14 +28,45 @@ export default function Commissions() {
   const [commissions, setCommissions] = useState<CommissionResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('');
-  const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingCommission, setViewingCommission] = useState<CommissionResponse | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
+  const [agents, setAgents] = useState<AgentResponse[]>([]);
+  const [agentFilter, setAgentFilter] = useState<string>('');
+  const [agentSearch, setAgentSearch] = useState('');
+  const [showAgentDropdown, setShowAgentDropdown] = useState(false);
+  const agentRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     fetchCommissions();
+    fetchAgents();
   }, []);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (agentRef.current && !agentRef.current.contains(e.target as Node)) {
+        setShowAgentDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const fetchAgents = async () => {
+    try {
+      const data = await agentService.getAllAgents();
+      setAgents(data);
+    } catch (err) {
+      console.error('Failed to load agents:', err);
+    }
+  };
+
+  const filteredAgentOptions = agents.filter(a => {
+    if (!agentSearch.trim()) return true;
+    const q = agentSearch.toLowerCase();
+    return a.agentCode.toLowerCase().includes(q) || a.fullName.toLowerCase().includes(q);
+  });
 
   const fetchCommissions = async () => {
     try {
@@ -92,10 +124,7 @@ export default function Commissions() {
 
   const filteredCommissions = commissions.filter(c => {
     if (statusFilter && c.status !== statusFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      if (!c.agentName.toLowerCase().includes(q) && !c.orderNumber.toLowerCase().includes(q)) return false;
-    }
+    if (agentFilter && c.agentId !== agentFilter) return false;
     return true;
   });
 
@@ -158,18 +187,42 @@ export default function Commissions() {
           </Card>
         </div>
 
-        <div className="flex gap-4 items-center">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <div ref={agentRef} className="relative w-72">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
-              placeholder="Search by agent or order number..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              className="pl-10"
+              value={agentSearch}
+              onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); setCurrentPage(1); }}
+              onFocus={() => setShowAgentDropdown(true)}
+              placeholder="Search agent by name or code..."
+              className="pl-8 h-8 text-sm"
             />
+            {showAgentDropdown && (
+              <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                <button
+                  type="button"
+                  className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent', !agentFilter && 'bg-accent')}
+                  onClick={() => { setAgentFilter(''); setAgentSearch(''); setShowAgentDropdown(false); setCurrentPage(1); }}
+                >
+                  <span className="font-medium">All Agents</span>
+                </button>
+                {filteredAgentOptions.slice(0, 20).map(a => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent', agentFilter === a.id && 'bg-accent')}
+                    onClick={() => { setAgentFilter(a.id); setAgentSearch(`${a.agentCode} - ${a.fullName}`); setShowAgentDropdown(false); setCurrentPage(1); }}
+                  >
+                    <span className="font-medium">{a.agentCode}</span>
+                    <span className="text-muted-foreground">- {a.fullName}</span>
+                    {agentFilter === a.id && <Check className="h-3 w-3 ml-auto text-primary" />}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <Select value={statusFilter} onValueChange={(v) => { if (v !== null) { setStatusFilter(v); setCurrentPage(1); } }}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="w-[140px] h-8 text-xs">
               <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
             <SelectContent>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Check, X, Tags } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,6 +26,7 @@ export default function Categories() {
       setCategories(data)
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load categories')
+      toast.error(err.response?.data?.message || 'Failed to load categories')
     } finally {
       setLoading(false)
     }
@@ -45,8 +47,10 @@ export default function Categories() {
       await categoryService.create(name)
       setNewName('')
       await loadCategories()
+      toast.success('Category created')
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to create category')
+      toast.error(err.response?.data?.message || 'Failed to create category')
     } finally {
       setCreating(false)
     }
@@ -73,8 +77,10 @@ export default function Categories() {
       setEditingId(null)
       setEditName('')
       await loadCategories()
+      toast.success('Category renamed')
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to rename category')
+      toast.error(err.response?.data?.message || 'Failed to rename category')
     } finally {
       setSavingId(null)
     }
@@ -89,8 +95,10 @@ export default function Categories() {
       await categoryService.delete(deleteTarget.id)
       setDeleteTarget(null)
       await loadCategories()
+      toast.success('Category deleted')
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to delete category')
+      toast.error(err.response?.data?.message || 'Failed to delete category')
     } finally {
       setDeleting(false)
     }

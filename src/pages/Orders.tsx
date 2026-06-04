@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { toast } from 'sonner';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { productService, type ProductResponse } from '../services/productService';
@@ -125,7 +126,7 @@ export default function Orders() {
       const order = await orderService.getOrderByNumber(searchOrder.trim());
       setViewingOrder(order);
     } catch (err) {
-      alert('Order not found');
+      toast.error('Order not found');
     }
   };
 
@@ -161,29 +162,29 @@ export default function Orders() {
     const currentItems = orderItemsRef.current;
     const currentFormData = formDataRef.current;
     if (!currentFormData.agentCode) {
-      alert('Please select an agent');
+      toast.error('Please select an agent');
       return;
     }
     if (!currentFormData.customerPhoneNumber.trim()) {
-      alert('Please enter a customer phone number');
+      toast.error('Please enter a customer phone number');
       return;
     }
     if (currentItems.length === 0) {
-      alert('Please add at least one product');
+      toast.error('Please add at least one product');
       return;
     }
     const validAgent = agents.find(a => a.agentCode === currentFormData.agentCode);
     if (!validAgent) {
-      alert('Please select a valid agent from the suggestions');
+      toast.error('Please select a valid agent from the suggestions');
       return;
     }
     if (!currentFormData.customerPhoneNumber.trim()) {
-      alert('Please enter a customer phone number');
+      toast.error('Please enter a customer phone number');
       return;
     }
     const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0);
     if (validItems.length === 0) {
-      alert('Please add at least one valid product');
+      toast.error('Please add at least one valid product');
       return;
     }
 
@@ -198,8 +199,9 @@ export default function Orders() {
       await orderService.createOrder(request);
       setShowModal(false);
       fetchOrders();
+      toast.success('Order created');
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to create order');
+      toast.error(err.response?.data?.message || 'Failed to create order');
     } finally {
       setSubmitting(false);
     }
@@ -210,8 +212,9 @@ export default function Orders() {
     try {
       await orderService.updateOrderStatus(orderId, status);
       fetchOrders();
+      toast.success(`Order status updated to ${status}`);
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update status');
+      toast.error(err.response?.data?.message || 'Failed to update status');
     }
   };
 
@@ -220,8 +223,9 @@ export default function Orders() {
     try {
       await orderService.cancelOrder(orderId);
       fetchOrders();
+      toast.success('Order cancelled');
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to cancel order');
+      toast.error(err.response?.data?.message || 'Failed to cancel order');
     }
   };
 

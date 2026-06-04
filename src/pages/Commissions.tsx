@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import { commissionService, type CommissionResponse } from '../services/commissionService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';
@@ -76,24 +77,28 @@ export default function Commissions() {
       switch (action) {
         case 'approve':
           await commissionService.approveCommission(commission.id);
+          toast.success('Commission approved');
           break;
         case 'process':
           await commissionService.markAsProcessing(commission.id);
+          toast.success('Commission marked as processing');
           break;
         case 'pay':
           await commissionService.markAsPaid(commission.id);
+          toast.success('Commission paid');
           break;
         case 'reject': {
           const reason = prompt('Rejection reason:');
           if (!reason) { setActionLoading(false); return; }
           await commissionService.rejectCommission(commission.id, reason);
+          toast.success('Commission rejected');
           break;
         }
       }
       const data = await commissionService.getCommissionsByAgent(selectedAgent!.id);
       setAgentCommissions(data);
     } catch (err: any) {
-      alert(err.response?.data?.message || `Failed to ${action} commission`);
+      toast.error(err.response?.data?.message || `Failed to ${action} commission`);
     } finally {
       setActionLoading(false);
     }

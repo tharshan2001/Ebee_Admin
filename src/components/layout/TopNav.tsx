@@ -20,6 +20,7 @@ const pageNames: Record<string, string> = {
   '/orders': 'Orders',
   '/products': 'Products',
   '/products/categories': 'Categories',
+  '/calendar': 'Calendar',
   '/delivery': 'Delivery',
   '/commissions': 'Commissions',
   '/reports': 'Reports',

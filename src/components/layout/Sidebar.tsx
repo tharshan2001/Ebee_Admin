@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
@@ -12,8 +12,11 @@ import {
   Settings,
   Tags,
   ChevronDown,
+  CalendarDays,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { reminderService } from '@/services/reminderService'
+import type { Reminder } from '@/types/reminder'
 
 interface NavItem {
   name: string
@@ -44,6 +47,7 @@ const sections: { name: string; items: NavItem[] }[] = [
       { name: 'Agents', href: '/agents', icon: Users },
       { name: 'Orders', href: '/orders', icon: ShoppingCart },
       { name: 'Delivery', href: '/delivery', icon: Truck },
+      { name: 'Calendar', href: '/calendar', icon: CalendarDays },
     ],
   },
   {
@@ -54,6 +58,64 @@ const sections: { name: string; items: NavItem[] }[] = [
     ],
   },
 ]
+
+function TodayWidget() {
+  const navigate = useNavigate()
+  const [reminders, setReminders] = useState<Reminder[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    reminderService.getTodayReminders()
+      .then(setReminders)
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  const priorityColor = (p: string) => {
+    if (p === 'HIGH') return 'bg-destructive'
+    if (p === 'MEDIUM') return 'bg-brand-yellow-deep'
+    return 'bg-steel'
+  }
+
+  return (
+    <div className="px-3 py-3">
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground">
+        Today&apos;s Reminders
+      </p>
+      <div className="rounded-lg border border-border bg-surface/50 p-2.5">
+        {loading ? (
+          <div className="space-y-2 py-1">
+            <div className="h-3 w-full animate-pulse rounded bg-border" />
+            <div className="h-3 w-3/4 animate-pulse rounded bg-border" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-border" />
+          </div>
+        ) : reminders.length === 0 ? (
+          <p className="py-1 text-center text-[11px] text-muted-foreground">No reminders today</p>
+        ) : (
+          <div className="space-y-1.5">
+            {reminders.slice(0, 5).map((r) => (
+              <div key={r.id} className="flex items-center gap-2 text-xs">
+                <div className={cn('h-1.5 w-1.5 shrink-0 rounded-full', priorityColor(r.priority))} />
+                {r.reminderTime && (
+                  <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                    {r.reminderTime.slice(0, 5)}
+                  </span>
+                )}
+                <span className="truncate text-foreground">{r.title}</span>
+              </div>
+            ))}
+            <button
+              onClick={() => navigate('/calendar')}
+              className="mt-1.5 w-full rounded-md bg-primary/10 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"
+            >
+              View Calendar
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export default function Sidebar() {
   const location = useLocation()
@@ -150,7 +212,10 @@ export default function Sidebar() {
                 </ul>
               </li>
             ))}
-            <li className="mt-auto pt-4">
+            <li className="pt-4 border-t border-border mt-4">
+              <TodayWidget />
+            </li>
+            <li>
               <NavLink
                 to="/settings"
                 className={({ isActive }) =>

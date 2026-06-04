@@ -12,6 +12,7 @@ import Delivery from './pages/Delivery'
 import Commissions from './pages/Commissions'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
+import Calendar from './pages/Calendar'
 import ProductList from './pages/ProductList'
 import Categories from './pages/Categories'
 import Login from './pages/Login'
@@ -128,6 +129,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Reports />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/calendar"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Calendar />
                   </AppLayout>
                 </ProtectedRoute>
               }

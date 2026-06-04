@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { productService, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
 import { categoryService, type Category } from '../services/categoryService';
@@ -12,7 +13,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Pencil, Trash2, Eye, Search, AlertCircle, Package, TrendingUp, TrendingDown, History, Plus, ShoppingCart, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText } from 'lucide-react';
+import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText, AlertCircle, ExternalLink } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 const stockAdjustTypes = {
@@ -24,19 +25,22 @@ const stockAdjustTypes = {
 } as const
 
 export default function ProductList() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+
+  const search = searchParams.get('search') || ''
+  const currentPage = parseInt(searchParams.get('page') || '1', 10)
+  const categoryFilter = searchParams.get('category') || 'all'
+  const stockFilter = searchParams.get('stock') || 'all'
+  const showActiveOnly = searchParams.get('active') === '1'
+  const mode = searchParams.get('mode')
+  const productId = searchParams.get('productId')
+
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
-  const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(null);
-  const [showActiveOnly, setShowActiveOnly] = useState(false);
-  const [searchSku, setSearchSku] = useState('');
-  const [viewingProduct, setViewingProduct] = useState<ProductResponse | null>(null);
-  const [showStockModal, setShowStockModal] = useState(false);
-  const [stockProduct, setStockProduct] = useState<ProductResponse | null>(null);
-  const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
-  const [stockLoading, setStockLoading] = useState(false);
-  
+  const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
+  const [activeCategories, setActiveCategories] = useState<Category[]>([]);
+
   const [formData, setFormData] = useState({
     name: '',
     itemCode: '',
@@ -54,14 +58,27 @@ export default function ProductList() {
     notes: '',
   });
   const [stockAdjusting, setStockAdjusting] = useState(false);
+  const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
+  const [stockLoading, setStockLoading] = useState(false);
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [localSearch, setLocalSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [stockFilter, setStockFilter] = useState('all');
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
-  const [activeCategories, setActiveCategories] = useState<Category[]>([]);
+  const [searchSku, setSearchSku] = useState('');
+
   const pageSize = 10;
+
+  const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === undefined || value === '') {
+          next.delete(key)
+        } else {
+          next.set(key, value)
+        }
+      }
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -80,6 +97,25 @@ export default function ProductList() {
     loadProducts();
   }, [showActiveOnly]);
 
+  useEffect(() => {
+    if (productId && mode && mode !== 'create') {
+      productService.getProductById(productId).then(setSelectedProduct).catch(() => setSelectedProduct(null))
+    } else {
+      setSelectedProduct(null)
+    }
+  }, [productId, mode])
+
+  useEffect(() => {
+    if (mode === 'stock' && selectedProduct) {
+      setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
+      setStockLoading(true);
+      productService.getStockHistory(selectedProduct.id)
+        .then(setStockHistory)
+        .catch(() => setStockHistory([]))
+        .finally(() => setStockLoading(false));
+    }
+  }, [mode, selectedProduct?.id])
+
   const categories = useMemo(() => {
     const cats = new Set(products.map(p => p.category));
     return ['all', ...Array.from(cats)];
@@ -87,14 +123,14 @@ export default function ProductList() {
 
   const filteredProducts = useMemo(() => {
     let result = products;
-    const q = localSearch.toLowerCase();
+    const q = search.toLowerCase();
     if (q) result = result.filter(p => p.name.toLowerCase().includes(q) || p.itemCode.toLowerCase().includes(q));
     if (categoryFilter !== 'all') result = result.filter(p => p.category === categoryFilter);
     if (stockFilter === 'low') result = result.filter(p => p.inventory?.isLowStock);
     else if (stockFilter === 'out') result = result.filter(p => !p.inventory?.quantity);
     else if (stockFilter === 'in') result = result.filter(p => p.inventory?.quantity && !p.inventory?.isLowStock);
     return result;
-  }, [products, localSearch, categoryFilter, stockFilter]);
+  }, [products, search, categoryFilter, stockFilter]);
 
   const totalPages = Math.ceil(filteredProducts.length / pageSize);
   const paginatedProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -102,64 +138,94 @@ export default function ProductList() {
   const activeCount = products.filter(p => p.isActive).length;
   const lowStockCount = products.filter(p => p.inventory?.isLowStock).length;
 
-  const openCreateModal = () => {
-    setModalMode('create');
+  const buildListParams = () => {
+    const p = new URLSearchParams()
+    if (search) p.set('search', search)
+    if (currentPage > 1) p.set('page', String(currentPage))
+    if (categoryFilter !== 'all') p.set('category', categoryFilter)
+    if (stockFilter !== 'all') p.set('stock', stockFilter)
+    if (showActiveOnly) p.set('active', '1')
+    return p.toString()
+  }
+
+  const viewProduct = (product: ProductResponse) => {
+    navigate(`/products?mode=view&productId=${product.id}&${buildListParams()}`)
+  }
+
+  const openCreate = () => {
     setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '' });
     setImages([]);
-    setShowModal(true);
     categoryService.getAll().then(setActiveCategories).catch(() => {});
-  };
+    navigate(`/products?mode=create&${buildListParams()}`)
+  }
 
-  const openEditModal = (product: ProductResponse) => {
-    setModalMode('edit');
-    setEditingProduct(product);
+  const openEdit = () => {
+    if (!selectedProduct) return
     setFormData({
-      name: product.name,
-      itemCode: product.itemCode,
-      category: product.category,
-      price: product.price.toString(),
-      costPrice: product.costPrice.toString(),
-      description: product.description || '',
+      name: selectedProduct.name,
+      itemCode: selectedProduct.itemCode,
+      category: selectedProduct.category,
+      price: selectedProduct.price.toString(),
+      costPrice: selectedProduct.costPrice.toString(),
+      description: selectedProduct.description || '',
     });
     setImages([]);
-    setShowModal(true);
     categoryService.getAll().then(setActiveCategories).catch(() => {});
-};
+    navigate(`/products?mode=edit&productId=${selectedProduct.id}&${buildListParams()}`)
+  }
+
+  const openStock = () => {
+    if (!selectedProduct) return
+    navigate(`/products?mode=stock&productId=${selectedProduct.id}&${buildListParams()}`)
+  }
+
+  const closeModal = () => {
+    navigate(`/products?${buildListParams()}`)
+  }
+
+  const handleSearchChange = (value: string) => {
+    updateSearchParams({ search: value || undefined, page: undefined })
+  }
+
+  const setPage = (page: number) => {
+    updateSearchParams({ page: page > 1 ? String(page) : undefined })
+  }
+
+  const handleFilterChange = (updates: Record<string, string | undefined>) => {
+    updateSearchParams({ ...updates, page: undefined })
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const productData: UpdateProductRequest = {
+      const baseData = {
         name: formData.name.trim(),
-        itemCode: formData.itemCode.trim(),
         category: formData.category.trim(),
         price: parseFloat(formData.price),
         costPrice: parseFloat(formData.costPrice),
         description: formData.description.trim(),
       };
-      
-      if (images && images.length > 0) {
-        productData.images = images;
-      }
 
-      console.log('[Products] Submitting product data:', productData);
-      
-      if (modalMode === 'edit' && editingProduct) {
-        await productService.updateProduct(editingProduct.id, productData);
+      if (mode === 'edit' && productId) {
+        const updateData: UpdateProductRequest = { ...baseData, itemCode: formData.itemCode.trim() };
+        if (images && images.length > 0) updateData.images = images;
+        await productService.updateProduct(productId, updateData);
         toast.success('Product updated');
       } else {
-        await productService.createProduct(productData);
+        const createData = { ...baseData, itemCode: formData.itemCode.trim() };
+        if (images && images.length > 0) (createData as any).images = images;
+        await productService.createProduct(createData);
         toast.success('Product created');
       }
 
-      setShowModal(false);
       setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '' });
       setImages([]);
-      
+
       const data = showActiveOnly
         ? await productService.getActiveProducts()
         : await productService.getAllProducts();
       setProducts(data);
+      closeModal()
     } catch (error) {
       console.error('[Products] Failed to save product:', error);
       toast.error(`Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
@@ -183,57 +249,31 @@ export default function ProductList() {
   const handleSearchBySku = async () => {
     if (!searchSku) return;
     try {
-      const product = await productService.getProductBySku(searchSku);
-      setViewingProduct(product);
-    } catch (error) {
-      console.error('Product not found:', error);
+      const product = await productService.getProductByItemCode(searchSku);
+      navigate(`/products?mode=view&productId=${product.id}&${buildListParams()}`)
+    } catch {
       toast.error('Product not found');
     }
   };
 
-  const handleViewProduct = async (id: string) => {
-    try {
-      const product = await productService.getProductById(id);
-      setViewingProduct(product);
-    } catch (error) {
-      console.error('Failed to load product:', error);
-    }
-  };
-
-  const openStockModal = async (product: ProductResponse) => {
-    setStockProduct(product);
-    setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
-    setStockLoading(true);
-    try {
-      const history = await productService.getStockHistory(product.id);
-      setStockHistory(history);
-    } catch (error) {
-      console.error('Failed to load stock history:', error);
-      setStockHistory([]);
-    } finally {
-      setStockLoading(false);
-    }
-    setShowStockModal(true);
-  };
-
   const handleStockAdjust = async () => {
-    if (!stockProduct || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0) return;
-    
+    if (!selectedProduct || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0) return;
+
     const qty = parseInt(stockAdjust.quantity);
     const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty;
-    
+
     setStockAdjusting(true);
     try {
       await productService.adjustStock({
-        productId: stockProduct.id,
+        productId: selectedProduct.id,
         quantityChange,
         movementType: stockAdjust.movementType,
         notes: stockAdjust.notes || undefined,
       });
 
-      const updated = await productService.getProductById(stockProduct.id);
-      setStockProduct(updated);
-      const history = await productService.getStockHistory(stockProduct.id);
+      const updated = await productService.getProductById(selectedProduct.id);
+      setSelectedProduct(updated);
+      const history = await productService.getStockHistory(selectedProduct.id);
       setStockHistory(history);
       setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
 
@@ -250,6 +290,11 @@ export default function ProductList() {
     }
   };
 
+  const showCreateModal = mode === 'create'
+  const showViewDialog = mode === 'view' && !!selectedProduct
+  const showEditModal = mode === 'edit' && !!selectedProduct
+  const showStockModal = mode === 'stock' && !!selectedProduct
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="bg-background pb-4 space-y-4 shrink-0">
@@ -258,12 +303,12 @@ export default function ProductList() {
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               placeholder="Search products..."
-              value={localSearch}
-              onChange={(e) => { setLocalSearch(e.target.value); setCurrentPage(1); }}
+              value={search}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-8 h-8 text-sm"
             />
           </div>
-          <Select value={categoryFilter} onValueChange={(v) => { if (v !== null) { setCategoryFilter(v); setCurrentPage(1); } }}>
+          <Select value={categoryFilter} onValueChange={(v) => handleFilterChange({ category: v === 'all' ? undefined : v })}>
             <SelectTrigger className="w-[130px] h-8 text-xs">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
@@ -273,7 +318,7 @@ export default function ProductList() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={stockFilter} onValueChange={(v) => { if (v !== null) { setStockFilter(v); setCurrentPage(1); } }}>
+          <Select value={stockFilter} onValueChange={(v) => handleFilterChange({ stock: v === 'all' ? undefined : v })}>
             <SelectTrigger className="w-[120px] h-8 text-xs">
               <SelectValue placeholder="Stock" />
             </SelectTrigger>
@@ -285,7 +330,7 @@ export default function ProductList() {
             </SelectContent>
           </Select>
           <button
-            onClick={() => setShowActiveOnly(!showActiveOnly)}
+            onClick={() => handleFilterChange({ active: showActiveOnly ? undefined : '1' })}
             className={cn(
               'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border transition-colors',
               showActiveOnly
@@ -299,12 +344,12 @@ export default function ProductList() {
                 ? 'bg-foreground border-foreground text-background'
                 : 'border-muted-foreground/40'
             )}>
-              {showActiveOnly && <span className="text-[9px]">✓</span>}
+              {showActiveOnly && <span className="text-[9px]">&#10003;</span>}
             </span>
             Active
           </button>
           <div className="ml-auto">
-            <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8">
+            <Button onClick={openCreate} size="sm" className="gap-1.5 h-8">
               <Plus className="h-3.5 w-3.5" />
               Add Product
             </Button>
@@ -342,21 +387,20 @@ export default function ProductList() {
               <div>
                 <p className="text-sm text-muted-foreground">Low Stock</p>
                 <p className="text-2xl font-semibold tabular-nums text-destructive">{lowStockCount}</p>
-        </div>
+              </div>
             </CardContent>
           </Card>
         </div>
-
       </div>
 
-      <Dialog open={showModal} onOpenChange={(open) => { if (!open) { setShowModal(false); } }}>
+      <Dialog open={showCreateModal || showEditModal} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
-              <DialogTitle className="text-base">{modalMode === 'edit' ? 'Edit Product' : 'Create Product'}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">{modalMode === 'edit' ? 'Update product details and images' : 'Fill in the product details below'}</p>
+              <DialogTitle className="text-base">{showEditModal ? 'Edit Product' : 'Create Product'}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">{showEditModal ? 'Update product details and images' : 'Fill in the product details below'}</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowModal(false)}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -376,7 +420,7 @@ export default function ProductList() {
                 </div>
                 <div>
                   <Label htmlFor="itemCode" className="text-[11px] text-muted-foreground mb-1 block">Item Code *</Label>
-                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={modalMode === 'edit'} placeholder="e.g., PRD-001" className="h-7 text-xs" />
+                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={showEditModal} placeholder="e.g., PRD-001" className="h-7 text-xs" />
                 </div>
                 <div>
                   <Label htmlFor="category" className="text-[11px] text-muted-foreground mb-1 block">Category *</Label>
@@ -436,7 +480,7 @@ export default function ProductList() {
 
               <div className="grid grid-cols-5 gap-1.5">
                 {Array.from({ length: 10 }).map((_, i) => {
-                  const existingUrls = modalMode === 'edit' && editingProduct ? editingProduct.imageUrls : []
+                  const existingUrls = showEditModal && selectedProduct ? selectedProduct.imageUrls : []
                   const existingCount = existingUrls.length
                   const isExisting = i < existingCount
                   const isNew = !isExisting && i < existingCount + images.length
@@ -461,7 +505,7 @@ export default function ProductList() {
                           onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))}
                           className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/60 text-white rounded-full text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
                         >
-                          ×
+                          &times;
                         </button>
                       </div>
                     )
@@ -488,7 +532,7 @@ export default function ProductList() {
                 accept="image/*"
                 onChange={(e) => {
                   const newFiles = Array.from(e.target.files || [])
-                  const existingCount = (modalMode === 'edit' && editingProduct ? editingProduct.imageUrls.length : 0)
+                  const existingCount = (showEditModal && selectedProduct ? selectedProduct.imageUrls.length : 0)
                   const remaining = 10 - existingCount - images.length
                   if (newFiles.length <= remaining) {
                     setImages([...images, ...newFiles])
@@ -504,40 +548,40 @@ export default function ProductList() {
           </form>
 
           <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
-            <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>
+            <Button type="button" variant="ghost" onClick={closeModal}>
               Cancel
             </Button>
             <Button type="submit" onClick={handleSubmit}>
-              {modalMode === 'edit' ? 'Update Product' : 'Create Product'}
+              {showEditModal ? 'Update Product' : 'Create Product'}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!viewingProduct} onOpenChange={(open) => { if (!open) setViewingProduct(null); }}>
+      <Dialog open={showViewDialog} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
-              <DialogTitle className="text-base">{viewingProduct?.name}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">Item Code: {viewingProduct?.itemCode}</p>
+              <DialogTitle className="text-base">{selectedProduct?.name}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">Item Code: {selectedProduct?.itemCode}</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingProduct(null)}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>
 
-          {viewingProduct && (
+          {selectedProduct && (
             <div className="px-6 py-4 space-y-3">
 
               {/* Images */}
-              {viewingProduct.imageUrls.length > 0 && (
+              {selectedProduct.imageUrls.length > 0 && (
                 <section>
                   <div className="flex items-center gap-2 mb-2">
                     <Image className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images ({viewingProduct.imageUrls.length})</span>
+                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images ({selectedProduct.imageUrls.length})</span>
                   </div>
                   <div className="grid grid-cols-5 gap-1.5">
-                    {viewingProduct.imageUrls.map((url, idx) => (
+                    {selectedProduct.imageUrls.map((url, idx) => (
                       <div key={idx} className="aspect-square rounded overflow-hidden border bg-muted">
                         <img src={url} alt="" className="w-full h-full object-contain" />
                       </div>
@@ -557,17 +601,17 @@ export default function ProductList() {
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <p className="text-[11px] text-muted-foreground">Category</p>
-                    <p className="text-xs font-medium">{viewingProduct.category}</p>
+                    <p className="text-xs font-medium">{selectedProduct.category}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">Status</p>
-                    <Badge variant={viewingProduct.isActive ? 'default' : 'destructive'} className={viewingProduct.isActive ? 'bg-emerald-500/10 text-emerald-600 mt-0.5' : 'mt-0.5'}>
-                      {viewingProduct.isActive ? 'active' : 'inactive'}
+                    <Badge variant={selectedProduct.isActive ? 'default' : 'destructive'} className={selectedProduct.isActive ? 'bg-emerald-500/10 text-emerald-600 mt-0.5' : 'mt-0.5'}>
+                      {selectedProduct.isActive ? 'active' : 'inactive'}
                     </Badge>
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">Description</p>
-                    <p className="text-xs text-foreground">{viewingProduct.description || '—'}</p>
+                    <p className="text-xs text-foreground">{selectedProduct.description || '—'}</p>
                   </div>
                 </div>
               </section>
@@ -583,30 +627,30 @@ export default function ProductList() {
                 <div className="grid grid-cols-4 gap-2">
                   <div>
                     <p className="text-[11px] text-muted-foreground">Price</p>
-                    <p className="text-xs font-medium text-green-600">LKR {viewingProduct.price}</p>
+                    <p className="text-xs font-medium text-green-600">LKR {selectedProduct.price}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">Cost Price</p>
-                    <p className="text-xs font-medium">LKR {viewingProduct.costPrice}</p>
+                    <p className="text-xs font-medium">LKR {selectedProduct.costPrice}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">Stock</p>
-                    <p className="text-xs font-medium">{viewingProduct.inventory?.quantity ?? '—'}</p>
+                    <p className="text-xs font-medium">{selectedProduct.inventory?.quantity ?? '—'}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">Available</p>
-                    <p className="text-xs font-medium text-emerald-600">{viewingProduct.inventory?.availableQuantity ?? '—'}</p>
+                    <p className="text-xs font-medium text-emerald-600">{selectedProduct.inventory?.availableQuantity ?? '—'}</p>
                   </div>
-                  {viewingProduct.inventory && (
+                  {selectedProduct.inventory && (
                     <>
                       <div>
                         <p className="text-[11px] text-muted-foreground">Reserved</p>
-                        <p className="text-xs font-medium text-amber-600">{viewingProduct.inventory.reservedQuantity}</p>
+                        <p className="text-xs font-medium text-amber-600">{selectedProduct.inventory.reservedQuantity}</p>
                       </div>
                       <div>
                         <p className="text-[11px] text-muted-foreground">Low Stock</p>
-                        <p className={`text-xs font-medium ${viewingProduct.inventory.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
-                          {viewingProduct.inventory.isLowStock ? 'Yes' : 'No'}
+                        <p className={`text-xs font-medium ${selectedProduct.inventory.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          {selectedProduct.inventory.isLowStock ? 'Yes' : 'No'}
                         </p>
                       </div>
                     </>
@@ -615,23 +659,23 @@ export default function ProductList() {
               </section>
 
               <div className="flex gap-2 pt-1">
-                <Button size="sm" onClick={() => { openEditModal(viewingProduct); setViewingProduct(null); }}>
+                <Button size="sm" onClick={openEdit}>
                   <Pencil /> Edit
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => { openStockModal(viewingProduct); setViewingProduct(null); }}>
+                <Button size="sm" variant="secondary" onClick={openStock}>
                   <Package /> Manage Stock
                 </Button>
-                {viewingProduct.isActive ? (
+                {selectedProduct.isActive ? (
                   <Button
                     size="sm"
                     variant="outline"
                     className="text-destructive border-destructive/30 hover:bg-destructive/10"
                     onClick={async () => {
-                      if (!window.confirm(`Deactivate product "${viewingProduct.name}"?`)) return
+                      if (!window.confirm(`Deactivate product "${selectedProduct.name}"?`)) return
                       try {
-                        const updated = await productService.deactivateProduct(viewingProduct.id)
+                        const updated = await productService.deactivateProduct(selectedProduct.id)
                         setProducts(prev => prev.map(p => p.id === updated.id ? updated : p))
-                        setViewingProduct(updated)
+                        setSelectedProduct(updated)
                         toast.success(`"${updated.name}" deactivated`)
                       } catch {
                         toast.error('Failed to deactivate product')
@@ -646,11 +690,11 @@ export default function ProductList() {
                     variant="outline"
                     className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
                     onClick={async () => {
-                      if (!window.confirm(`Activate product "${viewingProduct.name}"?`)) return
+                      if (!window.confirm(`Activate product "${selectedProduct.name}"?`)) return
                       try {
-                        const updated = await productService.activateProduct(viewingProduct.id)
+                        const updated = await productService.activateProduct(selectedProduct.id)
                         setProducts(prev => prev.map(p => p.id === updated.id ? updated : p))
-                        setViewingProduct(updated)
+                        setSelectedProduct(updated)
                         toast.success(`"${updated.name}" activated`)
                       } catch {
                         toast.error('Failed to activate product')
@@ -666,45 +710,45 @@ export default function ProductList() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={showStockModal} onOpenChange={setShowStockModal}>
+      <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Package className="w-5 h-5 text-primary" />
-              {stockProduct?.name}
+              {selectedProduct?.name}
             </DialogTitle>
-            {stockProduct && (
+            {selectedProduct && (
               <DialogDescription>
-                Item Code: {stockProduct.itemCode} &middot; {stockProduct.category}
+                Item Code: {selectedProduct.itemCode} &middot; {selectedProduct.category}
               </DialogDescription>
             )}
           </DialogHeader>
 
-          {stockProduct && (
+          {selectedProduct && (
             <div className="flex flex-col min-h-0 max-h-[65vh]">
               <div className="grid grid-cols-4 gap-2">
                 <Card>
                   <CardContent className="p-2.5 text-center">
-                    <p className="text-xl font-bold text-foreground">{stockProduct.inventory?.quantity || 0}</p>
+                    <p className="text-xl font-bold text-foreground">{selectedProduct.inventory?.quantity || 0}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Total</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-2.5 text-center">
-                    <p className="text-xl font-bold text-emerald-600">{stockProduct.inventory?.availableQuantity || 0}</p>
+                    <p className="text-xl font-bold text-emerald-600">{selectedProduct.inventory?.availableQuantity || 0}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Available</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-2.5 text-center">
-                    <p className="text-xl font-bold text-amber-600">{stockProduct.inventory?.reservedQuantity || 0}</p>
+                    <p className="text-xl font-bold text-amber-600">{selectedProduct.inventory?.reservedQuantity || 0}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Reserved</p>
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardContent className={`p-2.5 text-center ${stockProduct.inventory?.isLowStock ? 'bg-destructive/5' : ''}`}>
-                    <p className={`text-xl font-bold ${stockProduct.inventory?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
-                      {stockProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
+                  <CardContent className={`p-2.5 text-center ${selectedProduct.inventory?.isLowStock ? 'bg-destructive/5' : ''}`}>
+                    <p className={`text-xl font-bold ${selectedProduct.inventory?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      {selectedProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Status</p>
                   </CardContent>
@@ -837,13 +881,13 @@ export default function ProductList() {
                   <TableCell>
                     <div
                       className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer"
-                      onClick={() => handleViewProduct(product.id)}
+                      onClick={() => viewProduct(product)}
                     >
                       {product.imageUrls.length > 0 ? (
                         <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <ShoppingCart className="w-4 h-4 text-muted-foreground/40" />
+                          <Package className="w-4 h-4 text-muted-foreground/40" />
                         </div>
                       )}
                     </div>
@@ -851,7 +895,7 @@ export default function ProductList() {
                   <TableCell>
                     <span
                       className="font-medium text-foreground cursor-pointer hover:text-primary transition-colors"
-                      onClick={() => handleViewProduct(product.id)}
+                      onClick={() => viewProduct(product)}
                     >
                       {product.name}
                     </span>
@@ -875,13 +919,25 @@ export default function ProductList() {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon-sm" onClick={() => handleViewProduct(product.id)}>
-                        <Eye className="size-3.5" />
+                      <Button variant="ghost" size="icon-sm" onClick={() => viewProduct(product)}>
+                        <ExternalLink className="size-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => openStockModal(product)}>
+                      <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/products?mode=stock&productId=${product.id}&${buildListParams()}`)}>
                         <Package className="size-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => openEditModal(product)}>
+                      <Button variant="ghost" size="icon-sm" onClick={() => {
+                        setFormData({
+                          name: product.name,
+                          itemCode: product.itemCode,
+                          category: product.category,
+                          price: product.price.toString(),
+                          costPrice: product.costPrice.toString(),
+                          description: product.description || '',
+                        });
+                        setImages([]);
+                        categoryService.getAll().then(setActiveCategories).catch(() => {});
+                        navigate(`/products?mode=edit&productId=${product.id}&${buildListParams()}`)
+                      }}>
                         <Pencil className="size-3.5" />
                       </Button>
                       <Button variant="ghost" size="icon-sm" onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
@@ -905,7 +961,7 @@ export default function ProductList() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              onClick={() => setPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
               className="h-8"
             >
@@ -933,7 +989,7 @@ export default function ProductList() {
                     variant={page === currentPage ? 'default' : 'outline'}
                     size="sm"
                     className="min-w-9 h-8 text-xs"
-                    onClick={() => setCurrentPage(page)}
+                    onClick={() => setPage(page)}
                   >
                     {page}
                   </Button>
@@ -943,7 +999,7 @@ export default function ProductList() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
               className="h-8"
             >

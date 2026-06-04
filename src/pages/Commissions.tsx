@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Lock, DollarSign, BarChart3, Eye, CheckCircle2, XCircle, Play, CreditCard, Search, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { Lock, DollarSign, BarChart3, Eye, Search, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const STATUS_BADGES: Record<CommissionStatus, { className: string; label: string }> = {
@@ -20,8 +20,6 @@ const STATUS_BADGES: Record<CommissionStatus, { className: string; label: string
   CANCELLED: { className: 'text-gray-500 border-gray-300', label: 'Cancelled' },
 };
 
-const STATUS_FLOW: CommissionStatus[] = ['CALCULATED', 'APPROVED', 'PROCESSING', 'PAID'];
-
 const ITEMS_PER_PAGE = 10;
 
 export default function Commissions() {
@@ -29,8 +27,9 @@ export default function Commissions() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [viewingCommission, setViewingCommission] = useState<CommissionResponse | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
+  const [viewingAgentCommissions, setViewingAgentCommissions] = useState<CommissionResponse[] | null>(null);
+  const [viewingAgentName, setViewingAgentName] = useState('');
+  const [dialogLoading, setDialogLoading] = useState(false);
 
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [agentFilter, setAgentFilter] = useState<string>('');
@@ -80,41 +79,16 @@ export default function Commissions() {
     }
   };
 
-  const handleAction = async (action: string, commission: CommissionResponse) => {
-    setActionLoading(true);
+  const openAgentHistory = async (agentId: string, agentName: string) => {
+    setDialogLoading(true);
+    setViewingAgentName(agentName);
     try {
-      switch (action) {
-        case 'approve':
-          await commissionService.approveCommission(commission.id);
-          break;
-        case 'process':
-          await commissionService.markAsProcessing(commission.id);
-          break;
-        case 'pay':
-          await commissionService.markAsPaid(commission.id);
-          break;
-        case 'reject': {
-          const reason = prompt('Rejection reason:');
-          if (!reason) { setActionLoading(false); return; }
-          await commissionService.rejectCommission(commission.id, reason);
-          break;
-        }
-      }
-      fetchCommissions();
-      setViewingCommission(null);
-    } catch (err: any) {
-      alert(err.response?.data?.message || `Failed to ${action} commission`);
+      const data = await commissionService.getCommissionsByAgent(agentId);
+      setViewingAgentCommissions(data);
+    } catch {
+      setViewingAgentCommissions([]);
     } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const getNextAction = (status: CommissionStatus): { action: string; label: string; variant: 'default' | 'destructive' | 'secondary' } | null => {
-    switch (status) {
-      case 'CALCULATED': return { action: 'approve', label: 'Approve', variant: 'default' };
-      case 'APPROVED': return { action: 'process', label: 'Mark Processing', variant: 'secondary' };
-      case 'PROCESSING': return { action: 'pay', label: 'Mark Paid', variant: 'default' };
-      default: return null;
+      setDialogLoading(false);
     }
   };
 
@@ -257,7 +231,6 @@ export default function Commissions() {
                   </TableRow>
                 ) : paginatedCommissions.map((commission) => {
                   const badge = STATUS_BADGES[commission.status];
-                  const nextAction = getNextAction(commission.status);
                   return (
                     <TableRow key={commission.id} className="group hover:bg-muted/50">
                       <TableCell className="font-medium text-foreground">{commission.agentName}</TableCell>
@@ -272,7 +245,7 @@ export default function Commissions() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon-sm" onClick={() => setViewingCommission(commission)}>
+                          <Button variant="ghost" size="icon-sm" onClick={() => openAgentHistory(commission.agentId, commission.agentName)}>
                             <Eye className="size-3.5" />
                           </Button>
                         </div>
@@ -326,104 +299,45 @@ export default function Commissions() {
         </div>
       )}
 
-      <Dialog open={!!viewingCommission} onOpenChange={(open) => { if (!open) setViewingCommission(null); }}>
-        <DialogContent className="sm:max-w-lg">
+      <Dialog open={viewingAgentCommissions !== null} onOpenChange={(open) => { if (!open) { setViewingAgentCommissions(null); setViewingAgentName(''); } }}>
+        <DialogContent className="sm:max-w-lg max-h-[80vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle>Commission Details</DialogTitle>
-            {viewingCommission && (
-              <DialogDescription>
-                {viewingCommission.orderNumber} &middot; {viewingCommission.agentName}
-              </DialogDescription>
-            )}
+            <DialogTitle className="text-lg">{viewingAgentName}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              Commission History
+              {viewingAgentCommissions && ` (${viewingAgentCommissions.length} record${viewingAgentCommissions.length !== 1 ? 's' : ''})`}
+            </p>
           </DialogHeader>
 
-          {viewingCommission && (
-            <div className="space-y-4">
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Agent:</span>
-                  <span className="font-medium">{viewingCommission.agentName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Order:</span>
-                  <span className="font-medium tabular-nums">{viewingCommission.orderNumber}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Order Amount:</span>
-                  <span>LKR {viewingCommission.orderAmount.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Commission Rate:</span>
-                  <span>{viewingCommission.commissionRate}%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Commission Amount:</span>
-                  <span className="font-bold text-emerald-600">
-                    LKR {viewingCommission.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Status:</span>
-                  <Badge variant="outline" className={STATUS_BADGES[viewingCommission.status].className}>
-                    {STATUS_BADGES[viewingCommission.status].label}
-                  </Badge>
-                </div>
-                {viewingCommission.calculatedAt && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Calculated:</span>
-                    <span>{new Date(viewingCommission.calculatedAt).toLocaleString()}</span>
-                  </div>
-                )}
-                {viewingCommission.approvedAt && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Approved:</span>
-                    <span>{new Date(viewingCommission.approvedAt).toLocaleString()}</span>
-                  </div>
-                )}
-                {viewingCommission.paidAt && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Paid:</span>
-                    <span>{new Date(viewingCommission.paidAt).toLocaleString()}</span>
-                  </div>
-                )}
-                {viewingCommission.errorMessage && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Error:</span>
-                    <span className="text-destructive">{viewingCommission.errorMessage}</span>
-                  </div>
-                )}
-                {viewingCommission.notes && (
-                  <div>
-                    <span className="text-muted-foreground">Notes:</span>
-                    <p className="mt-1">{viewingCommission.notes}</p>
-                  </div>
-                )}
+          <div className="flex-1 overflow-y-auto min-h-0 -mx-6 px-6">
+            {dialogLoading ? (
+              <div className="flex justify-center py-8 text-sm text-muted-foreground">Loading commission history...</div>
+            ) : viewingAgentCommissions && viewingAgentCommissions.length === 0 ? (
+              <div className="flex justify-center py-8 text-sm text-muted-foreground">No commissions found for this agent.</div>
+            ) : (
+              <div className="space-y-2 pb-1">
+                {viewingAgentCommissions?.map(c => {
+                  const badge = STATUS_BADGES[c.status];
+                  return (
+                    <div key={c.id} className="bg-muted/30 rounded-lg p-3 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs tabular-nums text-muted-foreground">{c.orderNumber}</span>
+                        <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          LKR {c.orderAmount.toLocaleString()} &middot; {c.commissionRate}%
+                        </span>
+                        <span className="text-sm font-semibold tabular-nums text-emerald-600">
+                          LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-
-              <div className="flex gap-2 flex-wrap">
-                {viewingCommission.status === 'CALCULATED' && (
-                  <>
-                    <Button onClick={() => handleAction('approve', viewingCommission)} disabled={actionLoading}>
-                      <CheckCircle2 /> Approve
-                    </Button>
-                    <Button variant="destructive" onClick={() => handleAction('reject', viewingCommission)} disabled={actionLoading}>
-                      <XCircle /> Reject
-                    </Button>
-                  </>
-                )}
-                {viewingCommission.status === 'APPROVED' && (
-                  <Button onClick={() => handleAction('process', viewingCommission)} disabled={actionLoading}>
-                    <Play /> Mark Processing
-                  </Button>
-                )}
-                {viewingCommission.status === 'PROCESSING' && (
-                  <Button onClick={() => handleAction('pay', viewingCommission)} disabled={actionLoading}>
-                    <CreditCard /> Mark Paid
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

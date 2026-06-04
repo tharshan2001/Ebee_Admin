@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Lock, DollarSign, BarChart3, Eye, Search, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Lock, DollarSign, BarChart3, Eye, Search, ChevronLeft, ChevronRight, ArrowLeft, CheckCircle2, XCircle, Play, CreditCard } from 'lucide-react';
 
 const STATUS_BADGES: Record<string, { className: string; label: string }> = {
   CALCULATED: { className: 'text-blue-600 border-blue-200', label: 'Calculated' },
@@ -31,6 +31,7 @@ export default function Commissions() {
   const [agentCommissions, setAgentCommissions] = useState<CommissionResponse[]>([]);
   const [commissionsLoading, setCommissionsLoading] = useState(false);
   const [commissionPage, setCommissionPage] = useState(1);
+  const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
     fetchAgents();
@@ -67,6 +68,35 @@ export default function Commissions() {
     setView('list');
     setSelectedAgent(null);
     setAgentCommissions([]);
+  };
+
+  const handleAction = async (action: string, commission: CommissionResponse) => {
+    setActionLoading(true);
+    try {
+      switch (action) {
+        case 'approve':
+          await commissionService.approveCommission(commission.id);
+          break;
+        case 'process':
+          await commissionService.markAsProcessing(commission.id);
+          break;
+        case 'pay':
+          await commissionService.markAsPaid(commission.id);
+          break;
+        case 'reject': {
+          const reason = prompt('Rejection reason:');
+          if (!reason) { setActionLoading(false); return; }
+          await commissionService.rejectCommission(commission.id, reason);
+          break;
+        }
+      }
+      const data = await commissionService.getCommissionsByAgent(selectedAgent!.id);
+      setAgentCommissions(data);
+    } catch (err: any) {
+      alert(err.response?.data?.message || `Failed to ${action} commission`);
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   // --- Agent List View ---
@@ -341,16 +371,17 @@ export default function Commissions() {
                   <TableHead className="text-right">Commission</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
+                  <TableHead className="text-right w-24">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {commissionsLoading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
                   </TableRow>
                 ) : paginatedCommissions.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
                   </TableRow>
                 ) : paginatedCommissions.map((c) => {
                   const badge = STATUS_BADGES[c.status];
@@ -367,6 +398,30 @@ export default function Commissions() {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {new Date(c.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                          {c.status === 'CALCULATED' && (
+                            <>
+                              <Button variant="ghost" size="icon-sm" onClick={() => handleAction('approve', c)} disabled={actionLoading} title="Approve">
+                                <CheckCircle2 className="size-3.5 text-amber-600" />
+                              </Button>
+                              <Button variant="ghost" size="icon-sm" onClick={() => handleAction('reject', c)} disabled={actionLoading} title="Reject">
+                                <XCircle className="size-3.5 text-destructive" />
+                              </Button>
+                            </>
+                          )}
+                          {c.status === 'APPROVED' && (
+                            <Button variant="ghost" size="icon-sm" onClick={() => handleAction('process', c)} disabled={actionLoading} title="Mark Processing">
+                              <Play className="size-3.5 text-purple-600" />
+                            </Button>
+                          )}
+                          {c.status === 'PROCESSING' && (
+                            <Button variant="ghost" size="icon-sm" onClick={() => handleAction('pay', c)} disabled={actionLoading} title="Mark Paid">
+                              <CreditCard className="size-3.5 text-emerald-600" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );

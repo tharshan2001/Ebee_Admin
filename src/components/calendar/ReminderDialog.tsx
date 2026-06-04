@@ -140,7 +140,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="flex items-center justify-between px-10 py-6 border-b border-border">
           <div>
             <DialogTitle className="text-base">
               {isEdit ? 'Edit Reminder' : 'New Reminder'}
@@ -154,7 +154,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
           </Button>
         </div>
 
-        <div className="px-6 py-4 space-y-4">
+        <div className="px-10 py-6 space-y-6">
           <div className="space-y-1.5">
             <Label>Title</Label>
             <Input
@@ -239,7 +239,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4">
+        <DialogFooter className="px-10 py-6">
           {isEdit && (
             <Button
               variant="destructive"

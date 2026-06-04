@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   format,
   startOfMonth,
@@ -8,11 +9,11 @@ import {
   eachDayOfInterval,
   addMonths,
   subMonths,
+  addDays,
+  subDays,
   isSameMonth,
-  isSameDay,
   isToday,
-  startOfDay,
-  isWithinInterval,
+  isValid,
   parseISO,
 } from 'date-fns'
 import {
@@ -35,6 +36,8 @@ import ReminderDialog from '@/components/calendar/ReminderDialog'
 import type { Reminder } from '@/types/reminder'
 import { toast } from 'sonner'
 
+const todayStr = () => format(new Date(), 'yyyy-MM-dd')
+
 const priorityConfig: Record<string, { icon: typeof AlertCircle; color: string; label: string }> = {
   HIGH: { icon: AlertCircle, color: 'text-destructive', label: 'High' },
   MEDIUM: { icon: AlertCircle, color: 'text-brand-yellow-deep', label: 'Medium' },
@@ -53,22 +56,37 @@ function formatTime(time?: string) {
 }
 
 function getPriorityBadge(priority: string) {
-  if (priority === 'HIGH') return 'border-destructive/30 text-destructive'
-  if (priority === 'MEDIUM') return 'border-brand-yellow-deep/30 text-brand-yellow-deep'
-  return 'border-border text-steel'
+  if (priority === 'HIGH') return 'bg-red-100 text-red-800'
+  if (priority === 'MEDIUM') return 'bg-yellow-100 text-yellow-800'
+  return 'bg-gray-100 text-gray-500'
 }
 
 export default function Calendar() {
-  const [currentDate, setCurrentDate] = useState(new Date())
-  const [view, setView] = useState<'month' | 'week' | 'day'>('month')
+  const [searchParams, setSearchParams] = useSearchParams()
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingReminder, setEditingReminder] = useState<Reminder | null>(null)
   const [dialogDate, setDialogDate] = useState('')
 
-  const monthStart = useMemo(() => startOfMonth(currentDate), [currentDate])
-  const monthEnd = useMemo(() => endOfMonth(currentDate), [currentDate])
+  const view = (searchParams.get('view') as 'month' | 'week' | 'day') || 'month'
+  const dateStr = searchParams.get('date') || todayStr()
+  const parsed = parseISO(dateStr)
+  const currentDate = isValid(parsed) ? parsed : new Date()
+
+  const updateParams = useCallback((updates: Record<string, string>) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      for (const [k, v] of Object.entries(updates)) {
+        if (v) next.set(k, v)
+        else next.delete(k)
+      }
+      return next
+    })
+  }, [setSearchParams])
+
+  const monthStart = useMemo(() => startOfMonth(currentDate), [dateStr])
+  const monthEnd = useMemo(() => endOfMonth(currentDate), [dateStr])
 
   const calendarDays = useMemo(() => {
     const start = startOfWeek(monthStart, { weekStartsOn: 0 })
@@ -80,15 +98,7 @@ export default function Calendar() {
     const start = startOfWeek(currentDate, { weekStartsOn: 0 })
     const end = endOfWeek(currentDate, { weekStartsOn: 0 })
     return eachDayOfInterval({ start, end })
-  }, [currentDate])
-
-  const weekReminders = useMemo(
-    () => weekDays.map((d) => {
-      const ds = format(d, 'yyyy-MM-dd')
-      return { date: d, reminders: reminders.filter((r) => r.reminderDate === ds) }
-    }),
-    [weekDays, reminders]
-  )
+  }, [dateStr])
 
   const fetchReminders = async () => {
     setLoading(true)
@@ -106,27 +116,33 @@ export default function Calendar() {
 
   useEffect(() => {
     fetchReminders()
-  }, [currentDate])
+  }, [dateStr])
+
+  const weekReminders = useMemo(
+    () => weekDays.map((d) => {
+      const ds = format(d, 'yyyy-MM-dd')
+      return { date: d, reminders: reminders.filter((r) => r.reminderDate === ds) }
+    }),
+    [weekDays, reminders]
+  )
 
   const navigate = (dir: 'prev' | 'next') => {
-    setCurrentDate(dir === 'prev' ? subMonths(currentDate, 1) : addMonths(currentDate, 1))
+    const next = dir === 'prev' ? subMonths(currentDate, 1) : addMonths(currentDate, 1)
+    updateParams({ date: format(next, 'yyyy-MM-dd') })
   }
 
   const navigateDay = (dir: 'prev' | 'next') => {
-    const days = dir === 'prev' ? -1 : 1
-    const next = new Date(currentDate)
-    next.setDate(next.getDate() + days)
-    setCurrentDate(next)
+    const next = dir === 'prev' ? subDays(currentDate, 1) : addDays(currentDate, 1)
+    updateParams({ date: format(next, 'yyyy-MM-dd') })
   }
 
   const handleDayClick = (day: Date) => {
-    setCurrentDate(day)
-    setView('day')
+    updateParams({ date: format(day, 'yyyy-MM-dd'), view: 'day' })
   }
 
   const handleNewReminder = (date?: string) => {
     setEditingReminder(null)
-    setDialogDate(date || format(new Date(), 'yyyy-MM-dd'))
+    setDialogDate(date || todayStr())
     setDialogOpen(true)
   }
 
@@ -397,7 +413,7 @@ export default function Calendar() {
           <Button variant="ghost" size="icon-sm" onClick={() => navigate('next')}>
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>
+          <Button variant="outline" size="sm" onClick={() => updateParams({ date: todayStr() })}>
             Today
           </Button>
         </div>
@@ -413,13 +429,13 @@ export default function Calendar() {
               </Button>
             </div>
           )}
-          <div className="flex rounded-lg border border-border overflow-hidden">
+          <div className="flex rounded-lg border border-border p-0.5">
             {(['month', 'week', 'day'] as const).map((v) => (
               <button
                 key={v}
-                onClick={() => setView(v)}
+                onClick={() => updateParams({ view: v })}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-medium transition-colors',
+                  'rounded-md px-4 py-2 text-xs font-medium transition-colors',
                   view === v ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-muted'
                 )}
               >

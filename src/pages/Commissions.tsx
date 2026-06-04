@@ -1,17 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
-import { commissionService, type CommissionResponse, type CommissionStatus } from '../services/commissionService';
+import { useState, useEffect } from 'react';
+import { commissionService, type CommissionResponse } from '../services/commissionService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Lock, DollarSign, BarChart3, Eye, Search, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Lock, DollarSign, BarChart3, Eye, Search, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
 
-const STATUS_BADGES: Record<CommissionStatus, { className: string; label: string }> = {
+const STATUS_BADGES: Record<string, { className: string; label: string }> = {
   CALCULATED: { className: 'text-blue-600 border-blue-200', label: 'Calculated' },
   APPROVED: { className: 'text-amber-600 border-amber-200', label: 'Approved' },
   PROCESSING: { className: 'text-purple-600 border-purple-200', label: 'Processing' },
@@ -20,96 +17,266 @@ const STATUS_BADGES: Record<CommissionStatus, { className: string; label: string
   CANCELLED: { className: 'text-gray-500 border-gray-300', label: 'Cancelled' },
 };
 
-const ITEMS_PER_PAGE = 10;
+const AGENTS_PER_PAGE = 10;
+const COMMISSIONS_PER_PAGE = 10;
 
 export default function Commissions() {
-  const [commissions, setCommissions] = useState<CommissionResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [viewingAgentCommissions, setViewingAgentCommissions] = useState<CommissionResponse[] | null>(null);
-  const [viewingAgentName, setViewingAgentName] = useState('');
-  const [dialogLoading, setDialogLoading] = useState(false);
-
+  const [view, setView] = useState<'list' | 'history'>('list');
   const [agents, setAgents] = useState<AgentResponse[]>([]);
-  const [agentFilter, setAgentFilter] = useState<string>('');
-  const [agentSearch, setAgentSearch] = useState('');
-  const [showAgentDropdown, setShowAgentDropdown] = useState(false);
-  const agentRef = useRef<HTMLDivElement>(null);
+  const [agentsLoading, setAgentsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [agentPage, setAgentPage] = useState(1);
 
-  const filteredAgentOptions = agents.filter(a => {
-    if (!agentSearch.trim()) return true;
-    const q = agentSearch.toLowerCase();
-    return a.agentCode.toLowerCase().includes(q) || a.fullName.toLowerCase().includes(q);
-  });
+  const [selectedAgent, setSelectedAgent] = useState<AgentResponse | null>(null);
+  const [agentCommissions, setAgentCommissions] = useState<CommissionResponse[]>([]);
+  const [commissionsLoading, setCommissionsLoading] = useState(false);
+  const [commissionPage, setCommissionPage] = useState(1);
 
   useEffect(() => {
-    fetchCommissions();
     fetchAgents();
-  }, []);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (agentRef.current && !agentRef.current.contains(e.target as Node)) {
-        setShowAgentDropdown(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const fetchAgents = async () => {
     try {
+      setAgentsLoading(true);
       const data = await agentService.getAllAgents();
       setAgents(data);
     } catch (err) {
       console.error('Failed to load agents:', err);
-    }
-  };
-
-  const fetchCommissions = async () => {
-    try {
-      setLoading(true);
-      const data = await commissionService.getAllCommissions();
-      setCommissions(data);
-    } catch (err) {
-      console.error('Failed to load commissions:', err);
     } finally {
-      setLoading(false);
+      setAgentsLoading(false);
     }
   };
 
-  const openAgentHistory = async (agentId: string, agentName: string) => {
-    setDialogLoading(true);
-    setViewingAgentName(agentName);
+  const viewAgentHistory = async (agent: AgentResponse) => {
+    setSelectedAgent(agent);
+    setView('history');
+    setCommissionPage(1);
+    setCommissionsLoading(true);
     try {
-      const data = await commissionService.getCommissionsByAgent(agentId);
-      setViewingAgentCommissions(data);
+      const data = await commissionService.getCommissionsByAgent(agent.id);
+      setAgentCommissions(data);
     } catch {
-      setViewingAgentCommissions([]);
+      setAgentCommissions([]);
     } finally {
-      setDialogLoading(false);
+      setCommissionsLoading(false);
     }
   };
 
-  const totalCalculated = commissions.filter(c => c.status === 'CALCULATED').reduce((s, c) => s + c.commissionAmount, 0);
-  const totalApproved = commissions.filter(c => c.status === 'APPROVED').reduce((s, c) => s + c.commissionAmount, 0);
-  const totalPaid = commissions.filter(c => c.status === 'PAID').reduce((s, c) => s + c.commissionAmount, 0);
+  const backToList = () => {
+    setView('list');
+    setSelectedAgent(null);
+    setAgentCommissions([]);
+  };
 
-  const filteredCommissions = commissions.filter(c => {
-    if (statusFilter && c.status !== statusFilter) return false;
-    if (agentFilter && c.agentId !== agentFilter) return false;
-    return true;
+  // --- Agent List View ---
+
+  const filteredAgents = agents.filter(a => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return a.agentCode.toLowerCase().includes(q) || a.fullName.toLowerCase().includes(q);
   });
 
-  const totalPages = Math.ceil(filteredCommissions.length / ITEMS_PER_PAGE);
-  const paginatedCommissions = filteredCommissions.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const agentTotalPages = Math.ceil(filteredAgents.length / AGENTS_PER_PAGE);
+  const paginatedAgents = filteredAgents.slice(
+    (agentPage - 1) * AGENTS_PER_PAGE,
+    agentPage * AGENTS_PER_PAGE
+  );
 
-  if (loading) return <div className="flex justify-center p-8 text-muted-foreground">Loading commissions...</div>;
+  if (view === 'list') {
+    if (agentsLoading) {
+      return <div className="flex justify-center p-8 text-muted-foreground">Loading agents...</div>;
+    }
+
+    const totalActive = agents.filter(a => a.isActive).length;
+    const totalAgentsCommission = agents.reduce((s, a) => s + a.totalCommission, 0);
+
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        <div className="shrink-0 pb-4 space-y-4 bg-background">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-lg bg-blue-600/10 p-2">
+                    <BarChart3 className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Agents</p>
+                    <p className="text-2xl font-semibold tabular-nums">{agents.length}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-lg bg-emerald-600/10 p-2">
+                    <Lock className="h-5 w-5 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Active Agents</p>
+                    <p className="text-2xl font-semibold tabular-nums">{totalActive}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-lg bg-amber-600/10 p-2">
+                    <DollarSign className="h-5 w-5 text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Commission (All)</p>
+                    <p className="text-2xl font-semibold tabular-nums">
+                      LKR {totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setAgentPage(1); }}
+                placeholder="Search by agent code or name..."
+                className="pl-8 h-8 text-sm"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead>Agent Code</TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>District</TableHead>
+                    <TableHead className="text-right">Rate</TableHead>
+                    <TableHead className="text-right">Total Sales</TableHead>
+                    <TableHead className="text-right">Total Commission</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right w-16">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedAgents.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No agents found</TableCell>
+                    </TableRow>
+                  ) : paginatedAgents.map((agent) => (
+                    <TableRow key={agent.id} className="group hover:bg-muted/50">
+                      <TableCell className="font-medium">{agent.agentCode}</TableCell>
+                      <TableCell>{agent.fullName}</TableCell>
+                      <TableCell className="text-muted-foreground">{agent.district}</TableCell>
+                      <TableCell className="text-right tabular-nums">{agent.commissionRate}%</TableCell>
+                      <TableCell className="text-right tabular-nums">LKR {agent.totalSales.toLocaleString()}</TableCell>
+                      <TableCell className="text-right tabular-nums font-medium">
+                        LKR {agent.totalCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={agent.isActive ? 'text-emerald-600 border-emerald-200' : 'text-muted-foreground border-gray-300'}>
+                          {agent.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon-sm" onClick={() => viewAgentHistory(agent)}>
+                            <Eye className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+
+        {agentTotalPages > 1 && (
+          <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
+            <p>
+              Showing {(agentPage - 1) * AGENTS_PER_PAGE + 1}&ndash;
+              {Math.min(agentPage * AGENTS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length}
+            </p>
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.max(1, p - 1))} disabled={agentPage === 1}>
+                <ChevronLeft className="size-4" /> Previous
+              </Button>
+              {(() => {
+                const pages: (number | string)[] = [];
+                if (agentTotalPages <= 5) {
+                  for (let i = 1; i <= agentTotalPages; i++) pages.push(i);
+                } else {
+                  pages.push(1);
+                  if (agentPage > 3) pages.push('...');
+                  const start = Math.max(2, agentPage - 1);
+                  const end = Math.min(agentTotalPages - 1, agentPage + 1);
+                  for (let i = start; i <= end; i++) pages.push(i);
+                  if (agentPage < agentTotalPages - 2) pages.push('...');
+                  pages.push(agentTotalPages);
+                }
+                return pages.map((page, i) =>
+                  typeof page === 'string' ? (
+                    <span key={`e${i}`} className="px-1">...</span>
+                  ) : (
+                    <Button key={page} variant={page === agentPage ? 'default' : 'outline'} size="sm" className="min-w-9" onClick={() => setAgentPage(page)}>
+                      {page}
+                    </Button>
+                  )
+                );
+              })()}
+              <Button variant="outline" size="sm" onClick={() => setAgentPage(p => Math.min(agentTotalPages, p + 1))} disabled={agentPage === agentTotalPages}>
+                Next <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // --- Commission History View ---
+
+  const totalCalculated = agentCommissions.filter(c => c.status === 'CALCULATED').reduce((s, c) => s + c.commissionAmount, 0);
+  const totalApprovedProcessing = agentCommissions.filter(c => c.status === 'APPROVED' || c.status === 'PROCESSING').reduce((s, c) => s + c.commissionAmount, 0);
+  const totalPaid = agentCommissions.filter(c => c.status === 'PAID').reduce((s, c) => s + c.commissionAmount, 0);
+
+  const commissionTotalPages = Math.ceil(agentCommissions.length / COMMISSIONS_PER_PAGE);
+  const paginatedCommissions = agentCommissions.slice(
+    (commissionPage - 1) * COMMISSIONS_PER_PAGE,
+    commissionPage * COMMISSIONS_PER_PAGE
+  );
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 pb-4 space-y-4 bg-background">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
+            <ArrowLeft className="size-4 mr-1" /> All Agents
+          </Button>
+          <div className="text-sm">
+            <span className="font-semibold">{selectedAgent?.agentCode}</span>
+            <span className="text-muted-foreground mx-1">&mdash;</span>
+            <span>{selectedAgent?.fullName}</span>
+            {selectedAgent?.district && (
+              <>
+                <span className="text-muted-foreground mx-1">&middot;</span>
+                <span className="text-muted-foreground">{selectedAgent.district}</span>
+              </>
+            )}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Card>
             <CardContent className="p-4">
@@ -122,7 +289,7 @@ export default function Commissions() {
                   <p className="text-2xl font-semibold tabular-nums text-blue-600">
                     LKR {totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
-                  <p className="text-xs text-muted-foreground">{commissions.filter(c => c.status === 'CALCULATED').length} commission(s)</p>
+                  <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'CALCULATED').length} commission(s)</p>
                 </div>
               </div>
             </CardContent>
@@ -136,9 +303,9 @@ export default function Commissions() {
                 <div>
                   <p className="text-sm text-muted-foreground">Approved / Processing</p>
                   <p className="text-2xl font-semibold tabular-nums text-amber-600">
-                    LKR {totalApproved.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    LKR {totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
-                  <p className="text-xs text-muted-foreground">{commissions.filter(c => c.status === 'APPROVED' || c.status === 'PROCESSING').length} commission(s)</p>
+                  <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'APPROVED' || c.status === 'PROCESSING').length} commission(s)</p>
                 </div>
               </div>
             </CardContent>
@@ -154,58 +321,11 @@ export default function Commissions() {
                   <p className="text-2xl font-semibold tabular-nums text-emerald-600">
                     LKR {totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
-                  <p className="text-xs text-muted-foreground">{commissions.filter(c => c.status === 'PAID').length} commission(s)</p>
+                  <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'PAID').length} commission(s)</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div ref={agentRef} className="relative w-72">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <Input
-              value={agentSearch}
-              onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); setCurrentPage(1); }}
-              onFocus={() => setShowAgentDropdown(true)}
-              placeholder="Search agent by name or code..."
-              className="pl-8 h-8 text-sm"
-            />
-            {showAgentDropdown && (
-              <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
-                <button
-                  type="button"
-                  className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent', !agentFilter && 'bg-accent')}
-                  onClick={() => { setAgentFilter(''); setAgentSearch(''); setShowAgentDropdown(false); setCurrentPage(1); }}
-                >
-                  <span className="font-medium">All Agents</span>
-                </button>
-                {filteredAgentOptions.slice(0, 20).map(a => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent', agentFilter === a.id && 'bg-accent')}
-                    onClick={() => { setAgentFilter(a.id); setAgentSearch(`${a.agentCode} - ${a.fullName}`); setShowAgentDropdown(false); setCurrentPage(1); }}
-                  >
-                    <span className="font-medium">{a.agentCode}</span>
-                    <span className="text-muted-foreground">- {a.fullName}</span>
-                    {agentFilter === a.id && <Check className="h-3 w-3 ml-auto text-primary" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <Select value={statusFilter} onValueChange={(v) => { if (v !== null) { setStatusFilter(v); setCurrentPage(1); } }}>
-            <SelectTrigger className="w-[140px] h-8 text-xs">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">All Statuses</SelectItem>
-              {Object.entries(STATUS_BADGES).map(([value, badge]) => (
-                <SelectItem key={value} value={value}>{badge.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
@@ -215,40 +335,38 @@ export default function Commissions() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead>Agent</TableHead>
                   <TableHead>Order</TableHead>
                   <TableHead className="text-right">Order Amount</TableHead>
                   <TableHead className="text-right">Rate</TableHead>
                   <TableHead className="text-right">Commission</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right w-16">Action</TableHead>
+                  <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedCommissions.length === 0 ? (
+                {commissionsLoading ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No commissions found</TableCell>
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
                   </TableRow>
-                ) : paginatedCommissions.map((commission) => {
-                  const badge = STATUS_BADGES[commission.status];
+                ) : paginatedCommissions.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
+                  </TableRow>
+                ) : paginatedCommissions.map((c) => {
+                  const badge = STATUS_BADGES[c.status];
                   return (
-                    <TableRow key={commission.id} className="group hover:bg-muted/50">
-                      <TableCell className="font-medium text-foreground">{commission.agentName}</TableCell>
-                      <TableCell className="text-muted-foreground tabular-nums">{commission.orderNumber}</TableCell>
-                      <TableCell className="text-right tabular-nums">LKR {commission.orderAmount.toLocaleString()}</TableCell>
-                      <TableCell className="text-right tabular-nums">{commission.commissionRate}%</TableCell>
+                    <TableRow key={c.id} className="hover:bg-muted/50">
+                      <TableCell className="tabular-nums text-muted-foreground">{c.orderNumber}</TableCell>
+                      <TableCell className="text-right tabular-nums">LKR {c.orderAmount.toLocaleString()}</TableCell>
+                      <TableCell className="text-right tabular-nums">{c.commissionRate}%</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">
-                        LKR {commission.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon-sm" onClick={() => openAgentHistory(commission.agentId, commission.agentName)}>
-                            <Eye className="size-3.5" />
-                          </Button>
-                        </div>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {new Date(c.createdAt).toLocaleDateString()}
                       </TableCell>
                     </TableRow>
                   );
@@ -259,87 +377,45 @@ export default function Commissions() {
         </Card>
       </div>
 
-      {!loading && totalPages > 1 && (
+      {!commissionsLoading && commissionTotalPages > 1 && (
         <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;
-            {Math.min(currentPage * ITEMS_PER_PAGE, filteredCommissions.length)} of {filteredCommissions.length}
+            Showing {(commissionPage - 1) * COMMISSIONS_PER_PAGE + 1}&ndash;
+            {Math.min(commissionPage * COMMISSIONS_PER_PAGE, agentCommissions.length)} of {agentCommissions.length}
           </p>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.max(1, p - 1))} disabled={commissionPage === 1}>
               <ChevronLeft className="size-4" /> Previous
             </Button>
             {(() => {
               const pages: (number | string)[] = [];
-              if (totalPages <= 5) {
-                for (let i = 1; i <= totalPages; i++) pages.push(i);
+              if (commissionTotalPages <= 5) {
+                for (let i = 1; i <= commissionTotalPages; i++) pages.push(i);
               } else {
                 pages.push(1);
-                if (currentPage > 3) pages.push('...');
-                const start = Math.max(2, currentPage - 1);
-                const end = Math.min(totalPages - 1, currentPage + 1);
+                if (commissionPage > 3) pages.push('...');
+                const start = Math.max(2, commissionPage - 1);
+                const end = Math.min(commissionTotalPages - 1, commissionPage + 1);
                 for (let i = start; i <= end; i++) pages.push(i);
-                if (currentPage < totalPages - 2) pages.push('...');
-                pages.push(totalPages);
+                if (commissionPage < commissionTotalPages - 2) pages.push('...');
+                pages.push(commissionTotalPages);
               }
               return pages.map((page, i) =>
                 typeof page === 'string' ? (
                   <span key={`e${i}`} className="px-1">...</span>
                 ) : (
-                  <Button key={page} variant={page === currentPage ? 'default' : 'outline'} size="sm" className="min-w-9" onClick={() => setCurrentPage(page)}>
+                  <Button key={page} variant={page === commissionPage ? 'default' : 'outline'} size="sm" className="min-w-9" onClick={() => setCommissionPage(page)}>
                     {page}
                   </Button>
                 )
               );
             })()}
-            <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+            <Button variant="outline" size="sm" onClick={() => setCommissionPage(p => Math.min(commissionTotalPages, p + 1))} disabled={commissionPage === commissionTotalPages}>
               Next <ChevronRight className="size-4" />
             </Button>
           </div>
         </div>
       )}
-
-      <Dialog open={viewingAgentCommissions !== null} onOpenChange={(open) => { if (!open) { setViewingAgentCommissions(null); setViewingAgentName(''); } }}>
-        <DialogContent className="sm:max-w-lg max-h-[80vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="text-lg">{viewingAgentName}</DialogTitle>
-            <p className="text-sm text-muted-foreground">
-              Commission History
-              {viewingAgentCommissions && ` (${viewingAgentCommissions.length} record${viewingAgentCommissions.length !== 1 ? 's' : ''})`}
-            </p>
-          </DialogHeader>
-
-          <div className="flex-1 overflow-y-auto min-h-0 -mx-6 px-6">
-            {dialogLoading ? (
-              <div className="flex justify-center py-8 text-sm text-muted-foreground">Loading commission history...</div>
-            ) : viewingAgentCommissions && viewingAgentCommissions.length === 0 ? (
-              <div className="flex justify-center py-8 text-sm text-muted-foreground">No commissions found for this agent.</div>
-            ) : (
-              <div className="space-y-2 pb-1">
-                {viewingAgentCommissions?.map(c => {
-                  const badge = STATUS_BADGES[c.status];
-                  return (
-                    <div key={c.id} className="bg-muted/30 rounded-lg p-3 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs tabular-nums text-muted-foreground">{c.orderNumber}</span>
-                        <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          LKR {c.orderAmount.toLocaleString()} &middot; {c.commissionRate}%
-                        </span>
-                        <span className="text-sm font-semibold tabular-nums text-emerald-600">
-                          LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,19 +18,45 @@ import AgentEditModal from '../components/agents/AgentEditModal'
 const ITEMS_PER_PAGE = 10
 
 export default function Agents() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const search = searchParams.get('search') || ''
+  const currentPage = parseInt(searchParams.get('page') || '1', 10)
+  const mode = searchParams.get('mode')
+  const agentIdParam = searchParams.get('agentId')
+
   const [agents, setAgents] = useState<AgentResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [viewingAgent, setViewingAgent] = useState<AgentResponse | null>(null)
-  const [editAgent, setEditAgent] = useState<AgentResponse | null>(null)
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [commissionDialogAgent, setCommissionDialogAgent] = useState<AgentResponse | null>(null)
-  const [search, setSearch] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
+  const [selectedAgent, setSelectedAgent] = useState<AgentResponse | null>(null)
+
+  const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === undefined || value === '') {
+          next.delete(key)
+        } else {
+          next.set(key, value)
+        }
+      }
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
 
   useEffect(() => {
     fetchAgents()
   }, [])
+
+  useEffect(() => {
+    if (agentIdParam && mode && mode !== 'create') {
+      fetchAgentById(agentIdParam)
+    } else {
+      setSelectedAgent(null)
+    }
+  }, [agentIdParam, mode])
 
   const fetchAgents = async () => {
     try {
@@ -42,6 +69,52 @@ export default function Agents() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const fetchAgentById = async (id: string) => {
+    try {
+      const agent = await agentService.getAgentById(id)
+      setSelectedAgent(agent)
+    } catch {
+      setSelectedAgent(null)
+    }
+  }
+
+  const buildListParams = () => {
+    const p = new URLSearchParams()
+    if (search) p.set('search', search)
+    if (currentPage > 1) p.set('page', String(currentPage))
+    return p.toString()
+  }
+
+  const viewAgent = (agent: AgentResponse) => {
+    navigate(`/agents?mode=view&agentId=${agent.id}&${buildListParams()}`)
+  }
+
+  const openCreate = () => {
+    navigate(`/agents?mode=create&${buildListParams()}`)
+  }
+
+  const openEdit = () => {
+    if (!selectedAgent) return
+    navigate(`/agents?mode=edit&agentId=${selectedAgent.id}&${buildListParams()}`)
+  }
+
+  const openCommission = () => {
+    if (!selectedAgent) return
+    navigate(`/agents?mode=commission&agentId=${selectedAgent.id}&${buildListParams()}`)
+  }
+
+  const closeModal = () => {
+    navigate(`/agents?${buildListParams()}`)
+  }
+
+  const handleSearchChange = (value: string) => {
+    updateSearchParams({ search: value || undefined, page: undefined })
+  }
+
+  const setAgentPage = (page: number) => {
+    updateSearchParams({ page: page > 1 ? String(page) : undefined })
   }
 
   const filteredAgents = agents.filter((a) => {
@@ -83,6 +156,11 @@ export default function Agents() {
     return pages
   }
 
+  const showCreateModal = mode === 'create'
+  const showViewDialog = mode === 'view' && !!selectedAgent
+  const showEditModal = mode === 'edit' && !!selectedAgent
+  const showCommissionDialog = mode === 'commission' && !!selectedAgent
+
   if (loading) return <div className="p-8 text-center text-muted-foreground">Loading agents...</div>
   if (error) return <div className="p-8 text-center text-destructive">{error}</div>
 
@@ -94,7 +172,7 @@ export default function Agents() {
 
           <Button
             variant="outline"
-            onClick={() => setIsCreateModalOpen(true)}
+            onClick={openCreate}
             className="ml-auto"
           >
             <Plus className="h-4 w-4" />
@@ -106,8 +184,8 @@ export default function Agents() {
         <div className="grid grid-cols-3 gap-4">
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-primary/10 p-2">
-                <Users className="h-5 w-5 text-primary" />
+              <div className="rounded-lg bg-surface p-2">
+                <Users className="h-5 w-5 text-foreground" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Agents</p>
@@ -140,14 +218,14 @@ export default function Agents() {
         </div>
 
         {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative max-w-xs">
+          <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search by code, phone, or NIC..."
-            className="w-full pl-10"
+            className="w-full pl-8 h-8 text-sm"
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setCurrentPage(1) }}
+            onChange={(e) => handleSearchChange(e.target.value)}
           />
         </div>
       </div>
@@ -173,7 +251,7 @@ export default function Agents() {
               </TableHeader>
               <TableBody>
                 {paginatedAgents.length === 0 ? (
-                  <TableRow>
+                <TableRow className="bg-muted/50">
                     <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
                       No agents found
                     </TableCell>
@@ -228,17 +306,14 @@ export default function Agents() {
                         ) : '-'}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={agent.isActive ? 'default' : 'destructive'} className={agent.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}>
+                        <Badge variant="outline" className={agent.isActive ? 'border-emerald-200 text-emerald-600' : 'border-destructive/30 text-destructive'}>
                           {agent.isActive ? 'active' : 'suspended'}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <button
-                          onClick={() => setViewingAgent(agent)}
-                          className="text-primary hover:text-primary/80"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </button>
+                        <Button variant="ghost" size="icon-sm" onClick={() => viewAgent(agent)}>
+                          <ExternalLink className="size-3.5" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))
@@ -260,12 +335,12 @@ export default function Agents() {
             <div className="flex items-center gap-1">
               <Button
                 variant="outline"
-                size="icon"
-                className="h-8 w-8"
+                size="sm"
+                className="h-8"
                 disabled={currentPage === 1}
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                onClick={() => setAgentPage(Math.max(1, currentPage - 1))}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="size-4" /> Previous
               </Button>
               {getPageNumbers().map((page, i) =>
                 typeof page === 'string' ? (
@@ -274,9 +349,9 @@ export default function Agents() {
                   <Button
                     key={page}
                     variant={page === currentPage ? 'default' : 'outline'}
-                    size="icon"
-                    className="h-8 w-8 text-xs"
-                    onClick={() => setCurrentPage(page)}
+                    size="sm"
+                    className="min-w-9 h-8 text-xs"
+                    onClick={() => setAgentPage(page)}
                   >
                     {page}
                   </Button>
@@ -284,31 +359,31 @@ export default function Agents() {
               )}
               <Button
                 variant="outline"
-                size="icon"
-                className="h-8 w-8"
+                size="sm"
+                className="h-8"
                 disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                onClick={() => setAgentPage(Math.min(totalPages, currentPage + 1))}
               >
-                <ChevronRight className="h-4 w-4" />
+                Next <ChevronRight className="size-4" />
               </Button>
             </div>
           </div>
         )}
 
       {/* View Agent Dialog */}
-      <Dialog open={!!viewingAgent} onOpenChange={(open) => { if (!open) setViewingAgent(null); }}>
+      <Dialog open={showViewDialog} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
-              <DialogTitle className="text-base">{viewingAgent?.fullName || viewingAgent?.agentCode}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">Code: {viewingAgent?.agentCode}</p>
+              <DialogTitle className="text-base">{selectedAgent?.fullName || selectedAgent?.agentCode}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">Code: {selectedAgent?.agentCode}</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingAgent(null)}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>
 
-          {viewingAgent && (
+          {selectedAgent && (
             <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
               {/* Personal Information */}
               <section>
@@ -319,31 +394,31 @@ export default function Agents() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium text-right">{viewingAgent.email}</span>
+                    <span className="font-medium text-right">{selectedAgent.email}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Phone:</span>
-                    <span className="font-medium text-right">{viewingAgent.phoneNumber || '-'}</span>
+                    <span className="font-medium text-right">{selectedAgent.phoneNumber || '-'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">First Name:</span>
-                    <span className="font-medium text-right">{viewingAgent.firstName}</span>
+                    <span className="font-medium text-right">{selectedAgent.firstName}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Last Name:</span>
-                    <span className="font-medium text-right">{viewingAgent.lastName}</span>
+                    <span className="font-medium text-right">{selectedAgent.lastName}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
                     <span className="font-medium text-right">
-                      <Badge variant={viewingAgent.isActive ? 'default' : 'destructive'} className={viewingAgent.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}>
-                        {viewingAgent.isActive ? 'Active' : 'Suspended'}
+                      <Badge variant={selectedAgent.isActive ? 'default' : 'destructive'} className={selectedAgent.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}>
+                        {selectedAgent.isActive ? 'Active' : 'Suspended'}
                       </Badge>
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">User Status:</span>
-                    <span className="font-medium text-right">{viewingAgent.userStatus}</span>
+                    <span className="font-medium text-right">{selectedAgent.userStatus}</span>
                   </div>
                 </div>
               </section>
@@ -359,22 +434,22 @@ export default function Agents() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">NIC Number:</span>
-                    <span className="font-medium text-right">{viewingAgent.nicNumber || '-'}</span>
+                    <span className="font-medium text-right">{selectedAgent.nicNumber || '-'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">District:</span>
-                    <span className="font-medium text-right">{viewingAgent.district}</span>
+                    <span className="font-medium text-right">{selectedAgent.district}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Address:</span>
-                    <span className="font-medium text-right max-w-[200px] truncate" title={viewingAgent.address || ''}>{viewingAgent.address || '-'}</span>
+                    <span className="font-medium text-right max-w-[200px] truncate" title={selectedAgent.address || ''}>{selectedAgent.address || '-'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">NIC Document:</span>
                     <span className="font-medium text-right">
-                      {viewingAgent.nicDocumentUrl ? (
-                        <a href={viewingAgent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                          {viewingAgent.nicDocumentName || 'View'}
+                      {selectedAgent.nicDocumentUrl ? (
+                        <a href={selectedAgent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-green hover:underline">
+                          {selectedAgent.nicDocumentName || 'View'}
                         </a>
                       ) : '-'}
                     </span>
@@ -393,22 +468,22 @@ export default function Agents() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Bank Name:</span>
-                    <span className="font-medium text-right">{viewingAgent.bankName || '-'}</span>
+                    <span className="font-medium text-right">{selectedAgent.bankName || '-'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Account Number:</span>
-                    <span className="font-medium text-right">{viewingAgent.bankAccountNumber || '-'}</span>
+                    <span className="font-medium text-right">{selectedAgent.bankAccountNumber || '-'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Branch:</span>
-                    <span className="font-medium text-right">{viewingAgent.bankBranch || '-'}</span>
+                    <span className="font-medium text-right">{selectedAgent.bankBranch || '-'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Passbook:</span>
                     <span className="font-medium text-right">
-                      {viewingAgent.bankPassbookDocumentUrl ? (
-                        <a href={viewingAgent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                          {viewingAgent.bankPassbookDocumentName || 'View'}
+                      {selectedAgent.bankPassbookDocumentUrl ? (
+                        <a href={selectedAgent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-green hover:underline">
+                          {selectedAgent.bankPassbookDocumentName || 'View'}
                         </a>
                       ) : '-'}
                     </span>
@@ -427,23 +502,23 @@ export default function Agents() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Commission Rate:</span>
-                    <span className="font-medium text-right">{viewingAgent.commissionRate}%</span>
+                    <span className="font-medium text-right">{selectedAgent.commissionRate}%</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Commission Type:</span>
-                    <span className="font-medium text-right">{viewingAgent.commissionType}</span>
+                    <span className="font-medium text-right">{selectedAgent.commissionType}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Earned:</span>
-                    <span className="font-medium text-right">LKR {viewingAgent.totalCommission?.toLocaleString() || '0'}</span>
+                    <span className="font-medium text-right">LKR {selectedAgent.totalCommission?.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Sales:</span>
-                    <span className="font-medium text-right">LKR {viewingAgent.totalSales?.toLocaleString() || '0'}</span>
+                    <span className="font-medium text-right">LKR {selectedAgent.totalSales?.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Created:</span>
-                    <span className="font-medium text-right">{new Date(viewingAgent.createdAt).toLocaleDateString()}</span>
+                    <span className="font-medium text-right">{new Date(selectedAgent.createdAt).toLocaleDateString()}</span>
                   </div>
                 </div>
               </section>
@@ -452,28 +527,28 @@ export default function Agents() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { setEditAgent(viewingAgent); setViewingAgent(null); }}
+                  onClick={openEdit}
                 >
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { setCommissionDialogAgent(viewingAgent); setViewingAgent(null); }}
+                  onClick={openCommission}
                 >
                   Edit Commission
                 </Button>
-                {viewingAgent.isActive ? (
+                {selectedAgent.isActive ? (
                   <Button
                     size="sm"
                     variant="outline"
                     className="text-destructive border-destructive/30 hover:bg-destructive/10"
                     onClick={async () => {
-                      if (!window.confirm(`Deactivate agent ${viewingAgent.agentCode}?`)) return
+                      if (!window.confirm(`Deactivate agent ${selectedAgent.agentCode}?`)) return
                       try {
-                        const updated = await agentService.deactivateAgent(viewingAgent.id)
+                        const updated = await agentService.deactivateAgent(selectedAgent.id)
                         setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-                        setViewingAgent(updated)
+                        setSelectedAgent(updated)
                         toast.success(`${updated.agentCode} deactivated`)
                       } catch {
                         toast.error('Failed to deactivate agent')
@@ -488,11 +563,11 @@ export default function Agents() {
                     variant="outline"
                     className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
                     onClick={async () => {
-                      if (!window.confirm(`Activate agent ${viewingAgent.agentCode}?`)) return
+                      if (!window.confirm(`Activate agent ${selectedAgent.agentCode}?`)) return
                       try {
-                        const updated = await agentService.activateAgent(viewingAgent.id)
+                        const updated = await agentService.activateAgent(selectedAgent.id)
                         setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-                        setViewingAgent(updated)
+                        setSelectedAgent(updated)
                         toast.success(`${updated.agentCode} activated`)
                       } catch {
                         toast.error('Failed to activate agent')
@@ -510,33 +585,33 @@ export default function Agents() {
 
       {/* Create Agent Modal */}
       <AgentCreateModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={fetchAgents}
+        isOpen={showCreateModal}
+        onClose={closeModal}
+        onSuccess={() => { fetchAgents(); closeModal() }}
       />
 
       {/* Commission Dialog */}
-      {commissionDialogAgent && (
+      {selectedAgent && (
         <AgentCommissionDialog
-          isOpen={commissionDialogAgent !== null}
-          onClose={() => setCommissionDialogAgent(null)}
-          agent={commissionDialogAgent}
+          isOpen={showCommissionDialog}
+          onClose={closeModal}
+          agent={selectedAgent}
           onUpdate={(updated) => {
             setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-            setCommissionDialogAgent(null)
+            closeModal()
           }}
         />
       )}
 
       {/* Edit Agent Modal */}
-      {editAgent && (
+      {selectedAgent && (
         <AgentEditModal
-          isOpen={editAgent !== null}
-          onClose={() => setEditAgent(null)}
-          agent={editAgent}
+          isOpen={showEditModal}
+          onClose={closeModal}
+          agent={selectedAgent}
           onSuccess={(updated) => {
             setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-            setEditAgent(null)
+            closeModal()
           }}
         />
       )}

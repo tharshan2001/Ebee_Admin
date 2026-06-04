@@ -400,25 +400,29 @@ export default function Commissions() {
                         {new Date(c.createdAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
                           {c.status === 'CALCULATED' && (
                             <>
-                              <Button variant="ghost" size="icon-sm" onClick={() => handleAction('approve', c)} disabled={actionLoading} title="Approve">
+                              <Button variant="ghost" size="sm" onClick={() => handleAction('approve', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                                 <CheckCircle2 className="size-3.5 text-amber-600" />
+                                <span className="text-[10px] leading-none text-amber-600 font-medium">Approve</span>
                               </Button>
-                              <Button variant="ghost" size="icon-sm" onClick={() => handleAction('reject', c)} disabled={actionLoading} title="Reject">
+                              <Button variant="ghost" size="sm" onClick={() => handleAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                                 <XCircle className="size-3.5 text-destructive" />
+                                <span className="text-[10px] leading-none text-destructive font-medium">Reject</span>
                               </Button>
                             </>
                           )}
                           {c.status === 'APPROVED' && (
-                            <Button variant="ghost" size="icon-sm" onClick={() => handleAction('process', c)} disabled={actionLoading} title="Mark Processing">
+                            <Button variant="ghost" size="sm" onClick={() => handleAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <Play className="size-3.5 text-purple-600" />
+                              <span className="text-[10px] leading-none text-purple-600 font-medium">Process</span>
                             </Button>
                           )}
                           {c.status === 'PROCESSING' && (
-                            <Button variant="ghost" size="icon-sm" onClick={() => handleAction('pay', c)} disabled={actionLoading} title="Mark Paid">
+                            <Button variant="ghost" size="sm" onClick={() => handleAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <CreditCard className="size-3.5 text-emerald-600" />
+                              <span className="text-[10px] leading-none text-emerald-600 font-medium">Pay</span>
                             </Button>
                           )}
                         </div>

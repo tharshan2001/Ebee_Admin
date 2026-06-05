@@ -208,6 +208,9 @@ export default function Commissions() {
                 className="pl-8 h-8 text-sm"
               />
             </div>
+            <Button size="sm" className="gap-1.5 h-8 ml-auto">
+              <DollarSign className="h-3.5 w-3.5" /> New Commission
+            </Button>
           </div>
 
            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -256,7 +259,7 @@ export default function Commissions() {
         </div>
 
         <div className="flex-1 overflow-y-auto min-h-0">
-          <Card>
+          <Card className="border-0">
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
@@ -305,7 +308,7 @@ export default function Commissions() {
         </div>
 
         {agentTotalPages > 1 && (
-          <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
+          <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
             <p>
               Showing {(agentPage - 1) * AGENTS_PER_PAGE + 1}&ndash;
               {Math.min(agentPage * AGENTS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length}
@@ -440,7 +443,7 @@ export default function Commissions() {
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card>
+        <Card className="border-0">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -519,7 +522,7 @@ export default function Commissions() {
       </div>
 
       {!commissionsLoading && commissionTotalPages > 1 && (
-        <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
           <p>
             Showing {(commissionPage - 1) * COMMISSIONS_PER_PAGE + 1}&ndash;
             {Math.min(commissionPage * COMMISSIONS_PER_PAGE, agentCommissions.length)} of {agentCommissions.length}

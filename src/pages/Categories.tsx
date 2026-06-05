@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Check, X, Tags } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -106,7 +107,7 @@ export default function Categories() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-4 bg-background space-y-4 border-b border-border">
+      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
         {error && (
           <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm border border-destructive/20">
             {error}
@@ -135,8 +136,8 @@ export default function Categories() {
         </form>
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0 mt-4">
-        <div className="border border-border rounded-lg overflow-hidden">
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <Card className="border-0"><CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
@@ -230,7 +231,7 @@ export default function Categories() {
               )}
             </TableBody>
           </Table>
-        </div>
+        </CardContent></Card>
       </div>
 
       <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null) }}>

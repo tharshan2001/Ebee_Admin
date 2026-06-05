@@ -297,7 +297,7 @@ export default function ProductList() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="bg-background pb-4 space-y-4 shrink-0 border-b border-border">
+      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
         <div className="flex items-center gap-2">
           <div className="relative flex-1 max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -852,8 +852,8 @@ export default function ProductList() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex-1 overflow-y-auto min-h-0 pr-2 space-y-3">
-        <div className="border border-border rounded-lg overflow-hidden">
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <Card className="border-0"><CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
@@ -949,11 +949,11 @@ export default function ProductList() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </CardContent></Card>
       </div>
 
       {!loading && totalPages > 1 && (
-        <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
           <p>
             Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, filteredProducts.length)} of {filteredProducts.length}
           </p>

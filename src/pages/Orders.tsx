@@ -325,11 +325,11 @@ export default function Orders() {
       </div>
 
       {/* Order list */}
-      <div className="flex-1 overflow-y-auto min-h-0 pr-2">
+      <div className="flex-1 overflow-y-auto min-h-0">
         {filteredOrders.length === 0 ? (
           <div className="flex justify-center py-8 text-muted-foreground">No orders found</div>
         ) : (
-          <div className="border border-border rounded-lg overflow-hidden">
+          <Card className="border-0"><CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
@@ -394,7 +394,7 @@ export default function Orders() {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </CardContent></Card>
         )}
       </div>
 

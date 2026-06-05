@@ -140,7 +140,7 @@ export default function Categories() {
         <Card className="border-0"><CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/50">
+              <TableRow>
                 <TableHead className="w-[60px]">#</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead className="text-right w-[160px]">Actions</TableHead>
@@ -163,8 +163,8 @@ export default function Categories() {
                 </TableRow>
               ) : (
                 categories.map((cat, idx) => (
-                  <TableRow key={cat.id} className="hover:bg-muted/50">
-                    <TableCell className="text-muted-foreground text-xs tabular-nums">{idx + 1}</TableCell>
+                  <TableRow key={cat.id}>
+                    <TableCell className="text-xs tabular-nums">{idx + 1}</TableCell>
                     <TableCell>
                       {editingId === cat.id ? (
                         <div className="flex items-center gap-1.5">

@@ -856,7 +856,7 @@ export default function ProductList() {
         <Card className="border-0"><CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/50">
+              <TableRow>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Item Code</TableHead>
@@ -877,7 +877,7 @@ export default function ProductList() {
                   <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No products found</TableCell>
                 </TableRow>
               ) : paginatedProducts.map((product) => (
-                <TableRow key={product.id} className="group hover:bg-muted/50">
+                <TableRow key={product.id} className="group">
                   <TableCell>
                     <div
                       className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer"
@@ -900,7 +900,7 @@ export default function ProductList() {
                       {product.name}
                     </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">{product.itemCode}</TableCell>
+                  <TableCell className="tabular-nums">{product.itemCode}</TableCell>
                   <TableCell>{product.category}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">LKR {product.price}</TableCell>
                   <TableCell className="text-right">
@@ -912,7 +912,7 @@ export default function ProductList() {
                   <TableCell>
                     <Badge
                       variant="outline"
-                      className={product.isActive ? 'border-emerald-200 text-emerald-600' : 'border-destructive/30 text-destructive'}
+                      className={product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}
                     >
                       {product.isActive ? 'active' : 'inactive'}
                     </Badge>

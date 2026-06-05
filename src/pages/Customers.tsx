@@ -264,7 +264,7 @@ export default function Customers() {
               </TableHeader>
               <TableBody>
                 {paginatedCustomers.length === 0 ? (
-                  <TableRow className="bg-muted/50">
+                  <TableRow>
                     <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
                       No customers found
                     </TableCell>
@@ -275,7 +275,7 @@ export default function Customers() {
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+                            <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
                               {customer.firstName?.[0] || customer.lastName?.[0] || '?'}
                             </AvatarFallback>
                           </Avatar>
@@ -284,16 +284,16 @@ export default function Customers() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell>
                         <span className="inline-flex items-center gap-1">
-                          <Phone className="w-3 h-3" />
+                          <Phone className="w-3 h-3 text-muted-foreground" />
                           {customer.phoneNumber}
                         </span>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell>
                         {customer.email ? (
                           <span className="inline-flex items-center gap-1">
-                            <Mail className="w-3 h-3" />
+                            <Mail className="w-3 h-3 text-muted-foreground" />
                             {customer.email}
                           </span>
                         ) : (

@@ -332,7 +332,7 @@ export default function Orders() {
           <Card className="border-0"><CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/50">
+                <TableRow>
                   <TableHead>Order #</TableHead>
                   <TableHead>Agent</TableHead>
                   <TableHead>Customer</TableHead>
@@ -345,7 +345,7 @@ export default function Orders() {
               </TableHeader>
               <TableBody>
                 {paginatedOrders.map(order => (
-                  <TableRow key={order.id} className="group hover:bg-muted/30">
+                  <TableRow key={order.id} className="group">
                     <TableCell>
                       <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
                     </TableCell>
@@ -368,7 +368,7 @@ export default function Orders() {
                       )}
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-xs text-muted-foreground">{order.items.length}</span>
+                      <span className="text-xs">{order.items.length}</span>
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums text-xs">
                       LKR {order.totalAmount.toLocaleString()}
@@ -379,7 +379,7 @@ export default function Orders() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <span className="text-xs text-muted-foreground tabular-nums">
+                      <span className="text-xs tabular-nums">
                         {new Date(order.createdAt).toLocaleDateString()}
                       </span>
                     </TableCell>

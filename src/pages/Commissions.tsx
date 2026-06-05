@@ -208,9 +208,7 @@ export default function Commissions() {
                 className="pl-8 h-8 text-sm"
               />
             </div>
-            <Button size="sm" className="gap-1.5 h-8 ml-auto">
-              <DollarSign className="h-3.5 w-3.5" /> New Commission
-            </Button>
+
           </div>
 
            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -263,7 +261,7 @@ export default function Commissions() {
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/50">
+                  <TableRow>
                     <TableHead>Agent Code</TableHead>
                     {/* Name & District */}
                     <TableHead className="text-right">Rate</TableHead>
@@ -279,7 +277,7 @@ export default function Commissions() {
                       <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No agents found</TableCell>
                     </TableRow>
                   ) : paginatedAgents.map((agent) => (
-                    <TableRow key={agent.id} className="group hover:bg-muted/50">
+                    <TableRow key={agent.id} className="group">
                       <TableCell className="font-medium">{agent.agentCode}</TableCell>
                       {/* Name & District */}
                       <TableCell className="text-right tabular-nums">{agent.commissionRate}%</TableCell>
@@ -288,7 +286,7 @@ export default function Commissions() {
                         LKR {agent.totalCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={agent.isActive ? 'text-emerald-600 border-emerald-200' : 'text-muted-foreground border-gray-300'}>
+                        <Badge variant="outline" className={agent.isActive ? 'text-brand-green-deep border-brand-green/30' : 'text-muted-foreground border-gray-300'}>
                           {agent.isActive ? 'Active' : 'Inactive'}
                         </Badge>
                       </TableCell>
@@ -447,7 +445,7 @@ export default function Commissions() {
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/50">
+                <TableRow>
                   <TableHead>Order</TableHead>
                   <TableHead className="text-right">Order Amount</TableHead>
                   <TableHead className="text-right">Agent Total Sales</TableHead>
@@ -470,8 +468,8 @@ export default function Commissions() {
                 ) : paginatedCommissions.map((c) => {
                   const badge = STATUS_BADGES[c.status];
                   return (
-                    <TableRow key={c.id} className="hover:bg-muted/50">
-                      <TableCell className="tabular-nums text-muted-foreground">{c.orderNumber}</TableCell>
+                    <TableRow key={c.id} className="group">
+                      <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
                       <TableCell className="text-right tabular-nums">LKR {c.orderAmount.toLocaleString()}</TableCell>
                       <TableCell className="text-right tabular-nums">LKR {(c.agentTotalSales ?? selectedAgent?.totalSales ?? 0).toLocaleString()}</TableCell>
                       <TableCell className="text-right tabular-nums">{c.commissionRate}%</TableCell>
@@ -481,7 +479,7 @@ export default function Commissions() {
                       <TableCell>
                         <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
+                      <TableCell className="text-xs">
                         {new Date(c.createdAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">

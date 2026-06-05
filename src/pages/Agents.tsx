@@ -247,7 +247,7 @@ export default function Agents() {
               </TableHeader>
               <TableBody>
                 {paginatedAgents.length === 0 ? (
-                <TableRow className="bg-muted/50">
+                <TableRow>
                     <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
                       No agents found
                     </TableCell>

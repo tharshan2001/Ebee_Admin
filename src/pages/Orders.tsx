@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { toast } from 'sonner';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
+import { customerService, type CustomerResponse } from '../services/customerService';
 import { productService, type ProductResponse } from '../services/productService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Eye, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Loader2, Check, Package, FileText } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Loader2, Check, Package, FileText, Users, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
@@ -33,6 +34,9 @@ export default function Orders() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [viewingOrder, setViewingOrder] = useState<OrderResponse | null>(null);
+  const [orderAgent, setOrderAgent] = useState<AgentResponse | null>(null);
+  const [orderCustomer, setOrderCustomer] = useState<CustomerResponse | null>(null);
+  const [orderDetailLoading, setOrderDetailLoading] = useState(false);
   const [searchOrder, setSearchOrder] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -100,6 +104,22 @@ export default function Orders() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!viewingOrder) {
+      setOrderAgent(null);
+      setOrderCustomer(null);
+      return;
+    }
+    setOrderDetailLoading(true);
+    Promise.all([
+      viewingOrder.agentId ? agentService.getAgentById(viewingOrder.agentId) : Promise.resolve(null),
+      viewingOrder.customerId ? customerService.getCustomerById(viewingOrder.customerId) : Promise.resolve(null),
+    ]).then(([agent, customer]) => {
+      setOrderAgent(agent);
+      setOrderCustomer(customer);
+    }).catch(() => {}).finally(() => setOrderDetailLoading(false));
+  }, [viewingOrder]);
 
   const openCreateModal = async () => {
     setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
@@ -386,7 +406,7 @@ export default function Orders() {
                     <TableCell>
                       <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
                         <Button variant="ghost" size="icon-sm" onClick={() => setViewingOrder(order)}>
-                          <Eye className="size-3.5" />
+                          <ExternalLink className="size-3.5" />
                         </Button>
                       </div>
                     </TableCell>
@@ -644,31 +664,15 @@ export default function Orders() {
           </div>
 
           {viewingOrder && (
-            <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
+            <div className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
 
-              {/* Order Details */}
+              {/* Order Info */}
               <section>
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center gap-2 mb-3">
                   <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Details</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Info</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Agent:</span>
-                    <span className="font-medium text-right">{viewingOrder.agentCode} - {viewingOrder.agentName}</span>
-                  </div>
-                  {viewingOrder.customerName && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Customer:</span>
-                      <span className="font-medium text-right">{viewingOrder.customerName}</span>
-                    </div>
-                  )}
-                  {viewingOrder.customerPhone && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Phone:</span>
-                      <span className="font-medium text-right tabular-nums">{viewingOrder.customerPhone}</span>
-                    </div>
-                  )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
                     <Badge variant="outline" className={cn(getStatusColor(viewingOrder.status), 'text-[11px] px-2 py-0.5 font-normal')}>
@@ -677,7 +681,7 @@ export default function Orders() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total:</span>
-                    <span className="font-semibold text-right">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
+                    <span className="font-semibold text-right tabular-nums">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
                   </div>
                   {viewingOrder.notes && (
                     <div className="col-span-2">
@@ -686,19 +690,8 @@ export default function Orders() {
                     </div>
                   )}
                 </div>
-              </section>
-
-              <Separator />
-
-              {/* Items */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <Package className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Items ({viewingOrder.items.length})
-                  </span>
-                </div>
-                <div className="space-y-1.5">
+                <div className="mt-3 space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">Items ({viewingOrder.items.length})</p>
                   {viewingOrder.items.map((item, idx) => (
                     <div key={idx} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2">
                       <div className="min-w-0 flex-1">
@@ -709,6 +702,102 @@ export default function Orders() {
                     </div>
                   ))}
                 </div>
+              </section>
+
+              <Separator />
+
+              {/* Agent Info */}
+              <section>
+                <div className="flex items-center gap-2 mb-3">
+                  <Users className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Agent Info</span>
+                </div>
+                {orderDetailLoading ? (
+                  <p className="text-xs text-muted-foreground">Loading agent info...</p>
+                ) : orderAgent ? (
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Name:</span>
+                      <span className="font-medium text-right">{orderAgent.fullName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Code:</span>
+                      <span className="font-medium text-right">{orderAgent.agentCode}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Email:</span>
+                      <span className="text-right">{orderAgent.email}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Phone:</span>
+                      <span className="font-medium text-right tabular-nums">{orderAgent.phoneNumber}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">District:</span>
+                      <span className="font-medium text-right">{orderAgent.district}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Commission Rate:</span>
+                      <span className="font-medium text-right tabular-nums">{orderAgent.commissionRate}%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Bank:</span>
+                      <span className="text-right">{orderAgent.bankName}{orderAgent.bankAccountNumber ? ` / ${orderAgent.bankAccountNumber}` : ''}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Status:</span>
+                      <Badge variant="outline" className={orderAgent.isActive ? 'text-brand-green-deep border-brand-green/30 text-[11px]' : 'text-muted-foreground border-gray-300 text-[11px]'}>
+                        {orderAgent.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">{viewingOrder.agentName}</p>
+                )}
+              </section>
+
+              <Separator />
+
+              {/* Customer Info */}
+              <section>
+                <div className="flex items-center gap-2 mb-3">
+                  <User className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Customer Info</span>
+                </div>
+                {orderDetailLoading ? (
+                  <p className="text-xs text-muted-foreground">Loading customer info...</p>
+                ) : orderCustomer ? (
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Name:</span>
+                      <span className="font-medium text-right">{orderCustomer.firstName} {orderCustomer.lastName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Phone:</span>
+                      <span className="font-medium text-right tabular-nums">{orderCustomer.phoneNumber}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Email:</span>
+                      <span className="text-right">{orderCustomer.email || '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Total Orders:</span>
+                      <span className="font-medium text-right tabular-nums">{orderCustomer.totalOrders}</span>
+                    </div>
+                    {orderCustomer.address && (
+                      <div className="col-span-2">
+                        <span className="text-muted-foreground">Address:</span>
+                        <p className="mt-0.5 text-right">{[orderCustomer.address.street, orderCustomer.address.city, orderCustomer.address.district].filter(Boolean).join(', ') || '-'}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {viewingOrder.customerName || viewingOrder.customerPhone
+                      ? 'Customer data not found'
+                      : 'No customer associated'}
+                  </p>
+                )}
               </section>
 
               <Separator />

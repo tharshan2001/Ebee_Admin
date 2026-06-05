@@ -325,7 +325,7 @@ export default function Agents() {
 
         {/* Pagination */}
         {filteredAgents.length > 0 && (
-          <div className="shrink-0 bg-background pt-3 pb-1 flex items-center justify-between text-sm text-muted-foreground">
+          <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
             <p className="text-sm text-muted-foreground">
               Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length} agents
             </p>

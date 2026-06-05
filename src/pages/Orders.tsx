@@ -329,7 +329,7 @@ export default function Orders() {
         {filteredOrders.length === 0 ? (
           <div className="flex justify-center py-8 text-muted-foreground">No orders found</div>
         ) : (
-          <Card className="border-0"><CardContent className="p-0">
+          <Card className="border-0 overflow-visible"><CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -228,7 +228,7 @@ export default function Agents() {
 
       {/* Table area */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0">
+        <Card className="border-0 overflow-visible">
             <CardContent className="p-0">
             <Table>
               <TableHeader>

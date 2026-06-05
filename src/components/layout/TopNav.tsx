@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, LogOut, ChevronDown, Settings as SettingsIcon } from 'lucide-react'
+import { LogOut, ChevronDown, Settings as SettingsIcon } from 'lucide-react'
+import NotificationBell from './NotificationBell'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -123,13 +124,7 @@ export default function TopNav() {
 
           <div className="hidden lg:block lg:h-5 lg:w-px lg:bg-border" />
 
-          <button
-            type="button"
-            className="-m-2.5 p-2.5 text-steel hover:text-ink"
-          >
-            <span className="sr-only">View notifications</span>
-            <Bell className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <NotificationBell />
         </div>
       </div>
     </div>

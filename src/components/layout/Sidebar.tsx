@@ -93,7 +93,7 @@ function TodayWidget() {
           <p className="py-1 text-center text-[11px] text-muted-foreground">No reminders today</p>
         ) : (
           <div className="space-y-1.5">
-            {reminders.slice(0, 5).map((r) => (
+            {reminders.slice(0, 3).map((r) => (
               <div key={r.id} className="flex items-center gap-2 text-xs">
                 <div className={cn('h-1.5 w-1.5 shrink-0 rounded-full', priorityColor(r.priority))} />
                 {r.reminderTime && (
@@ -104,6 +104,11 @@ function TodayWidget() {
                 <span className="truncate text-foreground">{r.title}</span>
               </div>
             ))}
+            {reminders.length > 3 && (
+              <div className="text-[10px] text-muted-foreground pt-1 pl-[18px]">
+                +{reminders.length - 3} more
+              </div>
+            )}
             <button
               onClick={() => navigate('/calendar')}
               className="mt-1.5 w-full rounded-md bg-primary/10 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"

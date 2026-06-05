@@ -197,8 +197,20 @@ export default function Commissions() {
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="shrink-0 pb-4 space-y-4 bg-background border-b border-border">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="shrink-0 pb-2 space-y-2 border-b border-border">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Search by agent code or name..."
+                className="pl-8 h-8 text-sm"
+              />
+            </div>
+          </div>
+
+           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
@@ -240,18 +252,6 @@ export default function Commissions() {
                 </div>
               </CardContent>
             </Card>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search by agent code or name..."
-                className="pl-8 h-8 text-sm"
-              />
-            </div>
           </div>
         </div>
 
@@ -361,7 +361,7 @@ export default function Commissions() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-4 space-y-4 bg-background border-b border-border">
+      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
             <ArrowLeft className="size-4 mr-1" /> All Agents

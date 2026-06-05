@@ -274,33 +274,7 @@ export default function Orders() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 pb-4 space-y-4 bg-background border-b border-border">
-        <div className="flex items-center justify-between">
-          <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto">
-            <Plus className="h-3.5 w-3.5" /> Create Order
-          </Button>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
-          {orderStats.map(s => {
-            const Icon = s.icon
-            return (
-              <Card key={s.label}>
-                <CardContent className="p-4 flex items-center gap-3">
-                  <div className={`rounded-lg ${s.bg} p-2`}>
-                    <Icon className={`h-5 w-5 ${s.color}`} />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{s.label}</p>
-                    <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-
+      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
         {/* Search + Filter */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1 max-w-xs">
@@ -325,6 +299,32 @@ export default function Orders() {
               ))}
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto">
+            <Plus className="h-3.5 w-3.5" /> Create Order
+          </Button>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+          {orderStats.map(s => {
+            const Icon = s.icon
+            return (
+              <Card key={s.label}>
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className={`rounded-lg ${s.bg} p-2`}>
+                    <Icon className={`h-5 w-5 ${s.color}`} />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">{s.label}</p>
+                    <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
       </div>
 

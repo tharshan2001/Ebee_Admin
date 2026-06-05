@@ -7,7 +7,7 @@ export default function Reports() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 pb-4 space-y-4 bg-background border-b border-border">
+      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
         <div className="flex items-center justify-between">
 
           <Button variant="outline" className="flex items-center gap-2 ml-auto">

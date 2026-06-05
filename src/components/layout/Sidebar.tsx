@@ -135,7 +135,7 @@ export default function Sidebar() {
             onClick={() => setProductsOpen(!productsOpen)}
             className={cn(
               isProductsActive && !productsOpen
-                ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
+                ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
                 : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
               'group flex w-full items-center gap-x-3.5 rounded-lg px-4 py-2 text-sm'
             )}
@@ -159,7 +159,7 @@ export default function Sidebar() {
                     className={({ isActive }) =>
                       cn(
                         isActive
-                          ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
+                          ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
                           : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                         'group flex items-center gap-x-3 rounded-lg px-4 py-2 text-sm'
                       )
@@ -184,7 +184,7 @@ export default function Sidebar() {
           className={({ isActive }) =>
             cn(
               isActive
-                ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
+                ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
                 : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
               'group flex gap-x-3.5 rounded-lg px-4 py-2 text-sm'
             )
@@ -225,7 +225,7 @@ export default function Sidebar() {
                 className={({ isActive }) =>
                   cn(
                     isActive
-                      ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
+                      ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
                       : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                     'group flex gap-x-3.5 rounded-lg px-4 py-2 text-sm'
                   )

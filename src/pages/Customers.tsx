@@ -202,7 +202,6 @@ export default function Customers() {
             />
           </div>
           <Button
-            variant="outline"
             onClick={openCreateModal}
             className="ml-auto"
           >

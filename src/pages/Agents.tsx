@@ -180,7 +180,6 @@ export default function Agents() {
             />
           </div>
           <Button
-            variant="outline"
             onClick={openCreate}
             className="ml-auto"
           >

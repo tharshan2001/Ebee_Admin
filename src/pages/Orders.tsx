@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
@@ -37,9 +38,11 @@ export default function Orders() {
   const [orderAgent, setOrderAgent] = useState<AgentResponse | null>(null);
   const [orderCustomer, setOrderCustomer] = useState<CustomerResponse | null>(null);
   const [orderDetailLoading, setOrderDetailLoading] = useState(false);
-  const [searchOrder, setSearchOrder] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [periodFilter, setPeriodFilter] = useState('');
+  const [searchOrder, setSearchOrder] = useState('');
   
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [products, setProducts] = useState<ProductResponse[]>([]);
@@ -54,6 +57,9 @@ export default function Orders() {
   const formDataRef = useRef(formData);
   useEffect(() => { formDataRef.current = formData; }, [formData]);
   const [submitting, setSubmitting] = useState(false);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const orderIdParam = searchParams.get('orderId');
 
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
@@ -92,6 +98,13 @@ export default function Orders() {
   useEffect(() => {
     fetchOrders();
   }, []);
+
+  useEffect(() => {
+    if (!orderIdParam) return;
+    orderService.getOrderById(orderIdParam)
+      .then(order => setViewingOrder(order))
+      .catch(() => toast.error('Order not found'));
+  }, [orderIdParam]);
 
   const fetchOrders = async () => {
     try {
@@ -140,15 +153,8 @@ export default function Orders() {
     setShowModal(true);
   };
 
-  const handleSearchOrder = async () => {
-    if (!searchOrder.trim()) return;
-    try {
-      const order = await orderService.getOrderByNumber(searchOrder.trim());
-      setViewingOrder(order);
-    } catch (err) {
-      toast.error('Order not found');
-    }
-  };
+  // Reset to page 1 when filters/search change
+  useEffect(() => { setCurrentPage(1) }, [statusFilter, periodFilter, searchOrder])
 
   const handleAddItem = () => {
     setOrderItems(prev => [...prev, { productItemCode: '', quantity: 1 }]);
@@ -231,6 +237,7 @@ export default function Orders() {
     if (!confirm(`Change status to ${status}?`)) return;
     try {
       await orderService.updateOrderStatus(orderId, status);
+      setViewingOrder(prev => prev ? { ...prev, status } : null);
       fetchOrders();
       toast.success(`Order status updated to ${status}`);
     } catch (err: any) {
@@ -242,6 +249,7 @@ export default function Orders() {
     if (!confirm('Cancel this order?')) return;
     try {
       await orderService.cancelOrder(orderId);
+      setViewingOrder(prev => prev ? { ...prev, status: 'CANCELLED' as OrderStatus } : null);
       fetchOrders();
       toast.success('Order cancelled');
     } catch (err: any) {
@@ -256,11 +264,38 @@ export default function Orders() {
 
   const filteredOrders = orders.filter(o => {
     if (statusFilter && o.status !== statusFilter) return false;
+    if (searchOrder.trim()) {
+      const q = searchOrder.trim().toLowerCase()
+      const matches =
+        o.orderNumber.toLowerCase().includes(q) ||
+        (o.customerName ?? '').toLowerCase().includes(q) ||
+        (o.customerPhone ?? '').toLowerCase().includes(q) ||
+        (o.agentName ?? '').toLowerCase().includes(q)
+      if (!matches) return false;
+    }
+    if (periodFilter) {
+      const now = Date.now()
+      const created = new Date(o.createdAt).getTime()
+      const ms = {
+        '1m': 30 * 24 * 60 * 60 * 1000,
+        '3m': 90 * 24 * 60 * 60 * 1000,
+        '6m': 180 * 24 * 60 * 60 * 1000,
+        '12m': 365 * 24 * 60 * 60 * 1000,
+        '3y': 3 * 365 * 24 * 60 * 60 * 1000,
+        '5y': 5 * 365 * 24 * 60 * 60 * 1000,
+      }[periodFilter] || 0
+      if (created < now - ms) return false;
+    }
     return true;
   });
 
+  const sortedOrders = [...filteredOrders].sort((a, b) => {
+    const dateA = new Date(a.createdAt).getTime()
+    const dateB = new Date(b.createdAt).getTime()
+    return sortOrder === 'desc' ? dateB - dateA : dateA - dateB
+  })
   const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE)
-  const paginatedOrders = filteredOrders.slice(
+  const paginatedOrders = sortedOrders.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
@@ -303,7 +338,6 @@ export default function Orders() {
               placeholder="Search orders..."
               value={searchOrder}
               onChange={(e) => setSearchOrder(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearchOrder()}
               className="pl-8 h-8 text-sm"
             />
           </div>
@@ -316,6 +350,29 @@ export default function Orders() {
               {STATUS_OPTIONS.map(s => (
                 <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+          <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as 'asc' | 'desc')}>
+            <SelectTrigger className="w-[130px] h-8 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="desc">Newest First</SelectItem>
+              <SelectItem value="asc">Oldest First</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v)}>
+            <SelectTrigger className="w-[130px] h-8 text-xs">
+              <SelectValue placeholder="All Time" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Time</SelectItem>
+              <SelectItem value="1m">1 Month</SelectItem>
+              <SelectItem value="3m">3 Months</SelectItem>
+              <SelectItem value="6m">6 Months</SelectItem>
+              <SelectItem value="12m">12 Months</SelectItem>
+              <SelectItem value="3y">3 Years</SelectItem>
+              <SelectItem value="5y">5 Years</SelectItem>
             </SelectContent>
           </Select>
           <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto">
@@ -405,7 +462,7 @@ export default function Orders() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon-sm" onClick={() => setViewingOrder(order)}>
+                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { prev.set('orderId', order.id); return prev }) }}>
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </div>
@@ -649,7 +706,7 @@ export default function Orders() {
       </Dialog>
 
       {/* View Order Dialog */}
-      <Dialog open={!!viewingOrder} onOpenChange={(open) => { if (!open) setViewingOrder(null); }}>
+      <Dialog open={!!viewingOrder} onOpenChange={(open) => { if (!open) { setViewingOrder(null); setSearchParams(prev => { prev.delete('orderId'); return prev }); } }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>

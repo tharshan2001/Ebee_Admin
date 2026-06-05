@@ -275,9 +275,8 @@ export default function Orders() {
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="shrink-0 pb-2 space-y-2 border-b border-border">
-        {/* Search + Filter */}
         <div className="flex items-center gap-2">
-          <div className="relative flex-1 max-w-xs">
+          <div className="relative max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               type="text"
@@ -299,9 +298,6 @@ export default function Orders() {
               ))}
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex items-center justify-between">
           <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto">
             <Plus className="h-3.5 w-3.5" /> Create Order
           </Button>

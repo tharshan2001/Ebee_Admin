@@ -168,20 +168,17 @@ export default function Agents() {
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="shrink-0 pb-2 space-y-2 border-b border-border">
-        {/* Search */}
-        <div className="relative max-w-xs">
-          <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Search by code, phone, or NIC..."
-            className="w-full pl-8 h-8 text-sm"
-            value={search}
-            onChange={(e) => handleSearchChange(e.target.value)}
-          />
-        </div>
-
-        <div className="flex items-center justify-between">
-
+        <div className="flex items-center gap-2">
+          <div className="relative max-w-xs">
+            <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Search by code, phone, or NIC..."
+              className="w-full pl-8 h-8 text-sm"
+              value={search}
+              onChange={(e) => handleSearchChange(e.target.value)}
+            />
+          </div>
           <Button
             variant="outline"
             onClick={openCreate}

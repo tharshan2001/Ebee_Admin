@@ -15,6 +15,7 @@ import Settings from './pages/Settings'
 import Calendar from './pages/Calendar'
 import ProductList from './pages/ProductList'
 import Categories from './pages/Categories'
+import Messaging from './pages/Messaging'
 import Login from './pages/Login'
 import './index.css'
 
@@ -169,6 +170,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Categories />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/messaging"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Messaging />
                   </AppLayout>
                 </ProtectedRoute>
               }

@@ -13,3 +13,4 @@ export { agentService, type AgentRequest, type AgentUpdateRequest, type AgentRes
 export { customerService, type CustomerRequest, type CustomerUpdateRequest, type CustomerResponse, type AddressRequest, type AddressResponse } from './customerService';
 export { categoryService, type Category } from './categoryService';
 export { profileService, type ProfileResponse, type UpdateProfileRequest, type PhotoUploadResponse, type UpdateSettingsRequest } from './profileService';
+export { messageService } from './messageService';

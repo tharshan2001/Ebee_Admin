@@ -13,6 +13,7 @@ import {
   Tags,
   ChevronDown,
   CalendarDays,
+  MessageSquare,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { reminderService } from '@/services/reminderService'
@@ -48,6 +49,7 @@ const sections: { name: string; items: NavItem[] }[] = [
       { name: 'Orders', href: '/orders', icon: ShoppingCart },
       { name: 'Delivery', href: '/delivery', icon: Truck },
       { name: 'Calendar', href: '/calendar', icon: CalendarDays },
+      { name: 'Messaging', href: '/messaging', icon: MessageSquare },
     ],
   },
   {

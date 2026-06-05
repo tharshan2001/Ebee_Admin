@@ -258,7 +258,7 @@ export default function Agents() {
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+                            <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
                               {agent.firstName?.[0] || agent.agentCode[0]}
                             </AvatarFallback>
                           </Avatar>
@@ -268,16 +268,16 @@ export default function Agents() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="tabular-nums text-muted-foreground">
+                      <TableCell className="tabular-nums">
                         {agent.agentCode}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell>
                         {agent.phoneNumber || '-'}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell>
                         {agent.district || '-'}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell>
                         {agent.nicNumber || '-'}
                       </TableCell>
                       <TableCell>
@@ -293,7 +293,7 @@ export default function Agents() {
                       <TableCell className="tabular-nums text-foreground">
                         LKR {agent.totalSales?.toLocaleString() || '0'}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell>
                         {agent.bankName ? (
                           <div>
                             <p className="text-xs">{agent.bankName}</p>
@@ -302,7 +302,7 @@ export default function Agents() {
                         ) : '-'}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={agent.isActive ? 'border-emerald-200 text-emerald-600' : 'border-destructive/30 text-destructive'}>
+                        <Badge variant="outline" className={agent.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}>
                           {agent.isActive ? 'active' : 'suspended'}
                         </Badge>
                       </TableCell>

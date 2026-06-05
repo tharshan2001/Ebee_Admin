@@ -29,11 +29,27 @@ const pageNames: Record<string, string> = {
   '/settings': 'Settings',
 }
 
+const pageSubtitles: Record<string, string> = {
+  '/': 'Overview of your business',
+  '/agents': 'Manage your sales agents',
+  '/customers': 'View and manage customers',
+  '/orders': 'Track customer orders and status',
+  '/products': 'Manage your product catalog',
+  '/products/categories': 'Organize products by categories',
+  '/calendar': 'Schedule events and reminders',
+  '/delivery': 'Assign and track deliveries',
+  '/commissions': 'Track agent commissions and payouts',
+  '/reports': 'Business analytics and reports',
+  '/messaging': 'Send broadcasts to agents and customers',
+  '/settings': 'Account and system settings',
+}
+
 export default function TopNav() {
   const { user, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const currentPage = pageNames[location.pathname] || ''
+  const currentSubtitle = pageSubtitles[location.pathname] || ''
   const [profile, setProfile] = useState<ProfileResponse | null>(null)
 
   useEffect(() => {
@@ -57,7 +73,12 @@ export default function TopNav() {
   return (
     <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-background shadow-sm px-4 sm:gap-x-6 sm:px-6 lg:px-8">
       <div className="flex flex-1 items-center gap-x-4 self-stretch lg:gap-x-6">
-        <h1 className="text-xl font-semibold text-foreground">{currentPage}</h1>
+        <div>
+          <h1 className="text-xl font-semibold text-foreground leading-tight">{currentPage}</h1>
+          {currentSubtitle && (
+            <p className="text-xs text-muted-foreground leading-tight mt-0.5">{currentSubtitle}</p>
+          )}
+        </div>
 
         <div className="ml-auto flex items-center gap-x-4 lg:gap-x-6">
           <div>

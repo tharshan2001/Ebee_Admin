@@ -14,12 +14,12 @@ import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../
 import { driverService, type DriverResponse } from '../services/driverService'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; color: string; dot: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-gray-200', dot: 'bg-gray-400' },
-  ASSIGNED: { label: 'Assigned', color: 'bg-blue-200', dot: 'bg-blue-500' },
-  PICKED_UP: { label: 'Picked Up', color: 'bg-purple-200', dot: 'bg-purple-500' },
-  IN_TRANSIT: { label: 'In Transit', color: 'bg-amber-200', dot: 'bg-amber-500' },
-  DELIVERED: { label: 'Delivered', color: 'bg-emerald-200', dot: 'bg-emerald-500' },
-  FAILED: { label: 'Failed', color: 'bg-red-200', dot: 'bg-destructive' },
+  PENDING: { label: 'Pending', color: 'bg-gray-100', dot: 'bg-gray-400' },
+  ASSIGNED: { label: 'Assigned', color: 'bg-blue-50', dot: 'bg-blue-500' },
+  PICKED_UP: { label: 'Picked Up', color: 'bg-purple-50', dot: 'bg-purple-500' },
+  IN_TRANSIT: { label: 'In Transit', color: 'bg-amber-50', dot: 'bg-amber-500' },
+  DELIVERED: { label: 'Delivered', color: 'bg-emerald-50', dot: 'bg-emerald-500' },
+  FAILED: { label: 'Failed', color: 'bg-red-50', dot: 'bg-destructive' },
 }
 
 const STATUSES = Object.keys(STATUS_CONFIG) as DeliveryStatus[]
@@ -246,7 +246,7 @@ export default function Delivery() {
               const config = STATUS_CONFIG[status]
               return (
                 <Card key={status} className="flex flex-col overflow-hidden">
-                  <div className={cn('px-3 py-2 flex items-center justify-between shrink-0', config.color)}>
+                  <div className={cn('px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border', config.color)}>
                     <div className="flex items-center gap-2">
                       <span className={cn('h-2 w-2 rounded-full', config.dot)} />
                       <span className="text-xs font-semibold text-foreground">{config.label}</span>

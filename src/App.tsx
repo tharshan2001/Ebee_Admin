@@ -16,6 +16,7 @@ import Calendar from './pages/Calendar'
 import ProductList from './pages/ProductList'
 import Categories from './pages/Categories'
 import Messaging from './pages/Messaging'
+import Drivers from './pages/Drivers'
 import Login from './pages/Login'
 import './index.css'
 
@@ -180,6 +181,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Messaging />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/drivers"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Drivers />
                   </AppLayout>
                 </ProtectedRoute>
               }

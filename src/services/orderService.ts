@@ -38,6 +38,13 @@ export interface OrderResponse {
   createdByName: string;
   createdAt: string;
   updatedAt: string;
+  district: string | null;
+  deliveryStatus: string | null;
+  deliveryAssignedToId: string | null;
+  deliveryAssignedToName: string | null;
+  deliveryScheduledDate: string | null;
+  deliveryNotes: string | null;
+  tripId: string | null;
   items: OrderItemResponse[];
 }
 

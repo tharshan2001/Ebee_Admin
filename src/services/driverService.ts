@@ -1,33 +1,76 @@
 import api from './api';
-import type { Driver } from '../types';
+
+export interface DriverResponse {
+  id: string;
+  userId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  licenseNumber: string;
+  contactNumber: string;
+  availability: 'AVAILABLE' | 'ON_TRIP' | 'OFFLINE' | 'SUSPENDED';
+  isActive: boolean;
+  createdAt: string;
+  generatedPassword?: string;
+}
+
+export interface CreateDriverRequest {
+  email: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber?: string;
+  licenseNumber?: string;
+  contactNumber?: string;
+}
+
+export interface UpdateDriverRequest {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  phoneNumber?: string;
+  licenseNumber?: string;
+  contactNumber?: string;
+}
+
+export interface UpdateAvailabilityRequest {
+  availability: DriverResponse['availability'];
+}
+
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+}
 
 export const driverService = {
-  getAllDrivers: async (): Promise<Driver[]> => {
-    const response = await api.get('/drivers');
-    return response.data.data;
+  getAllDrivers: async (params?: { availability?: string }): Promise<DriverResponse[]> => {
+    const response = await api.get<ApiResponse<DriverResponse[]>>('/drivers', { params });
+    return response.data.data ?? [];
   },
 
-  getDriverById: async (id: string): Promise<Driver> => {
-    const response = await api.get(`/drivers/${id}`);
-    return response.data.data;
+  getAvailableDrivers: async (): Promise<DriverResponse[]> => {
+    const response = await api.get<ApiResponse<DriverResponse[]>>('/drivers/available');
+    return response.data.data ?? [];
   },
 
-  getActiveDrivers: async (): Promise<Driver[]> => {
-    const response = await api.get('/drivers/active');
-    return response.data.data;
+  getDriverById: async (id: string): Promise<DriverResponse> => {
+    const response = await api.get<ApiResponse<DriverResponse>>(`/drivers/${id}`);
+    return response.data.data!;
   },
 
-  updateDriverStatus: async (id: string, status: Driver['status']): Promise<Driver> => {
-    const response = await api.patch(`/drivers/${id}/status`, null, {
-      params: { status },
-    });
-    return response.data.data;
+  createDriver: async (data: CreateDriverRequest): Promise<DriverResponse> => {
+    const response = await api.post<ApiResponse<DriverResponse>>('/drivers', data);
+    return response.data.data!;
   },
 
-  updateDriverLocation: async (id: string, lat: number, lng: number): Promise<Driver> => {
-    const response = await api.patch(`/drivers/${id}/location`, null, {
-      params: { lat, lng },
-    });
-    return response.data.data;
+  updateDriver: async (id: string, data: UpdateDriverRequest): Promise<DriverResponse> => {
+    const response = await api.patch<ApiResponse<DriverResponse>>(`/drivers/${id}`, data);
+    return response.data.data!;
+  },
+
+  updateAvailability: async (id: string, availability: DriverResponse['availability']): Promise<DriverResponse> => {
+    const response = await api.patch<ApiResponse<DriverResponse>>(`/drivers/${id}/availability`, { availability });
+    return response.data.data!;
   },
 };

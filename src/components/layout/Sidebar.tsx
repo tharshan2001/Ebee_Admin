@@ -47,6 +47,7 @@ const sections: { name: string; items: NavItem[] }[] = [
       { name: 'Customers', href: '/customers', icon: UserCheck },
       { name: 'Agents', href: '/agents', icon: Users },
       { name: 'Orders', href: '/orders', icon: ShoppingCart },
+      { name: 'Drivers', href: '/drivers', icon: Truck },
       { name: 'Delivery', href: '/delivery', icon: Truck },
       { name: 'Calendar', href: '/calendar', icon: CalendarDays },
       { name: 'Messaging', href: '/messaging', icon: MessageSquare },

@@ -20,6 +20,7 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; color: string; dot:
   IN_TRANSIT: { label: 'In Transit', color: 'bg-amber-50', dot: 'bg-amber-500' },
   DELIVERED: { label: 'Delivered', color: 'bg-emerald-50', dot: 'bg-emerald-500' },
   FAILED: { label: 'Failed', color: 'bg-red-50', dot: 'bg-destructive' },
+  FAILED_PERMANENT: { label: 'Failed (Perm)', color: 'bg-red-200', dot: 'bg-red-700' },
 }
 
 const STATUSES = Object.keys(STATUS_CONFIG) as DeliveryStatus[]
@@ -31,6 +32,7 @@ const NEXT_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
   IN_TRANSIT: 'DELIVERED',
   DELIVERED: null,
   FAILED: null,
+  FAILED_PERMANENT: null,
 }
 
 export default function Delivery() {
@@ -44,6 +46,8 @@ export default function Delivery() {
   const [availableDrivers, setAvailableDrivers] = useState<DriverResponse[]>([])
   const [selectedDriverId, setSelectedDriverId] = useState('')
   const [assigning, setAssigning] = useState(false)
+  const [failureReason, setFailureReason] = useState('')
+  const [showFailureDialog, setShowFailureDialog] = useState(false)
 
   const selectedDriverName = useMemo(() => {
     const driver = availableDrivers.find(d => d.userId === selectedDriverId)
@@ -128,10 +132,10 @@ export default function Delivery() {
     }
   }
 
-  const handleUpdateStatus = async (status: DeliveryStatus) => {
+  const handleUpdateStatus = async (status: DeliveryStatus, reason?: string) => {
     if (!selectedDelivery) return
     try {
-      await deliveryService.updateStatus(selectedDelivery.orderId, status)
+      await deliveryService.updateStatus(selectedDelivery.orderId, status, reason)
       toast.success(`Status updated to ${STATUS_CONFIG[status].label}`)
       setSelectedDelivery(null)
       fetchDeliveries()
@@ -361,6 +365,12 @@ export default function Delivery() {
                     <p className="text-xs mt-0.5">{new Date(selectedDelivery.deliveredAt).toLocaleString()}</p>
                   </div>
                 )}
+                {selectedDelivery.deliveryFailureReason && (
+                  <div className="mt-2">
+                    <p className="text-[11px] text-muted-foreground">Failure Reason</p>
+                    <p className="text-xs mt-0.5 text-destructive">{selectedDelivery.deliveryFailureReason}</p>
+                  </div>
+                )}
 
               </section>
 
@@ -372,34 +382,57 @@ export default function Delivery() {
                   <Circle className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Actions</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   {selectedDelivery.status === 'PENDING' && (
                     <Button size="sm" onClick={openAssignDriver}>
                       <User className="h-3.5 w-3.5 mr-1" /> Assign Driver
                     </Button>
                   )}
                   {selectedDelivery.status === 'ASSIGNED' && (
-                    <Button size="sm" onClick={() => handleUpdateStatus('PICKED_UP')}>
-                      Mark Picked Up
-                    </Button>
+                    <>
+                      <Button size="sm" onClick={() => handleUpdateStatus('PICKED_UP')}>
+                        Mark Picked Up
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }}>
+                        Mark Failed
+                      </Button>
+                    </>
                   )}
                   {selectedDelivery.status === 'PICKED_UP' && (
-                    <Button size="sm" onClick={() => handleUpdateStatus('IN_TRANSIT')}>
-                      Mark In Transit
-                    </Button>
+                    <>
+                      <Button size="sm" onClick={() => handleUpdateStatus('IN_TRANSIT')}>
+                        Mark In Transit
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }}>
+                        Mark Failed
+                      </Button>
+                    </>
                   )}
                   {selectedDelivery.status === 'IN_TRANSIT' && (
-                    <div className="flex gap-2">
+                    <>
                       <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleUpdateStatus('DELIVERED')}>
                         Mark Delivered
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('FAILED')}>
+                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }}>
                         Mark Failed
                       </Button>
-                    </div>
+                    </>
                   )}
-                  {['DELIVERED', 'FAILED'].includes(selectedDelivery.status) && (
-                    <p className="text-xs text-muted-foreground py-2">This delivery is {selectedDelivery.status.toLowerCase()}. No further actions available.</p>
+                  {selectedDelivery.status === 'FAILED' && (
+                    <>
+                      <Button size="sm" onClick={() => handleUpdateStatus('PENDING')}>
+                        Retry
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('FAILED_PERMANENT')}>
+                        Fail Permanently
+                      </Button>
+                    </>
+                  )}
+                  {selectedDelivery.status === 'DELIVERED' && (
+                    <p className="text-xs text-muted-foreground py-2">This delivery is delivered. No further actions available.</p>
+                  )}
+                  {selectedDelivery.status === 'FAILED_PERMANENT' && (
+                    <p className="text-xs text-muted-foreground py-2">This delivery is permanently failed. No further actions available.</p>
                   )}
                 </div>
               </section>
@@ -443,6 +476,43 @@ export default function Delivery() {
             <Button variant="ghost" onClick={() => setShowAssignDialog(false)}>Cancel</Button>
             <Button disabled={!selectedDriverId || assigning} onClick={handleAssignDriver}>
               {assigning ? 'Assigning...' : 'Assign'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Failure Reason Dialog */}
+      <Dialog open={showFailureDialog} onOpenChange={(open) => { if (!open) setShowFailureDialog(false) }}>
+        <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+            <DialogTitle className="text-base">Mark as Failed</DialogTitle>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowFailureDialog(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="px-6 py-4 space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Enter the reason for marking delivery <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span> as failed.
+            </p>
+            <textarea
+              value={failureReason}
+              onChange={(e) => setFailureReason(e.target.value)}
+              placeholder="e.g. Customer not available after 3 attempts"
+              className="w-full min-h-[80px] rounded-lg border border-border bg-background px-3 py-2 text-xs resize-none outline-none focus:border-foreground/30"
+              autoFocus
+            />
+          </div>
+          <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
+            <Button variant="ghost" onClick={() => setShowFailureDialog(false)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={!failureReason.trim()}
+              onClick={() => {
+                handleUpdateStatus('FAILED', failureReason.trim())
+                setShowFailureDialog(false)
+              }}
+            >
+              Confirm Failure
             </Button>
           </div>
         </DialogContent>

@@ -1,6 +1,6 @@
 import api from './api';
 
-export type DeliveryStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED';
+export type DeliveryStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED' | 'FAILED_PERMANENT';
 
 export interface DeliveryResponse {
   orderId: string;
@@ -15,6 +15,7 @@ export interface DeliveryResponse {
   notes: string | null;
   deliveredAt: string | null;
   tripId: string | null;
+  deliveryFailureReason: string | null;
 }
 
 interface ApiResponse<T> {
@@ -53,8 +54,10 @@ export const deliveryService = {
     return response.data.data!;
   },
 
-  updateStatus: async (orderId: string, status: DeliveryStatus): Promise<DeliveryResponse> => {
-    const response = await api.patch<ApiResponse<DeliveryResponse>>(`/deliveries/${orderId}/status`, { status });
+  updateStatus: async (orderId: string, status: DeliveryStatus, reason?: string): Promise<DeliveryResponse> => {
+    const body: { status: DeliveryStatus; reason?: string } = { status };
+    if (reason) body.reason = reason;
+    const response = await api.patch<ApiResponse<DeliveryResponse>>(`/deliveries/${orderId}/status`, body);
     return response.data.data!;
   },
 };

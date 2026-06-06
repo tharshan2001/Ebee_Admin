@@ -448,7 +448,6 @@ export default function Commissions() {
                 <TableRow>
                   <TableHead>Order</TableHead>
                   <TableHead className="text-right">Order Amount</TableHead>
-                  <TableHead className="text-right">Agent Total Sales</TableHead>
                   <TableHead className="text-right">Rate</TableHead>
                   <TableHead className="text-right">Commission</TableHead>
                   <TableHead>Status</TableHead>
@@ -459,11 +458,11 @@ export default function Commissions() {
               <TableBody>
                 {commissionsLoading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
                   </TableRow>
                 ) : paginatedCommissions.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
                   </TableRow>
                 ) : paginatedCommissions.map((c) => {
                   const badge = STATUS_BADGES[c.status];
@@ -471,7 +470,6 @@ export default function Commissions() {
                     <TableRow key={c.id} className="group">
                       <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
                       <TableCell className="text-right tabular-nums">LKR {c.orderAmount.toLocaleString()}</TableCell>
-                      <TableCell className="text-right tabular-nums">LKR {(c.agentTotalSales ?? selectedAgent?.totalSales ?? 0).toLocaleString()}</TableCell>
                       <TableCell className="text-right tabular-nums">{c.commissionRate}%</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">
                         LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}

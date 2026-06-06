@@ -39,7 +39,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="lg:pl-64 h-full flex flex-col min-h-0">
         <TopNav />
-        <main className="flex-1 flex flex-col min-h-0 py-6 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 flex flex-col min-h-0 py-6 px-4 sm:px-6 lg:px-8 overflow-y-auto">
           {children}
         </main>
       </div>

@@ -63,6 +63,7 @@ export default function ProductList() {
 
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
   const [searchSku, setSearchSku] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const pageSize = 10;
 
@@ -197,6 +198,8 @@ export default function ProductList() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       const baseData = {
         name: formData.name.trim(),
@@ -229,6 +232,8 @@ export default function ProductList() {
     } catch (error) {
       console.error('[Products] Failed to save product:', error);
       toast.error(`Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -551,8 +556,8 @@ export default function ProductList() {
             <Button type="button" variant="ghost" onClick={closeModal}>
               Cancel
             </Button>
-            <Button type="submit" onClick={handleSubmit}>
-              {showEditModal ? 'Update Product' : 'Create Product'}
+            <Button type="submit" disabled={submitting} onClick={handleSubmit}>
+              {submitting ? 'Saving...' : showEditModal ? 'Update Product' : 'Create Product'}
             </Button>
           </div>
         </DialogContent>
@@ -940,9 +945,21 @@ export default function ProductList() {
                       }}>
                         <Pencil className="size-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                      {product.isActive ? (
+                        <Button variant="ghost" size="icon-sm" onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="icon-sm" onClick={async () => {
+                          try {
+                            const updated = await productService.activateProduct(product.id);
+                            setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
+                            toast.success(`"${updated.name}" activated`);
+                          } catch { toast.error('Failed to activate product'); }
+                        }} className="text-emerald-600 hover:text-emerald-700">
+                          <CheckCircle2 className="size-3.5" />
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

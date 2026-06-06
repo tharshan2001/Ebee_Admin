@@ -1,102 +1,440 @@
-import { Truck, MapPin } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { useState, useEffect, useMemo } from 'react'
+import { toast } from 'sonner'
+import { Truck, MapPin, Search, X, ChevronLeft, ChevronRight, User, CalendarDays, Phone, Circle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Separator } from '@/components/ui/separator'
+import { Label } from '@/components/ui/label'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
+import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
+import { driverService, type DriverResponse } from '../services/driverService'
 
-const columns = [
-  { id: 'ready', title: 'Ready for Delivery', color: '[#00d992]' },
-  { id: 'en_route', title: 'En Route', color: '[#818cf8]' },
-  { id: 'delivered', title: 'Delivered', color: '[#008b00]' },
-  { id: 'failed', title: 'Failed', color: '[#fb565b]' },
-]
+const STATUS_CONFIG: Record<DeliveryStatus, { label: string; color: string; dot: string }> = {
+  PENDING: { label: 'Pending', color: 'bg-gray-200', dot: 'bg-gray-400' },
+  ASSIGNED: { label: 'Assigned', color: 'bg-blue-200', dot: 'bg-blue-500' },
+  PICKED_UP: { label: 'Picked Up', color: 'bg-purple-200', dot: 'bg-purple-500' },
+  IN_TRANSIT: { label: 'In Transit', color: 'bg-amber-200', dot: 'bg-amber-500' },
+  DELIVERED: { label: 'Delivered', color: 'bg-emerald-200', dot: 'bg-emerald-500' },
+  FAILED: { label: 'Failed', color: 'bg-red-200', dot: 'bg-destructive' },
+}
 
-const deliveries = [
-  { id: '1', orderId: 'ORD-1041', customer: 'Maria Garcia', address: '456 Oak Ave', product: 'Refrigerator XL200', driver: 'Dave M.', status: 'en_route' },
-  { id: '2', orderId: 'ORD-1042', customer: 'James Wilson', address: '123 Main St', product: 'Washing Machine WM500', driver: 'Dave M.', status: 'delivered' },
-  { id: '3', orderId: 'ORD-1043', customer: 'Anna Ruiz', address: '987 Cedar Ln', product: 'Dishwasher DW300', driver: 'Steve K.', status: 'ready' },
-  { id: '4', orderId: 'ORD-1044', customer: 'Peter Jones', address: '147 Birch Rd', product: 'Microwave MW100', driver: 'Steve K.', status: 'ready' },
-  { id: '5', orderId: 'ORD-1045', customer: 'Lisa Chen', address: '258 Spruce St', product: 'Oven OV400', driver: 'Dave M.', status: 'failed' },
-]
+const STATUSES = Object.keys(STATUS_CONFIG) as DeliveryStatus[]
+
+const NEXT_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
+  PENDING: null,
+  ASSIGNED: 'PICKED_UP',
+  PICKED_UP: 'IN_TRANSIT',
+  IN_TRANSIT: 'DELIVERED',
+  DELIVERED: null,
+  FAILED: null,
+}
 
 export default function Delivery() {
+  const [deliveries, setDeliveries] = useState<DeliveryResponse[]>([])
+  const [loading, setLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState('')
+  const [districtFilter, setDistrictFilter] = useState('')
+  const [myDeliveriesOnly, setMyDeliveriesOnly] = useState(false)
+  const [selectedDelivery, setSelectedDelivery] = useState<DeliveryResponse | null>(null)
+  const [showAssignDialog, setShowAssignDialog] = useState(false)
+  const [availableDrivers, setAvailableDrivers] = useState<DriverResponse[]>([])
+  const [selectedDriverId, setSelectedDriverId] = useState('')
+  const [assigning, setAssigning] = useState(false)
+
+  useEffect(() => {
+    fetchDeliveries()
+  }, [myDeliveriesOnly])
+
+  const fetchDeliveries = async () => {
+    setLoading(true)
+    try {
+      const data = myDeliveriesOnly
+        ? await deliveryService.getMyDeliveries()
+        : await deliveryService.getDeliveries()
+      setDeliveries(data)
+    } catch {
+      toast.error('Failed to load deliveries')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const districts = useMemo(() => {
+    const set = new Set(deliveries.map(d => d.district))
+    return Array.from(set).sort()
+  }, [deliveries])
+
+  const filteredDeliveries = useMemo(() => {
+    let result = deliveries
+    if (statusFilter) result = result.filter(d => d.status === statusFilter)
+    if (districtFilter) result = result.filter(d => d.district === districtFilter)
+    return result
+  }, [deliveries, statusFilter, districtFilter])
+
+  const groupedDeliveries = useMemo(() => {
+    const map = new Map<DeliveryStatus, DeliveryResponse[]>()
+    for (const s of STATUSES) map.set(s, [])
+    for (const d of filteredDeliveries) {
+      const list = map.get(d.status)
+      if (list) list.push(d)
+    }
+    return map
+  }, [filteredDeliveries])
+
+  const openAssignDriver = async () => {
+    try {
+      const drivers = await driverService.getAvailableDrivers()
+      setAvailableDrivers(drivers)
+      setSelectedDriverId('')
+      setShowAssignDialog(true)
+    } catch {
+      toast.error('Failed to load available drivers')
+    }
+  }
+
+  const handleAssignDriver = async () => {
+    if (!selectedDelivery || !selectedDriverId) return
+    setAssigning(true)
+    try {
+      await deliveryService.assignDriver(selectedDelivery.orderId, selectedDriverId)
+      toast.success('Driver assigned')
+      setShowAssignDialog(false)
+      setSelectedDelivery(null)
+      fetchDeliveries()
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to assign driver')
+    } finally {
+      setAssigning(false)
+    }
+  }
+
+  const handleUpdateStatus = async (status: DeliveryStatus) => {
+    if (!selectedDelivery) return
+    try {
+      await deliveryService.updateStatus(selectedDelivery.orderId, status)
+      toast.success(`Status updated to ${STATUS_CONFIG[status].label}`)
+      setSelectedDelivery(null)
+      fetchDeliveries()
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to update status')
+    }
+  }
+
+  const pendingCount = deliveries.filter(d => d.status === 'PENDING').length
+  const inTransitCount = deliveries.filter(d => ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'].includes(d.status)).length
+  const deliveredToday = deliveries.filter(d => {
+    if (d.status !== 'DELIVERED' || !d.deliveredAt) return false
+    return new Date(d.deliveredAt).toDateString() === new Date().toDateString()
+  }).length
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="shrink-0 pb-2 space-y-2 border-b border-border">
-        <div className="flex items-center justify-between">
-
-          <Button variant="outline" size="sm" className="flex items-center gap-2 ml-auto">
-            <Truck className="h-4 w-4" />
-            Assign Driver
-          </Button>
+        <div className="flex items-center gap-2">
+          {myDeliveriesOnly ? (
+            <Button variant="secondary" size="sm" className="h-8 text-xs gap-1.5" onClick={() => setMyDeliveriesOnly(false)}>
+              <Truck className="h-3.5 w-3.5" /> All Deliveries
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => setMyDeliveriesOnly(true)}>
+              <User className="h-3.5 w-3.5" /> My Deliveries
+            </Button>
+          )}
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[140px] h-8 text-xs">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Statuses</SelectItem>
+              {STATUSES.map(s => (
+                <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={districtFilter} onValueChange={setDistrictFilter}>
+            <SelectTrigger className="w-[150px] h-8 text-xs">
+              <SelectValue placeholder="All Districts" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Districts</SelectItem>
+              {districts.map(d => (
+                <SelectItem key={d} value={d}>{d}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Live Map Placeholder */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium text-foreground">Live Driver Map</h3>
-              <span className="flex items-center gap-2 text-xs text-steel">
-                <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-                3 Drivers On Duty
-              </span>
-            </div>
-            <div className="mt-3 flex h-32 items-center justify-center rounded-lg border border-border bg-surface">
-              <div className="text-center">
-                <MapPin className="mx-auto h-8 w-8 text-ink" />
-                <p className="mt-1 text-xs text-steel">
-                  Live GPS map view will render here
-                </p>
+        {/* Stats */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-surface p-2">
+                <Truck className="h-5 w-5 text-foreground" />
               </div>
-            </div>
-          </CardContent>
-        </Card>
+              <div>
+                <p className="text-sm text-muted-foreground">Total</p>
+                <p className="text-2xl font-semibold tabular-nums">{deliveries.length}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-gray-600/10 p-2">
+                <Circle className="h-5 w-5 text-gray-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Pending</p>
+                <p className="text-2xl font-semibold tabular-nums text-gray-600">{pendingCount}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-amber-600/10 p-2">
+                <Truck className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">In Transit</p>
+                <p className="text-2xl font-semibold tabular-nums text-amber-600">{inTransitCount}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-emerald-600/10 p-2">
+                <Truck className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Delivered Today</p>
+                <p className="text-2xl font-semibold tabular-nums text-emerald-600">{deliveredToday}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Kanban Board */}
-      <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 h-full">
-          {columns.map((column) => {
-            const columnDeliveries = deliveries.filter(d => d.status === column.id)
-            return (
-              <Card key={column.id} className="flex flex-col">
-                <CardContent className="p-4 flex flex-col min-h-0">
-                  <div className="flex items-center justify-between shrink-0">
-                    <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
-                      <span className={cn(
-                        "h-2 w-2 rounded-full",
-                        column.color === '[#00d992]' && "bg-emerald-500",
-                        column.color === '[#818cf8]' && "bg-blue-400",
-                        column.color === '[#008b00]' && "bg-emerald-500",
-                        column.color === '[#fb565b]' && "bg-destructive"
-                      )}></span>
-                      {column.title}
-                    </h4>
-                    <Badge variant="secondary">{columnDeliveries.length}</Badge>
+      <div className="flex-1 overflow-y-auto min-h-0 py-3">
+        {loading ? (
+          <div className="flex justify-center p-8 text-muted-foreground">Loading deliveries...</div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full">
+            {STATUSES.map((status) => {
+              const items = groupedDeliveries.get(status) || []
+              const config = STATUS_CONFIG[status]
+              return (
+                <Card key={status} className="flex flex-col overflow-hidden">
+                  <div className={cn('px-3 py-2 flex items-center justify-between shrink-0', config.color)}>
+                    <div className="flex items-center gap-2">
+                      <span className={cn('h-2 w-2 rounded-full', config.dot)} />
+                      <span className="text-xs font-semibold text-foreground">{config.label}</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[11px] h-5 px-1.5">{items.length}</Badge>
                   </div>
-                  <div className="mt-3 flex-1 space-y-2 overflow-y-auto min-h-0">
-                    {columnDeliveries.map((delivery) => (
-                      <div key={delivery.id} className="rounded-lg border border-border p-3 hover:border-ink cursor-pointer transition-colors bg-card">
+                  <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
+                    {items.length === 0 ? (
+                      <p className="text-[11px] text-muted-foreground text-center py-6">No deliveries</p>
+                    ) : items.map((d) => (
+                      <div
+                        key={d.orderId}
+                        className="rounded-lg border border-border p-2.5 hover:border-foreground/30 cursor-pointer transition-colors bg-card"
+                        onClick={() => setSelectedDelivery(d)}
+                      >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs tabular-nums text-steel">{delivery.orderId}</span>
-                          <span className="text-xs text-steel">{delivery.driver}</span>
+                          <span className="text-xs tabular-nums font-medium text-foreground">{d.orderNumber}</span>
+                          {d.driverName && (
+                            <span className="text-[10px] text-muted-foreground">{d.driverName}</span>
+                          )}
                         </div>
-                        <p className="mt-1 text-sm font-medium text-foreground">{delivery.customer}</p>
-                        <p className="text-xs text-steel">{delivery.product}</p>
-                        <p className="mt-1 text-xs text-steel flex items-center gap-1">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          {delivery.address}
-                        </p>
+                        <p className="mt-1 text-xs text-foreground">{d.customerName || '—'}</p>
+                        <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
+                          <MapPin className="h-2.5 w-2.5" />
+                          {d.district}
+                        </div>
+                        {d.scheduledDate && (
+                          <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <CalendarDays className="h-2.5 w-2.5" />
+                            {d.scheduledDate}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
+                </Card>
+              )
+            })}
+          </div>
+        )}
       </div>
+
+      {/* Delivery Detail Dialog */}
+      <Dialog open={!!selectedDelivery} onOpenChange={(open) => { if (!open) setSelectedDelivery(null) }}>
+        <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+            <div>
+              <DialogTitle className="text-base">{selectedDelivery?.orderNumber}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">Delivery Detail</p>
+            </div>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setSelectedDelivery(null)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          {selectedDelivery && (
+            <div className="px-6 py-4 space-y-3">
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <Truck className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Delivery Information</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Status</p>
+                    <Badge variant="outline" className={`gap-1.5 mt-0.5 ${STATUS_CONFIG[selectedDelivery.status]?.color.replace('bg-', 'text-').replace('-200', '-600')} border-current/30`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${STATUS_CONFIG[selectedDelivery.status]?.dot}`} />
+                      {STATUS_CONFIG[selectedDelivery.status]?.label}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">District</p>
+                    <p className="text-xs font-medium flex items-center gap-1 mt-0.5">
+                      <MapPin className="h-3 w-3 text-muted-foreground" />
+                      {selectedDelivery.district}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Customer</p>
+                    <p className="text-xs font-medium">{selectedDelivery.customerName || '—'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Phone</p>
+                    <p className="text-xs font-medium flex items-center gap-1">
+                      <Phone className="h-3 w-3 text-muted-foreground" />
+                      {selectedDelivery.customerPhone || '—'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Driver</p>
+                    <p className="text-xs font-medium flex items-center gap-1">
+                      <User className="h-3 w-3 text-muted-foreground" />
+                      {selectedDelivery.driverName || 'Unassigned'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Scheduled</p>
+                    <p className="text-xs font-medium flex items-center gap-1">
+                      <CalendarDays className="h-3 w-3 text-muted-foreground" />
+                      {selectedDelivery.scheduledDate || '—'}
+                    </p>
+                  </div>
+                </div>
+                {selectedDelivery.notes && (
+                  <div className="mt-2">
+                    <p className="text-[11px] text-muted-foreground">Notes</p>
+                    <p className="text-xs mt-0.5">{selectedDelivery.notes}</p>
+                  </div>
+                )}
+                {selectedDelivery.deliveredAt && (
+                  <div className="mt-2">
+                    <p className="text-[11px] text-muted-foreground">Delivered At</p>
+                    <p className="text-xs mt-0.5">{new Date(selectedDelivery.deliveredAt).toLocaleString()}</p>
+                  </div>
+                )}
+                {selectedDelivery.failureReason && (
+                  <div className="mt-2">
+                    <p className="text-[11px] text-muted-foreground">Failure Reason</p>
+                    <p className="text-xs mt-0.5 text-destructive">{selectedDelivery.failureReason}</p>
+                  </div>
+                )}
+              </section>
+
+              <Separator />
+
+              {/* Actions */}
+              <section>
+                <div className="flex items-center gap-2 mb-2">
+                  <Circle className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Actions</span>
+                </div>
+                <div className="flex gap-2">
+                  {selectedDelivery.status === 'PENDING' && (
+                    <Button size="sm" onClick={openAssignDriver}>
+                      <User className="h-3.5 w-3.5 mr-1" /> Assign Driver
+                    </Button>
+                  )}
+                  {selectedDelivery.status === 'ASSIGNED' && (
+                    <Button size="sm" onClick={() => handleUpdateStatus('PICKED_UP')}>
+                      Mark Picked Up
+                    </Button>
+                  )}
+                  {selectedDelivery.status === 'PICKED_UP' && (
+                    <Button size="sm" onClick={() => handleUpdateStatus('IN_TRANSIT')}>
+                      Mark In Transit
+                    </Button>
+                  )}
+                  {selectedDelivery.status === 'IN_TRANSIT' && (
+                    <div className="flex gap-2">
+                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleUpdateStatus('DELIVERED')}>
+                        Mark Delivered
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('FAILED')}>
+                        Mark Failed
+                      </Button>
+                    </div>
+                  )}
+                  {['DELIVERED', 'FAILED'].includes(selectedDelivery.status) && (
+                    <p className="text-xs text-muted-foreground py-2">This delivery is {selectedDelivery.status.toLowerCase()}. No further actions available.</p>
+                  )}
+                </div>
+              </section>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Assign Driver Dialog */}
+      <Dialog open={showAssignDialog} onOpenChange={(open) => { if (!open) setShowAssignDialog(false) }}>
+        <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+            <DialogTitle className="text-base">Assign Driver</DialogTitle>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowAssignDialog(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="px-6 py-4 space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Select a driver for delivery <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span>
+            </p>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Available Drivers</Label>
+              <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="Choose a driver..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableDrivers.length === 0 ? (
+                    <SelectItem value="" disabled>No available drivers</SelectItem>
+                  ) : availableDrivers.map(d => (
+                    <SelectItem key={d.id} value={d.id}>
+                      {d.firstName} {d.lastName} — {d.licenseNumber}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
+            <Button variant="ghost" onClick={() => setShowAssignDialog(false)}>Cancel</Button>
+            <Button disabled={!selectedDriverId || assigning} onClick={handleAssignDriver}>
+              {assigning ? 'Assigning...' : 'Assign'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

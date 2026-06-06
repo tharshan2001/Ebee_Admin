@@ -23,7 +23,7 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; color: string; dot:
   FAILED_PERMANENT: { label: 'Failed (Perm)', color: 'bg-red-200', dot: 'bg-red-700' },
 }
 
-const STATUSES = Object.keys(STATUS_CONFIG) as DeliveryStatus[]
+const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'FAILED_PERMANENT')
 
 const NEXT_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
   PENDING: null,
@@ -97,7 +97,7 @@ export default function Delivery() {
 
   const groupedDeliveries = useMemo(() => {
     const map = new Map<DeliveryStatus, DeliveryResponse[]>()
-    for (const s of STATUSES) map.set(s, [])
+    for (const s of KANBAN_STATUSES) map.set(s, [])
     for (const d of filteredDeliveries) {
       const list = map.get(d.status)
       if (list) list.push(d)
@@ -245,7 +245,7 @@ export default function Delivery() {
           <div className="flex justify-center p-8 text-muted-foreground">Loading deliveries...</div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full">
-            {STATUSES.map((status) => {
+            {KANBAN_STATUSES.map((status) => {
               const items = groupedDeliveries.get(status) || []
               const config = STATUS_CONFIG[status]
               return (

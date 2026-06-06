@@ -36,9 +36,8 @@ const NEXT_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
 export default function Delivery() {
   const [deliveries, setDeliveries] = useState<DeliveryResponse[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState('')
   const [districtFilter, setDistrictFilter] = useState('')
-  const [myDeliveriesOnly, setMyDeliveriesOnly] = useState(false)
+  const [unassignedOnly, setUnassignedOnly] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDelivery, setSelectedDelivery] = useState<DeliveryResponse | null>(null)
   const [showAssignDialog, setShowAssignDialog] = useState(false)
@@ -46,19 +45,20 @@ export default function Delivery() {
   const [selectedDriverId, setSelectedDriverId] = useState('')
   const [assigning, setAssigning] = useState(false)
 
+  const selectedDriverName = useMemo(() => {
+    const driver = availableDrivers.find(d => d.userId === selectedDriverId)
+    return driver ? `${driver.firstName} ${driver.lastName} — ${driver.licenseNumber}` : ''
+  }, [availableDrivers, selectedDriverId])
+
   useEffect(() => {
     fetchDeliveries()
-  }, [myDeliveriesOnly])
+  }, [])
 
   const fetchDeliveries = async () => {
     setLoading(true)
     try {
-      const data = myDeliveriesOnly
-        ? await deliveryService.getMyDeliveries()
-        : await deliveryService.getDeliveries()
+      const data = await deliveryService.getDeliveries()
       console.log('[Delivery] deliveries fetched:', data.length)
-      console.log('[Delivery] first 3 with district:', data.filter(d => d.district).slice(0, 3).map(d => ({ orderNumber: d.orderNumber, district: d.district })))
-      console.log('[Delivery] all districts:', [...new Set(data.map(d => d.district))])
       setDeliveries(data)
     } catch {
       toast.error('Failed to load deliveries')
@@ -76,8 +76,8 @@ export default function Delivery() {
 
   const filteredDeliveries = useMemo(() => {
     let result = deliveries
-    if (statusFilter) result = result.filter(d => d.status === statusFilter)
     if (districtFilter) result = result.filter(d => d.district === districtFilter)
+    if (unassignedOnly) result = result.filter(d => !d.driverId)
     if (searchQuery) {
       const q = searchQuery.toLowerCase()
       result = result.filter(d =>
@@ -89,7 +89,7 @@ export default function Delivery() {
       )
     }
     return result
-  }, [deliveries, statusFilter, districtFilter, searchQuery])
+  }, [deliveries, districtFilter, unassignedOnly, searchQuery])
 
   const groupedDeliveries = useMemo(() => {
     const map = new Map<DeliveryStatus, DeliveryResponse[]>()
@@ -152,15 +152,13 @@ export default function Delivery() {
       {/* Header */}
       <div className="shrink-0 pb-2 space-y-2 border-b border-border">
         <div className="flex items-center gap-2">
-          {myDeliveriesOnly ? (
-            <Button variant="secondary" size="sm" className="h-8 text-xs gap-1.5" onClick={() => setMyDeliveriesOnly(false)}>
-              <Truck className="h-3.5 w-3.5" /> All Deliveries
-            </Button>
-          ) : (
-            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => setMyDeliveriesOnly(true)}>
-              <User className="h-3.5 w-3.5" /> My Deliveries
-            </Button>
-          )}
+          <Button
+            variant={unassignedOnly ? "secondary" : "outline"}
+            size="sm" className="h-8 text-xs gap-1.5"
+            onClick={() => setUnassignedOnly(!unassignedOnly)}
+          >
+            <User className="h-3.5 w-3.5" /> {unassignedOnly ? 'Unassigned' : 'All Deliveries'}
+          </Button>
           <div className="relative flex-1 max-w-[240px]">
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
@@ -175,17 +173,6 @@ export default function Delivery() {
               </button>
             )}
           </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[140px] h-8 text-xs">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">All Statuses</SelectItem>
-              {STATUSES.map(s => (
-                <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Select value={districtFilter} onValueChange={setDistrictFilter}>
             <SelectTrigger className="w-[150px] h-8 text-xs">
               <SelectValue placeholder="All Districts" />
@@ -436,15 +423,15 @@ export default function Delivery() {
             </p>
             <div>
               <Label className="text-[11px] text-muted-foreground mb-1 block">Available Drivers</Label>
-              <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="Choose a driver..." />
+               <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
+                <SelectTrigger className="h-8 text-xs min-w-[260px]">
+                  {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}
                 </SelectTrigger>
                 <SelectContent>
                   {availableDrivers.length === 0 ? (
                     <SelectItem value="" disabled>No available drivers</SelectItem>
                   ) : availableDrivers.map(d => (
-                    <SelectItem key={d.id} value={d.id}>
+                    <SelectItem key={d.id} value={d.userId}>
                       {d.firstName} {d.lastName} — {d.licenseNumber}
                     </SelectItem>
                   ))}

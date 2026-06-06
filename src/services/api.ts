@@ -20,11 +20,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const REASON_MAP: Record<number, string> = {
+  401: 'session_expired',
+  403: 'forbidden',
+};
+
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401) {
-      window.location.href = '/login';
+    if (!error.response) {
+      window.location.href = '/login?reason=network_error';
+    } else {
+      const reason = REASON_MAP[error.response.status];
+      if (reason) {
+        window.location.href = `/login?reason=${reason}`;
+      }
     }
     return Promise.reject(error);
   }

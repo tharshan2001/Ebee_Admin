@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -6,11 +6,29 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
+const REASON_MESSAGES: Record<string, string> = {
+  session_expired: 'Your session has expired. Please sign in again.',
+  forbidden: 'You do not have permission to access that resource. Please sign in with a different account.',
+  network_error: 'Unable to connect to the server. Please check your connection and try again.',
+};
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [reasonMessage, setReasonMessage] = useState('');
   const { login, isLoading, error, clearError } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reason = params.get('reason');
+    if (reason && REASON_MESSAGES[reason]) {
+      setReasonMessage(REASON_MESSAGES[reason]);
+      params.delete('reason');
+      const newUrl = params.toString() ? `?${params.toString()}` : window.location.pathname;
+      window.history.replaceState(null, '', newUrl);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,6 +50,12 @@ export default function Login() {
           <CardDescription className="text-sm text-steel">Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent>
+          {reasonMessage && (
+            <div className="mb-4 flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200 p-3 rounded-md text-sm">
+              <span>{reasonMessage}</span>
+              <button onClick={() => setReasonMessage('')} className="ml-2 text-amber-800 hover:text-amber-600 font-bold">×</button>
+            </div>
+          )}
           {error && (
             <div className="mb-4 flex items-center justify-between bg-destructive/10 text-destructive p-3 rounded-md text-sm">
               <span>{error}</span>

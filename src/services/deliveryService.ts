@@ -7,15 +7,14 @@ export interface DeliveryResponse {
   orderNumber: string;
   customerName: string | null;
   customerPhone: string | null;
-  district: string;
+  district: string | null;
   status: DeliveryStatus;
   driverId: string | null;
   driverName: string | null;
   scheduledDate: string | null;
   notes: string | null;
-  tripId: string | null;
   deliveredAt: string | null;
-  failureReason: string | null;
+  tripId: string | null;
 }
 
 interface ApiResponse<T> {
@@ -27,12 +26,21 @@ interface ApiResponse<T> {
 export const deliveryService = {
   getDeliveries: async (params?: { status?: string; district?: string; tripId?: string }): Promise<DeliveryResponse[]> => {
     const response = await api.get<ApiResponse<DeliveryResponse[]>>('/deliveries', { params });
-    return response.data.data ?? [];
+    const items = response.data.data ?? [];
+    console.log('[deliveryService] getDeliveries raw response:', response.data);
+    console.log('[deliveryService] getDeliveries items count:', items.length);
+    if (items.length > 0) {
+      console.log('[deliveryService] first item keys:', Object.keys(items[0]));
+      console.log('[deliveryService] first item district field:', items[0].district);
+    }
+    return items;
   },
 
   getMyDeliveries: async (): Promise<DeliveryResponse[]> => {
     const response = await api.get<ApiResponse<DeliveryResponse[]>>('/deliveries/mine');
-    return response.data.data ?? [];
+    const items = response.data.data ?? [];
+    console.log('[deliveryService] getMyDeliveries raw response:', response.data);
+    return items;
   },
 
   getDeliveryDetail: async (orderId: string): Promise<DeliveryResponse> => {

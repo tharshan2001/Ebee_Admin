@@ -55,6 +55,9 @@ export default function Delivery() {
       const data = myDeliveriesOnly
         ? await deliveryService.getMyDeliveries()
         : await deliveryService.getDeliveries()
+      console.log('[Delivery] deliveries fetched:', data.length)
+      console.log('[Delivery] first 3 with district:', data.filter(d => d.district).slice(0, 3).map(d => ({ orderNumber: d.orderNumber, district: d.district })))
+      console.log('[Delivery] all districts:', [...new Set(data.map(d => d.district))])
       setDeliveries(data)
     } catch {
       toast.error('Failed to load deliveries')
@@ -65,7 +68,9 @@ export default function Delivery() {
 
   const districts = useMemo(() => {
     const set = new Set(deliveries.map(d => d.district))
-    return Array.from(set).sort()
+    const arr = Array.from(set).sort()
+    console.log('[Delivery] district options:', arr)
+    return arr
   }, [deliveries])
 
   const filteredDeliveries = useMemo(() => {
@@ -239,11 +244,11 @@ export default function Delivery() {
                   <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
                     {items.length === 0 ? (
                       <p className="text-[11px] text-muted-foreground text-center py-6">No deliveries</p>
-                    ) : items.map((d) => (
+                    ) : items.map((d, idx) => (
                       <div
                         key={d.orderId}
                         className="rounded-lg border border-border p-2.5 hover:border-foreground/30 cursor-pointer transition-colors bg-card"
-                        onClick={() => setSelectedDelivery(d)}
+                        onClick={() => { console.log('[Delivery] clicked card:', d.orderNumber, 'district:', d.district); setSelectedDelivery(d) }}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs tabular-nums font-medium text-foreground">{d.orderNumber}</span>
@@ -254,7 +259,7 @@ export default function Delivery() {
                         <p className="mt-1 text-xs text-foreground">{d.customerName || '—'}</p>
                         <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
                           <MapPin className="h-2.5 w-2.5" />
-                          {d.district}
+                          {(() => { const val = d.district || '—'; if (idx < 3) console.log('[Delivery] card render district:', d.orderNumber, val); return val })()}
                         </div>
                         {d.scheduledDate && (
                           <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
@@ -303,7 +308,7 @@ export default function Delivery() {
                     <p className="text-[11px] text-muted-foreground">District</p>
                     <p className="text-xs font-medium flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3 text-muted-foreground" />
-                      {selectedDelivery.district}
+                      {selectedDelivery.district || '—'}
                     </p>
                   </div>
                   <div>
@@ -344,12 +349,7 @@ export default function Delivery() {
                     <p className="text-xs mt-0.5">{new Date(selectedDelivery.deliveredAt).toLocaleString()}</p>
                   </div>
                 )}
-                {selectedDelivery.failureReason && (
-                  <div className="mt-2">
-                    <p className="text-[11px] text-muted-foreground">Failure Reason</p>
-                    <p className="text-xs mt-0.5 text-destructive">{selectedDelivery.failureReason}</p>
-                  </div>
-                )}
+
               </section>
 
               <Separator />

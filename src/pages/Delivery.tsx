@@ -154,8 +154,8 @@ export default function Delivery() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
-        <div className="flex items-center gap-2">
+      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
+        <div className="flex items-center gap-3">
           <Button
             variant={unassignedOnly ? "secondary" : "outline"}
             size="sm" className="h-8 text-xs gap-1.5"
@@ -266,12 +266,10 @@ export default function Delivery() {
                         className="rounded-lg border border-border p-2.5 hover:border-foreground/30 cursor-pointer transition-colors bg-card"
                         onClick={() => { console.log('[Delivery] clicked card:', d.orderNumber, 'district:', d.district); setSelectedDelivery(d) }}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs tabular-nums font-medium text-foreground">{d.orderNumber}</span>
-                          {d.driverName && (
-                            <span className="text-[10px] text-muted-foreground">{d.driverName}</span>
-                          )}
-                        </div>
+                        {d.driverName && (
+                          <p className="text-[10px] text-muted-foreground mb-0.5">{d.driverName}</p>
+                        )}
+                        <p className="text-xs tabular-nums font-medium text-foreground">{d.orderNumber}</p>
                         <p className="mt-1 text-xs text-foreground">{d.customerName || '—'}</p>
                         <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
                           <MapPin className="h-2.5 w-2.5" />

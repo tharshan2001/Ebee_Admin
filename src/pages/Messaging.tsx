@@ -253,7 +253,7 @@ export default function Messaging() {
   if (view === 'list') {
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="shrink-0 pb-2 border-b border-border">
+        <div className="shrink-0 pb-4 border-b border-border">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">Sent Messages</h2>
             <Button size="sm" className="gap-1.5 h-8 ml-auto" onClick={openNewMessage}>
@@ -318,7 +318,7 @@ export default function Messaging() {
         </div>
 
         {totalPages > 1 && (
-          <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
+          <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
             <p>
               Showing {page * ITEMS_PER_PAGE + 1}&ndash;
               {Math.min((page + 1) * ITEMS_PER_PAGE, totalElements)} of {totalElements}
@@ -533,7 +533,7 @@ export default function Messaging() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-2 border-b border-border">
+      <div className="shrink-0 pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
             <ArrowLeft className="size-4 mr-1" /> All Messages
@@ -546,7 +546,7 @@ export default function Messaging() {
         <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">Loading message...</div>
       ) : detail ? (
         <>
-          <div className="shrink-0 py-3 space-y-2 border-b border-border">
+          <div className="shrink-0 py-4 space-y-2 border-b border-border">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <p className="text-xs text-muted-foreground">Target</p>

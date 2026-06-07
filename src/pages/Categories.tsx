@@ -107,7 +107,7 @@ export default function Categories() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
+      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         {error && (
           <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm border border-destructive/20">
             {error}

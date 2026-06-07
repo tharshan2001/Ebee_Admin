@@ -302,8 +302,8 @@ export default function ProductList() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
-        <div className="flex items-center gap-2">
+      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
+        <div className="flex items-center gap-3">
           <div className="relative flex-1 max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
@@ -361,7 +361,7 @@ export default function ProductList() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-surface p-2">
@@ -970,7 +970,7 @@ export default function ProductList() {
       </div>
 
       {!loading && totalPages > 1 && (
-        <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
           <p>
             Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, filteredProducts.length)} of {filteredProducts.length}
           </p>

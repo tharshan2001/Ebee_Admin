@@ -203,8 +203,8 @@ export default function Drivers() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
-        <div className="flex items-center gap-2">
+      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
+        <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
@@ -301,7 +301,7 @@ export default function Drivers() {
       </div>
 
       {!loading && totalPages > 1 && (
-        <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
           <p>
             Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;
             {Math.min(currentPage * ITEMS_PER_PAGE, filteredDrivers.length)} of {filteredDrivers.length}

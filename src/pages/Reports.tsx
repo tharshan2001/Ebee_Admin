@@ -7,7 +7,7 @@ export default function Reports() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
+      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center justify-between">
 
           <Button variant="outline" className="flex items-center gap-2 ml-auto">
@@ -19,7 +19,7 @@ export default function Reports() {
 
       {/* Report Cards */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Agent Performance Report */}
         <Card>
           <CardContent className="p-6">

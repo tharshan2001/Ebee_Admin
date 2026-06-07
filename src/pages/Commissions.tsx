@@ -197,8 +197,8 @@ export default function Commissions() {
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="shrink-0 pb-2 space-y-2 border-b border-border">
-          <div className="flex items-center gap-2">
+        <div className="shrink-0 pb-4 space-y-3 border-b border-border">
+          <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input
@@ -211,7 +211,7 @@ export default function Commissions() {
 
           </div>
 
-           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+           <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
@@ -306,7 +306,7 @@ export default function Commissions() {
         </div>
 
         {agentTotalPages > 1 && (
-          <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
+          <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
             <p>
               Showing {(agentPage - 1) * AGENTS_PER_PAGE + 1}&ndash;
               {Math.min(agentPage * AGENTS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length}
@@ -362,7 +362,7 @@ export default function Commissions() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-2 space-y-2 border-b border-border">
+      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
             <ArrowLeft className="size-4 mr-1" /> All Agents
@@ -518,7 +518,7 @@ export default function Commissions() {
       </div>
 
       {!commissionsLoading && commissionTotalPages > 1 && (
-        <div className="shrink-0 border-t border-border py-2 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
           <p>
             Showing {(commissionPage - 1) * COMMISSIONS_PER_PAGE + 1}&ndash;
             {Math.min(commissionPage * COMMISSIONS_PER_PAGE, agentCommissions.length)} of {agentCommissions.length}

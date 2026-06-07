@@ -5,6 +5,7 @@ import {
   Users,
   ShoppingCart,
   Truck,
+  Navigation,
   DollarSign,
   BarChart3,
   Package,
@@ -31,6 +32,21 @@ const sections: { name: string; items: NavItem[] }[] = [
     name: 'Main',
     items: [
       { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+    ],
+  },
+  {
+    name: 'Accounts',
+    items: [
+      { name: 'Customers', href: '/customers', icon: UserCheck },
+      { name: 'Agents', href: '/agents', icon: Users },
+      { name: 'Drivers', href: '/drivers', icon: Navigation },
+    ],
+  },
+  {
+    name: 'Operations',
+    items: [
+      { name: 'Orders', href: '/orders', icon: ShoppingCart },
+      { name: 'Delivery', href: '/delivery', icon: Truck },
       {
         name: 'Products',
         icon: Package,
@@ -42,22 +58,17 @@ const sections: { name: string; items: NavItem[] }[] = [
     ],
   },
   {
-    name: 'Management',
-    items: [
-      { name: 'Customers', href: '/customers', icon: UserCheck },
-      { name: 'Agents', href: '/agents', icon: Users },
-      { name: 'Orders', href: '/orders', icon: ShoppingCart },
-      { name: 'Drivers', href: '/drivers', icon: Truck },
-      { name: 'Delivery', href: '/delivery', icon: Truck },
-      { name: 'Calendar', href: '/calendar', icon: CalendarDays },
-      { name: 'Messaging', href: '/messaging', icon: MessageSquare },
-    ],
-  },
-  {
     name: 'Finance',
     items: [
       { name: 'Commissions', href: '/commissions', icon: DollarSign },
       { name: 'Reports', href: '/reports', icon: BarChart3 },
+    ],
+  },
+  {
+    name: 'Tools',
+    items: [
+      { name: 'Calendar', href: '/calendar', icon: CalendarDays },
+      { name: 'Messaging', href: '/messaging', icon: MessageSquare },
     ],
   },
 ]
@@ -208,7 +219,7 @@ export default function Sidebar() {
           <span className="text-lg font-semibold text-foreground">Ebee Portal</span>
         </div>
         <nav className="flex flex-1 flex-col">
-          <ul role="list" className="flex flex-1 flex-col gap-y-1">
+          <ul role="list" className="flex flex-1 flex-col gap-y-4">
             {sections.map((section) => (
               <li key={section.name}>
                 <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground">

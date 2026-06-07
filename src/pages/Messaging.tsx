@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
+import { formatDistanceToNow } from 'date-fns'
 import {
   MessageSquare,
   Send,
@@ -11,6 +12,10 @@ import {
   XCircle,
   Plus,
   Trash2,
+  Users,
+  UserCheck,
+  Phone,
+  Clock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -54,6 +59,14 @@ const targetTypeLabels: Record<TargetType, string> = {
   SELECTED_AGENTS: 'Selected Agents',
   SELECTED_CUSTOMERS: 'Selected Customers',
   MANUAL_ENTRY: 'Manual Entry',
+}
+
+const targetIcons: Record<TargetType, { icon: typeof Users; label: string; bg: string; text: string }> = {
+  ALL_AGENTS: { icon: Users, label: 'All Agents', bg: 'bg-emerald-500/10', text: 'text-emerald-600' },
+  ALL_CUSTOMERS: { icon: Users, label: 'All Customers', bg: 'bg-blue-500/10', text: 'text-blue-600' },
+  SELECTED_AGENTS: { icon: UserCheck, label: 'Selected Agents', bg: 'bg-purple-500/10', text: 'text-purple-600' },
+  SELECTED_CUSTOMERS: { icon: UserCheck, label: 'Selected Customers', bg: 'bg-indigo-500/10', text: 'text-indigo-600' },
+  MANUAL_ENTRY: { icon: Phone, label: 'Manual Entry', bg: 'bg-amber-500/10', text: 'text-amber-600' },
 }
 
 export default function Messaging() {
@@ -252,14 +265,48 @@ export default function Messaging() {
   // ==============================
   if (view === 'list') {
     return (
-      <div className="flex flex-col h-full overflow-hidden">
-        <div className="shrink-0 pb-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">Sent Messages</h2>
-            <Button size="sm" className="gap-1.5 h-8 ml-auto" onClick={openNewMessage}>
-              <Send className="h-3.5 w-3.5" /> New Message
-            </Button>
-          </div>
+      <div className="flex flex-col h-full overflow-hidden gap-4">
+        <div className="shrink-0 flex items-center justify-end">
+          <Button size="sm" className="gap-1.5 h-8" onClick={openNewMessage}>
+            <Send className="h-3.5 w-3.5" /> New Message
+          </Button>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-surface p-2">
+                <Send className="h-5 w-5 text-foreground" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Sent</p>
+                <p className="text-2xl font-semibold tabular-nums">{totalElements}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-blue-500/10 p-2">
+                <Users className="h-5 w-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Recipients (this page)</p>
+                <p className="text-2xl font-semibold tabular-nums">{messages.reduce((s, m) => s + m.totalRecipients, 0)}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="rounded-lg bg-brand-green/10 p-2">
+                <MessageSquare className="h-5 w-5 text-brand-green-deep" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Unique Targets</p>
+                <p className="text-2xl font-semibold tabular-nums">{new Set(messages.map(m => m.targetType)).size}</p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="flex-1 overflow-y-auto min-h-0">
@@ -270,7 +317,7 @@ export default function Messaging() {
                   <TableHead>Subject</TableHead>
                   <TableHead>Target</TableHead>
                   <TableHead className="text-right">Recipients</TableHead>
-                  <TableHead>Sent At</TableHead>
+                  <TableHead>Sent</TableHead>
                   <TableHead className="text-right w-16">Action</TableHead>
                 </TableRow>
               </TableHeader>
@@ -292,15 +339,22 @@ export default function Messaging() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  messages.map((msg) => (
+                  messages.map((msg) => {
+                    const TI = targetIcons[msg.targetType]
+                    return (
                     <TableRow key={msg.id} className="group cursor-pointer" onClick={() => viewDetail(msg.id)}>
-                      <TableCell className="font-medium">{msg.subject}</TableCell>
+                      <TableCell className="font-medium text-foreground">{msg.subject}</TableCell>
                       <TableCell>
-                        <span className="text-xs text-muted-foreground">{targetTypeLabels[msg.targetType]}</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+                          <TI.icon className={`h-3 w-3 ${TI.text}`} />
+                          {TI.label}
+                        </span>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{msg.totalRecipients}</TableCell>
-                      <TableCell className="text-xs tabular-nums">
-                        {new Date(msg.sentAt).toLocaleString()}
+                      <TableCell className="text-right">
+                        <Badge variant="secondary" className="tabular-nums font-medium">{msg.totalRecipients}</Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground" title={new Date(msg.sentAt).toLocaleString()}>
+                        {formatDistanceToNow(new Date(msg.sentAt), { addSuffix: true })}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
@@ -310,36 +364,39 @@ export default function Messaging() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    )
+                  })
                 )}
               </TableBody>
             </Table>
           </CardContent></Card>
         </div>
 
-        {totalPages > 1 && (
+        {totalElements > 0 && (
           <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
             <p>
               Showing {page * ITEMS_PER_PAGE + 1}&ndash;
               {Math.min((page + 1) * ITEMS_PER_PAGE, totalElements)} of {totalElements}
             </p>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => { const p = page - 1; setPage(p); loadMessages(p) }} disabled={page === 0} className="h-8">
-                <ChevronLeft className="size-4" /> Previous
-              </Button>
-              {getPageNumbers().map((p, i) =>
-                typeof p === 'string' ? (
-                  <span key={`e${i}`} className="px-1">...</span>
-                ) : (
-                  <Button key={p} variant={p === page ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => { setPage(p); loadMessages(p) }}>
-                    {p + 1}
-                  </Button>
-                )
-              )}
-              <Button variant="outline" size="sm" onClick={() => { const p = page + 1; setPage(p); loadMessages(p) }} disabled={page >= totalPages - 1} className="h-8">
-                Next <ChevronRight className="size-4" />
-              </Button>
-            </div>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <Button variant="outline" size="sm" onClick={() => { const p = page - 1; setPage(p); loadMessages(p) }} disabled={page === 0} className="h-8">
+                  <ChevronLeft className="size-4" /> Previous
+                </Button>
+                {getPageNumbers().map((p, i) =>
+                  typeof p === 'string' ? (
+                    <span key={`e${i}`} className="px-1">...</span>
+                  ) : (
+                    <Button key={p} variant={p === page ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => { setPage(p); loadMessages(p) }}>
+                      {p + 1}
+                    </Button>
+                  )
+                )}
+                <Button variant="outline" size="sm" onClick={() => { const p = page + 1; setPage(p); loadMessages(p) }} disabled={page >= totalPages - 1} className="h-8">
+                  Next <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -354,7 +411,9 @@ export default function Messaging() {
                 <Label className="text-xs text-muted-foreground">Target *</Label>
                 <Select value={targetType} onValueChange={(v) => { setTargetType(v as TargetType); setSelectedRecipientIds([]); setManualRecipients([]) }}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue>
+                      {(value: string) => targetTypeLabels[value as TargetType] || value || 'Select target...'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ALL_AGENTS">All Agents</SelectItem>
@@ -546,20 +605,58 @@ export default function Messaging() {
         <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">Loading message...</div>
       ) : detail ? (
         <>
-          <div className="shrink-0 py-4 space-y-2 border-b border-border">
+          <div className="shrink-0 py-4 space-y-3 border-b border-border">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <p className="text-xs text-muted-foreground">Target</p>
-                <p className="text-sm font-medium">{targetTypeLabels[detail.targetType]}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Recipients</p>
-                <p className="text-sm font-medium tabular-nums">{detail.totalRecipients}</p>
-              </div>
-              <div className="col-span-2">
-                <p className="text-xs text-muted-foreground">Sent At</p>
-                <p className="text-sm tabular-nums">{new Date(detail.sentAt).toLocaleString()}</p>
-              </div>
+              <Card>
+                <CardContent className="p-3 flex items-center gap-2.5">
+                  <div className="rounded-lg bg-surface p-1.5">
+                    {(() => { const TI = targetIcons[detail.targetType]; return <TI.icon className={`h-4 w-4 ${TI.text}`} /> })()}
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Target</p>
+                    <p className="text-sm font-medium">{targetTypeLabels[detail.targetType]}</p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 flex items-center gap-2.5">
+                  <div className="rounded-lg bg-surface p-1.5">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Recipients</p>
+                    <p className="text-sm font-medium tabular-nums">{detail.totalRecipients}</p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 flex items-center gap-2.5">
+                  <div className="rounded-lg bg-emerald-500/10 p-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">SMS Delivered</p>
+                    <p className="text-sm font-medium tabular-nums">{detail.recipients.filter(r => r.sentSms).length} / {detail.recipients.length}</p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 flex items-center gap-2.5">
+                  <div className="rounded-lg bg-blue-500/10 p-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Email Delivered</p>
+                    <p className="text-sm font-medium tabular-nums">{detail.recipients.filter(r => r.sentEmail).length} / {detail.recipients.length}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" />
+              <span title={new Date(detail.sentAt).toLocaleString()}>
+                Sent {formatDistanceToNow(new Date(detail.sentAt), { addSuffix: true })}
+              </span>
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">Body</p>

@@ -51,6 +51,7 @@ export default function Orders() {
     customerPhoneNumber: '',
     notes: '',
   });
+  const [isDirectOrder, setIsDirectOrder] = useState(false);
   const [orderItems, setOrderItems] = useState<{ productItemCode: string; quantity: number }[]>([]);
   const orderItemsRef = useRef(orderItems);
   useEffect(() => { orderItemsRef.current = orderItems; }, [orderItems]);
@@ -137,6 +138,7 @@ export default function Orders() {
   const openCreateModal = async () => {
     setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
     setAgentSearch('');
+    setIsDirectOrder(false);
     setOrderItems([]);
     setProductSearch([]);
     setActiveProductIndex(null);
@@ -187,7 +189,8 @@ export default function Orders() {
     e.preventDefault();
     const currentItems = orderItemsRef.current;
     const currentFormData = formDataRef.current;
-    if (!currentFormData.agentCode) {
+    const isDirect = isDirectOrder;
+    if (!isDirect && !currentFormData.agentCode) {
       toast.error('Please select an agent');
       return;
     }
@@ -199,14 +202,12 @@ export default function Orders() {
       toast.error('Please add at least one product');
       return;
     }
-    const validAgent = agents.find(a => a.agentCode === currentFormData.agentCode);
-    if (!validAgent) {
-      toast.error('Please select a valid agent from the suggestions');
-      return;
-    }
-    if (!currentFormData.customerPhoneNumber.trim()) {
-      toast.error('Please enter a customer phone number');
-      return;
+    if (!isDirect) {
+      const validAgent = agents.find(a => a.agentCode === currentFormData.agentCode);
+      if (!validAgent) {
+        toast.error('Please select a valid agent from the suggestions');
+        return;
+      }
     }
     const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0);
     if (validItems.length === 0) {
@@ -217,7 +218,7 @@ export default function Orders() {
     try {
       setSubmitting(true);
       const request: CreateOrderRequest = {
-        agentCode: currentFormData.agentCode,
+        ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
         notes: currentFormData.notes || undefined,
         items: validItems,
@@ -427,8 +428,8 @@ export default function Orders() {
                       <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
                     </TableCell>
                     <TableCell>
-                      <span className="text-xs">{order.agentName}</span>
-                      <p className="text-[11px] text-muted-foreground">{order.agentCode}</p>
+                      <span className="text-xs">{order.agentName || 'Direct Order'}</span>
+                      {order.agentCode && <p className="text-[11px] text-muted-foreground">{order.agentCode}</p>}
                     </TableCell>
                     <TableCell>
                       {order.customerName ? (
@@ -538,48 +539,72 @@ export default function Orders() {
               <div className="flex items-center gap-2 mb-3">
                 <ClipboardList className="h-4 w-4 text-muted-foreground" />
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Information</span>
+                <div className="ml-auto flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Direct Order</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isDirectOrder}
+                    onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData({ ...formData, agentCode: '' }); setAgentSearch(''); }}
+                    className={cn(
+                      'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors',
+                      isDirectOrder ? 'bg-brand-green' : 'bg-input'
+                    )}
+                  >
+                    <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform', isDirectOrder ? 'translate-x-4' : 'translate-x-0')} />
+                  </button>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div ref={agentRef}>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Agent *</Label>
-                  <div className="relative">
-                    <Input
-                      value={agentSearch}
-                      onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); }}
-                      onFocus={() => setShowAgentDropdown(true)}
-                      placeholder="Search by code, name, phone, or email..."
-                      className="h-8 text-sm pr-8"
-                    />
-                    {formData.agentCode && !agentSearch && (
-                      <p className="text-xs text-muted-foreground mt-1">Selected: {formData.agentCode}</p>
-                    )}
-                    {showAgentDropdown && (
-                      <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
-                        {filteredAgents.length === 0 ? (
-                          <p className="text-xs text-muted-foreground p-2">No agents found</p>
-                        ) : filteredAgents.slice(0, 20).map(a => (
-                          <button
-                            key={a.id}
-                            type="button"
-                            className={cn(
-                              'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
-                              formData.agentCode === a.agentCode && 'bg-accent'
-                            )}
-                            onClick={() => {
-                              setFormData({ ...formData, agentCode: a.agentCode });
-                              setAgentSearch(`${a.agentCode} - ${a.fullName}`);
-                              setShowAgentDropdown(false);
-                            }}
-                          >
-                            <span className="font-medium">{a.agentCode}</span>
-                            <span className="text-muted-foreground">- {a.fullName}</span>
-                            {formData.agentCode === a.agentCode && <Check className="h-3 w-3 ml-auto text-primary" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                {isDirectOrder ? (
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Agent</Label>
+                    <div className="flex h-8 items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 text-xs text-muted-foreground">
+                      No agent — direct order
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div ref={agentRef}>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Agent *</Label>
+                    <div className="relative">
+                      <Input
+                        value={agentSearch}
+                        onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); }}
+                        onFocus={() => setShowAgentDropdown(true)}
+                        placeholder="Search by code, name, phone, or email..."
+                        className="h-8 text-sm pr-8"
+                      />
+                      {formData.agentCode && !agentSearch && (
+                        <p className="text-xs text-muted-foreground mt-1">Selected: {formData.agentCode}</p>
+                      )}
+                      {showAgentDropdown && (
+                        <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                          {filteredAgents.length === 0 ? (
+                            <p className="text-xs text-muted-foreground p-2">No agents found</p>
+                          ) : filteredAgents.slice(0, 20).map(a => (
+                            <button
+                              key={a.id}
+                              type="button"
+                              className={cn(
+                                'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
+                                formData.agentCode === a.agentCode && 'bg-accent'
+                              )}
+                              onClick={() => {
+                                setFormData({ ...formData, agentCode: a.agentCode });
+                                setAgentSearch(`${a.agentCode} - ${a.fullName}`);
+                                setShowAgentDropdown(false);
+                              }}
+                            >
+                              <span className="font-medium">{a.agentCode}</span>
+                              <span className="text-muted-foreground">- {a.fullName}</span>
+                              {formData.agentCode === a.agentCode && <Check className="h-3 w-3 ml-auto text-primary" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Phone *</Label>
                   <Input
@@ -740,6 +765,10 @@ export default function Orders() {
                     <span className="text-muted-foreground">Total:</span>
                     <span className="font-semibold text-right tabular-nums">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
                   </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Source:</span>
+                    <span className="font-medium text-right">{viewingOrder.orderSource === 'DIRECT' ? 'Direct Order' : 'Agent Order'}</span>
+                  </div>
                   {viewingOrder.notes && (
                     <div className="col-span-2">
                       <span className="text-muted-foreground">Notes:</span>
@@ -807,6 +836,10 @@ export default function Orders() {
                         {orderAgent.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </div>
+                  </div>
+                ) : viewingOrder.orderSource === 'DIRECT' ? (
+                  <div className="flex h-8 items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 text-xs text-muted-foreground">
+                    No agent — direct order
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">{viewingOrder.agentName}</p>

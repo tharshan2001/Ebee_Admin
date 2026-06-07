@@ -6,8 +6,8 @@ export interface OrderItemRequest {
 }
 
 export interface CreateOrderRequest {
-  agentCode: string;
-  customerPhoneNumber?: string;
+  agentCode?: string;
+  customerPhoneNumber: string;
   notes?: string;
   items: OrderItemRequest[];
 }
@@ -45,6 +45,7 @@ export interface OrderResponse {
   deliveryScheduledDate: string | null;
   deliveryNotes: string | null;
   tripId: string | null;
+  orderSource: 'AGENT' | 'DIRECT';
   items: OrderItemResponse[];
 }
 

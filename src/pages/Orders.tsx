@@ -914,11 +914,7 @@ export default function Orders() {
                     Mark Shipped
                   </Button>
                 )}
-                {viewingOrder.status === 'SHIPPED' && (
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'DELIVERED')}>
-                    Mark Delivered
-                  </Button>
-                )}
+
               </div>
             </div>
           )}

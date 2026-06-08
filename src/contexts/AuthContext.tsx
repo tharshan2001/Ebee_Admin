@@ -8,7 +8,6 @@ interface AuthContextType {
   isLoading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (firstName: string, lastName: string, email: string, password: string, role?: 'ADMIN' | 'AGENT') => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -16,14 +15,13 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { login, register, logout, clearError, ...state } = useAuthStore();
+  const { login, logout, clearError, ...state } = useAuthStore();
 
   return (
     <AuthContext.Provider
       value={{
         ...state,
         login,
-        register,
         logout,
         clearError,
       }}

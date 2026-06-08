@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil } from 'lucide-react'
+import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -127,7 +127,8 @@ export default function Agents() {
       a.lastName.toLowerCase().includes(q) ||
       a.phoneNumber?.toLowerCase().includes(q) ||
       a.nicNumber?.toLowerCase().includes(q) ||
-      a.district?.toLowerCase().includes(q)
+      a.district?.toLowerCase().includes(q) ||
+      a.email?.toLowerCase().includes(q)
     )
   })
 
@@ -533,6 +534,22 @@ export default function Agents() {
                   onClick={openCommission}
                 >
                   Edit Commission
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-amber-600 border-amber-600/30 hover:bg-amber-500/10"
+                  onClick={async () => {
+                    if (!window.confirm(`Reset password for ${selectedAgent.agentCode}? The new password will be sent to their email.`)) return
+                    try {
+                      await agentService.resetPassword(selectedAgent.id)
+                      toast.success(`Password reset for ${selectedAgent.agentCode}. New password sent to email.`)
+                    } catch {
+                      toast.error('Failed to reset password')
+                    }
+                  }}
+                >
+                  <KeyRound className="h-3.5 w-3.5" /> Reset Password
                 </Button>
                 {selectedAgent.isActive ? (
                   <Button

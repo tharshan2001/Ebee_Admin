@@ -4,14 +4,6 @@ import type { UserProfileResponse } from '../types';
 export interface LoginRequest {
   email: string;
   password: string;
-}
-
-export interface RegisterRequest {
-  name?: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
   role?: 'ADMIN' | 'AGENT';
 }
 
@@ -23,6 +15,7 @@ export interface AuthResponse {
   firstName?: string;
   lastName?: string;
   role?: string;
+  mustChangePassword?: boolean;
   expiresAt?: string;
 }
 
@@ -43,13 +36,6 @@ export const authService = {
     return response.data.data;
   },
 
-  register: async (data: RegisterRequest): Promise<UserResponse> => {
-    console.log('[AuthService] Attempting registration for:', data.email);
-    const response = await api.post('/auth/register', data);
-    console.log('[AuthService] Registration response:', response.data);
-    return response.data.data;
-  },
-
   logout: async (): Promise<void> => {
     console.log('[AuthService] Logging out');
     await api.post('/auth/logout');
@@ -65,5 +51,22 @@ export const authService = {
     console.log('[AuthService] Fetching current user');
     const response = await api.get('/users/me');
     return response.data.data;
+  },
+
+  changePassword: async (currentPassword: string, newPassword: string): Promise<void> => {
+    await api.post('/auth/change-password', { currentPassword, newPassword });
+  },
+
+  forgotPassword: async (email: string): Promise<void> => {
+    await api.post('/auth/forgot-password', { email });
+  },
+
+  verifyOtp: async (email: string, otp: string): Promise<{ resetToken: string }> => {
+    const response = await api.post('/auth/verify-otp', { email, otp });
+    return response.data.data;
+  },
+
+  resetPassword: async (resetToken: string, newPassword: string): Promise<void> => {
+    await api.post('/auth/reset-password', { resetToken, newPassword });
   },
 };

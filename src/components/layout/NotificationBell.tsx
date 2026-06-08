@@ -28,14 +28,15 @@ export default function NotificationBell() {
   const fetchAlerts = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await alertService.getAlerts(0, 5)
+      const size = Math.min(Math.max(5, unreadCount), 50)
+      const data = await alertService.getAlerts(0, size)
       setAlerts(data)
     } catch {
       setAlerts([])
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [unreadCount])
 
   useEffect(() => {
     fetchUnreadCount()

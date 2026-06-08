@@ -1,23 +1,3 @@
-export interface Agent {
-  id: string;
-  name: string;
-  code: string;
-  email: string;
-  phone: string;
-  bankInfo: string;
-  taxId?: string;
-  commissionTier: 'default' | 'performance' | 'custom';
-  commissionRate: number;
-  status: 'active' | 'suspended';
-  totalOrders: number;
-  totalCommission: number;
-  lockedCommission: number;
-  paidCommission: number;
-  averageOrderValue: number;
-  rank?: number;
-  createdAt: string;
-}
-
 export interface Payout {
   id: string;
   agentId: string;

@@ -204,6 +204,7 @@
   }
   html {
     @apply font-sans;
+    scrollbar-gutter: stable;
   }
   ::-webkit-scrollbar {
     width: 6px;

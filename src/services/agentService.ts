@@ -14,8 +14,8 @@ export interface AgentRequest {
 }
 
 export interface AgentUpdateRequest {
-  agentCode?: string;
-  commissionRate?: number;
+  agentCode: string;
+  commissionRate: number;
   commissionType?: 'DEFAULT' | 'PERFORMANCE';
   district?: string;
   address?: string;
@@ -55,6 +55,7 @@ export interface AgentResponse {
   bankBranch: string;
   createdAt: string;
   updatedAt: string;
+  mustChangePassword?: boolean;
 }
 
 interface ApiResponse<T> {
@@ -139,6 +140,10 @@ export const agentService = {
       params: { commissionRate },
     });
     return response.data.data!;
+  },
+
+  resetPassword: async (id: string): Promise<void> => {
+    await api.post(`/agents/${id}/reset-password`);
   },
 };
 

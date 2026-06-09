@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import {
   ShoppingCart,
-  Users,
   Truck,
   ArrowUpRight,
   ArrowDownRight,
   Banknote,
-  PiggyBank,
+  Cookie,
+  TrendingUp,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -95,7 +95,7 @@ export default function Dashboard() {
     {
       name: 'Commission Locked',
       value: dashboard.summary.totalCommission,
-      icon: PiggyBank,
+      icon: Cookie,
       prefix: 'LKR ',
       isCurrency: true,
       ...pctChange(dashboard.summary.totalCommission, dashboard.previousPeriod.totalCommission),

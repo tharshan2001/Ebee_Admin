@@ -10,7 +10,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Lock, DollarSign, BarChart3, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, XCircle, Play, CreditCard, Wallet } from 'lucide-react';
+import { DollarSign, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, XCircle, Play, CreditCard, Wallet, Users, UserCheck, Clock, ShieldCheck, CheckCheck } from 'lucide-react';
 
 const STATUS_BADGES: Record<string, { className: string; label: string }> = {
   CALCULATED: { className: 'text-blue-600 border-blue-200', label: 'Calculated' },
@@ -252,7 +252,7 @@ export default function Commissions() {
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="rounded-lg bg-blue-600/10 p-2">
-                    <BarChart3 className="h-5 w-5 text-blue-600" />
+                    <Users className="h-5 w-5 text-blue-600" />
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Total Agents</p>
@@ -265,7 +265,7 @@ export default function Commissions() {
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="rounded-lg bg-emerald-600/10 p-2">
-                    <Lock className="h-5 w-5 text-emerald-600" />
+                    <UserCheck className="h-5 w-5 text-emerald-600" />
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Active Agents</p>
@@ -421,10 +421,10 @@ export default function Commissions() {
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-blue-600/10 p-2">
-                  <BarChart3 className="h-5 w-5 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Pending Approval</p>
+                    <Clock className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Pending Approval</p>
                   <p className="text-2xl font-semibold tabular-nums text-blue-600">
                     LKR {totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
@@ -437,10 +437,10 @@ export default function Commissions() {
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-amber-600/10 p-2">
-                  <Lock className="h-5 w-5 text-amber-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Approved / Processing</p>
+                    <ShieldCheck className="h-5 w-5 text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Approved / Processing</p>
                   <p className="text-2xl font-semibold tabular-nums text-amber-600">
                     LKR {totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
@@ -469,10 +469,10 @@ export default function Commissions() {
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-emerald-600/10 p-2">
-                  <DollarSign className="h-5 w-5 text-emerald-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Paid</p>
+                    <CheckCheck className="h-5 w-5 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Paid</p>
                   <p className="text-2xl font-semibold tabular-nums text-emerald-600">
                     LKR {totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>

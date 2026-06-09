@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Truck, Search, ChevronLeft, ChevronRight, Plus, ExternalLink, X, User, Phone, IdCard, Circle, Pencil } from 'lucide-react'
+import { Truck, Search, ChevronLeft, ChevronRight, Plus, ExternalLink, X, User, IdCard, Circle, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'

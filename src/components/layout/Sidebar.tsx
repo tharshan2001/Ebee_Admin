@@ -9,11 +9,12 @@ import {
   DollarSign,
   BarChart3,
   Package,
-  UserCheck,
   Tags,
   ChevronDown,
   CalendarDays,
-  MessageSquare,
+  Mails,
+  Handshake,
+  Database,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
@@ -49,7 +50,7 @@ const sections: { name: string; items: NavItem[] }[] = [
   {
     name: 'Accounts',
     items: [
-      { name: 'Customers', href: '/customers', icon: UserCheck },
+      { name: 'Customers', href: '/customers', icon: Handshake },
       { name: 'Agents', href: '/agents', icon: Users },
       { name: 'Drivers', href: '/drivers', icon: Navigation },
     ],
@@ -65,7 +66,13 @@ const sections: { name: string; items: NavItem[] }[] = [
     name: 'Tools',
     items: [
       { name: 'Calendar', href: '/calendar', icon: CalendarDays },
-      { name: 'Messaging', href: '/messaging', icon: MessageSquare },
+      { name: 'Messaging', href: '/messaging', icon: Mails },
+    ],
+  },
+  {
+    name: 'Admin',
+    items: [
+      { name: 'Database Backup', href: '/database-backup', icon: Database },
     ],
   },
 ]

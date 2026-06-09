@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
-import { Upload, Trash2, Globe, Link, ExternalLink, Shield, Activity, Calendar, Pencil } from 'lucide-react'
+import { Upload, Trash2, Globe, Link, ExternalLink, Activity, Calendar, Pencil } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

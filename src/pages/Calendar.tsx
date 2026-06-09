@@ -21,7 +21,6 @@ import {
   ChevronRight,
   Plus,
   Clock,
-  Loader2,
   CalendarDays,
   CheckCircle2,
   Circle,

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Truck, MapPin, Search, X, ChevronLeft, ChevronRight, User, CalendarDays, Phone, Circle } from 'lucide-react'
+import { Truck, MapPin, Search, X, User, CalendarDays, Phone, Circle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'

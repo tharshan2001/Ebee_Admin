@@ -17,6 +17,7 @@ import ProductList from './pages/ProductList'
 import Categories from './pages/Categories'
 import Messaging from './pages/Messaging'
 import Drivers from './pages/Drivers'
+import DatabaseBackup from './pages/DatabaseBackup'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import VerifyOtp from './pages/VerifyOtp'
@@ -197,6 +198,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Drivers />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/database-backup"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <DatabaseBackup />
                   </AppLayout>
                 </ProtectedRoute>
               }

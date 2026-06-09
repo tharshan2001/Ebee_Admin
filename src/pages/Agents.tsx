@@ -618,6 +618,16 @@ export default function Agents() {
           </AlertDialogContent>
         )}
       </AlertDialog>
+
+      {showCreateModal && (
+        <AgentCreateModal isOpen={true} onClose={closeModal} onSuccess={() => { fetchAgents(); closeModal() }} />
+      )}
+      {showEditModal && selectedAgent && (
+        <AgentEditModal isOpen={true} onClose={closeModal} onSuccess={(updated) => { setAgents(prev => prev.map(a => a.id === updated.id ? updated : a)); closeModal() }} agent={selectedAgent} />
+      )}
+      {showCommissionDialog && selectedAgent && (
+        <AgentCommissionDialog isOpen={true} onClose={closeModal} agent={selectedAgent} onUpdate={(updated) => { setAgents(prev => prev.map(a => a.id === updated.id ? updated : a)); closeModal() }} />
+      )}
     </div>
   )
 }

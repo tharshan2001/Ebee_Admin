@@ -5,6 +5,7 @@ import { orderService, type OrderResponse, type OrderStatus } from '../services/
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -26,6 +27,17 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
 };
 
 const ITEMS_PER_PAGE = 10;
+
+const DISTRICTS = [
+  { value: 'Jaffna', label: 'Jaffna (JF)' },
+  { value: 'Kilinochchi', label: 'Kilinochchi (KN)' },
+  { value: 'Mannar', label: 'Mannar (MN)' },
+  { value: 'Mullaitivu', label: 'Mullaitivu (ML)' },
+  { value: 'Vavuniya', label: 'Vavuniya (VN)' },
+  { value: 'Trincomalee', label: 'Trincomalee (TM)' },
+  { value: 'Batticaloa', label: 'Batticaloa (BC)' },
+  { value: 'Ampara', label: 'Ampara (AP)' },
+]
 
 export default function Customers() {
   const [customers, setCustomers] = useState<CustomerResponse[]>([]);
@@ -584,11 +596,16 @@ export default function Customers() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">District</Label>
-                  <Input
-                    value={formData.address?.district || ''}
-                    onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, district: e.target.value } })}
-                    className="h-8 text-sm"
-                  />
+                  <Select value={formData.address?.district || ''} onValueChange={(value) => setFormData({ ...formData, address: { ...formData.address!, district: value } })}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="Select District" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DISTRICTS.map(d => (
+                        <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Postal Code</Label>

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { Bell, Check, ShoppingCart, UserRound, Coins, Clock } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
@@ -111,20 +112,12 @@ export default function NotificationBell() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger>
-        <span className="sr-only">View notifications</span>
-        <Bell className="h-5 w-5" aria-hidden="true" />
+      <PopoverTrigger render={<Button variant="ghost" size="icon" className="relative" aria-label="View notifications" />}>
+        <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <motion.div
-            key={unreadCount}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-          >
-            <Badge variant="destructive" className="absolute -right-1.5 -top-1.5 min-w-5 px-1 text-[10px] leading-none">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </Badge>
-          </motion.div>
+          <span className="absolute -top-1 -right-2 z-10 flex min-w-5 h-5 items-center justify-center rounded-full bg-destructive text-[10px] text-destructive-foreground px-1 leading-none">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
         )}
       </PopoverTrigger>
 

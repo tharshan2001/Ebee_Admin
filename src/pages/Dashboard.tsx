@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import {
   ShoppingCart,
   Users,
-  DollarSign,
   Truck,
-  TrendingUp,
   ArrowUpRight,
   ArrowDownRight,
+  Banknote,
+  PiggyBank,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,7 @@ export default function Dashboard() {
     {
       name: 'Total Revenue',
       value: dashboard.summary.totalRevenue,
-      icon: DollarSign,
+      icon: Banknote,
       prefix: 'LKR ',
       isCurrency: true,
       ...pctChange(dashboard.summary.totalRevenue, dashboard.previousPeriod.totalRevenue),
@@ -95,7 +95,7 @@ export default function Dashboard() {
     {
       name: 'Commission Locked',
       value: dashboard.summary.totalCommission,
-      icon: TrendingUp,
+      icon: PiggyBank,
       prefix: 'LKR ',
       isCurrency: true,
       ...pctChange(dashboard.summary.totalCommission, dashboard.previousPeriod.totalCommission),

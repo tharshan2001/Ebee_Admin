@@ -1,14 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { commissionService, type CommissionResponse } from '../services/commissionService';
+import { commissionService, type CommissionResponse, type PendingPaymentResponse, type PayBatchResponse } from '../services/commissionService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Lock, DollarSign, BarChart3, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, CheckCircle2, XCircle, Play, CreditCard } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Lock, DollarSign, BarChart3, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, XCircle, Play, CreditCard, Wallet } from 'lucide-react';
 
 const STATUS_BADGES: Record<string, { className: string; label: string }> = {
   CALCULATED: { className: 'text-blue-600 border-blue-200', label: 'Calculated' },
@@ -39,6 +41,13 @@ export default function Commissions() {
   const [commissionsLoading, setCommissionsLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [allCommissions, setAllCommissions] = useState<CommissionResponse[]>([]);
+  const [pendingPayment, setPendingPayment] = useState<PendingPaymentResponse | null>(null);
+  const [pendingPaymentLoading, setPendingPaymentLoading] = useState(false);
+  const [payDialogOpen, setPayDialogOpen] = useState(false);
+  const [dialogView, setDialogView] = useState<'select' | 'result'>('select');
+  const [selectedPayIds, setSelectedPayIds] = useState<string[]>([]);
+  const [payResult, setPayResult] = useState<PayBatchResponse | null>(null);
+  const [batchPaying, setBatchPaying] = useState(false);
 
   useEffect(() => {
     fetchAgents();
@@ -77,18 +86,23 @@ export default function Commissions() {
 
   const loadAgentHistory = async (agentId: string) => {
     setCommissionsLoading(true);
+    setPendingPaymentLoading(true);
     try {
-      const [agent, commissions] = await Promise.all([
+      const [agent, commissions, pending] = await Promise.all([
         agentService.getAgentById(agentId),
         commissionService.getCommissionsByAgent(agentId),
+        commissionService.getPendingPayment(agentId),
       ]);
       setSelectedAgent(agent);
       setAgentCommissions(commissions);
+      setPendingPayment(pending);
     } catch {
       setSelectedAgent(null);
       setAgentCommissions([]);
+      setPendingPayment(null);
     } finally {
       setCommissionsLoading(false);
+      setPendingPaymentLoading(false);
     }
   };
 
@@ -136,10 +150,6 @@ export default function Commissions() {
     setActionLoading(true);
     try {
       switch (action) {
-        case 'approve':
-          await commissionService.approveCommission(commission.id);
-          toast.success('Commission approved');
-          break;
         case 'process':
           await commissionService.markAsProcessing(commission.id);
           toast.success('Commission marked as processing');
@@ -163,6 +173,32 @@ export default function Commissions() {
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const togglePaySelection = (id: string) => {
+    setSelectedPayIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const handlePayBatch = async () => {
+    if (selectedPayIds.length === 0) return;
+    setBatchPaying(true);
+    try {
+      const result = await commissionService.payBatch({ commissionIds: selectedPayIds });
+      setPayResult(result);
+      setDialogView('result');
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Batch payment failed');
+    } finally {
+      setBatchPaying(false);
+    }
+  };
+
+  const handleClosePayDialog = () => {
+    setPayDialogOpen(false);
+    setDialogView('select');
+    setSelectedPayIds([]);
+    setPayResult(null);
+    if (agentIdParam) loadAgentHistory(agentIdParam);
   };
 
   // --- Agent List View ---
@@ -211,7 +247,7 @@ export default function Commissions() {
 
           </div>
 
-           <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
@@ -363,17 +399,24 @@ export default function Commissions() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
-            <ArrowLeft className="size-4 mr-1" /> All Agents
-          </Button>
-          <div className="text-sm">
-            <span className="font-semibold">{selectedAgent?.agentCode}</span>
-            {/* name & district comment out */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
+              <ArrowLeft className="size-4 mr-1" /> All Agents
+            </Button>
+            <div className="text-sm">
+              <span className="font-semibold">{selectedAgent?.agentCode}</span>
+              {/* name & district comment out */}
+            </div>
           </div>
+          {(pendingPayment?.processingCount ?? 0) > 0 && (
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPayIds([]); setDialogView('select'); setPayResult(null); setPayDialogOpen(true); }} className="gap-1">
+              <CreditCard className="size-3.5" /> Pay Batch
+            </Button>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
@@ -409,6 +452,22 @@ export default function Commissions() {
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-purple-600/10 p-2">
+                  <Wallet className="h-5 w-5 text-purple-600" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm text-muted-foreground">Pending Payment</p>
+                  <p className="text-2xl font-semibold tabular-nums text-purple-600">
+                    {pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{pendingPayment?.processingCount ?? 0} commission(s) ready</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-emerald-600/10 p-2">
                   <DollarSign className="h-5 w-5 text-emerald-600" />
                 </div>
@@ -418,21 +477,6 @@ export default function Commissions() {
                     LKR {totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
                   <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'PAID').length} commission(s)</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-surface p-2">
-                  <BarChart3 className="h-5 w-5 text-foreground" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Agent Total Sales</p>
-                  <p className="text-2xl font-semibold tabular-nums text-foreground">
-                    LKR {(selectedAgent ? (agentSalesMap.get(selectedAgent.id) ?? selectedAgent.totalSales) : 0).toLocaleString()}
-                  </p>
                 </div>
               </div>
             </CardContent>
@@ -483,16 +527,10 @@ export default function Commissions() {
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
                           {c.status === 'CALCULATED' && (
-                            <>
-                              <Button variant="ghost" size="sm" onClick={() => handleAction('approve', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                                <CheckCircle2 className="size-3.5 text-amber-600" />
-                                <span className="text-[10px] leading-none text-amber-600 font-medium">Approve</span>
-                              </Button>
-                              <Button variant="ghost" size="sm" onClick={() => handleAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                                <XCircle className="size-3.5 text-destructive" />
-                                <span className="text-[10px] leading-none text-destructive font-medium">Reject</span>
-                              </Button>
-                            </>
+                            <Button variant="ghost" size="sm" onClick={() => handleAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                              <XCircle className="size-3.5 text-destructive" />
+                              <span className="text-[10px] leading-none text-destructive font-medium">Reject</span>
+                            </Button>
                           )}
                           {c.status === 'APPROVED' && (
                             <Button variant="ghost" size="sm" onClick={() => handleAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
@@ -556,6 +594,130 @@ export default function Commissions() {
           </div>
         </div>
       )}
+
+      <Dialog open={payDialogOpen} onOpenChange={(open) => { if (!open) handleClosePayDialog(); }}>
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>{dialogView === 'select' ? 'Pay Batch' : 'Payment Result'}</DialogTitle>
+          </DialogHeader>
+          {dialogView === 'select' ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Select commissions to pay from <span className="font-medium text-foreground">{selectedAgent?.agentCode}</span>.
+              </p>
+              {pendingPayment && pendingPayment.commissions.length > 0 ? (
+                <>
+                  <ScrollArea className="max-h-80">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-10"></TableHead>
+                          <TableHead>Order</TableHead>
+                          <TableHead className="text-right">Amount</TableHead>
+                          <TableHead>Approved</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {pendingPayment.commissions.map((c) => (
+                          <TableRow key={c.id} className={selectedPayIds.includes(c.id) ? 'bg-muted/50' : ''}>
+                            <TableCell>
+                              <input
+                                type="checkbox"
+                                checked={selectedPayIds.includes(c.id)}
+                                onChange={() => togglePaySelection(c.id)}
+                                className="accent-brand-green size-4"
+                              />
+                            </TableCell>
+                            <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
+                            <TableCell className="text-right tabular-nums font-medium">
+                              LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            </TableCell>
+                            <TableCell className="text-xs">{c.approvedAt ? new Date(c.approvedAt).toLocaleDateString() : '-'}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </ScrollArea>
+                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                    <p className="text-sm text-muted-foreground">
+                      {selectedPayIds.length} of {pendingPayment.commissions.length} selected
+                    </p>
+                    <Button
+                      onClick={handlePayBatch}
+                      disabled={selectedPayIds.length === 0 || batchPaying}
+                    >
+                      {batchPaying ? 'Paying...' : `Pay LKR ${selectedPayIds.reduce((sum, id) => {
+                        const c = pendingPayment.commissions.find(x => x.id === id);
+                        return sum + (c?.commissionAmount ?? 0);
+                      }, 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} (${selectedPayIds.length})`}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground py-4">No commissions ready for payment.</p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {payResult && (
+                <>
+                  <div className="grid grid-cols-3 gap-4">
+                    <Card>
+                      <CardContent className="p-4 text-center">
+                        <p className="text-sm text-muted-foreground">Total Paid</p>
+                        <p className="text-xl font-semibold tabular-nums text-emerald-600">
+                          LKR {payResult.totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className="p-4 text-center">
+                        <p className="text-sm text-muted-foreground">Commissions Paid</p>
+                        <p className="text-xl font-semibold tabular-nums">{payResult.commissionsPaid}</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className="p-4 text-center">
+                        <p className="text-sm text-muted-foreground">Remaining</p>
+                        <p className="text-xl font-semibold tabular-nums text-purple-600">
+                          LKR {payResult.remainingAvailable.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                  <ScrollArea className="max-h-60">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Order</TableHead>
+                          <TableHead className="text-right">Amount</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {payResult.paidCommissions.map((c) => (
+                          <TableRow key={c.id}>
+                            <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
+                            <TableCell className="text-right tabular-nums font-medium">
+                              LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="text-emerald-600 border-emerald-200">Paid</Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </ScrollArea>
+                  <div className="flex justify-end pt-2 border-t border-border">
+                    <Button onClick={handleClosePayDialog}>Close</Button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

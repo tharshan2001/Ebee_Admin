@@ -52,8 +52,8 @@ import type {
 import type { AgentResponse } from '@/services/agentService'
 import type { CustomerResponse } from '@/services/customerService'
 
-const ITEMS_PER_PAGE = 20
-const RECIPIENTS_PER_PAGE = 20
+const ITEMS_PER_PAGE = 10
+const RECIPIENTS_PER_PAGE = 10
 
 const targetTypeLabels: Record<TargetType, string> = {
   ALL_AGENTS: 'All Agents',
@@ -596,7 +596,7 @@ export default function Messaging() {
   // ==============================
   // Message Detail View
   // ==============================
-  const totalRecipientPages = detail ? Math.ceil(detail.recipients.length / RECIPIENTS_PER_PAGE) : 0
+  const totalRecipientPages = detail ? Math.ceil(detail.totalRecipients / RECIPIENTS_PER_PAGE) : 0
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -732,6 +732,28 @@ export default function Messaging() {
               </Table>
             </CardContent></Card>
           </div>
+
+          {detail.totalRecipients > RECIPIENTS_PER_PAGE && (
+            <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
+              <p>
+                Showing {detailPage * RECIPIENTS_PER_PAGE + 1}&ndash;
+                {Math.min((detailPage + 1) * RECIPIENTS_PER_PAGE, detail.totalRecipients)} of {detail.totalRecipients}
+              </p>
+              <div className="flex items-center gap-1">
+                <Button variant="outline" size="sm" onClick={() => loadMoreRecipients(detailPage - 1)} disabled={detailPage === 0} className="h-8">
+                  <ChevronLeft className="size-4" /> Previous
+                </Button>
+                {Array.from({ length: totalRecipientPages }).map((_, i) => (
+                  <Button key={i} variant={i === detailPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => loadMoreRecipients(i)}>
+                    {i + 1}
+                  </Button>
+                ))}
+                <Button variant="outline" size="sm" onClick={() => loadMoreRecipients(detailPage + 1)} disabled={detailPage >= totalRecipientPages - 1} className="h-8">
+                  Next <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </>
       ) : null}
     </div>

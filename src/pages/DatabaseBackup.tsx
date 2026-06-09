@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
-import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText } from 'lucide-react'
+import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
@@ -57,6 +57,7 @@ function formatDate(timestamp: number): string {
   })
 }
 
+const ITEMS_PER_PAGE = 10
 export default function DatabaseBackup() {
   const [backups, setBackups] = useState<BackupInfo[]>([])
   const [loading, setLoading] = useState(true)
@@ -67,8 +68,10 @@ export default function DatabaseBackup() {
   const [restoreResult, setRestoreResult] = useState<{ restoredFrom: string; preRestoreBackup: string } | null>(null)
   const [selectedBackup, setSelectedBackup] = useState<string | null>(null)
   const [showRestoreDialog, setShowRestoreDialog] = useState(false)
+  const [showActivityDialog, setShowActivityDialog] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [logs, setLogs] = useState<BackupAuditLogEntry[]>([])
+  const [backupPage, setBackupPage] = useState(0)
 
   async function fetchAuditLogs() {
     try {
@@ -86,7 +89,7 @@ export default function DatabaseBackup() {
   async function fetchBackups() {
     try {
       const data = await backupService.listBackups()
-      setBackups(data)
+      setBackups(data.sort((a, b) => b.lastModified - a.lastModified))
     } catch (err) {
       toast.error(getApiErrorMessage(err))
     } finally {
@@ -191,11 +194,21 @@ export default function DatabaseBackup() {
 
   const latestBackup = backups.length > 0 ? backups[0] : null
   const totalSize = backups.reduce((sum, b) => sum + b.size, 0)
+  const totalBackupPages = Math.ceil(backups.length / ITEMS_PER_PAGE)
+  const paginatedBackups = backups.slice(backupPage * ITEMS_PER_PAGE, (backupPage + 1) * ITEMS_PER_PAGE)
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Database Backup</h1>
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="shrink-0 flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
+          <h1 className="text-2xl font-bold tracking-tight">Database Backup</h1>
+          {logs.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setShowActivityDialog(true)}>
+              <ScrollText className="mr-1.5 h-4 w-4" />
+              Activity Log
+            </Button>
+          )}
+        </div>
         <Button onClick={handleCreateBackup} disabled={creating}>
           {creating ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -206,79 +219,83 @@ export default function DatabaseBackup() {
         </Button>
       </div>
 
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid gap-4 sm:grid-cols-3">
-        <motion.div variants={staggerItem}><Card>
-          <CardContent className="flex items-center gap-4 p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-              <HardDrive className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Backups</p>
-              <p className="text-2xl font-bold">{backups.length}</p>
-            </div>
-          </CardContent>
-        </Card></motion.div>
-        <motion.div variants={staggerItem}><Card>
-          <CardContent className="flex items-center gap-4 p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-              <Clock className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Latest Backup</p>
-              <p className="text-2xl font-bold">
-                {latestBackup ? timeAgo(latestBackup.lastModified) : '—'}
-              </p>
-            </div>
-          </CardContent>
-        </Card></motion.div>
-        <motion.div variants={staggerItem}><Card>
-          <CardContent className="flex items-center gap-4 p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-              <Database className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Size</p>
-              <p className="text-2xl font-bold">{formatBytes(totalSize)}</p>
-            </div>
-          </CardContent>
-        </Card></motion.div>
-      </motion.div>
+      {/* Stats + Upload (fixed) */}
+      <div className="shrink-0 space-y-6 mb-6">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid gap-4 sm:grid-cols-3">
+          <motion.div variants={staggerItem}><Card>
+            <CardContent className="flex items-center gap-4 p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                <HardDrive className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Backups</p>
+                <p className="text-2xl font-bold">{backups.length}</p>
+              </div>
+            </CardContent>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
+            <CardContent className="flex items-center gap-4 p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <Clock className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Latest Backup</p>
+                <p className="text-2xl font-bold">
+                  {latestBackup ? timeAgo(latestBackup.lastModified) : '—'}
+                </p>
+              </div>
+            </CardContent>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
+            <CardContent className="flex items-center gap-4 p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                <Database className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Size</p>
+                <p className="text-2xl font-bold">{formatBytes(totalSize)}</p>
+              </div>
+            </CardContent>
+          </Card></motion.div>
+        </motion.div>
 
-      <div
-        className="flex cursor-pointer items-center gap-4 rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-muted-foreground/50"
-        onClick={() => fileInputRef.current?.click()}
-      >
-        {uploading ? (
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        ) : (
-          <Upload className="h-8 w-8 text-muted-foreground" />
-        )}
-        <div>
-          <p className="font-medium">Upload a backup file</p>
-          <p className="text-sm text-muted-foreground">Click to select a .dump file</p>
+        <div
+          className="flex cursor-pointer items-center gap-4 rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-muted-foreground/50"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          {uploading ? (
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          ) : (
+            <Upload className="h-8 w-8 text-muted-foreground" />
+          )}
+          <div>
+            <p className="font-medium">Upload a backup file</p>
+            <p className="text-sm text-muted-foreground">Click to select a .dump file</p>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".dump"
+            className="hidden"
+            onChange={handleFileChange}
+          />
         </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".dump"
-          className="hidden"
-          onChange={handleFileChange}
-        />
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : backups.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-              <Database className="h-12 w-12" />
-              <p className="font-medium">No backups yet</p>
-              <p className="text-sm">Click "Backup Now" to create your first backup</p>
-            </div>
-          ) : (
+      {/* Backup list (scrolls) */}
+      <div className="flex-1 overflow-y-auto min-h-0">
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : backups.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
+            <Database className="h-12 w-12" />
+            <p className="font-medium">No backups yet</p>
+            <p className="text-sm">Click "Backup Now" to create your first backup</p>
+          </div>
+        ) : (
+          <Card className="border-0 overflow-visible"><CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -289,7 +306,7 @@ export default function DatabaseBackup() {
                 </TableRow>
               </TableHeader>
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
-                {backups.map((backup) => (
+                {paginatedBackups.map((backup) => (
                   <motion.tr key={backup.name} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell className="font-medium">{backup.name}</TableCell>
                     <TableCell>{formatBytes(backup.size)}</TableCell>
@@ -318,79 +335,92 @@ export default function DatabaseBackup() {
                 ))}
               </motion.tbody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent></Card>
+        )}
+      </div>
 
-      <Card>
-        <CardContent className="p-6">
-          <div className="mb-4 flex items-center gap-2">
-            <ScrollText className="h-5 w-5 text-muted-foreground" />
-            <h2 className="text-base font-semibold">Recent Activity</h2>
-            <Badge variant="secondary" className="ml-1">
-              {logs.length}
-            </Badge>
+      {/* Pagination */}
+      {totalBackupPages > 1 && (
+        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            Showing {backupPage * ITEMS_PER_PAGE + 1}&ndash;
+            {Math.min((backupPage + 1) * ITEMS_PER_PAGE, backups.length)} of {backups.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="sm" onClick={() => setBackupPage(backupPage - 1)} disabled={backupPage === 0} className="h-8">
+              <ChevronLeft className="size-4" /> Previous
+            </Button>
+            {Array.from({ length: totalBackupPages }).map((_, i) => (
+              <Button key={i} variant={i === backupPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setBackupPage(i)}>
+                {i + 1}
+              </Button>
+            ))}
+            <Button variant="outline" size="sm" onClick={() => setBackupPage(backupPage + 1)} disabled={backupPage >= totalBackupPages - 1} className="h-8">
+              Next <ChevronRight className="size-4" />
+            </Button>
           </div>
-          {logs.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">
-              No activity yet. Perform a backup operation to see logs here.
-            </p>
-          ) : (
-            <ScrollArea className="h-72">
-              <div className="space-y-2">
-                {logs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="flex items-start gap-3 rounded-lg border p-3 text-sm"
-                  >
-                    <div className="mt-0.5 shrink-0">
-                      {ACTION_ICON_MAP[log.action] === 'create' && (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-600">
-                          <Plus className="h-3.5 w-3.5" />
-                        </div>
-                      )}
-                      {ACTION_ICON_MAP[log.action] === 'upload' && (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                          <Upload className="h-3.5 w-3.5" />
-                        </div>
-                      )}
-                      {ACTION_ICON_MAP[log.action] === 'download' && (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-                          <Download className="h-3.5 w-3.5" />
-                        </div>
-                      )}
-                      {ACTION_ICON_MAP[log.action] === 'restore' && (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                          <RotateCcw className="h-3.5 w-3.5" />
-                        </div>
-                      )}
-                      {ACTION_ICON_MAP[log.action] === 'error' && (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600">
-                          <TriangleAlert className="h-3.5 w-3.5" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 space-y-0.5">
-                      <p className="font-medium">{log.action.toLowerCase()}</p>
-                      {log.filename && (
-                        <p className="text-xs text-muted-foreground font-mono">
-                          {log.filename}
-                        </p>
-                      )}
-                      {log.detail && (
-                        <p className="text-xs text-muted-foreground">{log.detail}</p>
-                      )}
-                    </div>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {timeAgo(new Date(log.createdAt).getTime())}
-                    </span>
+        </div>
+      )}
+
+      <Dialog open={showActivityDialog} onOpenChange={setShowActivityDialog}>
+        <DialogContent className="sm:max-w-2xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Activity Log</DialogTitle>
+          </DialogHeader>
+          <ScrollArea className="flex-1 min-h-0">
+            <div className="space-y-2 pr-4">
+              {logs.map((log) => (
+                <div
+                  key={log.id}
+                  className="flex items-start gap-3 rounded-lg border p-3 text-sm"
+                >
+                  <div className="mt-0.5 shrink-0">
+                    {ACTION_ICON_MAP[log.action] === 'create' && (
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-600">
+                        <Plus className="h-3.5 w-3.5" />
+                      </div>
+                    )}
+                    {ACTION_ICON_MAP[log.action] === 'upload' && (
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                        <Upload className="h-3.5 w-3.5" />
+                      </div>
+                    )}
+                    {ACTION_ICON_MAP[log.action] === 'download' && (
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+                        <Download className="h-3.5 w-3.5" />
+                      </div>
+                    )}
+                    {ACTION_ICON_MAP[log.action] === 'restore' && (
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </div>
+                    )}
+                    {ACTION_ICON_MAP[log.action] === 'error' && (
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600">
+                        <TriangleAlert className="h-3.5 w-3.5" />
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
-            </ScrollArea>
-          )}
-        </CardContent>
-      </Card>
+                  <div className="flex-1 space-y-0.5">
+                    <p className="font-medium">{log.action.toLowerCase()}</p>
+                    {log.filename && (
+                      <p className="text-xs text-muted-foreground font-mono">
+                        {log.filename}
+                      </p>
+                    )}
+                    {log.detail && (
+                      <p className="text-xs text-muted-foreground">{log.detail}</p>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {timeAgo(new Date(log.createdAt).getTime())}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={showRestoreDialog}

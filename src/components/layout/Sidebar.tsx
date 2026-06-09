@@ -6,7 +6,7 @@ import {
   LayoutDashboard,
   Users,
   ShoppingCart,
-  TruckElectric,
+  Truck,
   Navigation,
   DollarSign,
   BarChart3,
@@ -46,7 +46,7 @@ const sections: { name: string; items: NavItem[] }[] = [
         ],
       },
       { name: 'Orders', href: '/orders', icon: ShoppingCart },
-      { name: 'Delivery', href: '/delivery', icon: TruckElectric },
+      { name: 'Delivery', href: '/delivery', icon: Truck },
     ],
   },
   {

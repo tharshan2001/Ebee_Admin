@@ -1,13 +1,34 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { motion, AnimatePresence } from 'motion/react'
 import { Bell, Check, ShoppingCart, UserRound, Coins, Clock } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
 import { alertService, type Alert } from '@/services/alertService'
 import { cn } from '@/lib/utils'
+
+function getAlertMeta(alert: Alert) {
+  const referenceIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+    order: ShoppingCart,
+    agent: UserRound,
+    commission: Coins,
+    reminder: Clock,
+  }
+  return { Icon: referenceIcons[alert.referenceType] || Bell }
+}
+
+const staggerContainer = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.04, delayChildren: 0.1 } },
+}
+
+const staggerItem = {
+  hidden: { opacity: 0, y: -8 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' as const } },
+}
 
 export default function NotificationBell() {
   const navigate = useNavigate()
@@ -15,6 +36,7 @@ export default function NotificationBell() {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
+  const [onlyUnread, setOnlyUnread] = useState(false)
 
   const fetchUnreadCount = useCallback(async () => {
     try {
@@ -60,9 +82,7 @@ export default function NotificationBell() {
 
   const handleAlertClick = (alert: Alert) => {
     if (!alert.isRead) markAsRead(alert.id)
-    else setAlerts(prev => prev.map(a => a.id === alert.id ? { ...a, isRead: true } : a))
     setOpen(false)
-
     switch (alert.referenceType) {
       case 'order':
         navigate('/orders')
@@ -85,24 +105,13 @@ export default function NotificationBell() {
     return formatDistanceToNow(date, { addSuffix: true })
   }
 
-  const getAlertMeta = (alert: Alert) => {
-    switch (alert.referenceType) {
-      case 'order':
-        return { Icon: ShoppingCart }
-      case 'agent':
-        return { Icon: UserRound }
-      case 'commission':
-        return { Icon: Coins }
-      case 'reminder':
-        return { Icon: Clock }
-      default:
-        return { Icon: Bell }
-    }
-  }
+  const displayAlerts = onlyUnread ? alerts.filter(a => !a.isRead) : alerts
+  const isEmpty = alerts.length === 0
+  const isFilteredEmpty = onlyUnread && displayAlerts.length === 0 && !isEmpty
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="relative -m-2.5 p-2.5 text-steel hover:text-ink">
+      <PopoverTrigger>
         <span className="sr-only">View notifications</span>
         <Bell className="h-5 w-5" aria-hidden="true" />
         {unreadCount > 0 && (
@@ -119,108 +128,111 @@ export default function NotificationBell() {
         )}
       </PopoverTrigger>
 
-      <PopoverContent align="end" sideOffset={8} className="w-[360px] p-0">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <span className="text-sm font-semibold text-foreground">Notifications</span>
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={async (e) => {
-                e.stopPropagation()
-                try {
-                  await alertService.markAllAsRead()
-                  setAlerts(prev => prev.map(a => ({ ...a, isRead: true })))
-                  setUnreadCount(0)
-                } catch {
-                  // silent
-                }
-              }}
-              className="text-xs font-medium text-brand-yellow hover:text-brand-yellow/80"
-            >
-              Mark all as read
-            </button>
-          )}
+      <PopoverContent align="end" className="w-[480px] p-0">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-foreground">Notifications</span>
+            {unreadCount > 0 && (
+              <Badge variant="secondary" className="text-[11px] px-1.5 py-0 h-5">
+                {unreadCount}
+              </Badge>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch
+              id="unread-only"
+              checked={onlyUnread}
+              onCheckedChange={setOnlyUnread}
+            />
+            <Label htmlFor="unread-only" className="text-xs text-muted-foreground cursor-pointer">
+              Unread only
+            </Label>
+          </div>
         </div>
 
-        <div className="max-h-[360px] overflow-y-auto">
+        <div className="max-h-[380px] overflow-y-auto">
           {loading ? (
-            <div className="space-y-3 p-4">
+            <div className="space-y-3 p-5">
               {[1, 2, 3].map(i => (
-                <div key={i} className="space-y-2">
-                  <Skeleton className="h-3 w-3/4" />
-                  <Skeleton className="h-2.5 w-1/2" />
+                <div key={i} className="flex gap-3">
+                  <div className="h-8 w-8 shrink-0 rounded-full bg-muted" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-3/4 rounded bg-muted" />
+                    <div className="h-2.5 w-1/2 rounded bg-muted" />
+                  </div>
                 </div>
               ))}
             </div>
-          ) : alerts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 text-center">
-              <Bell className="h-8 w-8 text-steel/50" />
-              <p className="mt-2 text-sm text-steel">No notifications</p>
+          ) : isEmpty ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <Bell className="h-10 w-10 text-muted-foreground/50" />
+              <p className="mt-3 text-sm font-medium text-foreground">No notifications</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">You have no notifications at this time</p>
+            </div>
+          ) : isFilteredEmpty ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                <Check className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-sm font-medium text-foreground">You're all caught up!</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">No new notifications</p>
             </div>
           ) : (
             <motion.ul
               role="list"
               className="divide-y divide-border"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.15 }}
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
             >
-              {alerts.map((alert, index) => {
-                const meta = getAlertMeta(alert)
-                return (
-                  <motion.li
-                    key={alert.id}
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.04, duration: 0.15 }}
-                    onClick={() => handleAlertClick(alert)}
-                    className={cn(
-                      'group/item flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-surface',
-                      !alert.isRead && 'bg-surface/50'
-                    )}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <meta.Icon className="mt-0.5 h-4 w-4 shrink-0 text-steel" />
-                          <p
-                            className={cn(
-                              'text-sm leading-snug',
-                              !alert.isRead ? 'font-semibold text-foreground' : 'text-foreground'
-                            )}
-                          >
-                            {alert.title}
-                          </p>
+              <AnimatePresence>
+                {displayAlerts.map((alert) => {
+                  const { Icon } = getAlertMeta(alert)
+                  return (
+                    <motion.li
+                      key={alert.id}
+                      variants={staggerItem}
+                      layout
+                      exit={{ opacity: 0, height: 0, margin: 0, padding: 0 }}
+                      className={cn(
+                        'group relative cursor-pointer transition-colors hover:bg-muted/50',
+                        !alert.isRead && 'bg-muted/30'
+                      )}
+                      onClick={() => handleAlertClick(alert)}
+                    >
+                      <div className="flex items-start gap-3 px-5 py-3.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                          <Icon className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div className={cn("min-w-0 flex-1", alert.isRead && "opacity-50")}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <span className={cn(
+                                'text-sm leading-snug',
+                                !alert.isRead ? 'font-semibold text-foreground' : 'text-foreground'
+                              )}>
+                                {alert.title}
+                              </span>
+                              <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
+                                {alert.message}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="mt-1.5 block text-[11px] text-muted-foreground">
+                            {getRelativeTime(alert.createdAt)}
+                          </span>
                         </div>
                         {!alert.isRead && (
-                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-yellow" />
+                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500" />
                         )}
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-steel">{alert.message}</p>
-                      <p className="mt-1 text-[11px] text-stone">
-                        {getRelativeTime(alert.createdAt)}
-                      </p>
-                    </div>
-                    {!alert.isRead && (
-                      <button
-                        type="button"
-                        onClick={e => {
-                          e.stopPropagation()
-                          markAsRead(alert.id)
-                        }}
-                        className="mt-1 shrink-0 rounded p-1 text-steel opacity-0 transition-opacity group-hover/item:opacity-100 hover:text-foreground"
-                      >
-                        <span className="sr-only">Mark as read</span>
-                        <Check className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </motion.li>
-                )
-              })}
+                    </motion.li>
+                  )
+                })}
+              </AnimatePresence>
             </motion.ul>
           )}
         </div>
-
       </PopoverContent>
     </Popover>
   )

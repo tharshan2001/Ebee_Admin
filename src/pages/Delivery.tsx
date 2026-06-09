@@ -109,7 +109,7 @@ export default function Delivery() {
 
   const openAssignDriver = async () => {
     try {
-      const drivers = await driverService.getAvailableDrivers()
+      const drivers = (await driverService.getAllDrivers()).filter(d => d.availability !== 'SUSPENDED')
       setAvailableDrivers(drivers)
       setSelectedDriverId('')
       setShowAssignDialog(true)
@@ -455,7 +455,7 @@ export default function Delivery() {
               Select a driver for delivery <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span>
             </p>
             <div>
-              <Label className="text-[11px] text-muted-foreground mb-1 block">Available Drivers</Label>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Drivers</Label>
                <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
                 <SelectTrigger className="h-8 text-xs min-w-[260px]">
                   {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}

@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -48,6 +49,8 @@ export default function Orders() {
   
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
+
   const [formData, setFormData] = useState({
     agentCode: '',
     customerPhoneNumber: '',
@@ -236,27 +239,32 @@ export default function Orders() {
     }
   };
 
-  const handleStatusChange = async (orderId: string, status: OrderStatus) => {
-    if (!confirm(`Change status to ${status}?`)) return;
-    try {
-      await orderService.updateOrderStatus(orderId, status);
-      setViewingOrder(prev => prev ? { ...prev, status } : null);
-      fetchOrders();
-      toast.success(`Order status updated to ${status}`);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update status');
-    }
+  const handleStatusChange = (orderId: string, status: OrderStatus) => {
+    setOrderConfirm({ action: 'status', orderId, status });
   };
 
-  const handleCancelOrder = async (orderId: string) => {
-    if (!confirm('Cancel this order?')) return;
+  const handleCancelOrder = (orderId: string) => {
+    setOrderConfirm({ action: 'cancel', orderId });
+  };
+
+  const handleOrderConfirm = async () => {
+    if (!orderConfirm) return;
     try {
-      await orderService.cancelOrder(orderId);
-      setViewingOrder(prev => prev ? { ...prev, status: 'CANCELLED' as OrderStatus } : null);
-      fetchOrders();
-      toast.success('Order cancelled');
+      if (orderConfirm.action === 'status' && orderConfirm.status) {
+        await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
+        setViewingOrder(prev => prev ? { ...prev, status: orderConfirm.status! } : null);
+        fetchOrders();
+        toast.success(`Order status updated to ${orderConfirm.status}`);
+      } else if (orderConfirm.action === 'cancel') {
+        await orderService.cancelOrder(orderConfirm.orderId);
+        setViewingOrder(prev => prev ? { ...prev, status: 'CANCELLED' as OrderStatus } : null);
+        fetchOrders();
+        toast.success('Order cancelled');
+      }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to cancel order');
+      toast.error(err.response?.data?.message || 'Failed to update order');
+    } finally {
+      setOrderConfirm(null);
     }
   };
 
@@ -922,6 +930,29 @@ export default function Orders() {
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!orderConfirm} onOpenChange={(open) => { if (!open) setOrderConfirm(null); }}>
+        {orderConfirm && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm Status Change'}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {orderConfirm.action === 'cancel'
+                  ? 'Are you sure you want to cancel this order?'
+                  : `Change order status to ${orderConfirm.status}?`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm}>
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
     </div>
   );
 }

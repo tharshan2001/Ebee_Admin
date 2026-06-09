@@ -15,6 +15,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText, AlertCircle, ExternalLink } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -64,6 +65,7 @@ export default function ProductList() {
   const [stockLoading, setStockLoading] = useState(false);
 
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
+  const [productConfirm, setProductConfirm] = useState<{ action: 'activate' | 'deactivate'; product: ProductResponse } | null>(null);
   const [searchSku, setSearchSku] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -683,17 +685,7 @@ export default function ProductList() {
                     size="sm"
                     variant="outline"
                     className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                    onClick={async () => {
-                      if (!window.confirm(`Deactivate product "${selectedProduct.name}"?`)) return
-                      try {
-                        const updated = await productService.deactivateProduct(selectedProduct.id)
-                        setProducts(prev => prev.map(p => p.id === updated.id ? updated : p))
-                        setSelectedProduct(updated)
-                        toast.success(`"${updated.name}" deactivated`)
-                      } catch {
-                        toast.error('Failed to deactivate product')
-                      }
-                    }}
+                    onClick={() => setProductConfirm({ action: 'deactivate', product: selectedProduct })}
                   >
                     Deactivate
                   </Button>
@@ -702,17 +694,7 @@ export default function ProductList() {
                     size="sm"
                     variant="outline"
                     className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
-                    onClick={async () => {
-                      if (!window.confirm(`Activate product "${selectedProduct.name}"?`)) return
-                      try {
-                        const updated = await productService.activateProduct(selectedProduct.id)
-                        setProducts(prev => prev.map(p => p.id === updated.id ? updated : p))
-                        setSelectedProduct(updated)
-                        toast.success(`"${updated.name}" activated`)
-                      } catch {
-                        toast.error('Failed to activate product')
-                      }
-                    }}
+                    onClick={() => setProductConfirm({ action: 'activate', product: selectedProduct })}
                   >
                     Activate
                   </Button>
@@ -1061,6 +1043,42 @@ export default function ProductList() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!productConfirm} onOpenChange={(open) => { if (!open) setProductConfirm(null); }}>
+        {productConfirm && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {productConfirm.action === 'deactivate' ? 'Deactivate Product' : 'Activate Product'}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {productConfirm.action === 'deactivate'
+                  ? `Are you sure you want to deactivate "${productConfirm.product.name}"?`
+                  : `Are you sure you want to activate "${productConfirm.product.name}"?`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant={productConfirm.action === 'deactivate' ? 'destructive' : 'default'} onClick={async () => {
+                try {
+                  const updated = productConfirm.action === 'deactivate'
+                    ? await productService.deactivateProduct(productConfirm.product.id)
+                    : await productService.activateProduct(productConfirm.product.id);
+                  setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
+                  setSelectedProduct(updated);
+                  toast.success(`"${updated.name}" ${productConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);
+                } catch {
+                  toast.error(`Failed to ${productConfirm.action} product`);
+                } finally {
+                  setProductConfirm(null);
+                }
+              }}>
+                {productConfirm.action === 'deactivate' ? 'Deactivate' : 'Activate'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
     </div>
   );
 }

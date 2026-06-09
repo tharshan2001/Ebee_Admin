@@ -10,6 +10,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
@@ -161,6 +162,7 @@ export default function Agents() {
 
   const showCreateModal = mode === 'create'
   const showViewDialog = mode === 'view' && !!selectedAgent
+  const [agentConfirm, setAgentConfirm] = useState<{ action: 'reset-password' | 'activate' | 'deactivate'; agent: AgentResponse } | null>(null)
   const showEditModal = mode === 'edit' && !!selectedAgent
   const showCommissionDialog = mode === 'commission' && !!selectedAgent
 
@@ -541,15 +543,7 @@ export default function Agents() {
                   size="sm"
                   variant="outline"
                   className="text-amber-600 border-amber-600/30 hover:bg-amber-500/10"
-                  onClick={async () => {
-                    if (!window.confirm(`Reset password for ${selectedAgent.agentCode}? The new password will be sent to their email.`)) return
-                    try {
-                      await agentService.resetPassword(selectedAgent.id)
-                      toast.success(`Password reset for ${selectedAgent.agentCode}. New password sent to email.`)
-                    } catch {
-                      toast.error('Failed to reset password')
-                    }
-                  }}
+                  onClick={() => setAgentConfirm({ action: 'reset-password', agent: selectedAgent })}
                 >
                   <KeyRound className="h-3.5 w-3.5" /> Reset Password
                 </Button>
@@ -558,17 +552,7 @@ export default function Agents() {
                     size="sm"
                     variant="outline"
                     className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                    onClick={async () => {
-                      if (!window.confirm(`Deactivate agent ${selectedAgent.agentCode}?`)) return
-                      try {
-                        const updated = await agentService.deactivateAgent(selectedAgent.id)
-                        setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-                        setSelectedAgent(updated)
-                        toast.success(`${updated.agentCode} deactivated`)
-                      } catch {
-                        toast.error('Failed to deactivate agent')
-                      }
-                    }}
+                    onClick={() => setAgentConfirm({ action: 'deactivate', agent: selectedAgent })}
                   >
                     Deactivate
                   </Button>
@@ -577,17 +561,7 @@ export default function Agents() {
                     size="sm"
                     variant="outline"
                     className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
-                    onClick={async () => {
-                      if (!window.confirm(`Activate agent ${selectedAgent.agentCode}?`)) return
-                      try {
-                        const updated = await agentService.activateAgent(selectedAgent.id)
-                        setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-                        setSelectedAgent(updated)
-                        toast.success(`${updated.agentCode} activated`)
-                      } catch {
-                        toast.error('Failed to activate agent')
-                      }
-                    }}
+                    onClick={() => setAgentConfirm({ action: 'activate', agent: selectedAgent })}
                   >
                     Activate
                   </Button>
@@ -598,38 +572,52 @@ export default function Agents() {
         </DialogContent>
       </Dialog>
 
-      {/* Create Agent Modal */}
-      <AgentCreateModal
-        isOpen={showCreateModal}
-        onClose={closeModal}
-        onSuccess={() => { fetchAgents(); closeModal() }}
-      />
-
-      {/* Commission Dialog */}
-      {selectedAgent && (
-        <AgentCommissionDialog
-          isOpen={showCommissionDialog}
-          onClose={closeModal}
-          agent={selectedAgent}
-          onUpdate={(updated) => {
-            setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-            closeModal()
-          }}
-        />
-      )}
-
-      {/* Edit Agent Modal */}
-      {selectedAgent && (
-        <AgentEditModal
-          isOpen={showEditModal}
-          onClose={closeModal}
-          agent={selectedAgent}
-          onSuccess={(updated) => {
-            setAgents(prev => prev.map(a => a.id === updated.id ? updated : a))
-            closeModal()
-          }}
-        />
-      )}
+      <AlertDialog open={!!agentConfirm} onOpenChange={(open) => { if (!open) setAgentConfirm(null); }}>
+        {agentConfirm && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {agentConfirm.action === 'reset-password'
+                  ? 'Reset Password'
+                  : agentConfirm.action === 'deactivate'
+                    ? 'Deactivate Agent'
+                    : 'Activate Agent'}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {agentConfirm.action === 'reset-password'
+                  ? `Reset password for ${agentConfirm.agent.agentCode}? The new password will be sent to their email.`
+                  : agentConfirm.action === 'deactivate'
+                    ? `Are you sure you want to deactivate agent ${agentConfirm.agent.agentCode}?`
+                    : `Are you sure you want to activate agent ${agentConfirm.agent.agentCode}?`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant={agentConfirm.action === 'deactivate' ? 'destructive' : 'default'} onClick={async () => {
+                try {
+                  if (agentConfirm.action === 'reset-password') {
+                    await agentService.resetPassword(agentConfirm.agent.id);
+                    toast.success(`Password reset for ${agentConfirm.agent.agentCode}. New password sent to email.`);
+                  } else {
+                    const updated = agentConfirm.action === 'deactivate'
+                      ? await agentService.deactivateAgent(agentConfirm.agent.id)
+                      : await agentService.activateAgent(agentConfirm.agent.id);
+                    setAgents(prev => prev.map(a => a.id === updated.id ? updated : a));
+                    setSelectedAgent(updated);
+                    toast.success(`${updated.agentCode} ${agentConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);
+                  }
+                } catch {
+                  toast.error(`Failed to ${agentConfirm.action === 'reset-password' ? 'reset password' : agentConfirm.action + ' agent'}`);
+                } finally {
+                  setAgentConfirm(null);
+                }
+              }}>
+                {agentConfirm.action === 'reset-password' ? 'Reset' : agentConfirm.action === 'deactivate' ? 'Deactivate' : 'Activate'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
     </div>
   )
 }

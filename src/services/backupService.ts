@@ -48,9 +48,15 @@ export const backupService = {
     return backups;
   },
 
-  createBackup: async (): Promise<BackupRecord | null> => {
+  sendOtp: async (): Promise<void> => {
+    console.log('[backupService] sending OTP...')
+    await api.post('/admin/db/send-otp');
+    console.log('[backupService] OTP sent')
+  },
+
+  createBackup: async (otp: string): Promise<BackupRecord | null> => {
     console.log('[backupService] creating backup...')
-    const response = await api.post<ApiResponse<BackupRecord>>('/admin/db/backup');
+    const response = await api.post<ApiResponse<BackupRecord>>(`/admin/db/backup?otp=${otp}`);
     console.log('[backupService] backup created:', response.data.data?.name)
     return response.data.data;
   },
@@ -64,10 +70,11 @@ export const backupService = {
     return response.data;
   },
 
-  uploadBackup: async (file: File): Promise<UploadResult | null> => {
+  uploadBackup: async (file: File, otp: string): Promise<UploadResult | null> => {
     console.log(`[backupService] uploading ${file.name}...`)
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('otp', otp);
     const response = await api.post<ApiResponse<UploadResult>>(
       '/admin/db/backups/upload',
       formData,
@@ -77,10 +84,10 @@ export const backupService = {
     return response.data.data;
   },
 
-  restoreBackup: async (filename: string): Promise<RestoreResult | null> => {
+  restoreBackup: async (filename: string, otp: string): Promise<RestoreResult | null> => {
     console.log(`[backupService] restoring from ${filename}...`)
     const response = await api.post<ApiResponse<RestoreResult>>(
-      `/admin/db/restore?filename=${filename}`
+      `/admin/db/restore?filename=${filename}&otp=${otp}`
     );
     console.log('[backupService] restore result:', response.data.data)
     return response.data.data;

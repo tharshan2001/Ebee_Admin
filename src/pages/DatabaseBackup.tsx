@@ -9,6 +9,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader, DialogFooter } from '@/components/ui/dialog'
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { AxiosError } from 'axios'
 import { backupService, type BackupInfo, type BackupAuditLogEntry } from '../services/backupService'
 
@@ -73,6 +74,12 @@ export default function DatabaseBackup() {
   const [logs, setLogs] = useState<BackupAuditLogEntry[]>([])
   const [backupPage, setBackupPage] = useState(0)
 
+  // OTP state
+  const [showOtpDialog, setShowOtpDialog] = useState(false)
+  const [otpAction, setOtpAction] = useState<{ type: 'backup' | 'restore' | 'upload'; file?: File } | null>(null)
+  const [otpValue, setOtpValue] = useState('')
+  const [otpLoading, setOtpLoading] = useState(false)
+
   async function fetchAuditLogs() {
     try {
       const data = await backupService.getAuditLogs()
@@ -101,17 +108,21 @@ export default function DatabaseBackup() {
     fetchBackups()
   }, [])
 
+  async function sendOtpAndPrompt(action: { type: 'backup' | 'restore' | 'upload'; file?: File }) {
+    try {
+      await backupService.sendOtp()
+      setOtpAction(action)
+      setOtpValue('')
+      setShowOtpDialog(true)
+    } catch (err) {
+      toast.error(getApiErrorMessage(err))
+    }
+  }
+
   async function handleCreateBackup() {
     setCreating(true)
     try {
-      const result = await backupService.createBackup()
-      if (result) {
-        toast.success(`Backup created: ${result.name}`)
-        await Promise.all([fetchBackups(), fetchAuditLogs()])
-      }
-    } catch (err) {
-      const msg = getApiErrorMessage(err)
-      toast.error(msg)
+      await sendOtpAndPrompt({ type: 'backup' })
     } finally {
       setCreating(false)
     }
@@ -146,50 +157,77 @@ export default function DatabaseBackup() {
     if (!selectedBackup) return
     setRestoring(true)
     try {
-      const result = await backupService.restoreBackup(selectedBackup)
-      if (result) {
-        setRestoreResult(result)
-        setRestoreStep('result')
-        toast.success(`Restored from ${selectedBackup}`)
-        await Promise.all([fetchBackups(), fetchAuditLogs()])
-      }
-    } catch (err) {
-      const msg = getApiErrorMessage(err)
-      toast.error(msg)
-      setShowRestoreDialog(false)
+      await sendOtpAndPrompt({ type: 'restore' })
     } finally {
       setRestoring(false)
     }
   }
 
   async function handleUpload(file: File) {
-    if (!file.name.endsWith('.dump')) {
-      toast.error('Only .dump files are supported')
-      return
-    }
     setUploading(true)
     try {
-      const result = await backupService.uploadBackup(file)
-      if (result) {
-        if (result.verified) {
-          toast.success(`Uploaded: ${result.name}`)
-        } else {
-          toast.warning(`Uploaded: ${result.name} — not a valid dump`)
-        }
-        await Promise.all([fetchBackups(), fetchAuditLogs()])
-      }
-    } catch (err) {
-      const msg = getApiErrorMessage(err)
-      toast.error(msg)
+      await sendOtpAndPrompt({ type: 'upload', file })
     } finally {
       setUploading(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (file) handleUpload(file)
+    if (!file) return
+    if (!file.name.endsWith('.dump')) {
+      toast.error('Only .dump files are supported')
+      return
+    }
+    handleUpload(file)
+  }
+
+  async function handleOtpSubmit() {
+    if (!otpAction || otpValue.length !== 6) return
+    setOtpLoading(true)
+    try {
+      switch (otpAction.type) {
+        case 'backup': {
+          const result = await backupService.createBackup(otpValue)
+          if (result) {
+            toast.success(`Backup created: ${result.name}`)
+            await Promise.all([fetchBackups(), fetchAuditLogs()])
+          }
+          break
+        }
+        case 'restore': {
+          if (!selectedBackup) return
+          const result = await backupService.restoreBackup(selectedBackup, otpValue)
+          if (result) {
+            setRestoreResult(result)
+            setRestoreStep('result')
+            toast.success(`Restored from ${selectedBackup}`)
+            await Promise.all([fetchBackups(), fetchAuditLogs()])
+          }
+          break
+        }
+        case 'upload': {
+          if (!otpAction.file) return
+          const result = await backupService.uploadBackup(otpAction.file, otpValue)
+          if (result) {
+            if (result.verified) {
+              toast.success(`Uploaded: ${result.name}`)
+            } else {
+              toast.warning(`Uploaded: ${result.name} — not a valid dump`)
+            }
+            await Promise.all([fetchBackups(), fetchAuditLogs()])
+          }
+          break
+        }
+      }
+      setShowOtpDialog(false)
+      setOtpAction(null)
+    } catch (err) {
+      const msg = getApiErrorMessage(err)
+      toast.error(msg)
+    } finally {
+      setOtpLoading(false)
+    }
   }
 
   const latestBackup = backups.length > 0 ? backups[0] : null
@@ -362,6 +400,40 @@ export default function DatabaseBackup() {
         </div>
       )}
 
+      {/* OTP Dialog */}
+      <Dialog open={showOtpDialog} onOpenChange={(open) => { if (!open) { setShowOtpDialog(false); setOtpAction(null) } }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Enter OTP</DialogTitle>
+            <DialogDescription>
+              OTP sent to your email & phone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center py-4">
+            <InputOTP maxLength={6} value={otpValue} onChange={setOtpValue} pattern="^\d+$">
+              <InputOTPGroup>
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowOtpDialog(false); setOtpAction(null) }} disabled={otpLoading}>
+              Cancel
+            </Button>
+            <Button onClick={handleOtpSubmit} disabled={otpValue.length !== 6 || otpLoading}>
+              {otpLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Verify
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Activity Log Dialog */}
       <Dialog open={showActivityDialog} onOpenChange={setShowActivityDialog}>
         <DialogContent className="sm:max-w-2xl max-h-[80vh] flex flex-col">
           <DialogHeader>
@@ -422,6 +494,7 @@ export default function DatabaseBackup() {
         </DialogContent>
       </Dialog>
 
+      {/* Restore Dialog */}
       <Dialog
         open={showRestoreDialog}
         onOpenChange={(open) => {

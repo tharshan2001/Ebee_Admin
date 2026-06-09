@@ -72,6 +72,16 @@ export const commissionConfigService = {
     const response = await api.get<ApiResponse<CommissionConfigResponse>>('/commission-configs/default');
     return response.data.data!;
   },
+
+  getConfigsByType: async (type: string): Promise<CommissionConfigResponse[]> => {
+    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>(`/commission-configs/type/${type}`);
+    return response.data.data ?? [];
+  },
+
+  getActiveConfigsByType: async (type: string): Promise<CommissionConfigResponse[]> => {
+    const response = await api.get<ApiResponse<CommissionConfigResponse[]>>(`/commission-configs/type/${type}/active`);
+    return response.data.data ?? [];
+  },
 };
 
 export default commissionConfigService;

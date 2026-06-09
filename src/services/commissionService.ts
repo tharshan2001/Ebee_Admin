@@ -27,6 +27,23 @@ export interface CommissionResponse {
   updatedAt: string;
 }
 
+export interface PendingPaymentResponse {
+  totalAvailable: number;
+  processingCount: number;
+  commissions: CommissionResponse[];
+}
+
+export interface PayBatchRequest {
+  commissionIds: string[];
+}
+
+export interface PayBatchResponse {
+  totalPaid: number;
+  commissionsPaid: number;
+  remainingAvailable: number;
+  paidCommissions: CommissionResponse[];
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message: string;
@@ -36,11 +53,6 @@ interface ApiResponse<T> {
 export const commissionService = {
   calculateCommission: async (data: CommissionCalculateRequest): Promise<CommissionResponse> => {
     const response = await api.post<ApiResponse<CommissionResponse>>('/commissions/calculate', data);
-    return response.data.data!;
-  },
-
-  approveCommission: async (id: string): Promise<CommissionResponse> => {
-    const response = await api.put<ApiResponse<CommissionResponse>>(`/commissions/${id}/approve`);
     return response.data.data!;
   },
 
@@ -58,6 +70,17 @@ export const commissionService = {
     const response = await api.put<ApiResponse<CommissionResponse>>(`/commissions/${id}/reject`, null, {
       params: { reason },
     });
+    return response.data.data!;
+  },
+
+  getPendingPayment: async (agentId: string): Promise<PendingPaymentResponse> => {
+    const params = agentId ? { agentId } : undefined;
+    const response = await api.get<ApiResponse<PendingPaymentResponse>>('/commissions/pending-payment', { params });
+    return response.data.data!;
+  },
+
+  payBatch: async (data: PayBatchRequest): Promise<PayBatchResponse> => {
+    const response = await api.post<ApiResponse<PayBatchResponse>>('/commissions/pay-batch', data);
     return response.data.data!;
   },
 

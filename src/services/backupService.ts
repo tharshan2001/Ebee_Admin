@@ -30,6 +30,15 @@ export interface RestoreResult {
   preRestoreBackup: string;
 }
 
+export interface BackupAuditLogEntry {
+  id: string;
+  action: string;
+  filename: string;
+  detail: string | null;
+  performedBy: string;
+  createdAt: string;
+}
+
 export const backupService = {
   listBackups: async (): Promise<BackupInfo[]> => {
     console.log('[backupService] listing backups...')
@@ -75,6 +84,14 @@ export const backupService = {
     );
     console.log('[backupService] restore result:', response.data.data)
     return response.data.data;
+  },
+
+  getAuditLogs: async (): Promise<BackupAuditLogEntry[]> => {
+    console.log('[backupService] fetching audit logs...')
+    const response = await api.get<ApiResponse<BackupAuditLogEntry[]>>('/admin/db/audit');
+    const logs = response.data.data ?? []
+    console.log(`[backupService] found ${logs.length} audit log(s)`)
+    return logs;
   },
 };
 

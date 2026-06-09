@@ -1,10 +1,12 @@
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Check, X, Tags } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { categoryService, type Category } from '../services/categoryService'
 
@@ -139,31 +141,31 @@ export default function Categories() {
       <div className="flex-1 overflow-y-auto min-h-0">
         <Card className="border-0 overflow-visible"><CardContent className="p-0">
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[60px]">#</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead className="text-right w-[160px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={3} className="text-center text-muted-foreground py-8">Loading...</TableCell>
-                </TableRow>
-              ) : categories.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3}>
+              <TableHeader>
+                <motion.tr>
+                  <TableHead className="w-[60px]">#</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead className="text-right w-[160px]">Actions</TableHead>
+                </motion.tr>
+              </TableHeader>
+              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+                {loading ? (
+                  <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                  </motion.tr>
+                ) : categories.length === 0 ? (
+                  <motion.tr variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                    <TableCell colSpan={3}>
                     <div className="flex flex-col items-center justify-center py-8 text-center">
                       <Tags className="h-8 w-8 text-muted-foreground/40 mb-2" />
                       <p className="text-sm text-muted-foreground">No categories yet</p>
                       <p className="text-xs text-muted-foreground/60 mt-1">Create your first category above</p>
                     </div>
                   </TableCell>
-                </TableRow>
+                </motion.tr>
               ) : (
                 categories.map((cat, idx) => (
-                  <TableRow key={cat.id}>
+                  <motion.tr key={cat.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell className="text-xs tabular-nums">{idx + 1}</TableCell>
                     <TableCell>
                       {editingId === cat.id ? (
@@ -226,10 +228,10 @@ export default function Categories() {
                         )}
                       </div>
                     </TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ))
               )}
-            </TableBody>
+            </motion.tbody>
           </Table>
         </CardContent></Card>
       </div>

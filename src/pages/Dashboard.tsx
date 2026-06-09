@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import {
   ShoppingCart,
   Truck,
@@ -124,7 +126,7 @@ export default function Dashboard() {
         </div>
       </BlurFade>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {loading
           ? Array.from({ length: 4 }).map((_, i) => (
               <BlurFade key={i} delay={i * 0.05}>
@@ -167,7 +169,7 @@ export default function Dashboard() {
                 </Card>
               </BlurFade>
             ))}
-      </div>
+      </motion.div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <BlurFade>
@@ -297,16 +299,16 @@ export default function Dashboard() {
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
-                    <TableBody>
+                    <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                       {orders.length === 0 ? (
-                        <TableRow>
+                        <motion.tr variants={staggerItem}>
                           <TableCell colSpan={5} className="text-center text-sm text-steel py-8">No orders found</TableCell>
-                        </TableRow>
+                        </motion.tr>
                       ) : (
                         orders.map((order) => {
                           const badge = statusBadges[order.status] || { className: 'border-border text-steel', label: order.status };
                           return (
-                            <TableRow key={order.id}>
+                            <motion.tr key={order.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                               <TableCell className="font-medium tabular-nums text-foreground">{order.orderNumber}</TableCell>
                               <TableCell className="text-charcoal">{order.customerName || order.customerPhone || '—'}</TableCell>
                               <TableCell className="text-steel">{order.agentName}</TableCell>
@@ -314,11 +316,11 @@ export default function Dashboard() {
                               <TableCell>
                                 <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
                               </TableCell>
-                            </TableRow>
+                            </motion.tr>
                           );
                         })
                       )}
-                    </TableBody>
+                    </motion.tbody>
                   </Table>
                 )}
               </div>

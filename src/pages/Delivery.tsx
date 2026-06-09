@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
 import { Truck, MapPin, Search, X, User, CalendarDays, Phone, Circle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -191,8 +193,8 @@ export default function Delivery() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <Card>
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-surface p-2">
                 <Truck className="h-5 w-5 text-foreground" />
@@ -202,8 +204,8 @@ export default function Delivery() {
                 <p className="text-2xl font-semibold tabular-nums">{deliveries.length}</p>
               </div>
             </CardContent>
-          </Card>
-          <Card>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-gray-600/10 p-2">
                 <Circle className="h-5 w-5 text-gray-600" />
@@ -213,8 +215,8 @@ export default function Delivery() {
                 <p className="text-2xl font-semibold tabular-nums text-gray-600">{pendingCount}</p>
               </div>
             </CardContent>
-          </Card>
-          <Card>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-amber-600/10 p-2">
                 <Truck className="h-5 w-5 text-amber-600" />
@@ -224,8 +226,8 @@ export default function Delivery() {
                 <p className="text-2xl font-semibold tabular-nums text-amber-600">{inTransitCount}</p>
               </div>
             </CardContent>
-          </Card>
-          <Card>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-emerald-600/10 p-2">
                 <Truck className="h-5 w-5 text-emerald-600" />
@@ -235,8 +237,8 @@ export default function Delivery() {
                 <p className="text-2xl font-semibold tabular-nums text-emerald-600">{deliveredToday}</p>
               </div>
             </CardContent>
-          </Card>
-        </div>
+          </Card></motion.div>
+        </motion.div>
       </div>
 
       {/* Kanban Board */}

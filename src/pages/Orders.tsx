@@ -17,6 +17,8 @@ import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
   { value: 'PENDING', label: 'Pending', color: 'bg-yellow-100 text-yellow-800' },
@@ -382,11 +384,11 @@ export default function Orders() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-5">
           {orderStats.map(s => {
             const Icon = s.icon
             return (
-              <Card key={s.label}>
+              <motion.div key={s.label} variants={staggerItem}><Card>
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className={`rounded-lg ${s.bg} p-2`}>
                     <Icon className={`h-5 w-5 ${s.color}`} />
@@ -396,10 +398,10 @@ export default function Orders() {
                     <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
                   </div>
                 </CardContent>
-              </Card>
+              </Card></motion.div>
             )
           })}
-        </div>
+        </motion.div>
       </div>
 
       {/* Order list */}
@@ -421,9 +423,9 @@ export default function Orders() {
                   <TableHead className="text-right w-[60px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {paginatedOrders.map(order => (
-                  <TableRow key={order.id} className="group">
+                  <motion.tr key={order.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
                     <TableCell>
                       <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
                     </TableCell>
@@ -468,9 +470,9 @@ export default function Orders() {
                         </Button>
                       </div>
                     </TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ))}
-              </TableBody>
+              </motion.tbody>
             </Table>
           </CardContent></Card>
         )}

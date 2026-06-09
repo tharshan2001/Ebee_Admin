@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -7,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -361,7 +363,8 @@ export default function ProductList() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <motion.div variants={staggerItem}>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-surface p-2">
@@ -373,6 +376,8 @@ export default function ProductList() {
               </div>
             </CardContent>
           </Card>
+          </motion.div>
+          <motion.div variants={staggerItem}>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-emerald-500/10 p-2">
@@ -384,6 +389,8 @@ export default function ProductList() {
               </div>
             </CardContent>
           </Card>
+          </motion.div>
+          <motion.div variants={staggerItem}>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-destructive/10 p-2">
@@ -395,7 +402,8 @@ export default function ProductList() {
               </div>
             </CardContent>
           </Card>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
 
       <Dialog open={showCreateModal || showEditModal} onOpenChange={(open) => { if (!open) closeModal() }}>
@@ -731,25 +739,32 @@ export default function ProductList() {
 
           {selectedProduct && (
             <div className="flex flex-col min-h-0 max-h-[65vh]">
-              <div className="grid grid-cols-4 gap-2">
+              <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-4 gap-2">
+                <motion.div variants={staggerItem}>
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-foreground">{selectedProduct.inventory?.quantity || 0}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Total</p>
                   </CardContent>
                 </Card>
+                </motion.div>
+                <motion.div variants={staggerItem}>
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-emerald-600">{selectedProduct.inventory?.availableQuantity || 0}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Available</p>
                   </CardContent>
                 </Card>
+                </motion.div>
+                <motion.div variants={staggerItem}>
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-amber-600">{selectedProduct.inventory?.reservedQuantity || 0}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Reserved</p>
                   </CardContent>
                 </Card>
+                </motion.div>
+                <motion.div variants={staggerItem}>
                 <Card>
                   <CardContent className={`p-2.5 text-center ${selectedProduct.inventory?.isLowStock ? 'bg-destructive/5' : ''}`}>
                     <p className={`text-xl font-bold ${selectedProduct.inventory?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
@@ -758,7 +773,8 @@ export default function ProductList() {
                     <p className="text-[11px] text-muted-foreground mt-0.5">Status</p>
                   </CardContent>
                 </Card>
-              </div>
+                </motion.div>
+              </motion.div>
 
               <div className="border-t pt-3 mt-3">
                 <h3 className="text-sm font-semibold mb-2">Adjust Stock</h3>
@@ -861,7 +877,7 @@ export default function ProductList() {
         <Card className="border-0 overflow-visible"><CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow>
+              <motion.tr>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Item Code</TableHead>
@@ -870,19 +886,19 @@ export default function ProductList() {
                 <TableHead className="text-right">Stock</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right w-[140px]">Actions</TableHead>
-              </TableRow>
+              </motion.tr>
             </TableHeader>
-            <TableBody>
+            <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
               {loading ? (
-                <TableRow>
+                <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell colSpan={8} className="text-center text-muted-foreground py-8">Loading...</TableCell>
-                </TableRow>
+                </motion.tr>
               ) : paginatedProducts.length === 0 ? (
-                <TableRow>
+                <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No products found</TableCell>
-                </TableRow>
+                </motion.tr>
               ) : paginatedProducts.map((product) => (
-                <TableRow key={product.id} className="group">
+                <motion.tr key={product.id} variants={staggerItem} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell>
                     <div
                       className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer"
@@ -962,9 +978,9 @@ export default function ProductList() {
                       )}
                     </div>
                   </TableCell>
-                </TableRow>
+                </motion.tr>
               ))}
-            </TableBody>
+            </motion.tbody>
           </Table>
         </CardContent></Card>
       </div>

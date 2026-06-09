@@ -1,9 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { AnimatePresence } from 'motion/react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import Sidebar from './components/layout/Sidebar'
 import TopNav from './components/layout/TopNav'
+import { AnimatedPage } from './components/layout/AnimatedPage'
 import Dashboard from './pages/Dashboard'
 import Agents from './pages/Agents'
 import Orders from './pages/Orders'
@@ -39,13 +41,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppLayout({ children }: { children: React.ReactNode }) {
+  const location = useLocation()
   return (
     <div className="h-screen overflow-hidden">
       <Sidebar />
       <div className="lg:pl-64 h-full flex flex-col min-h-0">
         <TopNav />
-        <main className="flex-1 flex flex-col min-h-0 py-6 px-4 sm:px-6 lg:px-8 overflow-y-auto">
-          {children}
+        <main className="flex-1 flex flex-col min-h-0 py-6 px-4 sm:px-6 lg:px-8">
+          <AnimatePresence mode="wait">
+            <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
+          </AnimatePresence>
         </main>
       </div>
     </div>

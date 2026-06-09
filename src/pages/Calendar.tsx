@@ -16,6 +16,8 @@ import {
   isValid,
   parseISO,
 } from 'date-fns'
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import {
   ChevronLeft,
   ChevronRight,
@@ -306,7 +308,7 @@ export default function Calendar() {
     })
 
     return (
-      <div className="divide-y divide-border">
+      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="divide-y divide-border">
         {sorted.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <CalendarDays className="h-10 w-10 text-muted-foreground/40 mb-3" />
@@ -325,8 +327,9 @@ export default function Calendar() {
         {sorted.map((r) => {
           const PriorityIcon = priorityConfig[r.priority].icon
           return (
-            <button
+            <motion.button
               key={r.id}
+              variants={staggerItem}
               onClick={() => handleEditReminder(r)}
               className={cn(
                 'flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50',
@@ -369,10 +372,10 @@ export default function Calendar() {
               <Badge className={cn('shrink-0 text-[10px]', getPriorityBadge(r.priority))}>
                 {r.priority}
               </Badge>
-            </button>
+            </motion.button>
           )
         })}
-      </div>
+      </motion.div>
     )
   }
 

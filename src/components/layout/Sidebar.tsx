@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { motion, AnimatePresence } from 'motion/react'
+import { staggerContainer, staggerItem } from '../../lib/animation'
 import {
   LayoutDashboard,
   Users,
   ShoppingCart,
-  Truck,
+  TruckElectric,
   Navigation,
   DollarSign,
   BarChart3,
@@ -44,7 +46,7 @@ const sections: { name: string; items: NavItem[] }[] = [
         ],
       },
       { name: 'Orders', href: '/orders', icon: ShoppingCart },
-      { name: 'Delivery', href: '/delivery', icon: Truck },
+      { name: 'Delivery', href: '/delivery', icon: TruckElectric },
     ],
   },
   {
@@ -85,7 +87,7 @@ export default function Sidebar() {
   function renderNavItem(item: NavItem) {
     if (item.children) {
       return (
-        <li key={item.name}>
+        <>
           <button
             onClick={() => setProductsOpen(!productsOpen)}
             className={cn(
@@ -104,51 +106,57 @@ export default function Sidebar() {
               )}
             />
           </button>
-          {productsOpen && (
-            <ul className="mt-0.5 space-y-0.5 pl-9">
-              {item.children.map((child) => (
-                <li key={child.name}>
-                  <NavLink
-                    to={child.href}
-                    end
-                    className={({ isActive }) =>
-                      cn(
-                        isActive
-                          ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
-                          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                        'group flex items-center gap-x-3 rounded-lg px-4 py-2 text-sm'
-                      )
-                    }
-                  >
-                    <child.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    {child.name}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
+          <AnimatePresence initial={false}>
+            {productsOpen && (
+              <motion.ul
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15, ease: 'easeInOut' }}
+                className="mt-0.5 space-y-0.5 pl-9 overflow-hidden"
+              >
+                {item.children.map((child) => (
+                  <li key={child.name}>
+                    <NavLink
+                      to={child.href}
+                      end
+                      className={({ isActive }) =>
+                        cn(
+                          isActive
+                            ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
+                            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                          'group flex items-center gap-x-3 rounded-lg px-4 py-2 text-sm'
+                        )
+                      }
+                    >
+                      <child.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      {child.name}
+                    </NavLink>
+                  </li>
+                ))}
+              </motion.ul>
+            )}
+          </AnimatePresence>
+        </>
       )
     }
 
     return (
-      <li key={item.name}>
-        <NavLink
-          to={item.href!}
-          end={item.href === '/'}
-          className={({ isActive }) =>
-            cn(
-              isActive
-                ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
-                : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-              'group flex gap-x-3.5 rounded-lg px-4 py-2 text-sm'
-            )
-          }
-        >
-          <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-          {item.name}
-        </NavLink>
-      </li>
+      <NavLink
+        to={item.href!}
+        end={item.href === '/'}
+        className={({ isActive }) =>
+          cn(
+            isActive
+              ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
+              : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+            'group flex gap-x-3.5 rounded-lg px-4 py-2 text-sm'
+          )
+        }
+      >
+        <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+        {item.name}
+      </NavLink>
     )
   }
 
@@ -166,9 +174,19 @@ export default function Sidebar() {
                 <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground">
                   {section.name}
                 </p>
-                <ul role="list" className="space-y-0.5">
-                  {section.items.map(renderNavItem)}
-                </ul>
+                <motion.ul
+                  role="list"
+                  variants={staggerContainer}
+                  initial="hidden"
+                  animate="visible"
+                  className="space-y-0.5"
+                >
+                  {section.items.map((item) => (
+                    <motion.div key={item.name} variants={staggerItem}>
+                      {renderNavItem(item)}
+                    </motion.div>
+                  ))}
+                </motion.ul>
               </li>
             ))}
           </ul>

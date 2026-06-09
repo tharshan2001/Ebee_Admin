@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import { Upload, Trash2, Globe, Link, ExternalLink, Activity, Calendar, Pencil } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from '@/components/ui/button'
@@ -137,9 +139,9 @@ export default function Settings() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex-1 overflow-y-auto min-h-0 pb-8">
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
-          {/* ─── Left: Profile Card ─── */}
+          <motion.div variants={staggerItem}>{/* ─── Left: Profile Card ─── */}
           <Card className="lg:col-span-1">
             <CardContent className="p-6">
               <div className="flex flex-col items-center text-center">
@@ -222,10 +224,10 @@ export default function Settings() {
               </div>
             </CardContent>
           </Card>
+          </motion.div>
 
-          {/* ─── Right: Stacked cards ─── */}
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            <Card>
+          <motion.div variants={staggerItem} className="flex flex-col gap-6 lg:col-span-2">
+            <motion.div variants={staggerItem}><Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle>General Information</CardTitle>
@@ -303,8 +305,9 @@ export default function Settings() {
                 )}
               </CardContent>
             </Card>
+            </motion.div>
 
-            <Card>
+            <motion.div variants={staggerItem}><Card>
               <CardHeader>
                 <CardTitle>Security & Notifications</CardTitle>
               </CardHeader>
@@ -334,8 +337,9 @@ export default function Settings() {
                 </div>
               </CardContent>
             </Card>
+            </motion.div>
 
-            <Card>
+            <motion.div variants={staggerItem}><Card>
               <CardHeader>
                 <CardTitle>Recent Activity</CardTitle>
               </CardHeader>
@@ -346,9 +350,10 @@ export default function Settings() {
                 </div>
               </CardContent>
             </Card>
-          </div>
+            </motion.div>
+          </motion.div>
 
-        </div>
+        </motion.div>
       </div>
     </div>
   )

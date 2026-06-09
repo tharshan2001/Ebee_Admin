@@ -14,6 +14,8 @@ import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 import AgentEditModal from '../components/agents/AgentEditModal'
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
 
@@ -190,8 +192,8 @@ export default function Agents() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4">
-          <Card>
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-surface p-2">
                 <Users className="h-5 w-5 text-foreground" />
@@ -201,8 +203,8 @@ export default function Agents() {
                 <p className="text-2xl font-semibold tabular-nums">{agents.length}</p>
               </div>
             </CardContent>
-          </Card>
-          <Card>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-emerald-500/10 p-2">
                 <UserCheck className="h-5 w-5 text-emerald-600" />
@@ -212,8 +214,8 @@ export default function Agents() {
                 <p className="text-2xl font-semibold tabular-nums">{totalActive}</p>
               </div>
             </CardContent>
-          </Card>
-          <Card>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-destructive/10 p-2">
                 <UserX className="h-5 w-5 text-destructive" />
@@ -223,8 +225,8 @@ export default function Agents() {
                 <p className="text-2xl font-semibold tabular-nums">{totalSuspended}</p>
               </div>
             </CardContent>
-          </Card>
-        </div>
+          </Card></motion.div>
+        </motion.div>
       </div>
 
       {/* Table area */}
@@ -246,16 +248,16 @@ export default function Agents() {
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {paginatedAgents.length === 0 ? (
-                <TableRow>
+                <motion.tr variants={staggerItem}>
                     <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
                       No agents found
                     </TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ) : (
                   paginatedAgents.map((agent) => (
-                    <TableRow key={agent.id}>
+                    <motion.tr key={agent.id} variants={staggerItem}>
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
@@ -312,10 +314,10 @@ export default function Agents() {
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </TableCell>
-                    </TableRow>
+                    </motion.tr>
                   ))
                 )}
-              </TableBody>
+              </motion.tbody>
               {/* Expandable detail rows (rendered outside TableBody hack) */}
             </Table>
           </CardContent>

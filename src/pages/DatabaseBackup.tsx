@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
-import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, Trash2 } from 'lucide-react'
+import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
@@ -8,7 +10,15 @@ import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader, DialogFooter } from '@/components/ui/dialog'
 import { AxiosError } from 'axios'
-import { backupService, type BackupInfo } from '../services/backupService'
+import { backupService, type BackupInfo, type BackupAuditLogEntry } from '../services/backupService'
+
+const ACTION_ICON_MAP: Record<string, string> = {
+  CREATE: 'create',
+  UPLOAD: 'upload',
+  DOWNLOAD: 'download',
+  RESTORE: 'restore',
+  ERROR: 'error',
+}
 
 function getApiErrorMessage(err: unknown): string {
   if (err instanceof AxiosError && err.response?.data && typeof err.response.data === 'object') {
@@ -16,30 +26,6 @@ function getApiErrorMessage(err: unknown): string {
   }
   if (err instanceof Error) return err.message
   return 'An unexpected error occurred'
-}
-
-const LOG_STORAGE_KEY = 'ebee_backup_activity_log'
-const MAX_LOGS = 100
-
-interface BackupLogEntry {
-  id: string
-  action: 'create' | 'upload' | 'download' | 'restore' | 'error'
-  filename: string
-  timestamp: number
-  detail?: string
-}
-
-function loadLogs(): BackupLogEntry[] {
-  try {
-    const raw = localStorage.getItem(LOG_STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as BackupLogEntry[]) : []
-  } catch {
-    return []
-  }
-}
-
-function saveLogs(logs: BackupLogEntry[]) {
-  localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs))
 }
 
 function formatBytes(bytes: number): string {
@@ -82,29 +68,20 @@ export default function DatabaseBackup() {
   const [selectedBackup, setSelectedBackup] = useState<string | null>(null)
   const [showRestoreDialog, setShowRestoreDialog] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [logs, setLogs] = useState<BackupLogEntry[]>([])
+  const [logs, setLogs] = useState<BackupAuditLogEntry[]>([])
+
+  async function fetchAuditLogs() {
+    try {
+      const data = await backupService.getAuditLogs()
+      setLogs(data)
+    } catch (err) {
+      console.error('[DatabaseBackup] failed to fetch audit logs:', err)
+    }
+  }
 
   useEffect(() => {
-    setLogs(loadLogs())
+    fetchAuditLogs()
   }, [])
-
-  function addLog(entry: Omit<BackupLogEntry, 'id' | 'timestamp'>) {
-    const newEntry: BackupLogEntry = {
-      ...entry,
-      id: crypto.randomUUID(),
-      timestamp: Date.now(),
-    }
-    setLogs((prev) => {
-      const updated = [newEntry, ...prev].slice(0, MAX_LOGS)
-      saveLogs(updated)
-      return updated
-    })
-  }
-
-  function clearLogs() {
-    setLogs([])
-    localStorage.removeItem(LOG_STORAGE_KEY)
-  }
 
   async function fetchBackups() {
     try {
@@ -126,13 +103,11 @@ export default function DatabaseBackup() {
     try {
       const result = await backupService.createBackup()
       if (result) {
-        addLog({ action: 'create', filename: result.name })
         toast.success(`Backup created: ${result.name}`)
-        await fetchBackups()
+        await Promise.all([fetchBackups(), fetchAuditLogs()])
       }
     } catch (err) {
       const msg = getApiErrorMessage(err)
-      addLog({ action: 'error', filename: '', detail: msg })
       toast.error(msg)
     } finally {
       setCreating(false)
@@ -150,10 +125,9 @@ export default function DatabaseBackup() {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
-      addLog({ action: 'download', filename: name })
+      await fetchAuditLogs()
     } catch (err) {
       const msg = getApiErrorMessage(err)
-      addLog({ action: 'error', filename: name, detail: msg })
       toast.error(msg)
     }
   }
@@ -173,17 +147,11 @@ export default function DatabaseBackup() {
       if (result) {
         setRestoreResult(result)
         setRestoreStep('result')
-        addLog({
-          action: 'restore',
-          filename: selectedBackup,
-          detail: `Pre-restore backup: ${result.preRestoreBackup}`,
-        })
         toast.success(`Restored from ${selectedBackup}`)
-        await fetchBackups()
+        await Promise.all([fetchBackups(), fetchAuditLogs()])
       }
     } catch (err) {
       const msg = getApiErrorMessage(err)
-      addLog({ action: 'error', filename: selectedBackup, detail: msg })
       toast.error(msg)
       setShowRestoreDialog(false)
     } finally {
@@ -193,7 +161,6 @@ export default function DatabaseBackup() {
 
   async function handleUpload(file: File) {
     if (!file.name.endsWith('.dump')) {
-      addLog({ action: 'error', filename: file.name, detail: 'Only .dump files supported' })
       toast.error('Only .dump files are supported')
       return
     }
@@ -201,21 +168,15 @@ export default function DatabaseBackup() {
     try {
       const result = await backupService.uploadBackup(file)
       if (result) {
-        addLog({
-          action: result.verified ? 'upload' : 'error',
-          filename: result.name,
-          detail: result.verified ? undefined : 'File uploaded but is not a valid dump (verification failed)',
-        })
         if (result.verified) {
           toast.success(`Uploaded: ${result.name}`)
         } else {
           toast.warning(`Uploaded: ${result.name} — not a valid dump`)
         }
-        await fetchBackups()
+        await Promise.all([fetchBackups(), fetchAuditLogs()])
       }
     } catch (err) {
       const msg = getApiErrorMessage(err)
-      addLog({ action: 'error', filename: file.name, detail: msg })
       toast.error(msg)
     } finally {
       setUploading(false)
@@ -245,8 +206,8 @@ export default function DatabaseBackup() {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
+      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid gap-4 sm:grid-cols-3">
+        <motion.div variants={staggerItem}><Card>
           <CardContent className="flex items-center gap-4 p-6">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
               <HardDrive className="h-6 w-6" />
@@ -256,8 +217,8 @@ export default function DatabaseBackup() {
               <p className="text-2xl font-bold">{backups.length}</p>
             </div>
           </CardContent>
-        </Card>
-        <Card>
+        </Card></motion.div>
+        <motion.div variants={staggerItem}><Card>
           <CardContent className="flex items-center gap-4 p-6">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
               <Clock className="h-6 w-6" />
@@ -269,8 +230,8 @@ export default function DatabaseBackup() {
               </p>
             </div>
           </CardContent>
-        </Card>
-        <Card>
+        </Card></motion.div>
+        <motion.div variants={staggerItem}><Card>
           <CardContent className="flex items-center gap-4 p-6">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
               <Database className="h-6 w-6" />
@@ -280,8 +241,8 @@ export default function DatabaseBackup() {
               <p className="text-2xl font-bold">{formatBytes(totalSize)}</p>
             </div>
           </CardContent>
-        </Card>
-      </div>
+        </Card></motion.div>
+      </motion.div>
 
       <div
         className="flex cursor-pointer items-center gap-4 rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-muted-foreground/50"
@@ -327,9 +288,9 @@ export default function DatabaseBackup() {
                   <TableHead className="w-40">Actions</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {backups.map((backup) => (
-                  <TableRow key={backup.name}>
+                  <motion.tr key={backup.name} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell className="font-medium">{backup.name}</TableCell>
                     <TableCell>{formatBytes(backup.size)}</TableCell>
                     <TableCell>{formatDate(backup.lastModified)}</TableCell>
@@ -353,9 +314,9 @@ export default function DatabaseBackup() {
                         </Button>
                       </div>
                     </TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ))}
-              </TableBody>
+              </motion.tbody>
             </Table>
           )}
         </CardContent>
@@ -363,20 +324,12 @@ export default function DatabaseBackup() {
 
       <Card>
         <CardContent className="p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ScrollText className="h-5 w-5 text-muted-foreground" />
-              <h2 className="text-base font-semibold">Recent Activity</h2>
-              <Badge variant="secondary" className="ml-1">
-                {logs.length}
-              </Badge>
-            </div>
-            {logs.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={clearLogs}>
-                <Trash2 className="mr-1 h-4 w-4" />
-                Clear
-              </Button>
-            )}
+          <div className="mb-4 flex items-center gap-2">
+            <ScrollText className="h-5 w-5 text-muted-foreground" />
+            <h2 className="text-base font-semibold">Recent Activity</h2>
+            <Badge variant="secondary" className="ml-1">
+              {logs.length}
+            </Badge>
           </div>
           {logs.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
@@ -391,34 +344,34 @@ export default function DatabaseBackup() {
                     className="flex items-start gap-3 rounded-lg border p-3 text-sm"
                   >
                     <div className="mt-0.5 shrink-0">
-                      {log.action === 'create' && (
+                      {ACTION_ICON_MAP[log.action] === 'create' && (
                         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-600">
                           <Plus className="h-3.5 w-3.5" />
                         </div>
                       )}
-                      {log.action === 'upload' && (
+                      {ACTION_ICON_MAP[log.action] === 'upload' && (
                         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600">
                           <Upload className="h-3.5 w-3.5" />
                         </div>
                       )}
-                      {log.action === 'download' && (
+                      {ACTION_ICON_MAP[log.action] === 'download' && (
                         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
                           <Download className="h-3.5 w-3.5" />
                         </div>
                       )}
-                      {log.action === 'restore' && (
+                      {ACTION_ICON_MAP[log.action] === 'restore' && (
                         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-600">
                           <RotateCcw className="h-3.5 w-3.5" />
                         </div>
                       )}
-                      {log.action === 'error' && (
+                      {ACTION_ICON_MAP[log.action] === 'error' && (
                         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600">
                           <TriangleAlert className="h-3.5 w-3.5" />
                         </div>
                       )}
                     </div>
                     <div className="flex-1 space-y-0.5">
-                      <p className="font-medium capitalize">{log.action}</p>
+                      <p className="font-medium">{log.action.toLowerCase()}</p>
                       {log.filename && (
                         <p className="text-xs text-muted-foreground font-mono">
                           {log.filename}
@@ -429,7 +382,7 @@ export default function DatabaseBackup() {
                       )}
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {timeAgo(log.timestamp)}
+                      {timeAgo(new Date(log.createdAt).getTime())}
                     </span>
                   </div>
                 ))}

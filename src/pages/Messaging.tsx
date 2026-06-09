@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { formatDistanceToNow } from 'date-fns'
@@ -29,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
 import {
   Dialog,
   DialogContent,
@@ -273,7 +275,8 @@ export default function Messaging() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <motion.div variants={staggerItem}>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-surface p-2">
@@ -285,6 +288,8 @@ export default function Messaging() {
               </div>
             </CardContent>
           </Card>
+          </motion.div>
+          <motion.div variants={staggerItem}>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-blue-500/10 p-2">
@@ -296,6 +301,8 @@ export default function Messaging() {
               </div>
             </CardContent>
           </Card>
+          </motion.div>
+          <motion.div variants={staggerItem}>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-brand-green/10 p-2">
@@ -307,27 +314,28 @@ export default function Messaging() {
               </div>
             </CardContent>
           </Card>
-        </div>
+          </motion.div>
+        </motion.div>
 
         <div className="flex-1 overflow-y-auto min-h-0">
           <Card className="border-0 overflow-visible"><CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow>
+                <motion.tr>
                   <TableHead>Subject</TableHead>
                   <TableHead>Target</TableHead>
                   <TableHead className="text-right">Recipients</TableHead>
                   <TableHead>Sent</TableHead>
                   <TableHead className="text-right w-16">Action</TableHead>
-                </TableRow>
+                </motion.tr>
               </TableHeader>
-              <TableBody>
+              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {loading ? (
-                  <TableRow>
+                  <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading messages...</TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ) : messages.length === 0 ? (
-                  <TableRow>
+                  <motion.tr variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={5}>
                       <div className="flex flex-col items-center justify-center py-8 text-center">
                         <MessageSquare className="h-8 w-8 text-muted-foreground/40 mb-2" />
@@ -337,12 +345,12 @@ export default function Messaging() {
                         </Button>
                       </div>
                     </TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ) : (
                   messages.map((msg) => {
                     const TI = targetIcons[msg.targetType]
                     return (
-                    <TableRow key={msg.id} className="group cursor-pointer" onClick={() => viewDetail(msg.id)}>
+                    <motion.tr key={msg.id} variants={staggerItem} className="group cursor-pointer border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50" onClick={() => viewDetail(msg.id)}>
                       <TableCell className="font-medium text-foreground">{msg.subject}</TableCell>
                       <TableCell>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
@@ -363,11 +371,11 @@ export default function Messaging() {
                           </Button>
                         </div>
                       </TableCell>
-                    </TableRow>
+                    </motion.tr>
                     )
                   })
                 )}
-              </TableBody>
+              </motion.tbody>
             </Table>
           </CardContent></Card>
         </div>
@@ -606,7 +614,8 @@ export default function Messaging() {
       ) : detail ? (
         <>
           <div className="shrink-0 py-4 space-y-3 border-b border-border">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <motion.div variants={staggerItem}>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-surface p-1.5">
@@ -618,6 +627,8 @@ export default function Messaging() {
                   </div>
                 </CardContent>
               </Card>
+              </motion.div>
+              <motion.div variants={staggerItem}>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-surface p-1.5">
@@ -629,6 +640,8 @@ export default function Messaging() {
                   </div>
                 </CardContent>
               </Card>
+              </motion.div>
+              <motion.div variants={staggerItem}>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-emerald-500/10 p-1.5">
@@ -640,6 +653,8 @@ export default function Messaging() {
                   </div>
                 </CardContent>
               </Card>
+              </motion.div>
+              <motion.div variants={staggerItem}>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-blue-500/10 p-1.5">
@@ -651,7 +666,8 @@ export default function Messaging() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
+              </motion.div>
+            </motion.div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Clock className="h-3.5 w-3.5" />
               <span title={new Date(detail.sentAt).toLocaleString()}>
@@ -668,22 +684,22 @@ export default function Messaging() {
             <Card className="border-0 overflow-visible"><CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <motion.tr>
                     <TableHead>Name</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Contact</TableHead>
                     <TableHead className="text-center">SMS</TableHead>
                     <TableHead className="text-center">Email</TableHead>
-                  </TableRow>
+                  </motion.tr>
                 </TableHeader>
-                <TableBody>
+                <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                   {detail.recipients.length === 0 ? (
-                    <TableRow>
+                    <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                       <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No recipients found</TableCell>
-                    </TableRow>
+                    </motion.tr>
                   ) : (
                     detail.recipients.map((r) => (
-                      <TableRow key={r.id}>
+                      <motion.tr key={r.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                         <TableCell className="font-medium">{r.name}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[11px]">
@@ -710,10 +726,9 @@ export default function Messaging() {
                             <XCircle className="inline-block h-4 w-4 text-muted-foreground/50" />
                           )}
                         </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
+                    </motion.tr>
+                  )))}
+                </motion.tbody>
               </Table>
             </CardContent></Card>
           </div>

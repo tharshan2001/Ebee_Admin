@@ -12,6 +12,8 @@ import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { driverService, type DriverResponse } from '../services/driverService'
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
 
@@ -220,9 +222,9 @@ export default function Drivers() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           {stats.map(s => (
-            <Card key={s.label}>
+            <motion.div key={s.label} variants={staggerItem}><Card>
               <CardContent className="p-4 flex items-center gap-3">
                 <div className={`rounded-lg ${s.bg} p-2`}>
                   <s.icon className={`h-5 w-5 ${s.color}`} />
@@ -232,9 +234,9 @@ export default function Drivers() {
                   <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
                 </div>
               </CardContent>
-            </Card>
+            </Card></motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
@@ -250,19 +252,19 @@ export default function Drivers() {
                   <TableHead className="text-right w-16">Action</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {loading ? (
-                  <TableRow>
+                  <motion.tr variants={staggerItem}>
                     <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading drivers...</TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ) : paginatedDrivers.length === 0 ? (
-                  <TableRow>
+                  <motion.tr variants={staggerItem}>
                     <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No drivers found</TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ) : paginatedDrivers.map((driver) => {
                   const av = AVAILABILITY_CONFIG[driver.availability] || AVAILABILITY_CONFIG.OFFLINE
                   return (
-                    <TableRow key={driver.id} className="group">
+                    <motion.tr key={driver.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
@@ -291,10 +293,10 @@ export default function Drivers() {
                           </Button>
                         </div>
                       </TableCell>
-                    </TableRow>
+                    </motion.tr>
                   )
                 })}
-              </TableBody>
+              </motion.tbody>
             </Table>
           </CardContent>
         </Card>

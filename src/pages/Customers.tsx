@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX } from 'lucide-react';
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
   PENDING: 'bg-yellow-100 text-yellow-800',
@@ -211,8 +213,8 @@ export default function Customers() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4">
-          <Card>
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-surface p-2">
                 <Users className="h-5 w-5 text-foreground" />
@@ -222,8 +224,8 @@ export default function Customers() {
                 <p className="text-2xl font-semibold tabular-nums">{customers.length}</p>
               </div>
             </CardContent>
-          </Card>
-          <Card>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-emerald-500/10 p-2">
                 <UserCheck className="h-5 w-5 text-emerald-600" />
@@ -233,8 +235,8 @@ export default function Customers() {
                 <p className="text-2xl font-semibold tabular-nums">{totalWithOrders}</p>
               </div>
             </CardContent>
-          </Card>
-          <Card>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="rounded-lg bg-destructive/10 p-2">
                 <UserX className="h-5 w-5 text-destructive" />
@@ -244,8 +246,8 @@ export default function Customers() {
                 <p className="text-2xl font-semibold tabular-nums">{totalNoOrders}</p>
               </div>
             </CardContent>
-          </Card>
-        </div>
+          </Card></motion.div>
+        </motion.div>
       </div>
 
       {/* Table area */}
@@ -262,16 +264,16 @@ export default function Customers() {
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {paginatedCustomers.length === 0 ? (
-                  <TableRow>
+                  <motion.tr variants={staggerItem}>
                     <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
                       No customers found
                     </TableCell>
-                  </TableRow>
+                  </motion.tr>
                 ) : (
                   paginatedCustomers.map((customer) => (
-                    <TableRow key={customer.id}>
+                    <motion.tr key={customer.id} variants={staggerItem}>
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
@@ -308,10 +310,10 @@ export default function Customers() {
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </TableCell>
-                    </TableRow>
+                    </motion.tr>
                   ))
                 )}
-              </TableBody>
+              </motion.tbody>
             </Table>
           </CardContent>
         </Card>

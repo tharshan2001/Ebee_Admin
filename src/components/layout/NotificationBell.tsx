@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion } from 'motion/react'
 import { Bell, Check, ShoppingCart, UserRound, Coins, Clock } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -106,9 +106,16 @@ export default function NotificationBell() {
         <span className="sr-only">View notifications</span>
         <Bell className="h-5 w-5" aria-hidden="true" />
         {unreadCount > 0 && (
-          <Badge variant="destructive" className="absolute -right-1.5 -top-1.5 min-w-5 px-1 text-[10px] leading-none">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </Badge>
+          <motion.div
+            key={unreadCount}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+          >
+            <Badge variant="destructive" className="absolute -right-1.5 -top-1.5 min-w-5 px-1 text-[10px] leading-none">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </Badge>
+          </motion.div>
         )}
       </PopoverTrigger>
 

@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+import { staggerContainer, staggerItem } from '../lib/animation'
 import { BarChart3, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -19,8 +21,8 @@ export default function Reports() {
 
       {/* Report Cards */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Agent Performance Report */}
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <motion.div variants={staggerItem}>{/* Agent Performance Report */}
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Agent Performance Report</h3>
@@ -47,8 +49,9 @@ export default function Reports() {
             <Button variant="outline" size="sm" className="mt-6 w-full">Download Full Report</Button>
           </CardContent>
         </Card>
+        </motion.div>
 
-        {/* Commission Liability Report */}
+        <motion.div variants={staggerItem}>{/* Commission Liability Report */}
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Commission Liability Report</h3>
@@ -90,8 +93,9 @@ export default function Reports() {
             </div>
           </CardContent>
         </Card>
+        </motion.div>
 
-        {/* Delivery Performance */}
+        <motion.div variants={staggerItem}>{/* Delivery Performance */}
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Delivery Performance</h3>
@@ -117,8 +121,9 @@ export default function Reports() {
             </div>
           </CardContent>
         </Card>
+        </motion.div>
 
-        {/* Attribution Report */}
+        <motion.div variants={staggerItem}>{/* Attribution Report */}
         <Card>
           <CardContent className="p-6">
             <h3 className="text-base font-medium text-foreground">Attribution Report</h3>
@@ -155,7 +160,8 @@ export default function Reports() {
             </div>
           </CardContent>
         </Card>
-        </div>
+        </motion.div>
+        </motion.div>
       </div>
     </div>
   )

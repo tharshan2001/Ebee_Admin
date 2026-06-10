@@ -116,7 +116,7 @@ export default function Dashboard() {
       <BlurFade>
         <div className="md:flex md:items-center md:justify-between">
           {dashboard && (
-            <p className="text-sm text-steel">
+            <p className="text-sm text-muted-foreground">
               {dashboard.period.start} — {dashboard.period.end}
             </p>
           )}
@@ -139,7 +139,7 @@ export default function Dashboard() {
                   <CardContent className="p-5">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-steel">{kpi.name}</p>
+                        <p className="text-sm text-muted-foreground">{kpi.name}</p>
                         <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
                           {kpi.isCurrency ? (
                             <>{kpi.prefix}{fmt(kpi.value as number)}</>
@@ -162,7 +162,7 @@ export default function Dashboard() {
                         <span className={`ml-1 font-medium tabular-nums ${kpi.trend === 'up' ? 'text-emerald-500' : 'text-destructive'}`}>
                           {kpi.change}
                         </span>
-                        <span className="ml-2 text-steel">vs previous period</span>
+                        <span className="ml-2 text-muted-foreground">vs previous period</span>
                       </div>
                     )}
                   </CardContent>
@@ -176,7 +176,7 @@ export default function Dashboard() {
           <Card>
             <CardContent className="p-6">
               <h3 className="text-base font-medium text-foreground">Revenue Trend</h3>
-              <p className="mt-1 text-sm text-steel">Daily revenue over the last 30 days</p>
+              <p className="mt-1 text-sm text-muted-foreground">Daily revenue over the last 30 days</p>
               <div className="mt-6 h-64">
                 {loading ? (
                   <Skeleton className="h-full w-full" />
@@ -184,7 +184,7 @@ export default function Dashboard() {
                   <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-border bg-surface">
                     <div className="text-center">
                       <TrendingUp className="mx-auto h-10 w-10 text-ink" />
-                      <p className="mt-2 text-sm text-steel">No sales data for this period</p>
+                      <p className="mt-2 text-sm text-muted-foreground">No sales data for this period</p>
                     </div>
                   </div>
                 ) : (
@@ -235,7 +235,7 @@ export default function Dashboard() {
           <Card>
             <CardContent className="p-6">
               <h3 className="text-base font-medium text-foreground">Top Agents</h3>
-              <p className="mt-1 text-sm text-steel">By revenue this period</p>
+              <p className="mt-1 text-sm text-muted-foreground">By revenue this period</p>
               <div className="mt-6 space-y-4">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
@@ -248,7 +248,7 @@ export default function Dashboard() {
                     </div>
                   ))
                 ) : topAgents.length === 0 ? (
-                  <p className="text-sm text-steel text-center py-8">No agent sales data</p>
+                  <p className="text-sm text-muted-foreground text-center py-8">No agent sales data</p>
                 ) : (
                   topAgents.map((agent, idx) => (
                     <div key={agent.agentId} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0 last:pb-0">
@@ -256,14 +256,14 @@ export default function Dashboard() {
                         <Badge
                           variant={idx < 3 ? 'default' : 'outline'}
                           className={`flex h-7 w-7 items-center justify-center rounded-full p-0 text-xs ${
-                            idx === 0 ? 'bg-ink text-white' : 'bg-surface text-steel border-border'
+                            idx === 0 ? 'bg-ink text-white' : 'bg-surface text-muted-foreground border-border'
                           }`}
                         >
                           {idx + 1}
                         </Badge>
                         <div>
                           <p className="text-sm font-medium text-foreground">{agent.agentName}</p>
-                          <p className="text-xs text-steel">{agent.totalOrders} orders</p>
+                          <p className="text-xs text-muted-foreground">{agent.totalOrders} orders</p>
                         </div>
                       </div>
                       <p className="text-sm font-medium tabular-nums text-foreground">LKR {fmt(agent.totalRevenue)}</p>
@@ -302,16 +302,16 @@ export default function Dashboard() {
                     <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                       {orders.length === 0 ? (
                         <motion.tr variants={staggerItem}>
-                          <TableCell colSpan={5} className="text-center text-sm text-steel py-8">No orders found</TableCell>
+                          <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No orders found</TableCell>
                         </motion.tr>
                       ) : (
                         orders.map((order) => {
-                          const badge = statusBadges[order.status] || { className: 'border-border text-steel', label: order.status };
+                          const badge = statusBadges[order.status] || { className: 'border-border text-muted-foreground', label: order.status };
                           return (
                             <motion.tr key={order.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                               <TableCell className="font-medium tabular-nums text-foreground">{order.orderNumber}</TableCell>
                               <TableCell className="text-charcoal">{order.customerName || order.customerPhone || '—'}</TableCell>
-                              <TableCell className="text-steel">{order.agentName}</TableCell>
+                              <TableCell className="text-muted-foreground">{order.agentName}</TableCell>
                               <TableCell className="tabular-nums text-foreground">LKR {fmt(order.totalAmount)}</TableCell>
                               <TableCell>
                                 <Badge variant="outline" className={badge.className}>{badge.label}</Badge>

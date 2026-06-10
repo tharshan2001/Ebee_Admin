@@ -68,7 +68,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
       <th
         data-slot="table-head"
         className={cn(
-          "sticky top-0 z-10 bg-white h-8 px-3 text-left align-middle text-sm font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
+          "sticky top-0 z-10 bg-white h-8 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
           className
         )}
         {...props}

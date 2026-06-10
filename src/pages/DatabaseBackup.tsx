@@ -239,7 +239,7 @@ export default function DatabaseBackup() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
-          <h1 className="text-2xl font-bold tracking-tight">DB Backup</h1>
+
           {logs.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => setShowActivityDialog(true)}>
               <ScrollText className="mr-1.5 h-4 w-4" />

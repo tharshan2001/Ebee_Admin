@@ -231,7 +231,7 @@ export default function Drivers() {
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">{s.label}</p>
-                  <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums">{s.count}</p>
                 </div>
               </CardContent>
             </Card></motion.div>

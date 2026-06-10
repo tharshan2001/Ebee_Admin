@@ -47,7 +47,7 @@ export default function Login() {
       <Card className="mx-auto max-w-sm w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-semibold">Ebee</CardTitle>
-          <CardDescription className="text-sm text-steel">Sign in to your account</CardDescription>
+          <CardDescription className="text-sm text-muted-foreground">Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent>
           {reasonMessage && (

@@ -76,7 +76,7 @@ function MiniStat({ title, value, icon: Icon, color }: { title: string; value: s
         <Icon className="h-4 w-4 text-white" />
       </div>
       <div>
-        <p className="text-[11px] text-muted-foreground">{title}</p>
+        <p className="text-sm text-muted-foreground">{title}</p>
         <p className="text-sm font-semibold tabular-nums text-foreground">{value}</p>
       </div>
     </div>
@@ -272,7 +272,7 @@ export default function Reports() {
                           )}
                         </div>
                         <p className="mt-3 text-xs text-muted-foreground">{kpi.title}</p>
-                        <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">{kpi.value}</p>
+                        <p className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums text-foreground">{kpi.value}</p>
                       </CardContent>
                     </Card>
                   </motion.div>

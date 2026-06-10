@@ -201,7 +201,7 @@ export default function Delivery() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total</p>
-                <p className="text-2xl font-semibold tabular-nums">{deliveries.length}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{deliveries.length}</p>
               </div>
             </CardContent>
           </Card></motion.div>
@@ -212,7 +212,7 @@ export default function Delivery() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Pending</p>
-                <p className="text-2xl font-semibold tabular-nums text-gray-600">{pendingCount}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums text-gray-600">{pendingCount}</p>
               </div>
             </CardContent>
           </Card></motion.div>
@@ -223,7 +223,7 @@ export default function Delivery() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">In Transit</p>
-                <p className="text-2xl font-semibold tabular-nums text-amber-600">{inTransitCount}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums text-amber-600">{inTransitCount}</p>
               </div>
             </CardContent>
           </Card></motion.div>
@@ -234,7 +234,7 @@ export default function Delivery() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Delivered Today</p>
-                <p className="text-2xl font-semibold tabular-nums text-emerald-600">{deliveredToday}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums text-emerald-600">{deliveredToday}</p>
               </div>
             </CardContent>
           </Card></motion.div>

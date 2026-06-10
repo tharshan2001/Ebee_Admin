@@ -59,7 +59,7 @@ export default function ResetPassword() {
       <Card className="mx-auto max-w-sm w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-semibold">Ebee</CardTitle>
-          <CardDescription className="text-sm text-steel">Choose a new password</CardDescription>
+          <CardDescription className="text-sm text-muted-foreground">Choose a new password</CardDescription>
         </CardHeader>
         <CardContent>
           {error && (

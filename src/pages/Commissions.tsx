@@ -259,7 +259,7 @@ export default function Commissions() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Total Agents</p>
-                    <p className="text-2xl font-semibold tabular-nums">{agents.length}</p>
+                    <p className="text-2xl font-semibold tracking-tight tabular-nums">{agents.length}</p>
                   </div>
                 </div>
               </CardContent>
@@ -273,7 +273,7 @@ export default function Commissions() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Active Agents</p>
-                    <p className="text-2xl font-semibold tabular-nums">{totalActive}</p>
+                    <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalActive}</p>
                   </div>
                 </div>
               </CardContent>
@@ -287,7 +287,7 @@ export default function Commissions() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Total Commission (All)</p>
-                    <p className="text-2xl font-semibold tabular-nums">
+                    <p className="text-2xl font-semibold tracking-tight tabular-nums">
                       LKR {totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </p>
                   </div>
@@ -431,7 +431,7 @@ export default function Commissions() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Pending Approval</p>
-                  <p className="text-2xl font-semibold tabular-nums text-blue-600">
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-blue-600">
                     LKR {totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
                   <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'CALCULATED').length} commission(s)</p>
@@ -448,7 +448,7 @@ export default function Commissions() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Approved / Processing</p>
-                  <p className="text-2xl font-semibold tabular-nums text-amber-600">
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-amber-600">
                     LKR {totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
                   <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'APPROVED' || c.status === 'PROCESSING').length} commission(s)</p>
@@ -465,7 +465,7 @@ export default function Commissions() {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm text-muted-foreground">Pending Payment</p>
-                  <p className="text-2xl font-semibold tabular-nums text-purple-600">
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-purple-600">
                     {pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                   </p>
                   <p className="text-xs text-muted-foreground">{pendingPayment?.processingCount ?? 0} commission(s) ready</p>
@@ -482,7 +482,7 @@ export default function Commissions() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Total Paid</p>
-                  <p className="text-2xl font-semibold tabular-nums text-emerald-600">
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-emerald-600">
                     LKR {totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </p>
                   <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'PAID').length} commission(s)</p>

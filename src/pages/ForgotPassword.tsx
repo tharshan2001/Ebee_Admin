@@ -33,7 +33,7 @@ export default function ForgotPassword() {
       <Card className="mx-auto max-w-sm w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-semibold">Ebee</CardTitle>
-          <CardDescription className="text-sm text-steel">Reset your password</CardDescription>
+          <CardDescription className="text-sm text-muted-foreground">Reset your password</CardDescription>
         </CardHeader>
         <CardContent>
           {error && (

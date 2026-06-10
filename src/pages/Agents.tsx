@@ -202,7 +202,7 @@ export default function Agents() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Agents</p>
-                <p className="text-2xl font-semibold tabular-nums">{agents.length}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{agents.length}</p>
               </div>
             </CardContent>
           </Card></motion.div>
@@ -213,7 +213,7 @@ export default function Agents() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Active</p>
-                <p className="text-2xl font-semibold tabular-nums">{totalActive}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalActive}</p>
               </div>
             </CardContent>
           </Card></motion.div>
@@ -224,7 +224,7 @@ export default function Agents() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Suspended</p>
-                <p className="text-2xl font-semibold tabular-nums">{totalSuspended}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalSuspended}</p>
               </div>
             </CardContent>
           </Card></motion.div>

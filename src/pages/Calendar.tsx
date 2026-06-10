@@ -42,7 +42,7 @@ const todayStr = () => format(new Date(), 'yyyy-MM-dd')
 const priorityConfig: Record<string, { icon: typeof AlertCircle; color: string; label: string }> = {
   HIGH: { icon: AlertCircle, color: 'text-destructive', label: 'High' },
   MEDIUM: { icon: AlertCircle, color: 'text-brand-yellow-deep', label: 'Medium' },
-  LOW: { icon: Circle, color: 'text-steel', label: 'Low' },
+  LOW: { icon: Circle, color: 'text-muted-foreground', label: 'Low' },
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -177,7 +177,7 @@ export default function Calendar() {
     <div>
       <div className="grid grid-cols-7 border-b border-border">
         {WEEKDAYS.map((d) => (
-          <div key={d} className="py-2 text-center text-xs font-medium text-steel uppercase tracking-wider">
+          <div key={d} className="py-2 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider">
             {d}
           </div>
         ))}
@@ -246,7 +246,7 @@ export default function Calendar() {
       <div className="grid grid-cols-7 border-b border-border">
         {weekDays.map((day) => (
           <div key={day.toISOString()} className="py-2 text-center">
-            <div className="text-xs text-steel">{format(day, 'EEE')}</div>
+            <div className="text-xs text-muted-foreground">{format(day, 'EEE')}</div>
             <div
               className={cn(
                 'mx-auto mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm',
@@ -262,7 +262,7 @@ export default function Calendar() {
       <div className="divide-y divide-border">
         {weekReminders.map(({ date: day, reminders: dayReminders }) => (
           <div key={day.toISOString()} className="flex min-h-16">
-            <div className="w-20 shrink-0 border-r border-border px-2 py-2 text-xs text-steel">
+            <div className="w-20 shrink-0 border-r border-border px-2 py-2 text-xs text-muted-foreground">
               {format(day, 'MMM d')}
             </div>
             <div className="flex-1 px-3 py-2 space-y-1">

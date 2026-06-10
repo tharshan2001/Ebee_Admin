@@ -284,7 +284,7 @@ export default function Messaging() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Sent</p>
-                <p className="text-2xl font-semibold tabular-nums">{totalElements}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalElements}</p>
               </div>
             </CardContent>
           </Card>
@@ -297,7 +297,7 @@ export default function Messaging() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Recipients (this page)</p>
-                <p className="text-2xl font-semibold tabular-nums">{messages.reduce((s, m) => s + m.totalRecipients, 0)}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{messages.reduce((s, m) => s + m.totalRecipients, 0)}</p>
               </div>
             </CardContent>
           </Card>
@@ -310,7 +310,7 @@ export default function Messaging() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Unique Targets</p>
-                <p className="text-2xl font-semibold tabular-nums">{new Set(messages.map(m => m.targetType)).size}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{new Set(messages.map(m => m.targetType)).size}</p>
               </div>
             </CardContent>
           </Card>

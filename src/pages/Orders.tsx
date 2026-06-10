@@ -403,7 +403,7 @@ export default function Orders() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">{s.label}</p>
-                    <p className="text-2xl font-semibold tabular-nums">{s.count}</p>
+                    <p className="text-2xl font-semibold tracking-tight tabular-nums">{s.count}</p>
                   </div>
                 </CardContent>
               </Card></motion.div>
@@ -548,7 +548,7 @@ export default function Orders() {
             <section>
               <div className="flex items-center gap-2 mb-3">
                 <ClipboardList className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Information</span>
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Information</span>
                 <div className="ml-auto flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">Direct Order</span>
                   <button
@@ -634,7 +634,7 @@ export default function Orders() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Package className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
                 </div>
                 <Button type="button" variant="secondary" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
                   <Plus className="h-3.5 w-3.5" /> Add Product
@@ -717,7 +717,7 @@ export default function Orders() {
             <section>
               <div className="flex items-center gap-2 mb-3">
                 <FileText className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
               </div>
               <Textarea
                 value={formData.notes}

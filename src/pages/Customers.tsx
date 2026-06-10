@@ -233,7 +233,7 @@ export default function Customers() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Customers</p>
-                <p className="text-2xl font-semibold tabular-nums">{customers.length}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{customers.length}</p>
               </div>
             </CardContent>
           </Card></motion.div>
@@ -244,7 +244,7 @@ export default function Customers() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">With Orders</p>
-                <p className="text-2xl font-semibold tabular-nums">{totalWithOrders}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalWithOrders}</p>
               </div>
             </CardContent>
           </Card></motion.div>
@@ -255,7 +255,7 @@ export default function Customers() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">No Orders</p>
-                <p className="text-2xl font-semibold tabular-nums">{totalNoOrders}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalNoOrders}</p>
               </div>
             </CardContent>
           </Card></motion.div>

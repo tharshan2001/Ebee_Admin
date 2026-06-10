@@ -344,7 +344,7 @@ export default function ProductList() {
               'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border transition-colors',
               showActiveOnly
                 ? 'bg-surface text-foreground border-border'
-                : 'text-steel border-border hover:bg-surface hover:text-foreground'
+                : 'text-muted-foreground border-border hover:bg-surface hover:text-foreground'
             )}
           >
             <span className={cn(
@@ -374,7 +374,7 @@ export default function ProductList() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Products</p>
-                <p className="text-2xl font-semibold tabular-nums">{products.length}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{products.length}</p>
               </div>
             </CardContent>
           </Card>
@@ -387,7 +387,7 @@ export default function ProductList() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Active</p>
-                <p className="text-2xl font-semibold tabular-nums">{activeCount}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">{activeCount}</p>
               </div>
             </CardContent>
           </Card>
@@ -400,7 +400,7 @@ export default function ProductList() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Low Stock</p>
-                <p className="text-2xl font-semibold tabular-nums text-destructive">{lowStockCount}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums text-destructive">{lowStockCount}</p>
               </div>
             </CardContent>
           </Card>

@@ -6,7 +6,9 @@ import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
 import { productService, type ProductResponse } from '../services/productService';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent } from '@/components/ui/card';
+import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -16,19 +18,19 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 
-const STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
-  { value: 'PENDING', label: 'Pending', color: 'bg-yellow-100 text-yellow-800' },
-  { value: 'CONFIRMED', label: 'Confirmed', color: 'bg-blue-100 text-blue-800' },
-  { value: 'PROCESSING', label: 'Processing', color: 'bg-purple-100 text-purple-800' },
-  { value: 'SHIPPED', label: 'Shipped', color: 'bg-indigo-100 text-indigo-800' },
-  { value: 'DELIVERED', label: 'Delivered', color: 'bg-green-100 text-green-800' },
-  { value: 'CANCELLED', label: 'Cancelled', color: 'bg-red-100 text-red-800' },
-  { value: 'RETURNED', label: 'Returned', color: 'bg-gray-100 text-gray-800' },
+const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
+  { value: 'PENDING', label: 'Pending', variant: 'warning' },
+  { value: 'CONFIRMED', label: 'Confirmed', variant: 'info' },
+  { value: 'PROCESSING', label: 'Processing', variant: 'info' },
+  { value: 'SHIPPED', label: 'Shipped', variant: 'info' },
+  { value: 'DELIVERED', label: 'Delivered', variant: 'success' },
+  { value: 'CANCELLED', label: 'Cancelled', variant: 'error' },
+  { value: 'RETURNED', label: 'Returned', variant: 'neutral' },
 ];
 
 const ITEMS_PER_PAGE = 10
@@ -268,9 +270,9 @@ export default function Orders() {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusVariant = (status: string): "success" | "warning" | "error" | "info" | "neutral" => {
     const s = STATUS_OPTIONS.find(o => o.value === status);
-    return s?.color || 'bg-gray-100 text-gray-800';
+    return s?.variant || 'neutral';
   };
 
   const filteredOrders = orders.filter(o => {
@@ -393,29 +395,18 @@ export default function Orders() {
 
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-5">
-          {orderStats.map(s => {
-            const Icon = s.icon
-            return (
-              <motion.div key={s.label} variants={staggerItem}><Card>
-                <CardContent className="p-4 flex items-center gap-3">
-                  <div className={`rounded-lg ${s.bg} p-2`}>
-                    <Icon className={`h-5 w-5 ${s.color}`} />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{s.label}</p>
-                    <p className="text-2xl font-semibold tracking-tight tabular-nums">{s.count}</p>
-                  </div>
-                </CardContent>
-              </Card></motion.div>
-            )
-          })}
+          {orderStats.map(s => (
+            <motion.div key={s.label} variants={staggerItem}>
+              <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} />
+            </motion.div>
+          ))}
         </motion.div>
       </div>
 
       {/* Order list */}
       <div className="flex-1 overflow-y-auto min-h-0">
         {filteredOrders.length === 0 ? (
-          <div className="flex justify-center py-8 text-muted-foreground">No orders found</div>
+          <EmptyState icon={ShoppingCart} title="No orders found" />
         ) : (
           <Card className="border-0 overflow-visible"><CardContent className="p-0">
             <Table>
@@ -462,7 +453,7 @@ export default function Orders() {
                       LKR {order.totalAmount.toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={cn(getStatusColor(order.status), 'text-[11px] px-2 py-0.5 font-normal')}>
+                      <Badge variant={getStatusVariant(order.status)} className="text-[11px] px-2 py-0.5 font-normal">
                         {order.status}
                       </Badge>
                     </TableCell>
@@ -590,7 +581,7 @@ export default function Orders() {
                       {showAgentDropdown && (
                         <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
                           {filteredAgents.length === 0 ? (
-                            <p className="text-xs text-muted-foreground p-2">No agents found</p>
+                            <EmptyState icon={Users} title="No agents found" size="sm" />
                           ) : filteredAgents.slice(0, 20).map(a => (
                             <button
                               key={a.id}
@@ -661,7 +652,7 @@ export default function Orders() {
                       {activeProductIndex === idx && (
                         <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-40 overflow-y-auto">
                           {filteredProducts(productSearch[idx] || '').length === 0 ? (
-                            <p className="text-xs text-muted-foreground p-2">No products found</p>
+                            <EmptyState icon={Package} title="No products found" size="sm" />
                           ) : filteredProducts(productSearch[idx] || '').slice(0, 20).map(p => (
                             <button
                               key={p.id}
@@ -767,7 +758,7 @@ export default function Orders() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
-                    <Badge variant="outline" className={cn(getStatusColor(viewingOrder.status), 'text-[11px] px-2 py-0.5 font-normal')}>
+                    <Badge variant={getStatusVariant(viewingOrder.status)} className="text-[11px] px-2 py-0.5 font-normal">
                       {viewingOrder.status}
                     </Badge>
                   </div>

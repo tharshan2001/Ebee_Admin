@@ -4,26 +4,28 @@ import { customerService, type CustomerResponse, type CustomerRequest, type Cust
 import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX } from 'lucide-react';
+import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX, ShoppingBag } from 'lucide-react';
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  CONFIRMED: 'bg-blue-100 text-blue-800',
-  PROCESSING: 'bg-purple-100 text-purple-800',
-  SHIPPED: 'bg-indigo-100 text-indigo-800',
-  DELIVERED: 'bg-green-100 text-green-800',
-  CANCELLED: 'bg-red-100 text-red-800',
-  RETURNED: 'bg-gray-100 text-gray-800',
+const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
+  PENDING: 'warning',
+  CONFIRMED: 'info',
+  PROCESSING: 'info',
+  SHIPPED: 'info',
+  DELIVERED: 'success',
+  CANCELLED: 'error',
+  RETURNED: 'neutral',
 };
 
 const ITEMS_PER_PAGE = 10;
@@ -226,39 +228,15 @@ export default function Customers() {
 
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-surface p-2">
-                <Users className="h-5 w-5 text-foreground" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Customers</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{customers.length}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-emerald-500/10 p-2">
-                <UserCheck className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">With Orders</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalWithOrders}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-destructive/10 p-2">
-                <UserX className="h-5 w-5 text-destructive" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">No Orders</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalNoOrders}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={Users} iconColor="bg-surface text-foreground" label="Total Customers" value={customers.length} />
+          </motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/10 text-emerald-600" label="With Orders" value={totalWithOrders} />
+          </motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={UserX} iconColor="bg-destructive/10 text-destructive" label="No Orders" value={totalNoOrders} />
+          </motion.div>
         </motion.div>
       </div>
 
@@ -279,9 +257,7 @@ export default function Customers() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {paginatedCustomers.length === 0 ? (
                   <motion.tr variants={staggerItem}>
-                    <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
-                      No customers found
-                    </TableCell>
+                    <TableCell colSpan={5} className="h-32 text-center"><EmptyState icon={Users} title="No customers found" size="sm" className="py-0" /></TableCell>
                   </motion.tr>
                 ) : (
                   paginatedCustomers.map((customer) => (
@@ -463,7 +439,7 @@ export default function Customers() {
                 {ordersLoading ? (
                   <p className="text-xs text-muted-foreground py-2">Loading orders...</p>
                 ) : customerOrders.length === 0 ? (
-                  <p className="text-xs text-muted-foreground py-2">No orders yet</p>
+                  <EmptyState icon={ShoppingBag} title="No orders yet" size="sm" className="py-2" />
                 ) : (
                   <>
                     <div className="space-y-1.5">
@@ -473,7 +449,7 @@ export default function Customers() {
                             <p className="text-xs font-mono font-medium truncate">{order.orderNumber}</p>
                             <p className="text-[11px] text-muted-foreground">LKR {order.totalAmount.toLocaleString()}</p>
                           </div>
-                          <Badge className={`${STATUS_COLORS[order.status]} text-[10px] px-1.5 py-0 font-medium`}>
+                          <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-1.5 py-0 font-medium">
                             {order.status}
                           </Badge>
                         </div>

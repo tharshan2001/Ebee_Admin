@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { MetricCard } from '@/components/ui/metric-card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
@@ -195,39 +197,15 @@ export default function Agents() {
 
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-surface p-2">
-                <Users className="h-5 w-5 text-foreground" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Agents</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{agents.length}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-emerald-500/10 p-2">
-                <UserCheck className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Active</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalActive}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-destructive/10 p-2">
-                <UserX className="h-5 w-5 text-destructive" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Suspended</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalSuspended}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={Users} iconColor="bg-surface text-foreground" label="Total Agents" value={agents.length} />
+          </motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/10 text-emerald-600" label="Active" value={totalActive} />
+          </motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={UserX} iconColor="bg-destructive/10 text-destructive" label="Suspended" value={totalSuspended} />
+          </motion.div>
         </motion.div>
       </div>
 
@@ -250,9 +228,7 @@ export default function Agents() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {paginatedAgents.length === 0 ? (
                 <motion.tr variants={staggerItem}>
-                    <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
-                      No agents found
-                    </TableCell>
+                    <TableCell colSpan={7} className="h-32 text-center"><EmptyState icon={Users} title="No agents found" size="sm" className="py-0" /></TableCell>
                   </motion.tr>
                 ) : (
                   paginatedAgents.map((agent) => (

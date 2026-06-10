@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Truck, Search, ChevronLeft, ChevronRight, Plus, ExternalLink, X, User, IdCard, Circle, Pencil } from 'lucide-react'
+import { Truck, Search, ChevronLeft, ChevronRight, Plus, ExternalLink, X, User, IdCard, Circle, Pencil, Navigation } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { MetricCard } from '@/components/ui/metric-card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
@@ -17,11 +19,11 @@ import { staggerContainer, staggerItem } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
 
-const AVAILABILITY_CONFIG: Record<string, { label: string; className: string; dot: string }> = {
-  AVAILABLE: { label: 'Available', className: 'border-emerald-200 text-emerald-600', dot: 'bg-emerald-500' },
-  ON_TRIP: { label: 'On Trip', className: 'border-blue-200 text-blue-600', dot: 'bg-blue-500' },
-  OFFLINE: { label: 'Offline', className: 'border-gray-200 text-gray-600', dot: 'bg-gray-400' },
-  SUSPENDED: { label: 'Suspended', className: 'border-destructive/30 text-destructive', dot: 'bg-destructive' },
+const AVAILABILITY_CONFIG: Record<string, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string }> = {
+  AVAILABLE: { label: 'Available', variant: 'success', dot: 'bg-emerald-500' },
+  ON_TRIP: { label: 'On Trip', variant: 'info', dot: 'bg-blue-500' },
+  OFFLINE: { label: 'Offline', variant: 'neutral', dot: 'bg-gray-400' },
+  SUSPENDED: { label: 'Suspended', variant: 'error', dot: 'bg-destructive' },
 }
 
 export default function Drivers() {
@@ -224,17 +226,9 @@ export default function Drivers() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           {stats.map(s => (
-            <motion.div key={s.label} variants={staggerItem}><Card>
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className={`rounded-lg ${s.bg} p-2`}>
-                  <s.icon className={`h-5 w-5 ${s.color}`} />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">{s.label}</p>
-                  <p className="text-2xl font-semibold tracking-tight tabular-nums">{s.count}</p>
-                </div>
-              </CardContent>
-            </Card></motion.div>
+            <motion.div key={s.label} variants={staggerItem}>
+              <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} />
+            </motion.div>
           ))}
         </motion.div>
       </div>
@@ -259,7 +253,7 @@ export default function Drivers() {
                   </motion.tr>
                 ) : paginatedDrivers.length === 0 ? (
                   <motion.tr variants={staggerItem}>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No drivers found</TableCell>
+                    <TableCell colSpan={5}><EmptyState icon={Navigation} title="No drivers found" size="sm" /></TableCell>
                   </motion.tr>
                 ) : paginatedDrivers.map((driver) => {
                   const av = AVAILABILITY_CONFIG[driver.availability] || AVAILABILITY_CONFIG.OFFLINE
@@ -281,7 +275,7 @@ export default function Drivers() {
                       <TableCell className="tabular-nums">{driver.licenseNumber}</TableCell>
                       <TableCell>{driver.contactNumber}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={`gap-1.5 ${av.className}`}>
+                        <Badge variant={av.variant} className="gap-1.5">
                           <span className={`h-1.5 w-1.5 rounded-full ${av.dot}`} />
                           {av.label}
                         </Badge>
@@ -471,7 +465,7 @@ export default function Drivers() {
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Availability</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge variant="outline" className={`gap-1.5 ${AVAILABILITY_CONFIG[selectedDriver.availability]?.className}`}>
+                  <Badge variant={AVAILABILITY_CONFIG[selectedDriver.availability]?.variant || 'neutral'} className="gap-1.5">
                     <span className={`h-1.5 w-1.5 rounded-full ${AVAILABILITY_CONFIG[selectedDriver.availability]?.dot}`} />
                     {AVAILABILITY_CONFIG[selectedDriver.availability]?.label || selectedDriver.availability}
                   </Badge>

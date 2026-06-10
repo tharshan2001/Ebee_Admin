@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
 import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
@@ -325,7 +326,7 @@ export default function DatabaseBackup() {
         ) : backups.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <Database className="h-12 w-12" />
-            <p className="font-medium">No backups yet</p>
+            <EmptyState icon={Database} title="No backups yet" size="sm" />
             <p className="text-sm">Click "Backup Now" to create your first backup</p>
           </div>
         ) : (

@@ -6,6 +6,7 @@ import { Plus, Pencil, Trash2, Check, X, Tags } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { categoryService, type Category } from '../services/categoryService'
@@ -158,7 +159,7 @@ export default function Categories() {
                     <TableCell colSpan={3}>
                     <div className="flex flex-col items-center justify-center py-8 text-center">
                       <Tags className="h-8 w-8 text-muted-foreground/40 mb-2" />
-                      <p className="text-sm text-muted-foreground">No categories yet</p>
+                      <EmptyState icon={Tags} title="No categories yet" size="sm" />
                       <p className="text-xs text-muted-foreground/60 mt-1">Create your first category above</p>
                     </div>
                   </TableCell>

@@ -3,11 +3,13 @@ import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '@/lib/animation'
 import {
   TrendingUp, ShoppingCart, Banknote, Cookie, Users, Truck, Package,
-  Activity, BarChart3, ArrowUpRight, ArrowDownRight, Loader2,
+  Activity, BarChart3, Loader2,
   ChevronLeft, ChevronRight, Receipt, CircleDollarSign, Wallet,
   UserCheck, Timer, XCircle, Archive,
 } from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { MetricCard } from '@/components/ui/metric-card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -58,15 +60,6 @@ function pctChange(current: number, previous: number) {
 
 function SkeletonCard({ className }: { className?: string }) {
   return <div className={className}><Card><CardContent className="p-5"><Skeleton className="h-4 w-24 mb-2" /><Skeleton className="h-8 w-32" /></CardContent></Card></div>
-}
-
-function EmptyState({ icon: Icon, text }: { icon: React.ElementType; text: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <Icon className="mb-3 h-8 w-8 text-muted-foreground" />
-      <p className="text-sm text-muted-foreground">{text}</p>
-    </div>
-  )
 }
 
 function MiniStat({ title, value, icon: Icon, color }: { title: string; value: string; icon: React.ElementType; color: string }) {
@@ -252,29 +245,13 @@ export default function Reports() {
                   change: s ? pctChange(s.totalCommission, s.previousPeriod.totalCommission) : undefined,
                 }].map((kpi) => (
                   <motion.div key={kpi.title} variants={staggerItem}>
-                    <Card>
-                      <CardContent className="p-5">
-                        <div className="flex items-start justify-between">
-                          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${kpi.color}`}>
-                            <kpi.icon className="h-5 w-5 text-white" />
-                          </div>
-                          {kpi.change?.change && (
-                            <div className="flex items-center gap-0.5 text-xs">
-                              {kpi.change.trend === 'up' ? (
-                                <ArrowUpRight className="h-3.5 w-3.5 text-emerald-500" />
-                              ) : (
-                                <ArrowDownRight className="h-3.5 w-3.5 text-destructive" />
-                              )}
-                              <span className={`font-medium tabular-nums ${kpi.change.trend === 'up' ? 'text-emerald-500' : 'text-destructive'}`}>
-                                {kpi.change.change}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                        <p className="mt-3 text-xs text-muted-foreground">{kpi.title}</p>
-                        <p className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums text-foreground">{kpi.value}</p>
-                      </CardContent>
-                    </Card>
+                    <MetricCard
+                      icon={kpi.icon}
+                      iconColor={kpi.color}
+                      label={kpi.title}
+                      value={kpi.value}
+                      trend={kpi.change?.change ? { value: kpi.change.change, direction: kpi.change.trend } : undefined}
+                    />
                   </motion.div>
                 ))}
               </div>
@@ -304,7 +281,7 @@ export default function Reports() {
                     </div>
                     <div className="h-64">
                       {salesTrend.length === 0 ? (
-                        <EmptyState icon={TrendingUp} text="No trend data" />
+                        <EmptyState icon={TrendingUp} title="No trend data" />
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
                           <AreaChart data={salesTrend} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
@@ -347,7 +324,7 @@ export default function Reports() {
                     <div>
                       <div className="h-48">
                         {!salesBySource ? (
-                          <EmptyState icon={BarChart3} text="No source data" />
+                          <EmptyState icon={BarChart3} title="No source data" />
                         ) : (
                           <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -386,7 +363,7 @@ export default function Reports() {
                   <h3 className="text-sm font-medium text-foreground mb-4">Sales by Status</h3>
                   <div className="h-56">
                     {salesByStatus.length === 0 ? (
-                      <EmptyState icon={BarChart3} text="No status data" />
+                      <EmptyState icon={BarChart3} title="No status data" />
                     ) : (
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={salesByStatus} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
@@ -413,7 +390,7 @@ export default function Reports() {
                   <CardHeader><CardTitle>Top Customers</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {topCustomers.length === 0 ? (
-                      <div className="p-6"><EmptyState icon={Users} text="No customer data" /></div>
+                      <div className="p-6"><EmptyState icon={Users} title="No customer data" /></div>
                     ) : (
                       <Table>
                         <TableHeader>
@@ -444,7 +421,7 @@ export default function Reports() {
                   <CardHeader><CardTitle>Commission by Agent</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {commissionsByAgent.length === 0 ? (
-                      <div className="p-6"><EmptyState icon={Users} text="No commission data" /></div>
+                      <div className="p-6"><EmptyState icon={Users} title="No commission data" /></div>
                     ) : (
                       <Table>
                         <TableHeader>
@@ -553,7 +530,7 @@ export default function Reports() {
                   <CardHeader><CardTitle>Activity &nbsp;<span className="text-muted-foreground font-normal">({aa?.totalActions ?? 0} actions)</span></CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {!aa || aa.actionBreakdown.length === 0 ? (
-                      <div className="p-6"><EmptyState icon={Activity} text="No activity data" /></div>
+                      <div className="p-6"><EmptyState icon={Activity} title="No activity data" /></div>
                     ) : (
                       <Table>
                         <TableHeader>
@@ -582,7 +559,7 @@ export default function Reports() {
                   <CardHeader><CardTitle>Delivery Failures</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {failureReasons.length === 0 ? (
-                      <div className="p-6"><EmptyState icon={BarChart3} text="No failure data" /></div>
+                      <div className="p-6"><EmptyState icon={BarChart3} title="No failure data" /></div>
                     ) : (
                       <Table>
                         <TableHeader>

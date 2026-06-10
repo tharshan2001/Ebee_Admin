@@ -101,7 +101,7 @@ export default function Sidebar() {
             <span className="flex-1 text-left">{item.name}</span>
             <ChevronDown
               className={cn(
-                'h-4 w-4 transition-transform text-stone',
+                'h-4 w-4 transition-transform text-muted-foreground',
                 productsOpen && 'rotate-180'
               )}
             />

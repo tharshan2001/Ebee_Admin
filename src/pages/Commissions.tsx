@@ -8,19 +8,21 @@ import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { MetricCard } from '@/components/ui/metric-card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableHeader, TableBody, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { DollarSign, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, XCircle, Play, CreditCard, Wallet, Users, UserCheck, Clock, ShieldCheck, CheckCheck } from 'lucide-react';
+import { DollarSign, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, XCircle, Play, CreditCard, Wallet, Users, UserCheck, Clock, ShieldCheck, CheckCheck, Coins } from 'lucide-react';
 
-const STATUS_BADGES: Record<string, { className: string; label: string }> = {
-  CALCULATED: { className: 'text-blue-600 border-blue-200', label: 'Calculated' },
-  APPROVED: { className: 'text-amber-600 border-amber-200', label: 'Approved' },
-  PROCESSING: { className: 'text-purple-600 border-purple-200', label: 'Processing' },
-  PAID: { className: 'text-emerald-600 border-emerald-200', label: 'Paid' },
-  REJECTED: { className: 'text-destructive border-destructive/30', label: 'Rejected' },
-  CANCELLED: { className: 'text-gray-500 border-gray-300', label: 'Cancelled' },
+const STATUS_BADGES: Record<string, { variant: "success" | "warning" | "error" | "info" | "neutral"; label: string }> = {
+  CALCULATED: { variant: 'info', label: 'Calculated' },
+  APPROVED: { variant: 'warning', label: 'Approved' },
+  PROCESSING: { variant: 'info', label: 'Processing' },
+  PAID: { variant: 'success', label: 'Paid' },
+  REJECTED: { variant: 'error', label: 'Rejected' },
+  CANCELLED: { variant: 'neutral', label: 'Cancelled' },
 };
 
 const AGENTS_PER_PAGE = 10;
@@ -251,49 +253,14 @@ export default function Commissions() {
 
            <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <motion.div variants={staggerItem}>
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-blue-600/10 p-2">
-                    <Users className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Agents</p>
-                    <p className="text-2xl font-semibold tracking-tight tabular-nums">{agents.length}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card></motion.div>
+              <MetricCard icon={Users} iconColor="bg-blue-600/10 text-blue-600" label="Total Agents" value={agents.length} />
+            </motion.div>
             <motion.div variants={staggerItem}>
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-emerald-600/10 p-2">
-                    <UserCheck className="h-5 w-5 text-emerald-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Active Agents</p>
-                    <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalActive}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card></motion.div>
+              <MetricCard icon={UserCheck} iconColor="bg-emerald-600/10 text-emerald-600" label="Active Agents" value={totalActive} />
+            </motion.div>
             <motion.div variants={staggerItem}>
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-amber-600/10 p-2">
-                    <DollarSign className="h-5 w-5 text-amber-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Commission (All)</p>
-                    <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                      LKR {totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card></motion.div>
+              <MetricCard icon={DollarSign} iconColor="bg-amber-600/10 text-amber-600" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            </motion.div>
           </motion.div>
         </div>
 
@@ -315,7 +282,7 @@ export default function Commissions() {
                 <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                   {paginatedAgents.length === 0 ? (
                     <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No agents found</TableCell>
+                      <TableCell colSpan={6}><EmptyState icon={Users} title="No agents found" size="sm" /></TableCell>
                     </motion.tr>
                   ) : paginatedAgents.map((agent) => (
                     <motion.tr key={agent.id} variants={staggerItem} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
@@ -423,73 +390,17 @@ export default function Commissions() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-blue-600/10 p-2">
-                    <Clock className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Pending Approval</p>
-                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-blue-600">
-                    LKR {totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'CALCULATED').length} commission(s)</p>
-                </div>
-              </div>
-            </CardContent>
-            </Card></motion.div>
+            <MetricCard icon={Clock} iconColor="bg-blue-600/10 text-blue-600" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+          </motion.div>
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-amber-600/10 p-2">
-                    <ShieldCheck className="h-5 w-5 text-amber-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Approved / Processing</p>
-                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-amber-600">
-                    LKR {totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'APPROVED' || c.status === 'PROCESSING').length} commission(s)</p>
-                </div>
-              </div>
-            </CardContent>
-            </Card></motion.div>
+            <MetricCard icon={ShieldCheck} iconColor="bg-amber-600/10 text-amber-600" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+          </motion.div>
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-purple-600/10 p-2">
-                  <Wallet className="h-5 w-5 text-purple-600" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm text-muted-foreground">Pending Payment</p>
-                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-purple-600">
-                    {pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{pendingPayment?.processingCount ?? 0} commission(s) ready</p>
-                </div>
-              </div>
-            </CardContent>
-            </Card></motion.div>
+            <MetricCard icon={Wallet} iconColor="bg-purple-600/10 text-purple-600" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+          </motion.div>
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-emerald-600/10 p-2">
-                    <CheckCheck className="h-5 w-5 text-emerald-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Paid</p>
-                  <p className="text-2xl font-semibold tracking-tight tabular-nums text-emerald-600">
-                    LKR {totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{agentCommissions.filter(c => c.status === 'PAID').length} commission(s)</p>
-                </div>
-              </div>
-            </CardContent>
-            </Card></motion.div>
+            <MetricCard icon={CheckCheck} iconColor="bg-emerald-600/10 text-emerald-600" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+          </motion.div>
         </motion.div>
       </div>
 
@@ -515,7 +426,7 @@ export default function Commissions() {
                   </motion.tr>
                 ) : paginatedCommissions.length === 0 ? (
                   <motion.tr variants={staggerItem} className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No commissions found for this agent</TableCell>
+                    <TableCell colSpan={7}><EmptyState icon={Coins} title="No commissions found for this agent" size="sm" /></TableCell>
                   </motion.tr>
                 ) : paginatedCommissions.map((c) => {
                   const badge = STATUS_BADGES[c.status];
@@ -528,7 +439,7 @@ export default function Commissions() {
                         LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
                       </TableCell>
                       <TableCell className="text-xs">
                         {new Date(c.createdAt).toLocaleDateString()}
@@ -663,7 +574,7 @@ export default function Commissions() {
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground py-4">No commissions ready for payment.</p>
+                <EmptyState icon={Coins} title="No commissions ready for payment" size="sm" className="py-4" />
               )}
             </div>
           ) : (
@@ -711,7 +622,7 @@ export default function Commissions() {
                               LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                             </TableCell>
                             <TableCell>
-                              <Badge variant="outline" className="text-emerald-600 border-emerald-200">Paid</Badge>
+                              <Badge variant="success">Paid</Badge>
                             </TableCell>
                           </motion.tr>
                         ))}

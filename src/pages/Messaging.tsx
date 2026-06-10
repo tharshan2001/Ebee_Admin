@@ -18,9 +18,11 @@ import {
   UserCheck,
   Phone,
   Clock,
+  Mail,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { MetricCard } from '@/components/ui/metric-card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -31,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
 import {
   Dialog,
@@ -277,43 +280,13 @@ export default function Messaging() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-surface p-2">
-                <Send className="h-5 w-5 text-foreground" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Sent</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{totalElements}</p>
-              </div>
-            </CardContent>
-          </Card>
+            <MetricCard icon={Send} iconColor="bg-surface text-foreground" label="Total Sent" value={totalElements} />
           </motion.div>
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-blue-500/10 p-2">
-                <Users className="h-5 w-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Recipients (this page)</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{messages.reduce((s, m) => s + m.totalRecipients, 0)}</p>
-              </div>
-            </CardContent>
-          </Card>
+            <MetricCard icon={Users} iconColor="bg-blue-500/10 text-blue-600" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
           </motion.div>
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-brand-green/10 p-2">
-                <MessageSquare className="h-5 w-5 text-brand-green-deep" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Unique Targets</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{new Set(messages.map(m => m.targetType)).size}</p>
-              </div>
-            </CardContent>
-          </Card>
+            <MetricCard icon={MessageSquare} iconColor="bg-brand-green/10 text-brand-green-deep" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
           </motion.div>
         </motion.div>
 
@@ -339,7 +312,7 @@ export default function Messaging() {
                     <TableCell colSpan={5}>
                       <div className="flex flex-col items-center justify-center py-8 text-center">
                         <MessageSquare className="h-8 w-8 text-muted-foreground/40 mb-2" />
-                        <p className="text-sm text-muted-foreground">No messages sent yet</p>
+                        <EmptyState icon={Mail} title="No messages sent yet" size="sm" />
                         <Button variant="outline" size="sm" className="mt-3" onClick={openNewMessage}>
                           Send your first message
                         </Button>
@@ -695,7 +668,7 @@ export default function Messaging() {
                 <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                   {detail.recipients.length === 0 ? (
                     <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No recipients found</TableCell>
+                      <TableCell colSpan={5}><EmptyState icon={Users} title="No recipients found" size="sm" /></TableCell>
                     </motion.tr>
                   ) : (
                     detail.recipients.map((r) => (

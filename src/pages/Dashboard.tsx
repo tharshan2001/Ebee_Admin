@@ -4,18 +4,20 @@ import { staggerContainer, staggerItem } from '../lib/animation'
 import {
   ShoppingCart,
   Truck,
-  ArrowUpRight,
-  ArrowDownRight,
   Banknote,
   Cookie,
   TrendingUp,
+  BarChart3,
+  Users,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { MetricCard } from '@/components/ui/metric-card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { NumberTicker } from '@/components/ui/number-ticker';
 import { BlurFade } from '@/components/ui/blur-fade';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { salesService, type DashboardResponse, type SalesByAgent, type SalesTrend } from '../services/salesService';
@@ -38,14 +40,14 @@ function pctChange(current: number, previous: number): { change: string; trend: 
   };
 }
 
-const statusBadges: Record<string, { className: string; label: string }> = {
-  PENDING: { className: 'border-amber-200 text-amber-600', label: 'Pending' },
-  CONFIRMED: { className: 'border-blue-300 text-blue-600', label: 'Confirmed' },
-  PROCESSING: { className: 'border-brand-green/30 text-brand-green', label: 'Processing' },
-  SHIPPED: { className: 'border-blue-300 text-blue-600', label: 'Shipped' },
-  DELIVERED: { className: 'border-emerald-200 text-emerald-600', label: 'Delivered' },
-  CANCELLED: { className: 'border-destructive/30 text-destructive', label: 'Cancelled' },
-  RETURNED: { className: 'border-destructive/30 text-destructive', label: 'Returned' },
+const statusBadges: Record<string, { variant: "success" | "warning" | "error" | "info" | "neutral"; label: string }> = {
+  PENDING: { variant: 'warning', label: 'Pending' },
+  CONFIRMED: { variant: 'info', label: 'Confirmed' },
+  PROCESSING: { variant: 'info', label: 'Processing' },
+  SHIPPED: { variant: 'info', label: 'Shipped' },
+  DELIVERED: { variant: 'success', label: 'Delivered' },
+  CANCELLED: { variant: 'error', label: 'Cancelled' },
+  RETURNED: { variant: 'neutral', label: 'Returned' },
 };
 
 export default function Dashboard() {
@@ -92,6 +94,7 @@ export default function Dashboard() {
       value: dashboard.summary.totalOrders,
       icon: ShoppingCart,
       prefix: '',
+      isCurrency: false,
       ...pctChange(dashboard.summary.totalOrders, dashboard.previousPeriod.totalOrders),
     },
     {
@@ -107,6 +110,7 @@ export default function Dashboard() {
       value: dashboard.today.ordersToday,
       icon: Truck,
       prefix: '',
+      isCurrency: false,
       ...pctChange(dashboard.today.ordersToday, dashboard.today.ordersYesterday),
     },
   ] : [];
@@ -135,38 +139,13 @@ export default function Dashboard() {
             ))
           : kpis.map((kpi, idx) => (
               <BlurFade key={kpi.name} delay={idx * 0.05}>
-                <Card>
-                  <CardContent className="p-5">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">{kpi.name}</p>
-                        <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-                          {kpi.isCurrency ? (
-                            <>{kpi.prefix}{fmt(kpi.value as number)}</>
-                          ) : (
-                            <NumberTicker value={kpi.value as number} />
-                          )}
-                        </p>
-                      </div>
-                      <div className="rounded-lg bg-surface p-2.5">
-                        <kpi.icon className="h-5 w-5 text-ink" aria-hidden="true" />
-                      </div>
-                    </div>
-                    {kpi.change && (
-                      <div className="mt-3 flex items-center text-sm">
-                        {kpi.trend === 'up' ? (
-                          <ArrowUpRight className="h-4 w-4 text-emerald-500" />
-                        ) : (
-                          <ArrowDownRight className="h-4 w-4 text-destructive" />
-                        )}
-                        <span className={`ml-1 font-medium tabular-nums ${kpi.trend === 'up' ? 'text-emerald-500' : 'text-destructive'}`}>
-                          {kpi.change}
-                        </span>
-                        <span className="ml-2 text-muted-foreground">vs previous period</span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                <MetricCard
+                  icon={kpi.icon}
+                  iconColor="bg-surface text-ink"
+                  label={kpi.name}
+                  value={kpi.isCurrency ? `${kpi.prefix}${fmt(kpi.value as number)}` : `${kpi.value}`}
+                  trend={kpi.change ? { value: kpi.change, direction: kpi.trend } : undefined}
+                />
               </BlurFade>
             ))}
       </motion.div>
@@ -174,17 +153,18 @@ export default function Dashboard() {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <BlurFade>
           <Card>
-            <CardContent className="p-6">
-              <h3 className="text-base font-medium text-foreground">Revenue Trend</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Daily revenue over the last 30 days</p>
-              <div className="mt-6 h-64">
+            <CardHeader>
+              <CardTitle>Revenue Trend</CardTitle>
+            </CardHeader>
+            <CardContent className="p-5">
+              <div className="h-64">
                 {loading ? (
                   <Skeleton className="h-full w-full" />
                 ) : trend.length === 0 ? (
                   <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-border bg-surface">
                     <div className="text-center">
                       <TrendingUp className="mx-auto h-10 w-10 text-ink" />
-                      <p className="mt-2 text-sm text-muted-foreground">No sales data for this period</p>
+                      <EmptyState icon={BarChart3} title="No sales data for this period" size="sm" />
                     </div>
                   </div>
                 ) : (
@@ -233,10 +213,11 @@ export default function Dashboard() {
 
         <BlurFade delay={0.1}>
           <Card>
-            <CardContent className="p-6">
-              <h3 className="text-base font-medium text-foreground">Top Agents</h3>
-              <p className="mt-1 text-sm text-muted-foreground">By revenue this period</p>
-              <div className="mt-6 space-y-4">
+            <CardHeader>
+              <CardTitle>Top Agents</CardTitle>
+            </CardHeader>
+            <CardContent className="p-5">
+              <div className="space-y-4">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <div key={i} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0 last:pb-0">
@@ -248,7 +229,7 @@ export default function Dashboard() {
                     </div>
                   ))
                 ) : topAgents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">No agent sales data</p>
+                  <EmptyState icon={Users} title="No agent sales data" size="sm" />
                 ) : (
                   topAgents.map((agent, idx) => (
                     <div key={agent.agentId} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0 last:pb-0">
@@ -279,9 +260,10 @@ export default function Dashboard() {
       <BlurFade delay={0.15}>
         <div className="mt-8">
           <Card>
-            <CardContent className="p-6">
-              <h3 className="text-base font-medium text-foreground">Recent Orders</h3>
-              <div className="mt-4">
+            <CardHeader>
+              <CardTitle>Recent Orders</CardTitle>
+            </CardHeader>
+            <CardContent className="p-5">
                 {loading ? (
                   <div className="space-y-3">
                     {Array.from({ length: 5 }).map((_, i) => (
@@ -302,11 +284,11 @@ export default function Dashboard() {
                     <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                       {orders.length === 0 ? (
                         <motion.tr variants={staggerItem}>
-                          <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No orders found</TableCell>
+                          <TableCell colSpan={5}><EmptyState icon={ShoppingCart} title="No orders found" size="sm" /></TableCell>
                         </motion.tr>
                       ) : (
                         orders.map((order) => {
-                          const badge = statusBadges[order.status] || { className: 'border-border text-muted-foreground', label: order.status };
+                          const badge = statusBadges[order.status] || { variant: 'neutral' as const, label: order.status };
                           return (
                             <motion.tr key={order.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                               <TableCell className="font-medium tabular-nums text-foreground">{order.orderNumber}</TableCell>
@@ -314,7 +296,7 @@ export default function Dashboard() {
                               <TableCell className="text-muted-foreground">{order.agentName}</TableCell>
                               <TableCell className="tabular-nums text-foreground">LKR {fmt(order.totalAmount)}</TableCell>
                               <TableCell>
-                                <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
+                                <Badge variant={badge.variant}>{badge.label}</Badge>
                               </TableCell>
                             </motion.tr>
                           );
@@ -323,7 +305,6 @@ export default function Dashboard() {
                     </motion.tbody>
                   </Table>
                 )}
-              </div>
             </CardContent>
           </Card>
         </div>

@@ -18,6 +18,7 @@ import {
 } from 'date-fns'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
+import { EmptyState } from '@/components/ui/empty-state'
 import {
   ChevronLeft,
   ChevronRight,
@@ -267,7 +268,7 @@ export default function Calendar() {
             </div>
             <div className="flex-1 px-3 py-2 space-y-1">
               {dayReminders.length === 0 && (
-                <p className="text-xs text-muted-foreground py-1">No reminders</p>
+                <EmptyState icon={AlertCircle} title="No reminders" size="sm" className="py-1" />
               )}
               {dayReminders.map((r) => (
                 <button
@@ -312,7 +313,7 @@ export default function Calendar() {
         {sorted.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <CalendarDays className="h-10 w-10 text-muted-foreground/40 mb-3" />
-            <p className="text-sm text-muted-foreground">No reminders for this day</p>
+            <EmptyState icon={AlertCircle} title="No reminders for this day" size="sm" />
             <Button
               variant="accent"
               size="sm"

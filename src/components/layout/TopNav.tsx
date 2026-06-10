@@ -102,7 +102,7 @@ export default function TopNav() {
                   <span className="text-sm text-foreground">
                     {displayName}
                   </span>
-                  <ChevronDown className="ml-1 h-3.5 w-3.5 text-stone" />
+                  <ChevronDown className="ml-1 h-3.5 w-3.5 text-muted-foreground" />
                 </span>
               </DropdownMenuTrigger>
 
@@ -117,12 +117,12 @@ export default function TopNav() {
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
-                      <p className="text-xs text-steel truncate">{user?.email}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                     </div>
                   </div>
                   {profile?.phoneNumber && (
-                    <p className="mt-2 text-xs text-steel">
-                      <span className="text-stone">Phone:</span> {profile.phoneNumber}
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      <span className="text-muted-foreground">Phone:</span> {profile.phoneNumber}
                     </p>
                   )}
                   <div className="mt-2">

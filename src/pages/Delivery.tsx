@@ -3,10 +3,12 @@ import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
 import { Truck, MapPin, Search, X, User, CalendarDays, Phone, Circle } from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { MetricCard } from '@/components/ui/metric-card'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { Label } from '@/components/ui/label'
@@ -15,14 +17,14 @@ import { cn } from '@/lib/utils'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
 
-const STATUS_CONFIG: Record<DeliveryStatus, { label: string; color: string; dot: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-gray-100', dot: 'bg-gray-400' },
-  ASSIGNED: { label: 'Assigned', color: 'bg-blue-50', dot: 'bg-blue-500' },
-  PICKED_UP: { label: 'Picked Up', color: 'bg-purple-50', dot: 'bg-purple-500' },
-  IN_TRANSIT: { label: 'In Transit', color: 'bg-amber-50', dot: 'bg-amber-500' },
-  DELIVERED: { label: 'Delivered', color: 'bg-emerald-50', dot: 'bg-emerald-500' },
-  FAILED: { label: 'Failed', color: 'bg-red-50', dot: 'bg-destructive' },
-  FAILED_PERMANENT: { label: 'Failed (Perm)', color: 'bg-red-200', dot: 'bg-red-700' },
+const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string }> = {
+  PENDING: { label: 'Pending', variant: 'warning', dot: 'bg-gray-400' },
+  ASSIGNED: { label: 'Assigned', variant: 'info', dot: 'bg-blue-500' },
+  PICKED_UP: { label: 'Picked Up', variant: 'info', dot: 'bg-purple-500' },
+  IN_TRANSIT: { label: 'In Transit', variant: 'warning', dot: 'bg-amber-500' },
+  DELIVERED: { label: 'Delivered', variant: 'success', dot: 'bg-emerald-500' },
+  FAILED: { label: 'Failed', variant: 'error', dot: 'bg-destructive' },
+  FAILED_PERMANENT: { label: 'Failed (Perm)', variant: 'error', dot: 'bg-red-700' },
 }
 
 const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'FAILED_PERMANENT')
@@ -194,50 +196,18 @@ export default function Delivery() {
 
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-surface p-2">
-                <Truck className="h-5 w-5 text-foreground" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{deliveries.length}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-gray-600/10 p-2">
-                <Circle className="h-5 w-5 text-gray-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Pending</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums text-gray-600">{pendingCount}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-amber-600/10 p-2">
-                <Truck className="h-5 w-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">In Transit</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums text-amber-600">{inTransitCount}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-emerald-600/10 p-2">
-                <Truck className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Delivered Today</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums text-emerald-600">{deliveredToday}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={Truck} iconColor="bg-surface text-foreground" label="Total" value={deliveries.length} />
+          </motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={Circle} iconColor="bg-gray-600/10 text-gray-600" label="Pending" value={pendingCount} />
+          </motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={Truck} iconColor="bg-amber-600/10 text-amber-600" label="In Transit" value={inTransitCount} />
+          </motion.div>
+          <motion.div variants={staggerItem}>
+            <MetricCard icon={Truck} iconColor="bg-emerald-600/10 text-emerald-600" label="Delivered Today" value={deliveredToday} />
+          </motion.div>
         </motion.div>
       </div>
 
@@ -252,7 +222,7 @@ export default function Delivery() {
               const config = STATUS_CONFIG[status]
               return (
                 <Card key={status} className="flex flex-col overflow-hidden">
-                  <div className={cn('px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border', config.color)}>
+                  <div className="px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border">
                     <div className="flex items-center gap-2">
                       <span className={cn('h-2 w-2 rounded-full', config.dot)} />
                       <span className="text-xs font-semibold text-foreground">{config.label}</span>
@@ -261,7 +231,7 @@ export default function Delivery() {
                   </div>
                   <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
                     {items.length === 0 ? (
-                      <p className="text-[11px] text-muted-foreground text-center py-6">No deliveries</p>
+                      <EmptyState icon={Truck} title="No deliveries" size="sm" />
                     ) : items.map((d, idx) => (
                       <div
                         key={d.orderId}
@@ -315,10 +285,7 @@ export default function Delivery() {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <p className="text-[11px] text-muted-foreground">Status</p>
-                    <Badge variant="outline" className={`gap-1.5 mt-0.5 ${STATUS_CONFIG[selectedDelivery.status]?.color.replace('bg-', 'text-').replace('-200', '-600')} border-current/30`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${STATUS_CONFIG[selectedDelivery.status]?.dot}`} />
-                      {STATUS_CONFIG[selectedDelivery.status]?.label}
-                    </Badge>
+                    <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant}>{STATUS_CONFIG[selectedDelivery.status]?.label}</Badge>
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">District</p>

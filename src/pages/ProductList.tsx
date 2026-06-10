@@ -7,8 +7,10 @@ import { productService, type ProductResponse, type StockMovementResponse, type 
 import { categoryService, type Category } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -367,43 +369,13 @@ export default function ProductList() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-surface p-2">
-                <Package className="h-5 w-5 text-foreground" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Products</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{products.length}</p>
-              </div>
-            </CardContent>
-          </Card>
+            <MetricCard icon={Package} iconColor="bg-surface text-foreground" label="Total Products" value={products.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-emerald-500/10 p-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Active</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">{activeCount}</p>
-              </div>
-            </CardContent>
-          </Card>
+            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/10 text-emerald-600" label="Active" value={activeCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="rounded-lg bg-destructive/10 p-2">
-                <AlertCircle className="h-5 w-5 text-destructive" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Low Stock</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums text-destructive">{lowStockCount}</p>
-              </div>
-            </CardContent>
-          </Card>
+            <MetricCard icon={AlertCircle} iconColor="bg-destructive/10 text-destructive" label="Low Stock" value={lowStockCount} />
           </motion.div>
         </motion.div>
       </div>
@@ -820,7 +792,7 @@ export default function ProductList() {
                 ) : stockHistory.length === 0 ? (
                   <div className="text-center py-6">
                     <Package className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">No stock history yet</p>
+                    <EmptyState icon={History} title="No stock history yet" size="sm" />
                   </div>
                 ) : (
                   <div className="space-y-1 overflow-y-auto min-h-0 pr-1">
@@ -877,7 +849,7 @@ export default function ProductList() {
                 </motion.tr>
               ) : paginatedProducts.length === 0 ? (
                 <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No products found</TableCell>
+                  <TableCell colSpan={8}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
                 </motion.tr>
               ) : paginatedProducts.map((product) => (
                 <motion.tr key={product.id} variants={staggerItem} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">

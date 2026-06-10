@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator'
 import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/ui/skeleton'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
 
@@ -214,7 +215,11 @@ export default function Delivery() {
       {/* Kanban Board */}
       <div className="flex-1 overflow-y-auto min-h-0 py-3">
         {loading ? (
-          <div className="flex justify-center p-8 text-muted-foreground">Loading deliveries...</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <Skeleton key={i} className="h-48 rounded-xl" />
+            ))}
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full">
             {KANBAN_STATUSES.map((status) => {

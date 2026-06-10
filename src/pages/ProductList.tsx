@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText, AlertCircle, ExternalLink } from 'lucide-react';
+import { Skeleton, SkeletonTable } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
 
 const stockAdjustTypes = {
@@ -788,7 +789,11 @@ export default function ProductList() {
                   Stock History
                 </h3>
                 {stockLoading ? (
-                  <p className="text-sm text-muted-foreground">Loading history...</p>
+                  <div className="space-y-2">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} className="h-8 w-full" />
+                    ))}
+                  </div>
                 ) : stockHistory.length === 0 ? (
                   <div className="text-center py-6">
                     <Package className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
@@ -845,7 +850,7 @@ export default function ProductList() {
             <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
               {loading ? (
                 <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                  <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
                 </motion.tr>
               ) : paginatedProducts.length === 0 ? (
                 <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">

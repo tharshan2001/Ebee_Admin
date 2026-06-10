@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
 import { categoryService, type Category } from '../services/categoryService'
 
 export default function Categories() {
@@ -152,7 +153,7 @@ export default function Categories() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                    <TableCell colSpan={3}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
                   </motion.tr>
                 ) : categories.length === 0 ? (
                   <motion.tr variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">

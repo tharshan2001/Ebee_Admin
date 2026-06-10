@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
 import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX, ShoppingBag } from 'lucide-react';
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
@@ -200,7 +201,14 @@ export default function Customers() {
     return pages;
   };
 
-  if (loading) return <div className="p-8 text-center text-muted-foreground">Loading customers...</div>;
+  if (loading) return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <SkeletonStat /><SkeletonStat /><SkeletonStat />
+      </div>
+      <SkeletonTable rows={8} />
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -437,7 +445,7 @@ export default function Customers() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Orders</span>
                 </div>
                 {ordersLoading ? (
-                  <p className="text-xs text-muted-foreground py-2">Loading orders...</p>
+                  <div className="py-4"><SkeletonTable rows={4} /></div>
                 ) : customerOrders.length === 0 ? (
                   <EmptyState icon={ShoppingBag} title="No orders yet" size="sm" className="py-2" />
                 ) : (

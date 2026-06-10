@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { motion } from 'motion/react'
+import { SkeletonTable } from '@/components/ui/skeleton'
 import { staggerContainer, staggerItem } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
@@ -249,7 +250,7 @@ export default function Drivers() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <motion.tr variants={staggerItem}>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading drivers...</TableCell>
+                    <TableCell colSpan={5}><SkeletonTable rows={8} /></TableCell>
                   </motion.tr>
                 ) : paginatedDrivers.length === 0 ? (
                   <motion.tr variants={staggerItem}>

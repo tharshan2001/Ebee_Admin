@@ -14,6 +14,7 @@ import { Table, TableHeader, TableBody, TableHead, TableCell } from '@/component
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { DollarSign, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, XCircle, Play, CreditCard, Wallet, Users, UserCheck, Clock, ShieldCheck, CheckCheck, Coins } from 'lucide-react';
 
 const STATUS_BADGES: Record<string, { variant: "success" | "warning" | "error" | "info" | "neutral"; label: string }> = {
@@ -229,7 +230,14 @@ export default function Commissions() {
 
   if (!isHistoryView) {
     if (agentsLoading) {
-      return <div className="flex justify-center p-8 text-muted-foreground">Loading agents...</div>;
+      return (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+          </div>
+          <SkeletonTable rows={8} />
+        </div>
+      );
     }
 
     const totalActive = agents.filter(a => a.isActive).length;
@@ -422,7 +430,7 @@ export default function Commissions() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {commissionsLoading ? (
                   <motion.tr variants={staggerItem} className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading commissions...</TableCell>
+                    <TableCell colSpan={7}><SkeletonTable rows={5} /></TableCell>
                   </motion.tr>
                 ) : paginatedCommissions.length === 0 ? (
                   <motion.tr variants={staggerItem} className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">

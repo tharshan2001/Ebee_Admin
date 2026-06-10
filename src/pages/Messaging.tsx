@@ -42,6 +42,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { messageService } from '@/services/messageService'
 import { agentService } from '@/services/agentService'
@@ -305,7 +306,7 @@ export default function Messaging() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading messages...</TableCell>
+                    <TableCell colSpan={5}><SkeletonTable rows={8} /></TableCell>
                   </motion.tr>
                 ) : messages.length === 0 ? (
                   <motion.tr variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
@@ -425,7 +426,7 @@ export default function Messaging() {
                   </div>
                   <div className="max-h-48 overflow-y-auto border border-border rounded-lg divide-y divide-border">
                     {loadingOptions ? (
-                      <p className="text-xs text-muted-foreground p-3">Loading...</p>
+                      <div className="px-2 py-3"><Skeleton className="h-4 w-full" /></div>
                     ) : filteredOptions.length === 0 ? (
                       <p className="text-xs text-muted-foreground p-3">No matches found</p>
                     ) : (
@@ -583,7 +584,7 @@ export default function Messaging() {
       </div>
 
       {detailLoading && !detail ? (
-        <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">Loading message...</div>
+        <div className="p-6"><SkeletonCard /></div>
       ) : detail ? (
         <>
           <div className="shrink-0 py-4 space-y-3 border-b border-border">

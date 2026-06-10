@@ -10,6 +10,7 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
@@ -168,7 +169,14 @@ export default function Agents() {
   const showEditModal = mode === 'edit' && !!selectedAgent
   const showCommissionDialog = mode === 'commission' && !!selectedAgent
 
-  if (loading) return <div className="p-8 text-center text-muted-foreground">Loading agents...</div>
+  if (loading) return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <SkeletonStat /><SkeletonStat /><SkeletonStat />
+      </div>
+      <SkeletonTable rows={8} />
+    </div>
+  )
   if (error) return <div className="p-8 text-center text-destructive">{error}</div>
 
   return (

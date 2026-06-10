@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -337,7 +338,14 @@ export default function Orders() {
     { label: 'Cancelled', count: orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length, icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/10' },
   ]
 
-  if (loading) return <div className="flex justify-center p-8 text-muted-foreground">Loading orders...</div>;
+  if (loading) return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+      </div>
+      <SkeletonTable rows={10} />
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -800,7 +808,7 @@ export default function Orders() {
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Agent Info</span>
                 </div>
                 {orderDetailLoading ? (
-                  <p className="text-xs text-muted-foreground">Loading agent info...</p>
+                  <SkeletonTable rows={3} />
                 ) : orderAgent ? (
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                     <div className="flex justify-between">
@@ -856,7 +864,7 @@ export default function Orders() {
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Customer Info</span>
                 </div>
                 {orderDetailLoading ? (
-                  <p className="text-xs text-muted-foreground">Loading customer info...</p>
+                  <SkeletonTable rows={3} />
                 ) : orderCustomer ? (
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                     <div className="flex justify-between">

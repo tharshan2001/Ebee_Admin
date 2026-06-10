@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
-import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
@@ -239,7 +239,7 @@ export default function DatabaseBackup() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
-          <h1 className="text-2xl font-bold tracking-tight">Database Backup</h1>
+          <h1 className="text-2xl font-bold tracking-tight">DB Backup</h1>
           {logs.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => setShowActivityDialog(true)}>
               <ScrollText className="mr-1.5 h-4 w-4" />
@@ -247,69 +247,7 @@ export default function DatabaseBackup() {
             </Button>
           )}
         </div>
-        <Button onClick={handleCreateBackup} disabled={creating}>
-          {creating ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Plus className="mr-2 h-4 w-4" />
-          )}
-          Backup Now
-        </Button>
-      </div>
-
-      {/* Stats + Upload (fixed) */}
-      <div className="shrink-0 space-y-6 mb-6">
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid gap-4 sm:grid-cols-3">
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="flex items-center gap-4 p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                <HardDrive className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Backups</p>
-                <p className="text-2xl font-bold">{backups.length}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="flex items-center gap-4 p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                <Clock className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Latest Backup</p>
-                <p className="text-2xl font-bold">
-                  {latestBackup ? timeAgo(latestBackup.lastModified) : '—'}
-                </p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
-            <CardContent className="flex items-center gap-4 p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                <Database className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Size</p>
-                <p className="text-2xl font-bold">{formatBytes(totalSize)}</p>
-              </div>
-            </CardContent>
-          </Card></motion.div>
-        </motion.div>
-
-        <div
-          className="flex cursor-pointer items-center gap-4 rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-muted-foreground/50"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          {uploading ? (
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          ) : (
-            <Upload className="h-8 w-8 text-muted-foreground" />
-          )}
-          <div>
-            <p className="font-medium">Upload a backup file</p>
-            <p className="text-sm text-muted-foreground">Click to select a .dump file</p>
-          </div>
+        <div className="flex items-center gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -317,7 +255,65 @@ export default function DatabaseBackup() {
             className="hidden"
             onChange={handleFileChange}
           />
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+            {uploading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="mr-2 h-4 w-4" />
+            )}
+            Upload
+          </Button>
+          <Button onClick={handleCreateBackup} disabled={creating}>
+            {creating ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Plus className="mr-2 h-4 w-4" />
+            )}
+            Backup Now
+          </Button>
         </div>
+      </div>
+
+      {/* Stats + Upload (fixed) */}
+      <div className="shrink-0 space-y-6 mb-6">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid gap-4 sm:grid-cols-3">
+          <motion.div variants={staggerItem}><Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                <HardDrive className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Total Backups</p>
+                <p className="text-base font-semibold">{backups.length}</p>
+              </div>
+            </CardContent>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <Clock className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Latest Backup</p>
+                <p className="text-base font-semibold">
+                  {latestBackup ? timeAgo(latestBackup.lastModified) : '—'}
+                </p>
+              </div>
+            </CardContent>
+          </Card></motion.div>
+          <motion.div variants={staggerItem}><Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                <Database className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Total Size</p>
+                <p className="text-base font-semibold">{formatBytes(totalSize)}</p>
+              </div>
+            </CardContent>
+          </Card></motion.div>
+        </motion.div>
+
       </div>
 
       {/* Backup list (scrolls) */}
@@ -334,19 +330,24 @@ export default function DatabaseBackup() {
           </div>
         ) : (
           <Card className="border-0 overflow-visible"><CardContent className="p-0">
-            <Table>
+            <Table className="text-xs">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Size</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="w-40">Actions</TableHead>
+                  <TableHead className="font-normal">Name</TableHead>
+                  <TableHead className="font-normal">Size</TableHead>
+                  <TableHead className="font-normal">Date</TableHead>
+                  <TableHead className="w-40 font-normal">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {paginatedBackups.map((backup) => (
                   <motion.tr key={backup.name} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell className="font-medium">{backup.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <CircuitBoard className="h-3.5 w-3.5 text-muted-foreground" />
+                        {backup.name}
+                      </div>
+                    </TableCell>
                     <TableCell>{formatBytes(backup.size)}</TableCell>
                     <TableCell>{formatDate(backup.lastModified)}</TableCell>
                     <TableCell>
@@ -354,17 +355,19 @@ export default function DatabaseBackup() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="h-7 text-xs"
                           onClick={() => handleDownload(backup.name)}
                         >
-                          <Download className="mr-1 h-4 w-4" />
+                          <Download className="mr-1 h-3.5 w-3.5" />
                           Download
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="h-7 text-xs"
                           onClick={() => handleRestoreClick(backup.name)}
                         >
-                          <RotateCcw className="mr-1 h-4 w-4" />
+                          <RotateCcw className="mr-1 h-3.5 w-3.5" />
                           Restore
                         </Button>
                       </div>

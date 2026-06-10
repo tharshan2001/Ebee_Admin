@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
-import { Upload, Trash2, Globe, Link, ExternalLink, Activity, Calendar, Pencil } from 'lucide-react'
+import { Upload, Trash2, Globe, Link, ExternalLink, Activity, Calendar, Pencil, LogIn, LogOut, Plus, RotateCcw, Ban, CheckCircle, XCircle, Truck, Coins, RefreshCw, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { profileService, type ProfileResponse } from '@/services/profileService'
+import { auditLogService, type AuditLogEntry } from '@/services/auditLogService'
 
 export default function Settings() {
   const [profile, setProfile] = useState<ProfileResponse | null>(null)
@@ -25,6 +26,12 @@ export default function Settings() {
   const [formPhone, setFormPhone] = useState('')
   const [editMode, setEditMode] = useState(false)
   const [loginAlerts, setLoginAlerts] = useState(true)
+
+  const [logs, setLogs] = useState<AuditLogEntry[]>([])
+  const [logPage, setLogPage] = useState(0)
+  const [logTotalPages, setLogTotalPages] = useState(0)
+  const [logLoading, setLogLoading] = useState(false)
+  const [logFilter, setLogFilter] = useState('')
 
   useEffect(() => {
     profileService.getProfile()
@@ -107,6 +114,51 @@ export default function Settings() {
       setLoginAlerts(!enabled)
       toast.error('Failed to update settings')
     }
+  }
+
+  async function fetchAuditLogs(page = 0) {
+    if (!profile) return
+    setLogLoading(true)
+    try {
+      const result = await auditLogService.list({ performedBy: profile.id, page, size: 10, action: logFilter || undefined })
+      setLogs(result.content)
+      setLogPage(result.page)
+      setLogTotalPages(result.totalPages)
+    } catch {
+      // silently fail — audit logs are supplementary
+    } finally {
+      setLogLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (profile) fetchAuditLogs()
+  }, [profile, logFilter])
+
+  function getActionMeta(action: string) {
+    const upper = action.toUpperCase()
+    if (['LOGIN'].includes(upper)) return { icon: LogIn, color: 'text-blue-600 bg-blue-100' }
+    if (['LOGOUT'].includes(upper)) return { icon: LogOut, color: 'text-gray-600 bg-gray-100' }
+    if (['CREATE', 'DRIVER_CREATE', 'AGENT_APPROVE', 'AGENT_ACTIVATE'].includes(upper)) return { icon: Plus, color: 'text-green-600 bg-green-100' }
+    if (['DELETE', 'AGENT_REJECT', 'AGENT_DEACTIVATE'].includes(upper)) return { icon: XCircle, color: 'text-red-600 bg-red-100' }
+    if (['UPDATE', 'DRIVER_UPDATE'].includes(upper)) return { icon: RefreshCw, color: 'text-indigo-600 bg-indigo-100' }
+    if (['STATUS_CHANGE', 'DELIVERY_STATUS_CHANGE', 'DRIVER_AVAILABILITY_CHANGE'].includes(upper)) return { icon: Truck, color: 'text-amber-600 bg-amber-100' }
+    if (['DELIVERY_ASSIGN'].includes(upper)) return { icon: Truck, color: 'text-purple-600 bg-purple-100' }
+    if (['PASSWORD_RESET', 'PASSWORD_CHANGE', 'FORGOT_PASSWORD'].includes(upper)) return { icon: RotateCcw, color: 'text-orange-600 bg-orange-100' }
+    if (['COMMISSION_APPROVE', 'COMMISSION_PROCESS', 'COMMISSION_PAY'].includes(upper)) return { icon: Coins, color: 'text-emerald-600 bg-emerald-100' }
+    if (['COMMISSION_CANCEL', 'COMMISSION_REJECT'].includes(upper)) return { icon: Ban, color: 'text-rose-600 bg-rose-100' }
+    return { icon: Activity, color: 'text-gray-600 bg-gray-100' }
+  }
+
+  function timeAgo(dateStr: string): string {
+    const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000)
+    if (seconds < 60) return `${seconds}s ago`
+    const minutes = Math.floor(seconds / 60)
+    if (minutes < 60) return `${minutes}m ago`
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return `${hours}h ago`
+    const days = Math.floor(hours / 24)
+    return `${days}d ago`
   }
 
   if (loading) {
@@ -341,13 +393,91 @@ export default function Settings() {
 
             <motion.div variants={staggerItem}><Card>
               <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Audit Trail</CardTitle>
+                  <select
+                    value={logFilter}
+                    onChange={(e) => { setLogFilter(e.target.value); setLogPage(0) }}
+                    className="h-7 rounded-md border border-border bg-transparent px-2 text-xs text-muted-foreground outline-none"
+                  >
+                    <option value="">All Actions</option>
+                    <option value="LOGIN">Login</option>
+                    <option value="LOGOUT">Logout</option>
+                    <option value="CREATE">Create</option>
+                    <option value="UPDATE">Update</option>
+                    <option value="DELETE">Delete</option>
+                    <option value="STATUS_CHANGE">Status Change</option>
+                    <option value="PASSWORD_RESET">Password Reset</option>
+                    <option value="PASSWORD_CHANGE">Password Change</option>
+                  </select>
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <Activity className="mb-3 h-8 w-8 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">No recent activity to display.</p>
-                </div>
+                {logLoading && logs.length === 0 ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                  </div>
+                ) : logs.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <Activity className="mb-3 h-8 w-8 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">No audit trail entries found.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {logs.map((log) => {
+                      const meta = getActionMeta(log.action)
+                      const Icon = meta.icon
+                      return (
+                        <div
+                          key={log.id}
+                          className="flex items-start gap-3 rounded-lg p-3 text-sm transition-colors hover:bg-muted/50"
+                        >
+                          <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${meta.color}`}>
+                            <Icon className="h-3.5 w-3.5" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-foreground">{log.action}</span>
+                              <span className="rounded border border-border px-1 py-0.5 text-[10px] text-muted-foreground uppercase">
+                                {log.entityType}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs text-muted-foreground truncate">{log.summary}</p>
+                          </div>
+                          <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo(log.createdAt)}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {logTotalPages > 1 && (
+                  <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+                    <p className="text-[10px] text-muted-foreground">
+                      Page {logPage + 1} of {logTotalPages}
+                    </p>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        disabled={logPage === 0 || logLoading}
+                        onClick={() => fetchAuditLogs(logPage - 1)}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        disabled={logPage >= logTotalPages - 1 || logLoading}
+                        onClick={() => fetchAuditLogs(logPage + 1)}
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
             </motion.div>

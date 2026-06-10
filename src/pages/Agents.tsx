@@ -242,10 +242,7 @@ export default function Agents() {
                   <TableHead>Code</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>District</TableHead>
-                  <TableHead>NIC</TableHead>
                   <TableHead>Commission</TableHead>
-                  <TableHead>Sales</TableHead>
-                  <TableHead>Bank</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
@@ -253,7 +250,7 @@ export default function Agents() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {paginatedAgents.length === 0 ? (
                 <motion.tr variants={staggerItem}>
-                    <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
+                    <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
                       No agents found
                     </TableCell>
                   </motion.tr>
@@ -283,9 +280,6 @@ export default function Agents() {
                         {agent.district || '-'}
                       </TableCell>
                       <TableCell>
-                        {agent.nicNumber || '-'}
-                      </TableCell>
-                      <TableCell>
                         <div className="flex items-center gap-1.5">
                           <Badge variant="secondary">
                             {agent.commissionRate}%
@@ -295,17 +289,7 @@ export default function Agents() {
                           </Badge>
                         </div>
                       </TableCell>
-                      <TableCell className="tabular-nums text-foreground">
-                        LKR {agent.totalSales?.toLocaleString() || '0'}
-                      </TableCell>
-                      <TableCell>
-                        {agent.bankName ? (
-                          <div>
-                            <p className="text-xs">{agent.bankName}</p>
-                            <p className="text-xs text-muted-foreground">{agent.bankAccountNumber || ''}</p>
-                          </div>
-                        ) : '-'}
-                      </TableCell>
+
                       <TableCell>
                         <Badge variant="outline" className={agent.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}>
                           {agent.isActive ? 'active' : 'suspended'}

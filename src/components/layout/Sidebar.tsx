@@ -74,7 +74,7 @@ const sections: { name: string; items: NavItem[] }[] = [
   {
     name: 'Admin',
     items: [
-      { name: 'Database Backup', href: '/database-backup', icon: Database },
+      { name: 'DB Backup', href: '/database-backup', icon: Database },
     ],
   },
 ]

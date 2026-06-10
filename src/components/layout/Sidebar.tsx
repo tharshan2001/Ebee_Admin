@@ -8,7 +8,6 @@ import {
   ShoppingCart,
   Truck,
   Navigation,
-  DollarSign,
   BarChart3,
   Package,
   Tags,
@@ -18,6 +17,7 @@ import {
   Handshake,
   Database,
 } from 'lucide-react'
+import { IconCoins } from '@tabler/icons-react'
 import { cn } from '../../lib/utils'
 
 interface NavItem {
@@ -60,7 +60,7 @@ const sections: { name: string; items: NavItem[] }[] = [
   {
     name: 'Finance',
     items: [
-      { name: 'Commissions', href: '/commissions', icon: DollarSign },
+      { name: 'Commissions', href: '/commissions', icon: IconCoins },
       { name: 'Reports', href: '/reports', icon: BarChart3 },
     ],
   },

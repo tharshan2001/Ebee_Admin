@@ -5,7 +5,7 @@ import {
   TrendingUp, ShoppingCart, Banknote, Cookie, Users, Truck, Package,
   Activity, BarChart3, Loader2,
   ChevronLeft, ChevronRight, Receipt, CircleDollarSign, Wallet,
-  UserCheck, Timer, XCircle, Archive,
+  UserCheck, Timer, XCircle, Archive, Download,
 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,6 +15,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type AvgDeliveryTime, type DeliverySummary, type DeliveryByDriver, type FailureReason, type CommissionSummary, type CommissionByAgent, type PendingAging, type AgentSummary, type AgentByDistrict, type DriverSummary, type DriverPerformance, type CustomerSummary, type CustomerByDistrict, type ProductSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary } from '@/services/reportService'
+import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const fmtCompact = (n: number) => {
@@ -109,6 +110,140 @@ export default function Reports() {
   const [profitLoss, setProfitLoss] = useState<ProfitLoss | null>(null)
   const [commissionLiability, setCommissionLiability] = useState<CommissionLiability | null>(null)
   const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
+
+  const EXPORT_CONFIG = {
+    topCustomers: {
+      title: 'Top Customers',
+      filename: 'top-customers',
+      columns: [
+        { header: 'Rank', dataKey: 'rank' },
+        { header: 'Name', dataKey: 'customerName' },
+        { header: 'Phone', dataKey: 'phoneNumber' },
+        { header: 'Orders', dataKey: 'orderCount' },
+        { header: 'Total Spent', dataKey: 'totalSpent', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: 'Avg Order', dataKey: 'avgOrderValue', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => topCustomers,
+    },
+    commissionsByAgent: {
+      title: 'Commission by Agent',
+      filename: 'commission-by-agent',
+      columns: [
+        { header: 'Agent', dataKey: 'agentName' },
+        { header: 'Code', dataKey: 'agentCode' },
+        { header: 'Total', dataKey: 'totalCommission', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: 'Paid', dataKey: 'paidAmount', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: 'Pending', dataKey: 'pendingAmount', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => commissionsByAgent,
+    },
+    driverPerformance: {
+      title: 'Driver Performance',
+      filename: 'driver-performance',
+      columns: [
+        { header: 'Driver', dataKey: 'driverName' },
+        { header: 'Assigned', dataKey: 'deliveriesAssigned' },
+        { header: 'Completed', dataKey: 'deliveriesCompleted' },
+        { header: 'Failed', dataKey: 'deliveriesFailed' },
+        { header: 'Success Rate', dataKey: 'successRate', formatter: (v: number) => `${v.toFixed(1)}%` },
+      ] as ExportColumn[],
+      getData: () => driverPerformance,
+    },
+    topSellers: {
+      title: 'Top Selling Products',
+      filename: 'top-sellers',
+      columns: [
+        { header: 'Rank', dataKey: 'rank' },
+        { header: 'Product', dataKey: 'productName' },
+        { header: 'Code', dataKey: 'itemCode' },
+        { header: 'Category', dataKey: 'category' },
+        { header: 'Qty Sold', dataKey: 'quantitySold' },
+        { header: 'Revenue', dataKey: 'revenue', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => topSellers,
+    },
+    productsByCategory: {
+      title: 'Products by Category',
+      filename: 'products-by-category',
+      columns: [
+        { header: 'Category', dataKey: 'category' },
+        { header: 'Products', dataKey: 'productCount' },
+        { header: 'Qty Sold', dataKey: 'quantitySold' },
+        { header: 'Revenue', dataKey: 'revenue', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => productsByCategory,
+    },
+    lowStockItems: {
+      title: 'Low Stock Items',
+      filename: 'low-stock',
+      columns: [
+        { header: 'Product', dataKey: 'productName' },
+        { header: 'Code', dataKey: 'itemCode' },
+        { header: 'Current Stock', dataKey: 'currentStock' },
+        { header: 'Reorder Level', dataKey: 'reorderLevel' },
+        { header: 'Shortfall', dataKey: 'shortfall' },
+      ] as ExportColumn[],
+      getData: () => lowStockItems,
+    },
+    failureReasons: {
+      title: 'Delivery Failure Reasons',
+      filename: 'failure-reasons',
+      columns: [
+        { header: 'Reason', dataKey: 'reason' },
+        { header: 'Count', dataKey: 'count' },
+        { header: 'Percentage', dataKey: 'percentage', formatter: (v: number) => `${v.toFixed(1)}%` },
+      ] as ExportColumn[],
+      getData: () => failureReasons,
+    },
+    activityAudit: {
+      title: 'Activity Audit',
+      filename: 'activity-audit',
+      columns: [
+        { header: 'Action', dataKey: 'action' },
+        { header: 'Count', dataKey: 'count' },
+        { header: 'Unique Users', dataKey: 'uniqueUsers' },
+      ] as ExportColumn[],
+      getData: () => activityAudit?.actionBreakdown ?? [],
+    },
+    salesByStatus: {
+      title: 'Sales by Status',
+      filename: 'sales-by-status',
+      columns: [
+        { header: 'Status', dataKey: 'status' },
+        { header: 'Count', dataKey: 'count' },
+        { header: 'Revenue', dataKey: 'totalRevenue', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: '%', dataKey: 'percentage', formatter: (v: number) => `${v.toFixed(1)}%` },
+      ] as ExportColumn[],
+      getData: () => salesByStatus,
+    },
+    deliverySummary: {
+      title: 'Delivery Summary',
+      filename: 'delivery-summary',
+      columns: [
+        { header: 'Metric', dataKey: 'label' },
+        { header: 'Value', dataKey: 'value' },
+      ] as ExportColumn[],
+      getData: () => deliverySummary ? [
+        { label: 'Total Deliveries', value: deliverySummary.totalDeliveries },
+        { label: 'Successful', value: deliverySummary.successCount },
+        { label: 'Failed', value: deliverySummary.failCount },
+        { label: 'Success Rate', value: `${deliverySummary.successRate.toFixed(1)}%` },
+        { label: 'Avg Hours', value: deliverySummary.avgDeliveryHours ?? 'N/A' },
+      ] : [],
+    },
+  } as const
+
+  const handleExportPDF = (sectionKey: keyof typeof EXPORT_CONFIG) => {
+    const config = EXPORT_CONFIG[sectionKey]
+    const data = config.getData()
+    if (!data?.length) return
+
+    const periodLabel = PERIOD_OPTIONS.find(o => o.value === period)?.label ?? period
+    const dateStr = new Date().toISOString().split('T')[0]
+    const filename = `report-${config.filename}-${periodLabel.toLowerCase().replace(/\s+/g, '-')}-${dateStr}.pdf`
+
+    exportTableToPDF(data, config.columns, config.title, filename)
+  }
 
   useEffect(() => {
     setLoading(true)
@@ -386,7 +521,16 @@ export default function Reports() {
               {/* ===== Tables Row ===== */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Top Customers */}
-                <Card>
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('topCustomers')}
+                    disabled={!topCustomers.length}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                    title="Export PDF"
+                    aria-label="Export Top Customers as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
                   <CardHeader><CardTitle>Top Customers</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {topCustomers.length === 0 ? (
@@ -417,7 +561,16 @@ export default function Reports() {
                 </Card>
 
                 {/* Commission by Agent */}
-                <Card>
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('commissionsByAgent')}
+                    disabled={!commissionsByAgent.length}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                    title="Export PDF"
+                    aria-label="Export Commission by Agent as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
                   <CardHeader><CardTitle>Commission by Agent</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {commissionsByAgent.length === 0 ? (
@@ -526,7 +679,16 @@ export default function Reports() {
               {/* ===== Bottom Row ===== */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Activity */}
-                <Card>
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('activityAudit')}
+                    disabled={!activityAudit?.actionBreakdown?.length}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                    title="Export PDF"
+                    aria-label="Export Activity Audit as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
                   <CardHeader><CardTitle>Activity &nbsp;<span className="text-muted-foreground font-normal">({aa?.totalActions ?? 0} actions)</span></CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {!aa || aa.actionBreakdown.length === 0 ? (
@@ -555,7 +717,16 @@ export default function Reports() {
                 </Card>
 
                 {/* Failure Reasons */}
-                <Card>
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('failureReasons')}
+                    disabled={!failureReasons.length}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                    title="Export PDF"
+                    aria-label="Export Delivery Failures as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
                   <CardHeader><CardTitle>Delivery Failures</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {failureReasons.length === 0 ? (
@@ -586,7 +757,15 @@ export default function Reports() {
 
               {/* ===== Driver Performance ===== */}
               {driverPerformance.length > 0 && (
-                <Card>
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('driverPerformance')}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                    title="Export PDF"
+                    aria-label="Export Driver Performance as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
                   <CardHeader><CardTitle>Driver Performance</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     <Table>
@@ -618,7 +797,15 @@ export default function Reports() {
               {/* ===== Products Row ===== */}
               {topSellers.length > 0 && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <Card>
+                  <Card className="relative group">
+                    <button
+                      onClick={() => handleExportPDF('topSellers')}
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                      title="Export PDF"
+                      aria-label="Export Top Sellers as PDF"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
                     <CardHeader><CardTitle>Top Sellers</CardTitle></CardHeader>
                     <CardContent className="p-0">
                       <Table>
@@ -644,7 +831,15 @@ export default function Reports() {
                     </CardContent>
                   </Card>
 
-                  <Card>
+                  <Card className="relative group">
+                    <button
+                      onClick={() => handleExportPDF('productsByCategory')}
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                      title="Export PDF"
+                      aria-label="Export Products by Category as PDF"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
                     <CardHeader><CardTitle>Products by Category</CardTitle></CardHeader>
                     <CardContent className="p-0">
                       <Table>
@@ -674,7 +869,15 @@ export default function Reports() {
 
               {/* ===== Low Stock ===== */}
               {lowStockItems.length > 0 && (
-                <Card>
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('lowStockItems')}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                    title="Export PDF"
+                    aria-label="Export Low Stock Items as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
                   <CardHeader><CardTitle>Low Stock Items</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     <Table>

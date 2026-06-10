@@ -10,7 +10,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -240,10 +240,10 @@ export default function Customers() {
             <MetricCard icon={Users} iconColor="bg-surface text-foreground" label="Total Customers" value={customers.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/10 text-emerald-600" label="With Orders" value={totalWithOrders} />
+            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/50 text-emerald-600" label="With Orders" value={totalWithOrders} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserX} iconColor="bg-destructive/10 text-destructive" label="No Orders" value={totalNoOrders} />
+            <MetricCard icon={UserX} iconColor="bg-destructive/50 text-destructive" label="No Orders" value={totalNoOrders} />
           </motion.div>
         </motion.div>
       </div>

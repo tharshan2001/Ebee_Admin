@@ -201,13 +201,13 @@ export default function Delivery() {
             <MetricCard icon={Truck} iconColor="bg-surface text-foreground" label="Total" value={deliveries.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Circle} iconColor="bg-gray-600/10 text-gray-600" label="Pending" value={pendingCount} />
+            <MetricCard icon={Circle} iconColor="bg-gray-600/50 text-gray-600" label="Pending" value={pendingCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Truck} iconColor="bg-amber-600/10 text-amber-600" label="In Transit" value={inTransitCount} />
+            <MetricCard icon={Truck} iconColor="bg-amber-600/50 text-amber-600" label="In Transit" value={inTransitCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Truck} iconColor="bg-emerald-600/10 text-emerald-600" label="Delivered Today" value={deliveredToday} />
+            <MetricCard icon={Truck} iconColor="bg-emerald-600/50 text-emerald-600" label="Delivered Today" value={deliveredToday} />
           </motion.div>
         </motion.div>
       </div>

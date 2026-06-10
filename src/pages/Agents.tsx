@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { Table, TableHeader , TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
@@ -209,10 +209,10 @@ export default function Agents() {
             <MetricCard icon={Users} iconColor="bg-surface text-foreground" label="Total Agents" value={agents.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/10 text-emerald-600" label="Active" value={totalActive} />
+            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/50 text-emerald-600" label="Active" value={totalActive} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserX} iconColor="bg-destructive/10 text-destructive" label="Suspended" value={totalSuspended} />
+            <MetricCard icon={UserX} iconColor="bg-destructive/50 text-destructive" label="Suspended" value={totalSuspended} />
           </motion.div>
         </motion.div>
       </div>

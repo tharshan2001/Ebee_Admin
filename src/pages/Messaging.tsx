@@ -284,10 +284,10 @@ export default function Messaging() {
             <MetricCard icon={Send} iconColor="bg-surface text-foreground" label="Total Sent" value={totalElements} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Users} iconColor="bg-blue-500/10 text-blue-600" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
+            <MetricCard icon={Users} iconColor="bg-blue-500/50 text-blue-600" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={MessageSquare} iconColor="bg-brand-green/10 text-brand-green-deep" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
+            <MetricCard icon={MessageSquare} iconColor="bg-brand-green/50 text-brand-green-deep" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
           </motion.div>
         </motion.div>
 

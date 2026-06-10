@@ -197,9 +197,9 @@ export default function Drivers() {
 
   const stats = [
     { label: 'Total Drivers', count: drivers.length, icon: Truck, color: 'text-foreground', bg: 'bg-surface' },
-    { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: Circle, color: 'text-emerald-600', bg: 'bg-emerald-600/10' },
-    { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-600/10' },
-    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: User, color: 'text-gray-600', bg: 'bg-gray-600/10' },
+    { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: Circle, color: 'text-emerald-600', bg: 'bg-emerald-600/20' },
+    { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-600/20' },
+    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: User, color: 'text-gray-600', bg: 'bg-gray-600/20' },
   ]
 
   const showCreateModal = mode === 'create'

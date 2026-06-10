@@ -373,10 +373,10 @@ export default function ProductList() {
             <MetricCard icon={Package} iconColor="bg-surface text-foreground" label="Total Products" value={products.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/10 text-emerald-600" label="Active" value={activeCount} />
+            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/50 text-emerald-600" label="Active" value={activeCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={AlertCircle} iconColor="bg-destructive/10 text-destructive" label="Low Stock" value={lowStockCount} />
+            <MetricCard icon={AlertCircle} iconColor="bg-destructive/50 text-destructive" label="Low Stock" value={lowStockCount} />
           </motion.div>
         </motion.div>
       </div>

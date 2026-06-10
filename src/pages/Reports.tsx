@@ -302,10 +302,10 @@ export default function Reports() {
                         </TabsList>
                       </Tabs>
                     </div>
-                    {salesTrend.length === 0 ? (
-                      <EmptyState icon={TrendingUp} text="No trend data" />
-                    ) : (
-                      <div className="h-64">
+                    <div className="h-64">
+                      {salesTrend.length === 0 ? (
+                        <EmptyState icon={TrendingUp} text="No trend data" />
+                      ) : (
                         <ResponsiveContainer width="100%" height="100%">
                           <AreaChart data={salesTrend} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                             <defs>
@@ -335,8 +335,8 @@ export default function Reports() {
                             />
                           </AreaChart>
                         </ResponsiveContainer>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -344,11 +344,11 @@ export default function Reports() {
                 <Card>
                   <CardContent className="p-5">
                     <h3 className="text-sm font-medium text-foreground mb-4">Sales by Source</h3>
-                    {!salesBySource ? (
-                      <EmptyState icon={BarChart3} text="No source data" />
-                    ) : (
-                      <div>
-                        <div className="h-48">
+                    <div>
+                      <div className="h-48">
+                        {!salesBySource ? (
+                          <EmptyState icon={BarChart3} text="No source data" />
+                        ) : (
                           <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                               <Pie data={[
@@ -361,7 +361,9 @@ export default function Reports() {
                               <Tooltip formatter={(value: number) => [`LKR ${fmt(value)}`, 'Revenue']} contentStyle={{ fontSize: 12, borderRadius: 8 }} />
                             </PieChart>
                           </ResponsiveContainer>
-                        </div>
+                        )}
+                      </div>
+                      {salesBySource && (
                         <div className="mt-2 space-y-1.5 text-xs">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-600" /> Agent</div>
@@ -372,8 +374,8 @@ export default function Reports() {
                             <span className="tabular-nums text-foreground">{fmtPct(salesBySource.direct.percentageOfRevenue)}</span>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -382,10 +384,10 @@ export default function Reports() {
               <Card>
                 <CardContent className="p-5">
                   <h3 className="text-sm font-medium text-foreground mb-4">Sales by Status</h3>
-                  {salesByStatus.length === 0 ? (
-                    <EmptyState icon={BarChart3} text="No status data" />
-                  ) : (
-                    <div className="h-56">
+                  <div className="h-56">
+                    {salesByStatus.length === 0 ? (
+                      <EmptyState icon={BarChart3} text="No status data" />
+                    ) : (
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={salesByStatus} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -399,8 +401,8 @@ export default function Reports() {
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 

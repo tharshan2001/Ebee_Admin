@@ -292,6 +292,7 @@ export default function Orders() {
   };
 
   const getStatusVariant = (status: string): "success" | "warning" | "error" | "info" | "neutral" => {
+    if (status === 'FAILED' || status === 'FAILED_PERMANENT') return 'error';
     const s = STATUS_OPTIONS.find(o => o.value === status);
     return s?.variant || 'neutral';
   };
@@ -373,9 +374,9 @@ export default function Orders() {
   );
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden p-6">
       {/* Header */}
-      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
+      <div className="shrink-0 pb-6 space-y-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -427,10 +428,10 @@ export default function Orders() {
         </div>
 
         {/* Stats */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-6">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-6">
           {orderStats.map(s => (
             <motion.div key={s.label} variants={staggerItem}>
-              <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} />
+              <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} size="sm" />
             </motion.div>
           ))}
         </motion.div>
@@ -486,8 +487,8 @@ export default function Orders() {
                       LKR {order.totalAmount.toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusVariant(order.status)} className="text-[11px] px-2 py-0.5 font-normal">
-                        {order.status}
+                      <Badge variant={getStatusVariant(statusFilter === 'FAILED' && order.deliveryStatus ? order.deliveryStatus : order.status)} className="text-[11px] px-2 py-0.5 font-normal">
+                        {statusFilter === 'FAILED' && order.deliveryStatus ? order.deliveryStatus : order.status}
                       </Badge>
                     </TableCell>
                     <TableCell>

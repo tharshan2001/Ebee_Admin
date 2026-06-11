@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '@/lib/animation'
 import {
-  TrendingUp, ShoppingCart, Banknote, Cookie, Users, Truck, Package,
+  TrendingUp, ShoppingCart, Cookie, Users, Truck, Package,
   Activity, BarChart3, Loader2,
   ChevronLeft, ChevronRight, Receipt, CircleDollarSign, Wallet,
   UserCheck, Timer, XCircle, Archive, Download,
 } from 'lucide-react'
+import { IconMoneybagPlus } from '@tabler/icons-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
@@ -318,6 +319,8 @@ export default function Dashboard() {
   const goPrev = () => { if (periodIndex > 0) setPeriod(PERIOD_OPTIONS[periodIndex - 1].value) }
   const goNext = () => { if (periodIndex < PERIOD_OPTIONS.length - 1) setPeriod(PERIOD_OPTIONS[periodIndex + 1].value) }
 
+  const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
+  const trendData = salesTrend.filter(d => (d as any)[trendKey] > 0)
   const s = salesSummary
   const os = orderSummary
   const cs = customerSummary
@@ -372,7 +375,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {[{
                   title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
-                  icon: Banknote, color: 'bg-emerald-500/60',
+                  icon: IconMoneybagPlus, color: 'bg-emerald-500/60',
                   change: s ? pctChange(s.totalRevenue, s.previousPeriod.totalRevenue) : undefined,
                 }, {
                   title: 'Total Orders', value: s ? String(s.totalOrders) : '0',
@@ -428,11 +431,11 @@ export default function Dashboard() {
                       </Tabs>
                     </div>
                     <div className="h-64">
-                      {salesTrend.length === 0 ? (
+                      {trendData.length === 0 ? (
                         <EmptyState icon={TrendingUp} title="No trend data" />
                       ) : (
                         <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart data={salesTrend} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                          <AreaChart data={trendData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                             <defs>
                               <linearGradient id="spotGrad" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="0%" stopColor="#059669" stopOpacity={0.15} />
@@ -500,6 +503,82 @@ export default function Dashboard() {
                           </div>
                         </div>
                       )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* ===== Summary Row ===== */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Delivery Summary */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-100">
+                        <Truck className="h-3.5 w-3.5 text-blue-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Deliveries</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span className="tabular-nums font-medium">{ds?.totalDeliveries ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Success</span><span className="tabular-nums font-medium text-emerald-600">{ds?.successCount ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Failed</span><span className="tabular-nums font-medium text-destructive">{ds?.failCount ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span className="tabular-nums font-medium">{ds ? fmtPct(ds.successRate) : '0%'}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Inventory Summary */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-100">
+                        <Archive className="h-3.5 w-3.5 text-slate-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Inventory</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Stock Qty</span><span className="tabular-nums font-medium">{inv?.totalStockQty ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Stock Value</span><span className="tabular-nums font-medium">{inv ? fmtCompact(inv.totalStockValue) : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Low Stock</span><span className="tabular-nums font-medium text-amber-600">{inv?.lowStockCount ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Out of Stock</span><span className="tabular-nums font-medium text-destructive">{inv?.outOfStockCount ?? 0}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* P&L Snapshot */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-100">
+                        <CircleDollarSign className="h-3.5 w-3.5 text-emerald-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Profit & Loss</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="tabular-nums font-medium text-emerald-600">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalCommissions)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Commission Liability */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-100">
+                        <Wallet className="h-3.5 w-3.5 text-amber-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Commission</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Unpaid</span><span className="tabular-nums font-medium text-foreground">{cl ? `LKR ${fmt(cl.totalUnpaid)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="tabular-nums font-medium text-emerald-600">{cl ? `LKR ${fmt(cl.approvedAmount)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-amber-600">{cl ? `LKR ${fmt(cl.processingAmount)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Commissions Paid</span><span className="tabular-nums font-medium">{s ? fmtCompact(s.totalCommission) : '0'}</span></div>
                     </div>
                   </CardContent>
                 </Card>
@@ -597,81 +676,6 @@ export default function Dashboard() {
                         </TableBody>
                       </Table>
                     )}
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* ===== Summary Row ===== */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Delivery Summary */}
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-100">
-                        <Truck className="h-3.5 w-3.5 text-blue-600" />
-                      </div>
-                      <span className="text-xs font-medium text-foreground">Deliveries</span>
-                    </div>
-                    <div className="space-y-1 text-xs">
-                      <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span className="tabular-nums font-medium">{ds?.totalDeliveries ?? 0}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Success</span><span className="tabular-nums font-medium text-emerald-600">{ds?.successCount ?? 0}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Failed</span><span className="tabular-nums font-medium text-destructive">{ds?.failCount ?? 0}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span className="tabular-nums font-medium">{ds ? fmtPct(ds.successRate) : '0%'}</span></div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Inventory Summary */}
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-100">
-                        <Archive className="h-3.5 w-3.5 text-slate-600" />
-                      </div>
-                      <span className="text-xs font-medium text-foreground">Inventory</span>
-                    </div>
-                    <div className="space-y-1 text-xs">
-                      <div className="flex justify-between"><span className="text-muted-foreground">Stock Qty</span><span className="tabular-nums font-medium">{inv?.totalStockQty ?? 0}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Stock Value</span><span className="tabular-nums font-medium">{inv ? fmtCompact(inv.totalStockValue) : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Low Stock</span><span className="tabular-nums font-medium text-amber-600">{inv?.lowStockCount ?? 0}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Out of Stock</span><span className="tabular-nums font-medium text-destructive">{inv?.outOfStockCount ?? 0}</span></div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* P&L Snapshot */}
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-100">
-                        <CircleDollarSign className="h-3.5 w-3.5 text-emerald-600" />
-                      </div>
-                      <span className="text-xs font-medium text-foreground">Profit & Loss</span>
-                    </div>
-                    <div className="space-y-1 text-xs">
-                      <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="tabular-nums font-medium text-emerald-600">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Commission Liability */}
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-100">
-                        <Wallet className="h-3.5 w-3.5 text-amber-600" />
-                      </div>
-                      <span className="text-xs font-medium text-foreground">Commission</span>
-                    </div>
-                    <div className="space-y-1 text-xs">
-                      <div className="flex justify-between"><span className="text-muted-foreground">Unpaid</span><span className="tabular-nums font-medium text-foreground">{cl ? `LKR ${fmt(cl.totalUnpaid)}` : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="tabular-nums font-medium text-emerald-600">{cl ? `LKR ${fmt(cl.approvedAmount)}` : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-amber-600">{cl ? `LKR ${fmt(cl.processingAmount)}` : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Commissions Paid</span><span className="tabular-nums font-medium">{s ? fmtCompact(s.totalCommission) : '0'}</span></div>
-                    </div>
                   </CardContent>
                 </Card>
               </div>

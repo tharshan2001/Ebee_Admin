@@ -1,314 +1,914 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer, staggerItem } from '@/lib/animation'
 import {
-  ShoppingCart,
-  Banknote,
-  TrendingUp,
-  BarChart3,
-  Users,
-  Wallet,
-  CalendarClock,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { MetricCard } from '@/components/ui/metric-card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
-import { NumberTicker } from '@/components/ui/number-ticker';
-import { BlurFade } from '@/components/ui/blur-fade';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { salesService, type DashboardResponse, type SalesByAgent, type SalesTrend } from '../services/salesService';
-import { orderService, type OrderResponse } from '../services/orderService';
+  TrendingUp, ShoppingCart, Banknote, Cookie, Users, Truck, Package,
+  Activity, BarChart3, Loader2,
+  ChevronLeft, ChevronRight, Receipt, CircleDollarSign, Wallet,
+  UserCheck, Timer, XCircle, Archive, Download,
+} from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { MetricCard } from '@/components/ui/metric-card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { Skeleton } from '@/components/ui/skeleton'
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
+import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type AvgDeliveryTime, type DeliverySummary, type DeliveryByDriver, type FailureReason, type CommissionSummary, type CommissionByAgent, type PendingAging, type AgentSummary, type AgentByDistrict, type DriverSummary, type DriverPerformance, type CustomerSummary, type CustomerByDistrict, type ProductSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary } from '@/services/reportService'
+import { orderService, type OrderResponse } from '@/services/orderService'
+import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const fmtCompact = (n: number) => {
-  if (n >= 1000000) return `LKR ${(n / 1000000).toFixed(1)}M`;
-  if (n >= 1000) return `LKR ${(n / 1000).toFixed(1)}K`;
-  return `LKR ${fmt(n)}`;
-};
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (n >= 1000000) return `LKR ${(n / 1000000).toFixed(1)}M`
+  if (n >= 1000) return `LKR ${(n / 1000).toFixed(1)}K`
+  return `LKR ${fmt(n)}`
+}
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const fmtPct = (n: number) => `${n.toFixed(1)}%`
 
-function pctChange(current: number, previous: number): { change: string; trend: 'up' | 'down' } {
-  if (!previous) return { change: '', trend: 'up' };
-  const pct = ((current - previous) / previous) * 100;
-  return {
-    change: `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`,
-    trend: pct >= 0 ? 'up' : 'down',
-  };
+const PERIOD_OPTIONS = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'this_week', label: 'This Week' },
+  { value: 'last_week', label: 'Last Week' },
+  { value: 'this_month', label: 'This Month' },
+  { value: 'last_month', label: 'Last Month' },
+  { value: 'this_quarter', label: 'This Quarter' },
+  { value: 'last_quarter', label: 'Last Quarter' },
+  { value: 'this_year', label: 'This Year' },
+  { value: 'last_year', label: 'Last Year' },
+  { value: 'all', label: 'All Time' },
+]
+
+const STATUS_COLORS: Record<string, string> = {
+  DELIVERED: '#059669',
+  PENDING: '#d97706',
+  SHIPPED: '#2563eb',
+  PROCESSING: '#16a34a',
+  CANCELLED: '#dc2626',
+  RETURNED: '#9333ea',
+  CONFIRMED: '#0891b2',
 }
 
-const statusBadges: Record<string, { variant: "success" | "warning" | "error" | "info" | "neutral"; label: string }> = {
-  PENDING: { variant: 'warning', label: 'Pending' },
-  CONFIRMED: { variant: 'info', label: 'Confirmed' },
-  PROCESSING: { variant: 'info', label: 'Processing' },
-  SHIPPED: { variant: 'info', label: 'Shipped' },
-  DELIVERED: { variant: 'success', label: 'Delivered' },
-  CANCELLED: { variant: 'error', label: 'Cancelled' },
-  RETURNED: { variant: 'neutral', label: 'Returned' },
-};
+function pctChange(current: number, previous: number) {
+  if (!previous) return { change: '', trend: 'up' as const }
+  const pct = ((current - previous) / previous) * 100
+  return {
+    change: `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`,
+    trend: pct >= 0 ? 'up' as const : 'down' as const,
+  }
+}
+
+function SkeletonCard({ className }: { className?: string }) {
+  return <div className={className}><Card><CardContent className="p-5"><Skeleton className="h-4 w-24 mb-2" /><Skeleton className="h-8 w-32" /></CardContent></Card></div>
+}
+
+function MiniStat({ title, value, icon: Icon, color }: { title: string; value: string; icon: React.ElementType; color: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${color}`}>
+        <Icon className="h-4 w-4 text-white" />
+      </div>
+      <div>
+        <p className="text-sm text-muted-foreground">{title}</p>
+        <p className="text-sm font-semibold tabular-nums text-foreground">{value}</p>
+      </div>
+    </div>
+  )
+}
 
 export default function Dashboard() {
-  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
-  const [agents, setAgents] = useState<SalesByAgent[]>([]);
-  const [trend, setTrend] = useState<SalesTrend[]>([]);
-  const [orders, setOrders] = useState<OrderResponse[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [period, setPeriod] = useState('this_month')
+  const [loading, setLoading] = useState(true)
+  const [chartView, setChartView] = useState('revenue')
+
+  // — state bags —
+  const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
+  const [salesTrend, setSalesTrend] = useState<SalesTrend[]>([])
+  const [salesBySource, setSalesBySource] = useState<SalesBySource | null>(null)
+  const [salesByStatus, setSalesByStatus] = useState<SalesByStatus[]>([])
+  const [orderSummary, setOrderSummary] = useState<OrderSummary | null>(null)
+  const [topCustomers, setTopCustomers] = useState<TopCustomer[]>([])
+  const [avgDeliveryTime, setAvgDeliveryTime] = useState<AvgDeliveryTime | null>(null)
+  const [deliverySummary, setDeliverySummary] = useState<DeliverySummary | null>(null)
+  const [deliveriesByDriver, setDeliveriesByDriver] = useState<DeliveryByDriver[]>([])
+  const [failureReasons, setFailureReasons] = useState<FailureReason[]>([])
+  const [commissionSummary, setCommissionSummary] = useState<CommissionSummary | null>(null)
+  const [commissionsByAgent, setCommissionsByAgent] = useState<CommissionByAgent[]>([])
+  const [pendingAging, setPendingAging] = useState<PendingAging[]>([])
+  const [agentSummary, setAgentSummary] = useState<AgentSummary | null>(null)
+  const [agentsByDistrict, setAgentsByDistrict] = useState<AgentByDistrict[]>([])
+  const [driverSummary, setDriverSummary] = useState<DriverSummary | null>(null)
+  const [driverPerformance, setDriverPerformance] = useState<DriverPerformance[]>([])
+  const [customerSummary, setCustomerSummary] = useState<CustomerSummary | null>(null)
+  const [customersByDistrict, setCustomersByDistrict] = useState<CustomerByDistrict[]>([])
+  const [productSummary, setProductSummary] = useState<ProductSummary | null>(null)
+  const [topSellers, setTopSellers] = useState<TopSeller[]>([])
+  const [productsByCategory, setProductsByCategory] = useState<ProductByCategory[]>([])
+  const [inventorySummary, setInventorySummary] = useState<InventorySummary | null>(null)
+  const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([])
+  const [profitLoss, setProfitLoss] = useState<ProfitLoss | null>(null)
+  const [commissionLiability, setCommissionLiability] = useState<CommissionLiability | null>(null)
+  const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
+  const [todayOrders, setTodayOrders] = useState<OrderResponse[]>([])
+
+  const EXPORT_CONFIG = {
+    topCustomers: {
+      title: 'Top Customers',
+      filename: 'top-customers',
+      columns: [
+        { header: 'Rank', dataKey: 'rank' },
+        { header: 'Name', dataKey: 'customerName' },
+        { header: 'Phone', dataKey: 'phoneNumber' },
+        { header: 'Orders', dataKey: 'orderCount' },
+        { header: 'Total Spent', dataKey: 'totalSpent', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: 'Avg Order', dataKey: 'avgOrderValue', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => topCustomers,
+    },
+    commissionsByAgent: {
+      title: 'Commission by Agent',
+      filename: 'commission-by-agent',
+      columns: [
+        { header: 'Agent', dataKey: 'agentName' },
+        { header: 'Code', dataKey: 'agentCode' },
+        { header: 'Total', dataKey: 'totalCommission', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: 'Paid', dataKey: 'paidAmount', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: 'Pending', dataKey: 'pendingAmount', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => commissionsByAgent,
+    },
+    driverPerformance: {
+      title: 'Driver Performance',
+      filename: 'driver-performance',
+      columns: [
+        { header: 'Driver', dataKey: 'driverName' },
+        { header: 'Assigned', dataKey: 'deliveriesAssigned' },
+        { header: 'Completed', dataKey: 'deliveriesCompleted' },
+        { header: 'Failed', dataKey: 'deliveriesFailed' },
+        { header: 'Success Rate', dataKey: 'successRate', formatter: (v: number) => `${v.toFixed(1)}%` },
+      ] as ExportColumn[],
+      getData: () => driverPerformance,
+    },
+    topSellers: {
+      title: 'Top Selling Products',
+      filename: 'top-sellers',
+      columns: [
+        { header: 'Rank', dataKey: 'rank' },
+        { header: 'Product', dataKey: 'productName' },
+        { header: 'Code', dataKey: 'itemCode' },
+        { header: 'Category', dataKey: 'category' },
+        { header: 'Qty Sold', dataKey: 'quantitySold' },
+        { header: 'Revenue', dataKey: 'revenue', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => topSellers,
+    },
+    productsByCategory: {
+      title: 'Products by Category',
+      filename: 'products-by-category',
+      columns: [
+        { header: 'Category', dataKey: 'category' },
+        { header: 'Products', dataKey: 'productCount' },
+        { header: 'Qty Sold', dataKey: 'quantitySold' },
+        { header: 'Revenue', dataKey: 'revenue', formatter: (v: number) => `LKR ${fmt(v)}` },
+      ] as ExportColumn[],
+      getData: () => productsByCategory,
+    },
+    lowStockItems: {
+      title: 'Low Stock Items',
+      filename: 'low-stock',
+      columns: [
+        { header: 'Product', dataKey: 'productName' },
+        { header: 'Code', dataKey: 'itemCode' },
+        { header: 'Current Stock', dataKey: 'currentStock' },
+        { header: 'Reorder Level', dataKey: 'reorderLevel' },
+        { header: 'Shortfall', dataKey: 'shortfall' },
+      ] as ExportColumn[],
+      getData: () => lowStockItems,
+    },
+    failureReasons: {
+      title: 'Delivery Failure Reasons',
+      filename: 'failure-reasons',
+      columns: [
+        { header: 'Reason', dataKey: 'reason' },
+        { header: 'Count', dataKey: 'count' },
+        { header: 'Percentage', dataKey: 'percentage', formatter: (v: number) => `${v.toFixed(1)}%` },
+      ] as ExportColumn[],
+      getData: () => failureReasons,
+    },
+    activityAudit: {
+      title: 'Activity Audit',
+      filename: 'activity-audit',
+      columns: [
+        { header: 'Action', dataKey: 'action' },
+        { header: 'Count', dataKey: 'count' },
+        { header: 'Unique Users', dataKey: 'uniqueUsers' },
+      ] as ExportColumn[],
+      getData: () => activityAudit?.actionBreakdown ?? [],
+    },
+    salesByStatus: {
+      title: 'Sales by Status',
+      filename: 'sales-by-status',
+      columns: [
+        { header: 'Status', dataKey: 'status' },
+        { header: 'Count', dataKey: 'count' },
+        { header: 'Revenue', dataKey: 'totalRevenue', formatter: (v: number) => `LKR ${fmt(v)}` },
+        { header: '%', dataKey: 'percentage', formatter: (v: number) => `${v.toFixed(1)}%` },
+      ] as ExportColumn[],
+      getData: () => salesByStatus,
+    },
+    deliverySummary: {
+      title: 'Delivery Summary',
+      filename: 'delivery-summary',
+      columns: [
+        { header: 'Metric', dataKey: 'label' },
+        { header: 'Value', dataKey: 'value' },
+      ] as ExportColumn[],
+      getData: () => deliverySummary ? [
+        { label: 'Total Deliveries', value: deliverySummary.totalDeliveries },
+        { label: 'Successful', value: deliverySummary.successCount },
+        { label: 'Failed', value: deliverySummary.failCount },
+        { label: 'Success Rate', value: `${deliverySummary.successRate.toFixed(1)}%` },
+        { label: 'Avg Hours', value: deliverySummary.avgDeliveryHours ?? 'N/A' },
+      ] : [],
+    },
+  } as const
+
+  const handleExportPDF = (sectionKey: keyof typeof EXPORT_CONFIG) => {
+    const config = EXPORT_CONFIG[sectionKey]
+    const data = config.getData()
+    if (!data?.length) return
+
+    const periodLabel = PERIOD_OPTIONS.find(o => o.value === period)?.label ?? period
+    const dateStr = new Date().toISOString().split('T')[0]
+    const filename = `report-${config.filename}-${periodLabel.toLowerCase().replace(/\s+/g, '-')}-${dateStr}.pdf`
+
+    exportTableToPDF(data, config.columns, config.title, filename)
+  }
 
   useEffect(() => {
-    const end = new Date();
-    const start = new Date(Date.now() - 30 * 86400000);
-    const startStr = start.toISOString().split('T')[0];
-    const endStr = end.toISOString().split('T')[0];
-
-    Promise.all([
-      salesService.getDashboard(startStr, endStr),
-      salesService.getByAgent(startStr, endStr),
-      salesService.getDailyTrend(startStr, endStr),
+    setLoading(true)
+    Promise.allSettled([
+      reportService.getSalesSummary(period),
+      reportService.getSalesTrend(period),
+      reportService.getSalesBySource(period),
+      reportService.getSalesByStatus(period),
+      reportService.getOrderSummary(period),
+      reportService.getTopCustomers(period, 5),
+      reportService.getAvgDeliveryTime(period),
+      reportService.getDeliverySummary(period),
+      reportService.getDeliveriesByDriver(period),
+      reportService.getDeliveryFailureReasons(period),
+      reportService.getCommissionSummary(period),
+      reportService.getCommissionsByAgent(period),
+      reportService.getCommissionPendingAging(period),
+      reportService.getAgentSummary(period),
+      reportService.getAgentsByDistrict(),
+      reportService.getDriverSummary(),
+      reportService.getDriverPerformance(period),
+      reportService.getCustomerSummary(period),
+      reportService.getCustomersByDistrict(),
+      reportService.getProductSummary(),
+      reportService.getTopSellers(period, 5),
+      reportService.getProductsByCategory(period),
+      reportService.getInventorySummary(),
+      reportService.getLowStockItems(5),
+      reportService.getProfitLoss(period),
+      reportService.getCommissionLiability(),
+      reportService.getActivityAuditSummary(period),
       orderService.getAllOrders(),
-    ])
-      .then(([d, a, t, o]) => {
-        setDashboard(d);
-        setAgents(a);
-        setTrend(t);
-        setOrders(o.slice(-5).reverse());
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    ]).then((results) => {
+      const [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27] = results
+      if (r0.status === 'fulfilled') setSalesSummary(r0.value)
+      if (r1.status === 'fulfilled') setSalesTrend(r1.value)
+      if (r2.status === 'fulfilled') setSalesBySource(r2.value)
+      if (r3.status === 'fulfilled') setSalesByStatus(r3.value)
+      if (r4.status === 'fulfilled') setOrderSummary(r4.value)
+      if (r5.status === 'fulfilled') setTopCustomers(r5.value)
+      if (r6.status === 'fulfilled') setAvgDeliveryTime(r6.value)
+      if (r7.status === 'fulfilled') setDeliverySummary(r7.value)
+      if (r8.status === 'fulfilled') setDeliveriesByDriver(r8.value)
+      if (r9.status === 'fulfilled') setFailureReasons(r9.value)
+      if (r10.status === 'fulfilled') setCommissionSummary(r10.value)
+      if (r11.status === 'fulfilled') setCommissionsByAgent(r11.value)
+      if (r12.status === 'fulfilled') setPendingAging(r12.value)
+      if (r13.status === 'fulfilled') setAgentSummary(r13.value)
+      if (r14.status === 'fulfilled') setAgentsByDistrict(r14.value)
+      if (r15.status === 'fulfilled') setDriverSummary(r15.value)
+      if (r16.status === 'fulfilled') setDriverPerformance(r16.value)
+      if (r17.status === 'fulfilled') setCustomerSummary(r17.value)
+      if (r18.status === 'fulfilled') setCustomersByDistrict(r18.value)
+      if (r19.status === 'fulfilled') setProductSummary(r19.value)
+      if (r20.status === 'fulfilled') setTopSellers(r20.value)
+      if (r21.status === 'fulfilled') setProductsByCategory(r21.value)
+      if (r22.status === 'fulfilled') setInventorySummary(r22.value)
+      if (r23.status === 'fulfilled') setLowStockItems(r23.value)
+      if (r24.status === 'fulfilled') setProfitLoss(r24.value)
+      if (r25.status === 'fulfilled') setCommissionLiability(r25.value)
+      if (r26.status === 'fulfilled') setActivityAudit(r26.value)
+      if (r27.status === 'fulfilled') {
+        const today = new Date().toISOString().split('T')[0]
+        setTodayOrders(r27.value.filter((o: OrderResponse) => o.createdAt.startsWith(today)).reverse().slice(0, 10))
+      }
+    }).finally(() => setLoading(false))
+  }, [period])
 
-  const topAgents = [...agents].sort((a, b) => b.totalRevenue - a.totalRevenue).slice(0, 5);
+  const periodIndex = PERIOD_OPTIONS.findIndex(o => o.value === period)
+  const goPrev = () => { if (periodIndex > 0) setPeriod(PERIOD_OPTIONS[periodIndex - 1].value) }
+  const goNext = () => { if (periodIndex < PERIOD_OPTIONS.length - 1) setPeriod(PERIOD_OPTIONS[periodIndex + 1].value) }
 
-  const kpis = dashboard ? [
-    {
-      name: 'Total Revenue',
-      value: dashboard.summary.totalRevenue,
-      icon: Banknote,
-      prefix: 'LKR ',
-      isCurrency: true,
-      ...pctChange(dashboard.summary.totalRevenue, dashboard.previousPeriod.totalRevenue),
-    },
-    {
-      name: 'Total Orders',
-      value: dashboard.summary.totalOrders,
-      icon: ShoppingCart,
-      prefix: '',
-      isCurrency: false,
-      ...pctChange(dashboard.summary.totalOrders, dashboard.previousPeriod.totalOrders),
-    },
-    {
-      name: 'Commission Locked',
-      value: dashboard.summary.totalCommission,
-      icon: Wallet,
-      prefix: 'LKR ',
-      isCurrency: true,
-      ...pctChange(dashboard.summary.totalCommission, dashboard.previousPeriod.totalCommission),
-    },
-    {
-      name: 'Orders Today',
-      value: dashboard.today.ordersToday,
-      icon: CalendarClock,
-      prefix: '',
-      isCurrency: false,
-      ...pctChange(dashboard.today.ordersToday, dashboard.today.ordersYesterday),
-    },
-  ] : [];
+  const s = salesSummary
+  const os = orderSummary
+  const cs = customerSummary
+  const inv = inventorySummary
+  const pl = profitLoss
+  const ds = deliverySummary
+  const cl = commissionLiability
+  const aa = activityAudit
 
   return (
-    <div>
-      <BlurFade>
-        <div className="md:flex md:items-center md:justify-between">
-          {dashboard && (
-            <p className="text-sm text-muted-foreground">
-              {dashboard.period.start} — {dashboard.period.end}
-            </p>
-          )}
-          <div className="mt-4 flex md:ml-auto md:mt-0">
-            <Button variant="outline" size="sm">Export Report</Button>
-          </div>
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Period Bar */}
+      <div className="shrink-0 flex items-center justify-between pb-4 border-b border-border">
+        <div className="flex items-center gap-2">
+          <button onClick={goPrev} disabled={periodIndex <= 0} className="flex h-7 w-7 items-center justify-center rounded-md border border-border disabled:opacity-30 hover:bg-muted transition-colors">
+            <ChevronLeft className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+          <span className="text-sm font-medium text-foreground min-w-[100px] text-center">
+            {PERIOD_OPTIONS.find(o => o.value === period)?.label}
+          </span>
+          <button onClick={goNext} disabled={periodIndex >= PERIOD_OPTIONS.length - 1} className="flex h-7 w-7 items-center justify-center rounded-md border border-border disabled:opacity-30 hover:bg-muted transition-colors">
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
         </div>
-      </BlurFade>
-
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {loading
-          ? Array.from({ length: 4 }).map((_, i) => (
-              <BlurFade key={i} delay={i * 0.05}>
-                <Card><CardContent className="p-5"><Skeleton className="h-20 w-full" /></CardContent></Card>
-              </BlurFade>
-            ))
-          : kpis.map((kpi, idx) => (
-              <BlurFade key={kpi.name} delay={idx * 0.05}>
-                <MetricCard
-                  icon={kpi.icon}
-                  iconColor="bg-blue-500/60 text-blue-600"
-                  label={kpi.name}
-                  value={kpi.isCurrency ? `${kpi.prefix}${fmt(kpi.value as number)}` : `${kpi.value}`}
-                  trend={kpi.change ? { value: kpi.change, direction: kpi.trend } : undefined}
-                />
-              </BlurFade>
-            ))}
-      </motion.div>
-
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <BlurFade>
-          <Card>
-            <CardHeader>
-              <CardTitle>Revenue Trend</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5">
-              <div className="h-64">
-                {loading ? (
-                  <Skeleton className="h-full w-full" />
-                ) : trend.length === 0 ? (
-                  <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-border bg-surface">
-                    <div className="text-center">
-                      <TrendingUp className="mx-auto h-10 w-10 text-ink" />
-                      <EmptyState icon={BarChart3} title="No sales data for this period" size="sm" />
-                    </div>
-                  </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trend} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#059669" stopOpacity={0.15} />
-                          <stop offset="100%" stopColor="#059669" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                      <XAxis
-                        dataKey="period"
-                        tickFormatter={fmtDate}
-                        tick={{ fontSize: 11, fill: '#6b7280' }}
-                        axisLine={false}
-                        tickLine={false}
-                        interval="preserveStartEnd"
-                      />
-                      <YAxis
-                        tickFormatter={fmtCompact}
-                        tick={{ fontSize: 11, fill: '#6b7280' }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        formatter={(value: number) => [`LKR ${fmt(value)}`, 'Revenue']}
-                        labelFormatter={(label: string) => fmtDate(label)}
-                        contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="totalRevenue"
-                        stroke="#059669"
-                        strokeWidth={2}
-                        fill="url(#revenueGradient)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </BlurFade>
-
-        <BlurFade delay={0.1}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Top Agents</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5">
-              <div className="space-y-4">
-                {loading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0 last:pb-0">
-                      <div className="flex items-center gap-3">
-                        <Skeleton className="h-7 w-7 rounded-full" />
-                        <div><Skeleton className="h-4 w-24" /><Skeleton className="mt-1 h-3 w-16" /></div>
-                      </div>
-                      <Skeleton className="h-4 w-20" />
-                    </div>
-                  ))
-                ) : topAgents.length === 0 ? (
-                  <EmptyState icon={Users} title="No agent sales data" size="sm" />
-                ) : (
-                  topAgents.map((agent, idx) => (
-                    <div key={agent.agentId} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0 last:pb-0">
-                      <div className="flex items-center gap-3">
-                        <Badge
-                          variant={idx < 3 ? 'default' : 'outline'}
-                          className={`flex h-7 w-7 items-center justify-center rounded-full p-0 text-xs ${
-                            idx === 0 ? 'bg-ink text-white' : 'bg-surface text-muted-foreground border-border'
-                          }`}
-                        >
-                          {idx + 1}
-                        </Badge>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{agent.agentName}</p>
-                          <p className="text-xs text-muted-foreground">{agent.totalOrders} orders</p>
-                        </div>
-                      </div>
-                      <p className="text-sm font-medium tabular-nums text-foreground">LKR {fmt(agent.totalRevenue)}</p>
-                    </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </BlurFade>
+        <select
+          value={period}
+          onChange={(e) => setPeriod(e.target.value)}
+          className="h-7 rounded-md border border-border bg-transparent px-2 text-xs text-muted-foreground outline-none"
+        >
+          {PERIOD_OPTIONS.map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
       </div>
 
-      <BlurFade delay={0.15}>
-        <div className="mt-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Orders</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5">
-                {loading ? (
-                  <div className="space-y-3">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Skeleton key={i} className="h-10 w-full" />
-                    ))}
-                  </div>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Order ID</TableHead>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Agent</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
-                      {orders.length === 0 ? (
-                        <motion.tr variants={staggerItem}>
-                          <TableCell colSpan={5}><EmptyState icon={ShoppingCart} title="No orders found" size="sm" /></TableCell>
-                        </motion.tr>
+      {/* Scrollable Content */}
+      <div className="flex-1 overflow-y-auto min-h-0 pt-4">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-6 pb-6">
+
+          {loading ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SkeletonCard /><SkeletonCard />
+              </div>
+            </>
+          ) : (
+            <>
+              {/* ===== Headline KPIs ===== */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {[{
+                  title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
+                  icon: Banknote, color: 'bg-emerald-500/60',
+                  change: s ? pctChange(s.totalRevenue, s.previousPeriod.totalRevenue) : undefined,
+                }, {
+                  title: 'Total Orders', value: s ? String(s.totalOrders) : '0',
+                  icon: ShoppingCart, color: 'bg-blue-500/60',
+                  change: s ? pctChange(s.totalOrders, s.previousPeriod.totalOrders) : undefined,
+                }, {
+                  title: 'Avg Order Value', value: s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0',
+                  icon: Receipt, color: 'bg-violet-500/60',
+                  change: s ? (() => {
+                    const prevAOV = s.previousPeriod.totalOrders > 0
+                      ? s.previousPeriod.totalRevenue / s.previousPeriod.totalOrders
+                      : 0;
+                    return prevAOV > 0 ? pctChange(s.averageOrderValue, prevAOV) : undefined;
+                  })() : undefined,
+                }, {
+                  title: 'Commission', value: s ? fmtCompact(s.totalCommission) : 'LKR 0',
+                  icon: Cookie, color: 'bg-amber-500/60',
+                  change: s ? pctChange(s.totalCommission, s.previousPeriod.totalCommission) : undefined,
+                }].map((kpi) => (
+                  <motion.div key={kpi.title} variants={staggerItem}>
+                    <MetricCard
+                      icon={kpi.icon}
+                      iconColor={kpi.color}
+                      label={kpi.title}
+                      value={kpi.value}
+                      trend={kpi.change?.change ? { value: kpi.change.change, direction: kpi.change.trend } : undefined}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* ===== Secondary Stats Row ===== */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <MiniStat title="Customers" value={String(cs?.totalCustomers ?? 0)} icon={Users} color="bg-indigo-500" />
+                <MiniStat title="Repeat Rate" value={cs ? fmtPct(cs.repeatRate) : '0%'} icon={UserCheck} color="bg-teal-500" />
+                <MiniStat title="Cancellation" value={os ? fmtPct(os.cancellationRate) : '0%'} icon={XCircle} color="bg-rose-500" />
+                <MiniStat title="Stock Value" value={inv ? fmtCompact(inv.totalStockValue) : '0'} icon={Archive} color="bg-slate-600" />
+              </div>
+
+              {/* ===== Charts Section ===== */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Spotlight Chart — spans 2 cols */}
+                <Card className="lg:col-span-2">
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-medium text-foreground">Revenue Trend</h3>
+                      <Tabs value={chartView} onValueChange={setChartView}>
+                        <TabsList className="h-7">
+                          <TabsTrigger value="revenue" className="px-2 py-0.5 text-[11px]">Revenue</TabsTrigger>
+                          <TabsTrigger value="orders" className="px-2 py-0.5 text-[11px]">Orders</TabsTrigger>
+                          <TabsTrigger value="profit" className="px-2 py-0.5 text-[11px]">Profit</TabsTrigger>
+                        </TabsList>
+                      </Tabs>
+                    </div>
+                    <div className="h-64">
+                      {salesTrend.length === 0 ? (
+                        <EmptyState icon={TrendingUp} title="No trend data" />
                       ) : (
-                        orders.map((order) => {
-                          const badge = statusBadges[order.status] || { variant: 'neutral' as const, label: order.status };
-                          return (
-                            <motion.tr key={order.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                              <TableCell className="font-medium tabular-nums text-foreground">{order.orderNumber}</TableCell>
-                              <TableCell className="text-charcoal">{order.customerName || order.customerPhone || '—'}</TableCell>
-                              <TableCell className="text-muted-foreground">{order.agentName}</TableCell>
-                              <TableCell className="tabular-nums text-foreground">LKR {fmt(order.totalAmount)}</TableCell>
-                              <TableCell>
-                                <Badge variant={badge.variant}>{badge.label}</Badge>
-                              </TableCell>
-                            </motion.tr>
-                          );
-                        })
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={salesTrend} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                            <defs>
+                              <linearGradient id="spotGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#059669" stopOpacity={0.15} />
+                                <stop offset="100%" stopColor="#059669" stopOpacity={0} />
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                            <XAxis dataKey="period" tickFormatter={fmtDate} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                            <YAxis tickFormatter={chartView === 'orders' ? String : fmtCompact} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                            <Tooltip
+                              formatter={(value: number) => {
+                                if (chartView === 'orders') return [String(value), 'Orders']
+                                if (chartView === 'profit') return [`LKR ${fmt(value)}`, 'Profit']
+                                return [`LKR ${fmt(value)}`, 'Revenue']
+                              }}
+                              labelFormatter={(l: string) => fmtDate(l)}
+                              contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey={chartView === 'orders' ? 'totalOrders' : 'totalRevenue'}
+                              stroke="#059669"
+                              strokeWidth={2}
+                              fill="url(#spotGrad)"
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
                       )}
-                    </motion.tbody>
-                  </Table>
-                )}
-            </CardContent>
-          </Card>
-        </div>
-      </BlurFade>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Sales by Source PieChart */}
+                <Card>
+                  <CardContent className="p-5">
+                    <h3 className="text-sm font-medium text-foreground mb-4">Sales by Source</h3>
+                    <div>
+                      <div className="h-48">
+                        {!salesBySource ? (
+                          <EmptyState icon={BarChart3} title="No source data" />
+                        ) : (
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie data={[
+                                { name: 'Agent', value: salesBySource.agent.totalRevenue },
+                                { name: 'Direct', value: salesBySource.direct.totalRevenue },
+                              ]} cx="50%" cy="50%" innerRadius={40} outerRadius={65} paddingAngle={3} dataKey="value">
+                                <Cell fill="#059669" />
+                                <Cell fill="#e5e7eb" />
+                              </Pie>
+                              <Tooltip formatter={(value: number) => [`LKR ${fmt(value)}`, 'Revenue']} contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        )}
+                      </div>
+                      {salesBySource && (
+                        <div className="mt-2 space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-600" /> Agent</div>
+                            <span className="tabular-nums text-foreground">{fmtPct(salesBySource.agent.percentageOfRevenue)}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-gray-200" /> Direct</div>
+                            <span className="tabular-nums text-foreground">{fmtPct(salesBySource.direct.percentageOfRevenue)}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Sales by Status BarChart */}
+              <Card>
+                <CardContent className="p-5">
+                  <h3 className="text-sm font-medium text-foreground mb-4">Sales by Status</h3>
+                  <div className="h-56">
+                    {salesByStatus.length === 0 ? (
+                      <EmptyState icon={BarChart3} title="No status data" />
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={salesByStatus} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                          <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                          <YAxis tickFormatter={(v: number) => `LKR ${fmt(v)}`} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                          <Tooltip formatter={(value: number) => [`LKR ${fmt(value)}`, 'Revenue']} contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+                          <Bar dataKey="totalRevenue" radius={[4, 4, 0, 0]}>
+                            {salesByStatus.map((e, i) => (
+                              <Cell key={i} fill={STATUS_COLORS[e.status] || '#6b7280'} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* ===== Tables Row ===== */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Top Customers */}
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('topCustomers')}
+                    disabled={!topCustomers.length}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                    title="Export PDF"
+                    aria-label="Export Top Customers as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                  <CardHeader><CardTitle>Top Customers</CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    {topCustomers.length === 0 ? (
+                      <div className="p-6"><EmptyState icon={Users} title="No customer data" /></div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>#</TableHead>
+                            <TableHead>Name</TableHead>
+                            <TableHead className="text-right">Orders</TableHead>
+                            <TableHead className="text-right">Spent</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {topCustomers.map((c) => (
+                            <TableRow key={c.customerId}>
+                              <TableCell className="text-xs text-muted-foreground">{c.rank}</TableCell>
+                              <TableCell className="text-xs font-medium">{c.customerName}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{c.orderCount}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(c.totalSpent)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Today's Orders */}
+                <Card>
+                  <CardHeader><CardTitle>Today's Orders</CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    {todayOrders.length === 0 ? (
+                      <div className="p-6"><EmptyState icon={ShoppingCart} title="No orders today" /></div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Order #</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {todayOrders.map((o) => (
+                            <TableRow key={o.id}>
+                              <TableCell className="text-xs font-medium">{o.orderNumber}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(o.totalAmount)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* ===== Summary Row ===== */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Delivery Summary */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-100">
+                        <Truck className="h-3.5 w-3.5 text-blue-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Deliveries</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span className="tabular-nums font-medium">{ds?.totalDeliveries ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Success</span><span className="tabular-nums font-medium text-emerald-600">{ds?.successCount ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Failed</span><span className="tabular-nums font-medium text-destructive">{ds?.failCount ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span className="tabular-nums font-medium">{ds ? fmtPct(ds.successRate) : '0%'}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Inventory Summary */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-100">
+                        <Archive className="h-3.5 w-3.5 text-slate-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Inventory</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Stock Qty</span><span className="tabular-nums font-medium">{inv?.totalStockQty ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Stock Value</span><span className="tabular-nums font-medium">{inv ? fmtCompact(inv.totalStockValue) : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Low Stock</span><span className="tabular-nums font-medium text-amber-600">{inv?.lowStockCount ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Out of Stock</span><span className="tabular-nums font-medium text-destructive">{inv?.outOfStockCount ?? 0}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* P&L Snapshot */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-100">
+                        <CircleDollarSign className="h-3.5 w-3.5 text-emerald-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Profit & Loss</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="tabular-nums font-medium text-emerald-600">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Commission Liability */}
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-100">
+                        <Wallet className="h-3.5 w-3.5 text-amber-600" />
+                      </div>
+                      <span className="text-xs font-medium text-foreground">Commission</span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Unpaid</span><span className="tabular-nums font-medium text-foreground">{cl ? `LKR ${fmt(cl.totalUnpaid)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="tabular-nums font-medium text-emerald-600">{cl ? `LKR ${fmt(cl.approvedAmount)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-amber-600">{cl ? `LKR ${fmt(cl.processingAmount)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Commissions Paid</span><span className="tabular-nums font-medium">{s ? fmtCompact(s.totalCommission) : '0'}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* ===== Bottom Row ===== */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Activity */}
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('activityAudit')}
+                    disabled={!activityAudit?.actionBreakdown?.length}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                    title="Export PDF"
+                    aria-label="Export Activity Audit as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                  <CardHeader><CardTitle>Activity &nbsp;<span className="text-muted-foreground font-normal">({aa?.totalActions ?? 0} actions)</span></CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    {!aa || aa.actionBreakdown.length === 0 ? (
+                      <div className="p-6"><EmptyState icon={Activity} title="No activity data" /></div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Action</TableHead>
+                            <TableHead className="text-right">Count</TableHead>
+                            <TableHead className="text-right">Users</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {aa.actionBreakdown.map((a, i) => (
+                            <TableRow key={i}>
+                              <TableCell className="text-xs font-medium">{a.action}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{a.count}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{a.uniqueUsers}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Failure Reasons */}
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('failureReasons')}
+                    disabled={!failureReasons.length}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                    title="Export PDF"
+                    aria-label="Export Delivery Failures as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                  <CardHeader><CardTitle>Delivery Failures</CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    {failureReasons.length === 0 ? (
+                      <div className="p-6"><EmptyState icon={BarChart3} title="No failure data" /></div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Reason</TableHead>
+                            <TableHead className="text-right">Count</TableHead>
+                            <TableHead className="text-right">%</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {failureReasons.map((r, i) => (
+                            <TableRow key={i}>
+                              <TableCell className="text-xs">{r.reason}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{r.count}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{fmtPct(r.percentage)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* ===== Driver Performance ===== */}
+              {driverPerformance.length > 0 && (
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('driverPerformance')}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                    title="Export PDF"
+                    aria-label="Export Driver Performance as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                  <CardHeader><CardTitle>Driver Performance</CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Driver</TableHead>
+                          <TableHead className="text-right">Assigned</TableHead>
+                          <TableHead className="text-right">Completed</TableHead>
+                          <TableHead className="text-right">Failed</TableHead>
+                          <TableHead className="text-right">Rate</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {driverPerformance.map((d) => (
+                          <TableRow key={d.driverId}>
+                            <TableCell className="text-xs font-medium">{d.driverName}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">{d.deliveriesAssigned}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums text-emerald-600">{d.deliveriesCompleted}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums text-destructive">{d.deliveriesFailed}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">{fmtPct(d.successRate)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* ===== Products Row ===== */}
+              {topSellers.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <Card className="relative group">
+                    <button
+                      onClick={() => handleExportPDF('topSellers')}
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                      title="Export PDF"
+                      aria-label="Export Top Sellers as PDF"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                    <CardHeader><CardTitle>Top Sellers</CardTitle></CardHeader>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>#</TableHead>
+                            <TableHead>Product</TableHead>
+                            <TableHead className="text-right">Sold</TableHead>
+                            <TableHead className="text-right">Revenue</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {topSellers.map((p) => (
+                            <TableRow key={p.productId}>
+                              <TableCell className="text-xs text-muted-foreground">{p.rank}</TableCell>
+                              <TableCell className="text-xs font-medium truncate max-w-[180px]">{p.productName}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{p.quantitySold}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(p.revenue)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="relative group">
+                    <button
+                      onClick={() => handleExportPDF('productsByCategory')}
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                      title="Export PDF"
+                      aria-label="Export Products by Category as PDF"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                    <CardHeader><CardTitle>Products by Category</CardTitle></CardHeader>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Category</TableHead>
+                            <TableHead className="text-right">Products</TableHead>
+                            <TableHead className="text-right">Sold</TableHead>
+                            <TableHead className="text-right">Revenue</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {productsByCategory.map((c) => (
+                            <TableRow key={c.category}>
+                              <TableCell className="text-xs font-medium">{c.category}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{c.productCount}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{c.quantitySold}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(c.revenue)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* ===== Low Stock ===== */}
+              {lowStockItems.length > 0 && (
+                <Card className="relative group">
+                  <button
+                    onClick={() => handleExportPDF('lowStockItems')}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                    title="Export PDF"
+                    aria-label="Export Low Stock Items as PDF"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                  <CardHeader><CardTitle>Low Stock Items</CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Product</TableHead>
+                          <TableHead>Code</TableHead>
+                          <TableHead className="text-right">Stock</TableHead>
+                          <TableHead className="text-right">Reorder</TableHead>
+                          <TableHead className="text-right">Shortfall</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {lowStockItems.map((item) => (
+                          <TableRow key={item.productId}>
+                            <TableCell className="text-xs font-medium">{item.productName}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{item.itemCode}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums text-destructive">{item.currentStock}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">{item.reorderLevel}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums font-medium text-amber-600">{item.shortfall}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </motion.div>
+      </div>
     </div>
-  );
+  )
 }

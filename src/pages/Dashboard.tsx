@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '@/lib/animation'
+import '@/css/scrollbar-hide.css'
+import './dashboard-styles.css'
 import {
   TrendingUp, ShoppingCart, Cookie, Users, Truck, Package,
   Activity, BarChart3, Loader2,
@@ -357,7 +359,7 @@ export default function Dashboard() {
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto min-h-0 pt-4">
+      <div className="flex-1 overflow-y-auto min-h-0 pt-4 scrollbar-hide">
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-6 pb-6">
 
           {loading ? (

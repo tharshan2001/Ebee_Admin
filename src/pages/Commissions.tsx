@@ -294,7 +294,7 @@ export default function Commissions() {
                     </motion.tr>
                   ) : paginatedAgents.map((agent) => (
                     <motion.tr key={agent.id} variants={staggerItem} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell className="font-medium">{agent.agentCode}</TableCell>
+                      <TableCell className="font-semibold text-primary">{agent.agentCode}</TableCell>
                       {/* Name & District */}
                       <TableCell className="text-right tabular-nums">{agent.commissionRate}%</TableCell>
                       <TableCell className="text-right tabular-nums">LKR {(agentSalesMap.get(agent.id) ?? agent.totalSales).toLocaleString()}</TableCell>
@@ -385,7 +385,7 @@ export default function Commissions() {
               <ArrowLeft className="size-4 mr-1" /> All Agents
             </Button>
             <div className="text-sm">
-              <span className="font-semibold">{selectedAgent?.agentCode}</span>
+              <span className="font-semibold text-primary">{selectedAgent?.agentCode}</span>
               {/* name & district comment out */}
             </div>
           </div>
@@ -531,7 +531,7 @@ export default function Commissions() {
           {dialogView === 'select' ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Select commissions to pay from <span className="font-medium text-foreground">{selectedAgent?.agentCode}</span>.
+                Select commissions to pay from <span className="font-semibold text-primary">{selectedAgent?.agentCode}</span>.
               </p>
               {pendingPayment && pendingPayment.commissions.length > 0 ? (
                 <>

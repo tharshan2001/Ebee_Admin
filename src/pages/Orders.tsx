@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
@@ -31,6 +31,7 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | 
   { value: 'SHIPPED', label: 'Shipped', variant: 'info' },
   { value: 'DELIVERED', label: 'Delivered', variant: 'success' },
   { value: 'CANCELLED', label: 'Cancelled', variant: 'error' },
+  { value: 'FAILED', label: 'Failed', variant: 'error' },
   { value: 'RETURNED', label: 'Returned', variant: 'neutral' },
 ];
 
@@ -221,6 +222,10 @@ export default function Orders() {
       toast.error('Please enter a customer phone number');
       return;
     }
+    if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
+      toast.error('Phone number must be 10 digits starting with 0');
+      return;
+    }
     if (currentItems.length === 0) {
       toast.error('Please add at least one product');
       return;
@@ -292,7 +297,11 @@ export default function Orders() {
   };
 
   const filteredOrders = orders.filter(o => {
-    if (statusFilter && o.status !== statusFilter) return false;
+    if (statusFilter) {
+      if (statusFilter === 'FAILED') {
+        if (o.deliveryStatus !== 'FAILED' && o.deliveryStatus !== 'FAILED_PERMANENT') return false;
+      } else if (o.status !== statusFilter) return false;
+    }
     if (searchOrder.trim()) {
       const q = searchOrder.trim().toLowerCase()
       const matches =
@@ -350,13 +359,14 @@ export default function Orders() {
     { label: 'Pending', count: orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/60' },
     { label: 'Processing', count: orders.filter(o => o.status === 'PROCESSING').length, icon: Truck, color: 'text-purple-600', bg: 'bg-purple-600/60' },
     { label: 'Delivered', count: orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-600/60' },
+    { label: 'Failed', count: orders.filter(o => o.deliveryStatus === 'FAILED' || o.deliveryStatus === 'FAILED_PERMANENT').length, icon: TriangleAlert, color: 'text-red-600', bg: 'bg-red-600/60' },
     { label: 'Cancelled', count: orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length, icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/60' },
   ]
 
   if (loading) return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
       </div>
       <SkeletonTable rows={10} />
     </div>
@@ -417,7 +427,7 @@ export default function Orders() {
         </div>
 
         {/* Stats */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-6">
           {orderStats.map(s => (
             <motion.div key={s.label} variants={staggerItem}>
               <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} />
@@ -634,7 +644,7 @@ export default function Orders() {
                   <Input
                     value={formData.customerPhoneNumber}
                     onChange={(e) => setFormData({ ...formData, customerPhoneNumber: e.target.value })}
-                    placeholder="+94771234567"
+                    placeholder="0712345678"
                     className="h-8 text-sm"
                   />
                 </div>
@@ -793,6 +803,12 @@ export default function Orders() {
                     <span className="text-muted-foreground">Source:</span>
                     <span className="font-medium text-right">{viewingOrder.orderSource === 'DIRECT' ? 'Direct Order' : 'Agent Order'}</span>
                   </div>
+                  {viewingOrder.deliveryStatus === 'FAILED' || viewingOrder.deliveryStatus === 'FAILED_PERMANENT' ? (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Delivery:</span>
+                      <Badge variant="error" className="text-[11px] px-2 py-0.5 font-normal">{viewingOrder.deliveryStatus}</Badge>
+                    </div>
+                  ) : null}
                   {viewingOrder.notes && (
                     <div className="col-span-2">
                       <span className="text-muted-foreground">Notes:</span>

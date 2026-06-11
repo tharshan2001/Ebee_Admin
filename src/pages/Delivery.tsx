@@ -229,7 +229,7 @@ export default function Delivery() {
             <MetricCard icon={Clock} iconColor="bg-amber-500/60 text-amber-600" label="Pending" value={pendingCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Truck} iconColor="bg-amber-600/60 text-amber-600" label="In Transit" value={inTransitCount} />
+            <MetricCard icon={Truck} iconColor="bg-red-800/60 text-red-800" label="In Transit" value={inTransitCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
             <MetricCard icon={CheckCircle2} iconColor="bg-emerald-600/60 text-emerald-600" label="Delivered Today" value={deliveredToday} />

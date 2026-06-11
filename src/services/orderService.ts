@@ -49,7 +49,7 @@ export interface OrderResponse {
   items: OrderItemResponse[];
 }
 
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURNED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURNED' | 'FAILED';
 
 export interface ApiResponse<T> {
   success: boolean;

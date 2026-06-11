@@ -51,6 +51,10 @@ export default function Settings() {
       toast.error('First name and last name are required')
       return
     }
+    if (formPhone.trim() && !/^0\d{9}$/.test(formPhone.trim())) {
+      toast.error('Phone number must be 10 digits starting with 0')
+      return
+    }
     setSaving(true)
     try {
       const updated = await profileService.updateProfile({
@@ -273,7 +277,7 @@ export default function Settings() {
                         <Input
                           value={formPhone}
                           onChange={(e) => setFormPhone(e.target.value)}
-                          placeholder="+94771234567"
+                          placeholder="0712345678"
                         />
                       </div>
                     </div>

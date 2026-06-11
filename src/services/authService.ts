@@ -19,7 +19,6 @@ export interface AuthResponse {
   expiresAt?: string;
   driverId?: string;
   licenseNumber?: string;
-  contactNumber?: string;
   driverAvailability?: string;
 }
 

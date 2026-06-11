@@ -40,8 +40,8 @@ export default function Drivers() {
   const [loading, setLoading] = useState(true)
   const [selectedDriver, setSelectedDriver] = useState<DriverResponse | null>(null)
 
-  const [formData, setFormData] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '', contactNumber: '' })
-  const [editForm, setEditForm] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '', contactNumber: '' })
+  const [formData, setFormData] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '' })
+  const [editForm, setEditForm] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '' })
   const [submitting, setSubmitting] = useState(false)
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
@@ -97,7 +97,7 @@ export default function Drivers() {
   }
 
   const openCreate = () => {
-    setFormData({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '', contactNumber: '' })
+    setFormData({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '' })
     navigate(`/drivers?mode=create&${buildListParams()}`)
   }
 
@@ -113,7 +113,6 @@ export default function Drivers() {
       lastName: selectedDriver.lastName,
       phoneNumber: selectedDriver.phoneNumber,
       licenseNumber: selectedDriver.licenseNumber,
-      contactNumber: selectedDriver.contactNumber,
     })
     navigate(`/drivers?mode=edit&driverId=${selectedDriver.id}&${buildListParams()}`)
   }
@@ -125,6 +124,10 @@ export default function Drivers() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     if (submitting) return
+    if (formData.phoneNumber.trim() && !/^0\d{9}$/.test(formData.phoneNumber.trim())) {
+      toast.error('Phone number must be 10 digits starting with 0')
+      return
+    }
     setSubmitting(true)
     try {
       const created = await driverService.createDriver({
@@ -133,7 +136,6 @@ export default function Drivers() {
         lastName: formData.lastName.trim(),
         phoneNumber: formData.phoneNumber.trim() || undefined,
         licenseNumber: formData.licenseNumber.trim() || undefined,
-        contactNumber: formData.contactNumber.trim() || undefined,
       })
       setDrivers(prev => [...prev, created])
       toast.success('Driver created')
@@ -148,6 +150,10 @@ export default function Drivers() {
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedDriver || submitting) return
+    if (editForm.phoneNumber.trim() && !/^0\d{9}$/.test(editForm.phoneNumber.trim())) {
+      toast.error('Phone number must be 10 digits starting with 0')
+      return
+    }
     setSubmitting(true)
     try {
       const updated = await driverService.updateDriver(selectedDriver.id, {
@@ -156,7 +162,6 @@ export default function Drivers() {
         lastName: editForm.lastName.trim() || undefined,
         phoneNumber: editForm.phoneNumber.trim() || undefined,
         licenseNumber: editForm.licenseNumber.trim() || undefined,
-        contactNumber: editForm.contactNumber.trim() || undefined,
       })
       setDrivers(prev => prev.map(d => d.id === updated.id ? updated : d))
       setSelectedDriver(updated)
@@ -187,8 +192,7 @@ export default function Drivers() {
       d.firstName.toLowerCase().includes(q) ||
       d.lastName.toLowerCase().includes(q) ||
       `${d.firstName} ${d.lastName}`.toLowerCase().includes(q) ||
-      d.licenseNumber.toLowerCase().includes(q) ||
-      d.contactNumber.toLowerCase().includes(q)
+      d.licenseNumber.toLowerCase().includes(q)
     )
   })
 
@@ -242,7 +246,6 @@ export default function Drivers() {
                 <TableRow>
                   <TableHead>Driver</TableHead>
                   <TableHead>License</TableHead>
-                  <TableHead>Contact</TableHead>
                   <TableHead>Availability</TableHead>
                   <TableHead className="text-right w-16">Action</TableHead>
                 </TableRow>
@@ -250,11 +253,11 @@ export default function Drivers() {
               <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <motion.tr variants={staggerItem}>
-                    <TableCell colSpan={5}><SkeletonTable rows={8} /></TableCell>
+                    <TableCell colSpan={4}><SkeletonTable rows={8} /></TableCell>
                   </motion.tr>
                 ) : paginatedDrivers.length === 0 ? (
                   <motion.tr variants={staggerItem}>
-                    <TableCell colSpan={5}><EmptyState icon={Navigation} title="No drivers found" size="sm" /></TableCell>
+                    <TableCell colSpan={4}><EmptyState icon={Navigation} title="No drivers found" size="sm" /></TableCell>
                   </motion.tr>
                 ) : paginatedDrivers.map((driver) => {
                   const av = AVAILABILITY_CONFIG[driver.availability] || AVAILABILITY_CONFIG.OFFLINE
@@ -274,7 +277,6 @@ export default function Drivers() {
                         </div>
                       </TableCell>
                       <TableCell className="tabular-nums">{driver.licenseNumber}</TableCell>
-                      <TableCell>{driver.contactNumber}</TableCell>
                       <TableCell>
                         <Badge variant={av.variant} className="gap-1.5">
                           <span className={`h-1.5 w-1.5 rounded-full ${av.dot}`} />
@@ -358,7 +360,7 @@ export default function Drivers() {
                 </div>
                 <div>
                   <Label htmlFor="phoneNumber" className="text-[11px] text-muted-foreground mb-1 block">Phone Number</Label>
-                  <Input id="phoneNumber" value={formData.phoneNumber} onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })} placeholder="+94771234567" className="h-7 text-xs" />
+                   <Input id="phoneNumber" value={formData.phoneNumber} onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })} placeholder="0712345678" className="h-7 text-xs" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 mt-2">
@@ -376,17 +378,11 @@ export default function Drivers() {
             <section>
               <div className="flex items-center gap-2 mb-2">
                 <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License & Contact</span>
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label htmlFor="licenseNumber" className="text-[11px] text-muted-foreground mb-1 block">License Number</Label>
-                  <Input id="licenseNumber" value={formData.licenseNumber} onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })} placeholder="B1234567" className="h-7 text-xs" />
-                </div>
-                <div>
-                  <Label htmlFor="contactNumber" className="text-[11px] text-muted-foreground mb-1 block">Contact Number</Label>
-                  <Input id="contactNumber" value={formData.contactNumber} onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })} placeholder="+94771234567" className="h-7 text-xs" />
-                </div>
+              <div>
+                <Label htmlFor="licenseNumber" className="text-[11px] text-muted-foreground mb-1 block">License Number</Label>
+                <Input id="licenseNumber" value={formData.licenseNumber} onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })} placeholder="B1234567" className="h-7 text-xs" />
               </div>
             </section>
           </form>
@@ -446,17 +442,11 @@ export default function Drivers() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License & Contact</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License</span>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="text-[11px] text-muted-foreground">License Number</p>
-                    <p className="text-xs font-medium tabular-nums">{selectedDriver.licenseNumber}</p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-muted-foreground">Contact Number</p>
-                    <p className="text-xs font-medium">{selectedDriver.contactNumber}</p>
-                  </div>
+                <div>
+                  <p className="text-[11px] text-muted-foreground">License Number</p>
+                  <p className="text-xs font-medium tabular-nums">{selectedDriver.licenseNumber}</p>
                 </div>
               </section>
               <Separator />
@@ -526,17 +516,11 @@ export default function Drivers() {
             <section>
               <div className="flex items-center gap-2 mb-2">
                 <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License & Contact</span>
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label htmlFor="edit-licenseNumber" className="text-[11px] text-muted-foreground mb-1 block">License Number</Label>
-                  <Input id="edit-licenseNumber" value={editForm.licenseNumber} onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })} className="h-7 text-xs" />
-                </div>
-                <div>
-                  <Label htmlFor="edit-contactNumber" className="text-[11px] text-muted-foreground mb-1 block">Contact Number</Label>
-                  <Input id="edit-contactNumber" value={editForm.contactNumber} onChange={(e) => setEditForm({ ...editForm, contactNumber: e.target.value })} className="h-7 text-xs" />
-                </div>
+              <div>
+                <Label htmlFor="edit-licenseNumber" className="text-[11px] text-muted-foreground mb-1 block">License Number</Label>
+                <Input id="edit-licenseNumber" value={editForm.licenseNumber} onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })} className="h-7 text-xs" />
               </div>
             </section>
           </form>

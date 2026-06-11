@@ -8,7 +8,6 @@ export interface DriverResponse {
   lastName: string;
   phoneNumber: string;
   licenseNumber: string;
-  contactNumber: string;
   availability: 'AVAILABLE' | 'ON_TRIP' | 'OFFLINE' | 'SUSPENDED';
   isActive: boolean;
   createdAt: string;
@@ -21,7 +20,6 @@ export interface CreateDriverRequest {
   lastName: string;
   phoneNumber?: string;
   licenseNumber?: string;
-  contactNumber?: string;
 }
 
 export interface UpdateDriverRequest {
@@ -30,7 +28,6 @@ export interface UpdateDriverRequest {
   lastName?: string;
   phoneNumber?: string;
   licenseNumber?: string;
-  contactNumber?: string;
 }
 
 export interface UpdateAvailabilityRequest {

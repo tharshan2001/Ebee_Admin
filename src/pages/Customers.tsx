@@ -149,6 +149,10 @@ export default function Customers() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.phoneNumber.trim()) return;
+    if (!/^0\d{9}$/.test(formData.phoneNumber.trim())) {
+      toast.error('Phone number must be 10 digits starting with 0');
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -564,7 +568,7 @@ export default function Customers() {
               <Input
                 value={formData.phoneNumber}
                 onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                placeholder="+94111111111"
+                placeholder="0712345678"
                 required
                 className="h-8 text-sm"
               />

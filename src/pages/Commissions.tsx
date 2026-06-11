@@ -261,13 +261,13 @@ export default function Commissions() {
 
            <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <motion.div variants={staggerItem}>
-              <MetricCard icon={Users} iconColor="bg-blue-600/50 text-blue-600" label="Total Agents" value={agents.length} />
+              <MetricCard icon={Users} iconColor="bg-blue-600/60 text-blue-600" label="Total Agents" value={agents.length} />
             </motion.div>
             <motion.div variants={staggerItem}>
-              <MetricCard icon={UserCheck} iconColor="bg-emerald-600/50 text-emerald-600" label="Active Agents" value={totalActive} />
+              <MetricCard icon={UserCheck} iconColor="bg-emerald-600/60 text-emerald-600" label="Active Agents" value={totalActive} />
             </motion.div>
             <motion.div variants={staggerItem}>
-              <MetricCard icon={DollarSign} iconColor="bg-amber-600/50 text-amber-600" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+              <MetricCard icon={DollarSign} iconColor="bg-amber-600/60 text-amber-600" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
             </motion.div>
           </motion.div>
         </div>
@@ -398,16 +398,16 @@ export default function Commissions() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Clock} iconColor="bg-blue-600/50 text-blue-600" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={Clock} iconColor="bg-blue-600/60 text-blue-600" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={ShieldCheck} iconColor="bg-amber-600/50 text-amber-600" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={ShieldCheck} iconColor="bg-amber-600/60 text-amber-600" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Wallet} iconColor="bg-purple-600/50 text-purple-600" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={Wallet} iconColor="bg-purple-600/60 text-purple-600" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={CheckCheck} iconColor="bg-emerald-600/50 text-emerald-600" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={CheckCheck} iconColor="bg-emerald-600/60 text-emerald-600" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
         </motion.div>
       </div>

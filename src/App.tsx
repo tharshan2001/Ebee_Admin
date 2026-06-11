@@ -20,6 +20,7 @@ import Categories from './pages/Categories'
 import Messaging from './pages/Messaging'
 import Drivers from './pages/Drivers'
 import DatabaseBackup from './pages/DatabaseBackup'
+import AgentApplications from './pages/AgentApplications'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import VerifyOtp from './pages/VerifyOtp'
@@ -203,6 +204,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Drivers />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/agent-applications"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <AgentApplications />
                   </AppLayout>
                 </ProtectedRoute>
               }

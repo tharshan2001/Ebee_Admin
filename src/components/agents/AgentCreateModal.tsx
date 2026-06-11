@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Upload, X, User, MapPin, CreditCard, FileText } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -25,21 +25,43 @@ interface Props {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
+  initialData?: Partial<AgentRequest>
 }
 
-export default function AgentCreateModal({ isOpen, onClose, onSuccess }: Props) {
+export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialData }: Props) {
   const [formData, setFormData] = useState<AgentRequest>({
-    email: '',
-    firstName: '',
-    lastName: '',
-    district: '',
-    address: '',
-    phoneNumber: '',
-    nicNumber: '',
-    bankAccountNumber: '',
-    bankName: '',
-    bankBranch: '',
+    email: initialData?.email ?? '',
+    firstName: initialData?.firstName ?? '',
+    lastName: initialData?.lastName ?? '',
+    district: initialData?.district ?? '',
+    address: initialData?.address ?? '',
+    phoneNumber: initialData?.phoneNumber ?? '',
+    nicNumber: initialData?.nicNumber ?? '',
+    bankAccountNumber: initialData?.bankAccountNumber ?? '',
+    bankName: initialData?.bankName ?? '',
+    bankBranch: initialData?.bankBranch ?? '',
   })
+  useEffect(() => {
+    if (isOpen) {
+      setFormData({
+        email: initialData?.email ?? '',
+        firstName: initialData?.firstName ?? '',
+        lastName: initialData?.lastName ?? '',
+        district: initialData?.district ?? '',
+        address: initialData?.address ?? '',
+        phoneNumber: initialData?.phoneNumber ?? '',
+        nicNumber: initialData?.nicNumber ?? '',
+        bankAccountNumber: initialData?.bankAccountNumber ?? '',
+        bankName: initialData?.bankName ?? '',
+        bankBranch: initialData?.bankBranch ?? '',
+      })
+      setNicDocument(null)
+      setBankPassbook(null)
+      setError(null)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData])
+
   const [nicDocument, setNicDocument] = useState<File | null>(null)
   const [bankPassbook, setBankPassbook] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)

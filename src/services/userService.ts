@@ -5,7 +5,7 @@ export interface UserRequest {
   name: string;
   email: string;
   password: string;
-  role: 'ADMIN' | 'AGENT';
+  role: 'ADMIN' | 'AGENT' | 'DRIVER';
 }
 
 export interface UserUpdateRequest {
@@ -36,7 +36,7 @@ export const userService = {
     return response.data.data;
   },
 
-  getUsersByRole: async (role: 'ADMIN' | 'AGENT'): Promise<UserResponse[]> => {
+  getUsersByRole: async (role: 'ADMIN' | 'AGENT' | 'DRIVER'): Promise<UserResponse[]> => {
     const response = await api.get(`/users/role/${role}`);
     return response.data.data;
   },

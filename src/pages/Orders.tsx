@@ -331,11 +331,11 @@ export default function Orders() {
   }
 
   const orderStats = [
-    { label: 'Total', count: orders.length, icon: ClipboardList, color: 'text-foreground', bg: 'bg-surface' },
-    { label: 'Pending', count: orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/50' },
-    { label: 'Processing', count: orders.filter(o => o.status === 'PROCESSING').length, icon: Truck, color: 'text-purple-600', bg: 'bg-purple-600/50' },
-    { label: 'Delivered', count: orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-600/50' },
-    { label: 'Cancelled', count: orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length, icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/50' },
+    { label: 'Total', count: orders.length, icon: ClipboardList, color: 'text-blue-600', bg: 'bg-blue-500/60' },
+    { label: 'Pending', count: orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/60' },
+    { label: 'Processing', count: orders.filter(o => o.status === 'PROCESSING').length, icon: Truck, color: 'text-purple-600', bg: 'bg-purple-600/60' },
+    { label: 'Delivered', count: orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-600/60' },
+    { label: 'Cancelled', count: orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length, icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/60' },
   ]
 
   if (loading) return (

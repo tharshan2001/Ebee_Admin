@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
-import { Truck, MapPin, Search, X, User, CalendarDays, Phone, Circle } from 'lucide-react'
+import { Truck, MapPin, Search, X, User, CalendarDays, Phone, Circle, Package, Clock, CheckCircle2 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -198,16 +198,16 @@ export default function Delivery() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Truck} iconColor="bg-surface text-foreground" label="Total" value={deliveries.length} />
+            <MetricCard icon={Package} iconColor="bg-blue-500/60 text-blue-600" label="Total" value={deliveries.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Circle} iconColor="bg-gray-600/50 text-gray-600" label="Pending" value={pendingCount} />
+            <MetricCard icon={Clock} iconColor="bg-amber-500/60 text-amber-600" label="Pending" value={pendingCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Truck} iconColor="bg-amber-600/50 text-amber-600" label="In Transit" value={inTransitCount} />
+            <MetricCard icon={Truck} iconColor="bg-amber-600/60 text-amber-600" label="In Transit" value={inTransitCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Truck} iconColor="bg-emerald-600/50 text-emerald-600" label="Delivered Today" value={deliveredToday} />
+            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-600/60 text-emerald-600" label="Delivered Today" value={deliveredToday} />
           </motion.div>
         </motion.div>
       </div>

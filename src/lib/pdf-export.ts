@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf'
-import 'jspdf-autotable'
+import autoTable from 'jspdf-autotable'
 
 export interface ExportColumn {
   header: string
@@ -33,7 +33,7 @@ export function exportTableToPDF(
 
   const headers = columns.map(c => c.header)
 
-  ;(doc as any).autoTable({
+  autoTable(doc, {
     head: [headers],
     body: tableData,
     startY: 38,

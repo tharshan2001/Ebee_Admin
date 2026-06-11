@@ -237,13 +237,13 @@ export default function Customers() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Users} iconColor="bg-surface text-foreground" label="Total Customers" value={customers.length} />
+            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Total Customers" value={customers.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/50 text-emerald-600" label="With Orders" value={totalWithOrders} />
+            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/60 text-emerald-600" label="With Orders" value={totalWithOrders} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserX} iconColor="bg-destructive/50 text-destructive" label="No Orders" value={totalNoOrders} />
+            <MetricCard icon={UserX} iconColor="bg-destructive/60 text-destructive" label="No Orders" value={totalNoOrders} />
           </motion.div>
         </motion.div>
       </div>

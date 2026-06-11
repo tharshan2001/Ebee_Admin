@@ -281,13 +281,13 @@ export default function Messaging() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Send} iconColor="bg-surface text-foreground" label="Total Sent" value={totalElements} />
+            <MetricCard icon={Send} iconColor="bg-blue-500/60 text-blue-600" label="Total Sent" value={totalElements} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Users} iconColor="bg-blue-500/50 text-blue-600" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
+            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={MessageSquare} iconColor="bg-brand-green/50 text-brand-green-deep" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
+            <MetricCard icon={MessageSquare} iconColor="bg-brand-green/60 text-brand-green-deep" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
           </motion.div>
         </motion.div>
 

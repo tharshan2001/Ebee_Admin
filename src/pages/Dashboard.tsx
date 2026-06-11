@@ -3,12 +3,12 @@ import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import {
   ShoppingCart,
-  Truck,
   Banknote,
-  Cookie,
   TrendingUp,
   BarChart3,
   Users,
+  Wallet,
+  CalendarClock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
@@ -100,7 +100,7 @@ export default function Dashboard() {
     {
       name: 'Commission Locked',
       value: dashboard.summary.totalCommission,
-      icon: Cookie,
+      icon: Wallet,
       prefix: 'LKR ',
       isCurrency: true,
       ...pctChange(dashboard.summary.totalCommission, dashboard.previousPeriod.totalCommission),
@@ -108,7 +108,7 @@ export default function Dashboard() {
     {
       name: 'Orders Today',
       value: dashboard.today.ordersToday,
-      icon: Truck,
+      icon: CalendarClock,
       prefix: '',
       isCurrency: false,
       ...pctChange(dashboard.today.ordersToday, dashboard.today.ordersYesterday),
@@ -141,7 +141,7 @@ export default function Dashboard() {
               <BlurFade key={kpi.name} delay={idx * 0.05}>
                 <MetricCard
                   icon={kpi.icon}
-                  iconColor="bg-surface text-ink"
+                  iconColor="bg-blue-500/60 text-blue-600"
                   label={kpi.name}
                   value={kpi.isCurrency ? `${kpi.prefix}${fmt(kpi.value as number)}` : `${kpi.value}`}
                   trend={kpi.change ? { value: kpi.change, direction: kpi.trend } : undefined}

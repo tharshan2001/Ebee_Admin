@@ -28,6 +28,8 @@ const stockAdjustTypes = {
   ADJUSTMENT: 'Adjust',
   RETURN: 'Return',
   DAMAGE: 'Damaged',
+  RESERVE: 'Reserve',
+  RELEASE: 'Release',
 } as const
 
 export default function ProductList() {
@@ -60,7 +62,7 @@ export default function ProductList() {
 
   const [stockAdjust, setStockAdjust] = useState({
     quantity: '',
-    movementType: 'IN' as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE',
+    movementType: 'IN' as keyof typeof stockAdjustTypes,
     notes: '',
   });
   const [stockAdjusting, setStockAdjusting] = useState(false);
@@ -272,16 +274,25 @@ export default function ProductList() {
     if (!selectedProduct || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0) return;
 
     const qty = parseInt(stockAdjust.quantity);
-    const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty;
 
     setStockAdjusting(true);
     try {
-      await productService.adjustStock({
-        productId: selectedProduct.id,
-        quantityChange,
-        movementType: stockAdjust.movementType,
-        notes: stockAdjust.notes || undefined,
-      });
+      if (stockAdjust.movementType === 'RESERVE') {
+        await productService.reserveStock(selectedProduct.id, qty);
+        toast.success('Stock reserved');
+      } else if (stockAdjust.movementType === 'RELEASE') {
+        await productService.releaseReservedStock(selectedProduct.id, qty);
+        toast.success('Reserved stock released');
+      } else {
+        const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty;
+        await productService.adjustStock({
+          productId: selectedProduct.id,
+          quantityChange,
+          movementType: stockAdjust.movementType as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE',
+          notes: stockAdjust.notes || undefined,
+        });
+        toast.success('Stock adjusted');
+      }
 
       const updated = await productService.getProductById(selectedProduct.id);
       setSelectedProduct(updated);
@@ -293,10 +304,9 @@ export default function ProductList() {
         ? await productService.getActiveProducts()
         : await productService.getAllProducts();
       setProducts(data);
-      toast.success('Stock adjusted');
     } catch (error) {
-      console.error('Failed to adjust stock:', error);
-      toast.error(`Failed to adjust stock: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
+      console.error('Failed:', error);
+      toast.error(`Failed: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
     } finally {
       setStockAdjusting(false);
     }
@@ -370,13 +380,13 @@ export default function ProductList() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Package} iconColor="bg-surface text-foreground" label="Total Products" value={products.length} />
+            <MetricCard icon={Package} iconColor="bg-blue-500/60 text-blue-600" label="Total Products" value={products.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/50 text-emerald-600" label="Active" value={activeCount} />
+            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={activeCount} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={AlertCircle} iconColor="bg-destructive/50 text-destructive" label="Low Stock" value={lowStockCount} />
+            <MetricCard icon={AlertCircle} iconColor="bg-destructive/60 text-destructive" label="Low Stock" value={lowStockCount} />
           </motion.div>
         </motion.div>
       </div>
@@ -736,7 +746,7 @@ export default function ProductList() {
                 <div className="flex gap-2 items-end">
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
-                    <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' })}>
+                    <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as keyof typeof stockAdjustTypes })}>
                       <SelectTrigger className="w-32">
                         <SelectValue />
                       </SelectTrigger>
@@ -746,6 +756,8 @@ export default function ProductList() {
                         <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
                         <SelectItem value="RETURN">Return</SelectItem>
                         <SelectItem value="DAMAGE">Damaged</SelectItem>
+                        <SelectItem value="RESERVE">Reserve</SelectItem>
+                        <SelectItem value="RELEASE">Release</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1038,9 +1050,13 @@ export default function ProductList() {
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction variant={productConfirm.action === 'deactivate' ? 'destructive' : 'default'} onClick={async () => {
                 try {
-                  const updated = productConfirm.action === 'deactivate'
-                    ? await productService.deactivateProduct(productConfirm.product.id)
-                    : await productService.activateProduct(productConfirm.product.id);
+                  let updated: ProductResponse;
+                  if (productConfirm.action === 'deactivate') {
+                    await productService.deactivateProduct(productConfirm.product.id);
+                    updated = await productService.getProductById(productConfirm.product.id);
+                  } else {
+                    updated = await productService.activateProduct(productConfirm.product.id);
+                  }
                   setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
                   setSelectedProduct(updated);
                   toast.success(`"${updated.name}" ${productConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);

@@ -176,13 +176,17 @@ class ProductService {
     return data.data!;
   }
 
-  async deactivateProduct(id: string): Promise<ProductResponse> {
-    const { data } = await api.patch<ApiResponse<ProductResponse>>(`/products/${id}/deactivate`);
-    return data.data!;
+  async deactivateProduct(id: string): Promise<void> {
+    await api.delete<ApiResponse<void>>(`/products/${id}`);
   }
 
   async getInventoryByProduct(productId: string): Promise<InventoryResponse> {
     const { data } = await api.get<ApiResponse<InventoryResponse>>(`/inventory/product/${productId}`);
+    return data.data!;
+  }
+
+  async getInventoryById(id: string): Promise<InventoryResponse> {
+    const { data } = await api.get<ApiResponse<InventoryResponse>>(`/inventory/${id}`);
     return data.data!;
   }
 
@@ -204,6 +208,16 @@ class ProductService {
   async getStockHistory(productId: string): Promise<StockMovementResponse[]> {
     const { data } = await api.get<ApiResponse<StockMovementResponse[]>>(`/inventory/product/${productId}/history`);
     return data.data ?? [];
+  }
+
+  async reserveStock(productId: string, quantity: number): Promise<InventoryResponse> {
+    const { data } = await api.post<ApiResponse<InventoryResponse>>(`/inventory/reserve?productId=${productId}&quantity=${quantity}`);
+    return data.data!;
+  }
+
+  async releaseReservedStock(productId: string, quantity: number): Promise<InventoryResponse> {
+    const { data } = await api.post<ApiResponse<InventoryResponse>>(`/inventory/release?productId=${productId}&quantity=${quantity}`);
+    return data.data!;
   }
 }
 

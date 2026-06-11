@@ -15,3 +15,4 @@ export { categoryService, type Category } from './categoryService';
 export { profileService, type ProfileResponse, type UpdateProfileRequest, type PhotoUploadResponse, type UpdateSettingsRequest } from './profileService';
 export { messageService } from './messageService';
 export { backupService } from './backupService';
+export { agentApplicationService } from './agentApplicationService';

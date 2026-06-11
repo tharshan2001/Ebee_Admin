@@ -75,4 +75,12 @@ export const salesService = {
     const response = await api.get<ApiResponse<SalesTrend[]>>('/sales/trend/monthly', { params });
     return response.data.data ?? [];
   },
+
+  getYearlyTrend: async (startDate?: string, endDate?: string): Promise<SalesTrend[]> => {
+    const params: Record<string, string> = {};
+    if (startDate) params.startDate = startDate;
+    if (endDate) params.endDate = endDate;
+    const response = await api.get<ApiResponse<SalesTrend[]>>('/sales/trend/yearly', { params });
+    return response.data.data ?? [];
+  },
 };

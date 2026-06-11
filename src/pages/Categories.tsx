@@ -1,8 +1,9 @@
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Check, X, Tags } from 'lucide-react'
+import { Plus, Pencil, Trash2, Check, X, Tags, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -13,6 +14,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { categoryService, type Category } from '../services/categoryService'
 
 export default function Categories() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const search = searchParams.get('search') || ''
+  const currentPage = parseInt(searchParams.get('page') || '1', 10)
+
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [newName, setNewName] = useState('')
@@ -23,6 +28,36 @@ export default function Categories() {
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const pageSize = 10
+
+  const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === undefined || value === '') {
+          next.delete(key)
+        } else {
+          next.set(key, value)
+        }
+      }
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
+
+  const filteredCategories = categories.filter(c => {
+    if (!search) return true
+    return c.name.toLowerCase().includes(search.toLowerCase())
+  })
+
+  const totalPages = Math.ceil(filteredCategories.length / pageSize)
+  const paginatedCategories = filteredCategories.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  )
+
+  const setPage = (page: number) => {
+    updateSearchParams({ page: page > 1 ? String(page) : undefined })
+  }
 
   const loadCategories = async () => {
     setLoading(true)
@@ -118,7 +153,18 @@ export default function Categories() {
           </div>
         )}
 
-        <form onSubmit={handleCreate} className="flex items-end gap-3">
+        <div className="flex items-end gap-3">
+          <div className="relative max-w-xs">
+            <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search categories..."
+              className="w-full pl-8 h-8 text-sm"
+              value={search}
+              onChange={(e) => updateSearchParams({ search: e.target.value || undefined, page: undefined })}
+            />
+          </div>
+
+          <form onSubmit={handleCreate} className="flex items-end gap-3 ml-auto">
           <div className="flex-1 max-w-sm">
             <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">New Category</label>
             <Input
@@ -138,6 +184,7 @@ export default function Categories() {
             Create
           </Button>
         </form>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
@@ -155,7 +202,7 @@ export default function Categories() {
                   <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={3}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
                   </motion.tr>
-                ) : categories.length === 0 ? (
+                ) : filteredCategories.length === 0 ? (
                   <motion.tr variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={3}>
                     <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -166,9 +213,9 @@ export default function Categories() {
                   </TableCell>
                 </motion.tr>
               ) : (
-                categories.map((cat, idx) => (
+                paginatedCategories.map((cat, idx) => (
                   <motion.tr key={cat.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell className="text-xs tabular-nums">{idx + 1}</TableCell>
+                    <TableCell className="text-xs tabular-nums">{(currentPage - 1) * pageSize + idx + 1}</TableCell>
                     <TableCell>
                       {editingId === cat.id ? (
                         <div className="flex items-center gap-1.5">
@@ -237,6 +284,63 @@ export default function Categories() {
           </Table>
         </CardContent></Card>
       </div>
+
+      {!loading && totalPages > 1 && (
+        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, filteredCategories.length)} of {filteredCategories.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+              className="h-8"
+            >
+              <ChevronLeft className="size-4" /> Previous
+            </Button>
+            {(() => {
+              const pages: (number | string)[] = [];
+              if (totalPages <= 5) {
+                for (let i = 1; i <= totalPages; i++) pages.push(i);
+              } else {
+                pages.push(1);
+                if (currentPage > 3) pages.push('...');
+                const start = Math.max(2, currentPage - 1);
+                const end = Math.min(totalPages - 1, currentPage + 1);
+                for (let i = start; i <= end; i++) pages.push(i);
+                if (currentPage < totalPages - 2) pages.push('...');
+                pages.push(totalPages);
+              }
+              return pages.map((page, i) =>
+                typeof page === 'string' ? (
+                  <span key={`e${i}`} className="px-1">...</span>
+                ) : (
+                  <Button
+                    key={page}
+                    variant={page === currentPage ? 'default' : 'outline'}
+                    size="sm"
+                    className="min-w-9 h-8 text-xs"
+                    onClick={() => setPage(page)}
+                  >
+                    {page}
+                  </Button>
+                )
+              );
+            })()}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+              className="h-8"
+            >
+              Next <ChevronRight className="size-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null) }}>
         <DialogContent className="max-w-sm">

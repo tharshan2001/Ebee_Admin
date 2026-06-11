@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Truck, Search, ChevronLeft, ChevronRight, Plus, ExternalLink, X, User, IdCard, Circle, Pencil, Navigation } from 'lucide-react'
+import { Truck, Search, ChevronLeft, ChevronRight, Plus, ExternalLink, X, User, IdCard, CheckCircle, Pencil, Navigation, Users, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -196,10 +196,10 @@ export default function Drivers() {
   const paginatedDrivers = filteredDrivers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
   const stats = [
-    { label: 'Total Drivers', count: drivers.length, icon: Truck, color: 'text-foreground', bg: 'bg-surface' },
-    { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: Circle, color: 'text-emerald-600', bg: 'bg-emerald-600/20' },
-    { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-600/20' },
-    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: User, color: 'text-gray-600', bg: 'bg-gray-600/20' },
+    { label: 'Total Drivers', count: drivers.length, icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/60' },
+    { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: CheckCircle, color: 'text-emerald-600', bg: 'bg-emerald-600/60' },
+    { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-600/60' },
+    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: UserX, color: 'text-orange-600', bg: 'bg-orange-500/60' },
   ]
 
   const showCreateModal = mode === 'create'

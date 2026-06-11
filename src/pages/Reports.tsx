@@ -365,18 +365,18 @@ export default function Reports() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {[{
                   title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
-                  icon: Banknote, color: 'bg-emerald-500',
+                  icon: Banknote, color: 'bg-emerald-500/60',
                   change: s ? pctChange(s.totalRevenue, s.previousPeriod.totalRevenue) : undefined,
                 }, {
                   title: 'Total Orders', value: s ? String(s.totalOrders) : '0',
-                  icon: ShoppingCart, color: 'bg-blue-500',
+                  icon: ShoppingCart, color: 'bg-blue-500/60',
                   change: s ? pctChange(s.totalOrders, s.previousPeriod.totalOrders) : undefined,
                 }, {
                   title: 'Avg Order Value', value: s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0',
-                  icon: Receipt, color: 'bg-violet-500',
+                  icon: Receipt, color: 'bg-violet-500/60',
                 }, {
                   title: 'Commission', value: s ? fmtCompact(s.totalCommission) : 'LKR 0',
-                  icon: Cookie, color: 'bg-amber-500',
+                  icon: Cookie, color: 'bg-amber-500/60',
                   change: s ? pctChange(s.totalCommission, s.previousPeriod.totalCommission) : undefined,
                 }].map((kpi) => (
                   <motion.div key={kpi.title} variants={staggerItem}>

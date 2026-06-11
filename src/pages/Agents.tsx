@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil, KeyRound } from 'lucide-react'
+import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil, KeyRound, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -195,6 +195,13 @@ export default function Agents() {
             />
           </div>
           <Button
+            variant="outline"
+            onClick={() => navigate('/agent-applications')}
+          >
+            <FileText className="h-4 w-4" />
+            Applications
+          </Button>
+          <Button
             onClick={openCreate}
             className="ml-auto"
           >
@@ -206,13 +213,13 @@ export default function Agents() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Users} iconColor="bg-surface text-foreground" label="Total Agents" value={agents.length} />
+            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Total Agents" value={agents.length} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/50 text-emerald-600" label="Active" value={totalActive} />
+            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={totalActive} />
           </motion.div>
           <motion.div variants={staggerItem}>
-            <MetricCard icon={UserX} iconColor="bg-destructive/50 text-destructive" label="Suspended" value={totalSuspended} />
+            <MetricCard icon={UserX} iconColor="bg-destructive/60 text-destructive" label="Suspended" value={totalSuspended} />
           </motion.div>
         </motion.div>
       </div>

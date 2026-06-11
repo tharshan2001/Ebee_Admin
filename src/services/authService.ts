@@ -4,7 +4,7 @@ import type { UserProfileResponse } from '../types';
 export interface LoginRequest {
   email: string;
   password: string;
-  role?: 'ADMIN' | 'AGENT';
+  role?: 'ADMIN' | 'AGENT' | 'DRIVER';
 }
 
 export interface AuthResponse {
@@ -17,6 +17,10 @@ export interface AuthResponse {
   role?: string;
   mustChangePassword?: boolean;
   expiresAt?: string;
+  driverId?: string;
+  licenseNumber?: string;
+  contactNumber?: string;
+  driverAvailability?: string;
 }
 
 export interface UserResponse {

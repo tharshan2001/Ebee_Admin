@@ -74,12 +74,12 @@ export default function Drivers() {
   }, [])
 
   useEffect(() => {
-    if (driverIdParam) {
+    if (driverIdParam && mode && mode !== 'create') {
       driverService.getDriverById(driverIdParam).then(setSelectedDriver).catch(() => setSelectedDriver(null))
     } else {
       setSelectedDriver(null)
     }
-  }, [driverIdParam])
+  }, [driverIdParam, mode])
 
   const buildListParams = () => {
     const p = new URLSearchParams()

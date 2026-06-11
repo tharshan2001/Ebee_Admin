@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
@@ -39,7 +39,6 @@ const ITEMS_PER_PAGE = 10
 export default function Orders() {
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
   const [viewingOrder, setViewingOrder] = useState<OrderResponse | null>(null);
   const [orderAgent, setOrderAgent] = useState<AgentResponse | null>(null);
   const [orderCustomer, setOrderCustomer] = useState<CustomerResponse | null>(null);
@@ -68,6 +67,8 @@ export default function Orders() {
   const [submitting, setSubmitting] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const mode = searchParams.get('mode');
   const orderIdParam = searchParams.get('orderId');
 
   const [agentSearch, setAgentSearch] = useState('');
@@ -143,6 +144,16 @@ export default function Orders() {
     }).catch(() => {}).finally(() => setOrderDetailLoading(false));
   }, [viewingOrder]);
 
+  const closeModal = () => {
+    setViewingOrder(null)
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.delete('mode')
+      next.delete('orderId')
+      return next
+    }, { replace: true })
+  }
+
   const openCreateModal = async () => {
     setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
     setAgentSearch('');
@@ -160,7 +171,11 @@ export default function Orders() {
     } catch (err) {
       console.error('Failed to load agents/products:', err);
     }
-    setShowModal(true);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.set('mode', 'create')
+      return next
+    }, { replace: true })
   };
 
   // Reset to page 1 when filters/search change
@@ -232,7 +247,7 @@ export default function Orders() {
         items: validItems,
       };
       await orderService.createOrder(request);
-      setShowModal(false);
+      closeModal();
       fetchOrders();
       toast.success('Order created');
     } catch (err: any) {
@@ -472,7 +487,7 @@ export default function Orders() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { prev.set('orderId', order.id); return prev }) }}>
+                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { prev.set('mode', 'view'); prev.set('orderId', order.id); return prev }) }}>
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </div>
@@ -530,14 +545,14 @@ export default function Orders() {
       )}
 
       {/* Create Order Dialog */}
-      <Dialog open={showModal} onOpenChange={(open) => { if (!open) setShowModal(false); }}>
+      <Dialog open={mode === 'create'} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
               <DialogTitle className="text-base">Create Order</DialogTitle>
               <p className="text-xs text-muted-foreground mt-0.5">Select an agent, customer, and products</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowModal(false)}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -728,7 +743,7 @@ export default function Orders() {
             </section>
 
             <div className="flex items-center justify-end gap-3 border-t border-border -mx-6 -mb-5 mt-5 px-6 py-4">
-              <Button type="button" variant="ghost" onClick={() => setShowModal(false)} disabled={submitting}>
+              <Button type="button" variant="ghost" onClick={closeModal} disabled={submitting}>
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting} className="min-w-[120px]">
@@ -740,7 +755,7 @@ export default function Orders() {
       </Dialog>
 
       {/* View Order Dialog */}
-      <Dialog open={!!viewingOrder} onOpenChange={(open) => { if (!open) { setViewingOrder(null); setSearchParams(prev => { prev.delete('orderId'); return prev }); } }}>
+      <Dialog open={mode === 'view' && !!viewingOrder} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
@@ -749,7 +764,7 @@ export default function Orders() {
                 <p className="text-xs text-muted-foreground mt-0.5">{new Date(viewingOrder.createdAt).toLocaleString()}</p>
               )}
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingOrder(null)}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>

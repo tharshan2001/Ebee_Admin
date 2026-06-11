@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { customerService, type CustomerResponse, type CustomerRequest, type CustomerUpdateRequest } from '../services/customerService';
 import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService';
@@ -43,13 +44,17 @@ const DISTRICTS = [
 ]
 
 export default function Customers() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+
+  const search = searchParams.get('search') || ''
+  const currentPage = parseInt(searchParams.get('page') || '1', 10)
+  const mode = searchParams.get('mode')
+  const customerId = searchParams.get('customerId')
+
   const [customers, setCustomers] = useState<CustomerResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<CustomerResponse | null>(null);
-  const [viewingCustomer, setViewingCustomer] = useState<CustomerResponse | null>(null);
-  const [search, setSearch] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState<CustomerRequest>({
@@ -65,9 +70,55 @@ export default function Customers() {
   const [ordersPage, setOrdersPage] = useState(1);
   const ORDERS_PER_PAGE = 5;
 
+  const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === undefined || value === '') {
+          next.delete(key)
+        } else {
+          next.set(key, value)
+        }
+      }
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
+
+  const buildListParams = () => {
+    const p = new URLSearchParams()
+    if (search) p.set('search', search)
+    if (currentPage > 1) p.set('page', String(currentPage))
+    return p.toString()
+  }
+
+  const closeModal = () => { navigate(`/customers?${buildListParams()}`) }
+
   useEffect(() => {
     fetchCustomers();
   }, []);
+
+  useEffect(() => {
+    if (customerId && mode && mode !== 'create') {
+      customerService.getCustomerById(customerId).then(customer => {
+        setSelectedCustomer(customer)
+        if (mode === 'view') fetchCustomerOrders(customer.id)
+        if (mode === 'edit') {
+          setFormData({
+            firstName: customer.firstName,
+            lastName: customer.lastName,
+            phoneNumber: customer.phoneNumber,
+            email: customer.email || '',
+            address: customer.address ? { ...customer.address } : { street: '', city: '', district: '', postalCode: '' },
+          })
+        }
+      }).catch(() => {
+        setSelectedCustomer(null)
+        toast.error('Customer not found')
+      })
+    } else {
+      setSelectedCustomer(null)
+    }
+  }, [customerId, mode])
 
   const fetchCustomers = async () => {
     try {
@@ -81,30 +132,11 @@ export default function Customers() {
     }
   };
 
-  const openCreateModal = () => {
-    setEditingCustomer(null);
-    setFormData({ firstName: '', lastName: '', phoneNumber: '', email: '', address: { street: '', city: '', district: '', postalCode: '' } });
-    setShowModal(true);
-  };
-
-  const openEditModal = (customer: CustomerResponse) => {
-    setEditingCustomer(customer);
-    setFormData({
-      firstName: customer.firstName,
-      lastName: customer.lastName,
-      phoneNumber: customer.phoneNumber,
-      email: customer.email || '',
-      address: customer.address ? { ...customer.address } : { street: '', city: '', district: '', postalCode: '' },
-    });
-    setViewingCustomer(null);
-    setShowModal(true);
-  };
-
-  const fetchCustomerOrders = async (customerId: string) => {
+  const fetchCustomerOrders = async (id: string) => {
     try {
       setOrdersLoading(true);
       setOrdersPage(1);
-      const data = await orderService.getOrdersByCustomerId(customerId);
+      const data = await orderService.getOrdersByCustomerId(id);
       setCustomerOrders(data);
     } catch (err) {
       console.error('Failed to load customer orders:', err);
@@ -114,18 +146,13 @@ export default function Customers() {
     }
   };
 
-  const handleViewCustomer = (customer: CustomerResponse) => {
-    setViewingCustomer(customer);
-    fetchCustomerOrders(customer.id);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.phoneNumber.trim()) return;
 
     try {
       setSubmitting(true);
-      if (editingCustomer) {
+      if (mode === 'edit' && selectedCustomer) {
         const updateData: CustomerUpdateRequest = {
           firstName: formData.firstName.trim(),
           lastName: formData.lastName.trim(),
@@ -138,7 +165,7 @@ export default function Customers() {
             postalCode: formData.address?.postalCode?.trim() || undefined,
           },
         };
-        const updated = await customerService.updateCustomer(editingCustomer.id, updateData);
+        const updated = await customerService.updateCustomer(selectedCustomer.id, updateData);
         setCustomers(prev => prev.map(c => c.id === updated.id ? updated : c));
         toast.success(`${updated.firstName} ${updated.lastName} updated`);
       } else {
@@ -156,7 +183,7 @@ export default function Customers() {
         });
         toast.success('Customer created');
       }
-      setShowModal(false);
+      closeModal();
       fetchCustomers();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Failed to save customer');
@@ -222,11 +249,11 @@ export default function Customers() {
               placeholder="Search by name, phone, or email..."
               className="w-full pl-8 h-8 text-sm"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1) }}
+              onChange={(e) => updateSearchParams({ search: e.target.value, page: '1' }) }
             />
           </div>
           <Button
-            onClick={openCreateModal}
+            onClick={() => { setFormData({ firstName: '', lastName: '', phoneNumber: '', email: '', address: { street: '', city: '', district: '', postalCode: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
             className="ml-auto"
           >
             <Plus className="h-4 w-4" />
@@ -302,7 +329,7 @@ export default function Customers() {
                         {customer.totalOrders}
                       </TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon-sm" onClick={() => handleViewCustomer(customer)}>
+                        <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/customers?mode=view&customerId=${customer.id}&${buildListParams()}`)}>
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </TableCell>
@@ -327,7 +354,7 @@ export default function Customers() {
               size="sm"
               className="h-8"
               disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              onClick={() => updateSearchParams({ page: String(Math.max(1, currentPage - 1)) })}
             >
               <ChevronLeft className="size-4" /> Previous
             </Button>
@@ -340,7 +367,7 @@ export default function Customers() {
                   variant={page === currentPage ? 'default' : 'outline'}
                   size="sm"
                   className="min-w-9 h-8 text-xs"
-                  onClick={() => setCurrentPage(page)}
+                  onClick={() => updateSearchParams({ page: String(page) })}
                 >
                   {page}
                 </Button>
@@ -351,7 +378,7 @@ export default function Customers() {
               size="sm"
               className="h-8"
               disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              onClick={() => updateSearchParams({ page: String(Math.min(totalPages, currentPage + 1)) })}
             >
               Next <ChevronRight className="size-4" />
             </Button>
@@ -360,19 +387,19 @@ export default function Customers() {
       )}
 
       {/* View Customer Dialog */}
-      <Dialog open={!!viewingCustomer} onOpenChange={(open) => { if (!open) setViewingCustomer(null); }}>
+      <Dialog open={mode === 'view' && !!selectedCustomer} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
-              <DialogTitle className="text-base">{viewingCustomer?.firstName} {viewingCustomer?.lastName}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">{viewingCustomer?.phoneNumber}</p>
+              <DialogTitle className="text-base">{selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">{selectedCustomer?.phoneNumber}</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setViewingCustomer(null)}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>
 
-          {viewingCustomer && (
+          {selectedCustomer && (
             <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
               {/* Contact Information */}
               <section>
@@ -383,28 +410,28 @@ export default function Customers() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">First Name:</span>
-                    <span className="font-medium text-right">{viewingCustomer.firstName}</span>
+                    <span className="font-medium text-right">{selectedCustomer.firstName}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Last Name:</span>
-                    <span className="font-medium text-right">{viewingCustomer.lastName}</span>
+                    <span className="font-medium text-right">{selectedCustomer.lastName}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Phone:</span>
-                    <span className="font-medium text-right">{viewingCustomer.phoneNumber}</span>
+                    <span className="font-medium text-right">{selectedCustomer.phoneNumber}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium text-right">{viewingCustomer.email || '—'}</span>
+                    <span className="font-medium text-right">{selectedCustomer.email || '—'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Orders:</span>
-                    <span className="font-medium text-right">{viewingCustomer.totalOrders}</span>
+                    <span className="font-medium text-right">{selectedCustomer.totalOrders}</span>
                   </div>
                 </div>
               </section>
 
-              {viewingCustomer.address && (
+              {selectedCustomer.address && (
                 <>
                   <Separator />
 
@@ -417,19 +444,19 @@ export default function Customers() {
                     <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Street:</span>
-                        <span className="font-medium text-right">{viewingCustomer.address.street || '—'}</span>
+                        <span className="font-medium text-right">{selectedCustomer.address.street || '—'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">City:</span>
-                        <span className="font-medium text-right">{viewingCustomer.address.city || '—'}</span>
+                        <span className="font-medium text-right">{selectedCustomer.address.city || '—'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">District:</span>
-                        <span className="font-medium text-right">{viewingCustomer.address.district || '—'}</span>
+                        <span className="font-medium text-right">{selectedCustomer.address.district || '—'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Postal Code:</span>
-                        <span className="font-medium text-right">{viewingCustomer.address.postalCode || '—'}</span>
+                        <span className="font-medium text-right">{selectedCustomer.address.postalCode || '—'}</span>
                       </div>
                     </div>
                   </section>
@@ -491,7 +518,7 @@ export default function Customers() {
               </section>
 
               <div className="flex gap-2 pt-1">
-                <Button size="sm" variant="outline" onClick={() => openEditModal(viewingCustomer)}>
+                <Button size="sm" variant="outline" onClick={() => navigate(`/customers?mode=edit&customerId=${selectedCustomer.id}&${buildListParams()}`)}>
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </Button>
               </div>
@@ -501,11 +528,11 @@ export default function Customers() {
       </Dialog>
 
       {/* Create/Edit Customer Dialog */}
-      <Dialog open={showModal} onOpenChange={setShowModal}>
+      <Dialog open={mode === 'create' || mode === 'edit'} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-base">{editingCustomer ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowModal(false)}>
+            <DialogTitle className="text-base">{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -603,11 +630,11 @@ export default function Customers() {
             </div>
 
             <div className="flex items-center justify-end gap-3 border-t border-border -mx-6 -mb-4 mt-5 px-6 py-3">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowModal(false)} disabled={submitting}>
+              <Button type="button" variant="ghost" size="sm" onClick={closeModal} disabled={submitting}>
                 Cancel
               </Button>
               <Button type="submit" size="sm" disabled={submitting}>
-                {submitting ? 'Saving...' : editingCustomer ? 'Update Customer' : 'Create Customer'}
+                {submitting ? 'Saving...' : mode === 'edit' ? 'Update Customer' : 'Create Customer'}
               </Button>
             </div>
           </form>

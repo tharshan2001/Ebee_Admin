@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from 'sonner'
@@ -41,6 +42,11 @@ const NEXT_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
 }
 
 export default function Delivery() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const mode = searchParams.get('mode')
+  const deliveryId = searchParams.get('deliveryId')
+
   const [deliveries, setDeliveries] = useState<DeliveryResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [districtFilter, setDistrictFilter] = useState('')
@@ -58,6 +64,25 @@ export default function Delivery() {
     const driver = availableDrivers.find(d => d.userId === selectedDriverId)
     return driver ? `${driver.firstName} ${driver.lastName} — ${driver.licenseNumber}` : ''
   }, [availableDrivers, selectedDriverId])
+
+  const closeModal = useCallback(() => {
+    setSelectedDelivery(null)
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.delete('mode')
+      next.delete('deliveryId')
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
+
+  useEffect(() => {
+    if (deliveryId && mode === 'view') {
+      const delivery = deliveries.find(d => d.orderId === deliveryId) || null
+      setSelectedDelivery(delivery)
+    } else if (!deliveryId) {
+      setSelectedDelivery(null)
+    }
+  }, [deliveryId, mode, deliveries])
 
   useEffect(() => {
     fetchDeliveries()
@@ -128,7 +153,7 @@ export default function Delivery() {
       await deliveryService.assignDriver(selectedDelivery.orderId, selectedDriverId)
       toast.success('Driver assigned')
       setShowAssignDialog(false)
-      setSelectedDelivery(null)
+      closeModal()
       fetchDeliveries()
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Failed to assign driver')
@@ -142,7 +167,7 @@ export default function Delivery() {
     try {
       await deliveryService.updateStatus(selectedDelivery.orderId, status, reason)
       toast.success(`Status updated to ${STATUS_CONFIG[status].label}`)
-      setSelectedDelivery(null)
+      closeModal()
       fetchDeliveries()
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Failed to update status')
@@ -241,7 +266,7 @@ export default function Delivery() {
                       <div
                         key={d.orderId}
                         className="rounded-lg border border-border p-2.5 hover:border-foreground/30 cursor-pointer transition-colors bg-card"
-                        onClick={() => { console.log('[Delivery] clicked card:', d.orderNumber, 'district:', d.district); setSelectedDelivery(d) }}
+                        onClick={() => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
                       >
                         {d.driverName && (
                           <p className="text-[10px] text-muted-foreground mb-0.5">{d.driverName}</p>
@@ -269,14 +294,14 @@ export default function Delivery() {
       </div>
 
       {/* Delivery Detail Dialog */}
-      <Dialog open={!!selectedDelivery} onOpenChange={(open) => { if (!open) setSelectedDelivery(null) }}>
+      <Dialog open={mode === 'view' && !!selectedDelivery} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
               <DialogTitle className="text-base">{selectedDelivery?.orderNumber}</DialogTitle>
               <p className="text-xs text-muted-foreground mt-0.5">Delivery Detail</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setSelectedDelivery(null)}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <X className="h-4 w-4" />
             </Button>
           </div>

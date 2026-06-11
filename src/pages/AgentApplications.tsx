@@ -48,14 +48,26 @@ export default function AgentApplications() {
   const navigate = useNavigate()
   const search = searchParams.get('search') || ''
   const currentPage = parseInt(searchParams.get('page') || '1', 10)
+  const mode = searchParams.get('mode')
+  const appId = searchParams.get('appId')
 
   const [applications, setApplications] = useState<AgentApplicationResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedApp, setSelectedApp] = useState<AgentApplicationResponse | null>(null)
-  const [showDetail, setShowDetail] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<AgentApplicationResponse | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [showCreateModal, setShowCreateModal] = useState(false)
+
+  const closeModal = useCallback(() => {
+    updateSearchParams({ mode: undefined, appId: undefined })
+  }, [updateSearchParams])
+
+  useEffect(() => {
+    if (appId && mode) {
+      agentApplicationService.getById(appId).then(setSelectedApp).catch(() => setSelectedApp(null))
+    } else {
+      setSelectedApp(null)
+    }
+  }, [appId, mode])
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -110,8 +122,7 @@ export default function AgentApplications() {
       setApplications(prev => prev.filter(a => a.id !== deleteTarget.id))
       setDeleteTarget(null)
       if (selectedApp?.id === deleteTarget.id) {
-        setShowDetail(false)
-        setSelectedApp(null)
+        closeModal()
       }
     } catch {
       toast.error('Failed to delete application')
@@ -121,8 +132,7 @@ export default function AgentApplications() {
   }
 
   const handleViewDetail = (app: AgentApplicationResponse) => {
-    setSelectedApp(app)
-    setShowDetail(true)
+    updateSearchParams({ mode: 'view', appId: app.id })
   }
 
   const handleAgentCreated = async () => {
@@ -134,14 +144,13 @@ export default function AgentApplications() {
         // Silently handle - application might already be deleted
       }
     }
-    setShowDetail(false)
-    setSelectedApp(null)
+    closeModal()
     toast.success('Agent created from application')
     await fetchApplications()
   }
 
   const handleCreateFromApp = () => {
-    setShowCreateModal(true)
+    updateSearchParams({ mode: 'create' })
   }
 
   const formatDate = (iso: string) => {
@@ -300,7 +309,7 @@ export default function AgentApplications() {
       )}
 
       {/* Detail modal */}
-      <Dialog open={showDetail} onOpenChange={(open) => { if (!open) { setShowDetail(false); setSelectedApp(null) } }}>
+      <Dialog open={mode === 'view' && !!selectedApp} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-md">
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-brand-green" />
@@ -350,7 +359,7 @@ export default function AgentApplications() {
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={() => { setShowDetail(false); setDeleteTarget(selectedApp) }}
+                  onClick={() => { closeModal(); setDeleteTarget(selectedApp) }}
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
                   Delete Application
@@ -364,8 +373,8 @@ export default function AgentApplications() {
       {/* Create Agent modal */}
       {selectedApp && (
         <AgentCreateModal
-          isOpen={showCreateModal}
-          onClose={() => setShowCreateModal(false)}
+          isOpen={mode === 'create'}
+          onClose={closeModal}
           onSuccess={handleAgentCreated}
           initialData={{
             email: selectedApp.email,

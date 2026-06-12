@@ -17,7 +17,7 @@ import {
   Handshake,
   Database,
 } from 'lucide-react'
-import { IconCoins } from '@tabler/icons-react'
+import { IconCoins, IconReceipt } from '@tabler/icons-react'
 import { cn } from '../../lib/utils'
 
 interface NavItem {
@@ -61,6 +61,7 @@ const sections: { name: string; items: NavItem[] }[] = [
     name: 'Finance',
     items: [
       { name: 'Commissions', href: '/commissions', icon: IconCoins },
+      { name: 'Expenses', href: '/expenses', icon: IconReceipt },
       { name: 'Reports', href: '/reports', icon: BarChart3 },
     ],
   },

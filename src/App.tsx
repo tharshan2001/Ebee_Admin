@@ -19,6 +19,7 @@ import ProductList from './pages/ProductList'
 import Categories from './pages/Categories'
 import Messaging from './pages/Messaging'
 import Drivers from './pages/Drivers'
+import Expenses from './pages/Expenses'
 import DatabaseBackup from './pages/DatabaseBackup'
 import AgentApplications from './pages/AgentApplications'
 import Login from './pages/Login'
@@ -134,6 +135,16 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Commissions />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/expenses"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Expenses />
                   </AppLayout>
                 </ProtectedRoute>
               }

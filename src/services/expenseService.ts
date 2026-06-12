@@ -90,19 +90,19 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 
 export const expenseService = {
   getAllExpenses: async (page = 0, size = 20): Promise<PageResponse<ExpenseResponse>> => {
-    const response = await api.get<ApiResponse<PageResponse<ExpenseResponse>>>('/api/expenses', {
+    const response = await api.get<ApiResponse<PageResponse<ExpenseResponse>>>('/expenses', {
       params: { page, size },
     });
     return response.data.data!;
   },
 
   getMyExpenses: async (): Promise<ExpenseResponse[]> => {
-    const response = await api.get<ApiResponse<ExpenseResponse[]>>('/api/expenses/my');
+    const response = await api.get<ApiResponse<ExpenseResponse[]>>('/expenses/my');
     return response.data.data ?? [];
   },
 
   getExpenseById: async (id: string): Promise<ExpenseResponse> => {
-    const response = await api.get<ApiResponse<ExpenseResponse>>(`/api/expenses/${id}`);
+    const response = await api.get<ApiResponse<ExpenseResponse>>(`/expenses/${id}`);
     return response.data.data!;
   },
 
@@ -114,19 +114,19 @@ export const expenseService = {
     const formData = new FormData();
     formData.append('expense', new Blob([JSON.stringify(data)], { type: 'application/json' }));
     if (receipt) formData.append('receipt', receipt);
-    const response = await api.post<ApiResponse<ExpenseResponse>>('/api/expenses', formData, {
+    const response = await api.post<ApiResponse<ExpenseResponse>>('/expenses', formData, {
       onUploadProgress: onProgress,
     });
     return response.data.data!;
   },
 
   approveExpense: async (id: string): Promise<ExpenseResponse> => {
-    const response = await api.put<ApiResponse<ExpenseResponse>>(`/api/expenses/${id}/approve`);
+    const response = await api.put<ApiResponse<ExpenseResponse>>(`/expenses/${id}/approve`);
     return response.data.data!;
   },
 
   rejectExpense: async (id: string, reason?: string): Promise<ExpenseResponse> => {
-    const response = await api.put<ApiResponse<ExpenseResponse>>(`/api/expenses/${id}/reject`, null, {
+    const response = await api.put<ApiResponse<ExpenseResponse>>(`/expenses/${id}/reject`, null, {
       params: { reason },
     });
     return response.data.data!;

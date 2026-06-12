@@ -135,6 +135,7 @@ export default function Expenses() {
   const [budgetSaving, setBudgetSaving] = useState(false)
 
   const updateSearchParams = (updates: Record<string, string | undefined>) => {
+    console.log('[Expenses] Updating search params:', updates)
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
       for (const [key, value] of Object.entries(updates)) {
@@ -148,37 +149,53 @@ export default function Expenses() {
   // Fetch expenses
   useEffect(() => {
     if (currentTab !== 'expenses') return
+    console.log('[Expenses] Fetching expenses list', { page: expensesPage, isAdmin })
     setExpensesLoading(true)
     const fetch = isAdmin
       ? expenseService.getAllExpenses(expensesPage, ITEMS_PER_PAGE)
       : expenseService.getMyExpenses().then(data => ({ content: data, totalPages: 1, totalElements: data.length, number: 0, size: data.length }))
     fetch
       .then(res => {
+        console.log('[Expenses] Expenses fetched', { count: res.content.length, page: res.number, totalPages: res.totalPages })
         setExpenses(res.content)
         setExpensesTotalPages(isAdmin ? res.totalPages : 1)
         setExpensesTotalElements(res.totalElements)
         if (!isAdmin) setExpensesPage(0)
       })
-      .catch(() => toast.error('Failed to load expenses'))
+      .catch((err) => {
+        console.error('[Expenses] Failed to fetch expenses', err)
+        toast.error('Failed to load expenses')
+      })
       .finally(() => setExpensesLoading(false))
   }, [currentTab, expensesPage, isAdmin])
 
   // Fetch budgets
   useEffect(() => {
     if (currentTab !== 'budgets') return
+    console.log('[Expenses] Fetching budgets')
     setBudgetsLoading(true)
     expenseService.getAllBudgets()
-      .then(setBudgets)
-      .catch(() => toast.error('Failed to load budgets'))
+      .then((data) => {
+        console.log('[Expenses] Budgets fetched', { count: data.length })
+        setBudgets(data)
+      })
+      .catch((err) => {
+        console.error('[Expenses] Failed to fetch budgets', err)
+        toast.error('Failed to load budgets')
+      })
       .finally(() => setBudgetsLoading(false))
   }, [currentTab])
 
   // Fetch expense detail
   useEffect(() => {
     if (mode === 'view' && expenseId) {
+      console.log('[Expenses] Fetching expense detail', { expenseId })
       setDetailLoading(true)
       expenseService.getExpenseById(expenseId)
-        .then(setSelectedExpense)
+        .then((data) => {
+          console.log('[Expenses] Expense detail fetched', { id: data.id, status: data.status })
+          setSelectedExpense(data)
+        })
         .catch(() => {
           toast.error('Failed to load expense')
           updateSearchParams({ mode: undefined, id: undefined })
@@ -204,6 +221,7 @@ export default function Expenses() {
       toast.error('Please fill all required fields')
       return
     }
+    console.log('[Expenses] Creating expense:', { category: createForm.category, amount: createForm.amount, description: createForm.description, dateIncurred: createForm.dateIncurred, hasReceipt: !!receiptFile })
     setCreating(true)
     try {
       const created = await expenseService.createExpense(
@@ -215,10 +233,12 @@ export default function Expenses() {
         },
         receiptFile || undefined,
       )
+      console.log('[Expenses] Expense created successfully:', { id: created.id, status: created.status, category: created.category })
       toast.success('Expense created successfully')
       closeModal()
       if (isAdmin) {
         expenseService.getAllExpenses(0, ITEMS_PER_PAGE).then(res => {
+          console.log('[Expenses] Refreshed expense list:', { count: res.content.length })
           setExpenses(res.content)
           setExpensesPage(0)
           setExpensesTotalPages(res.totalPages)
@@ -228,6 +248,7 @@ export default function Expenses() {
         expenseService.getMyExpenses().then(setExpenses)
       }
     } catch (err: any) {
+      console.error('[Expenses] Failed to create expense:', err)
       toast.error(err?.response?.data?.message || 'Failed to create expense')
     } finally {
       setCreating(false)
@@ -236,13 +257,16 @@ export default function Expenses() {
 
   const handleApprove = async () => {
     if (!selectedExpense) return
+    console.log('[Expenses] Approving expense:', { id: selectedExpense.id, status: selectedExpense.status })
     setActionLoading(true)
     try {
       const updated = await expenseService.approveExpense(selectedExpense.id)
+      console.log('[Expenses] Expense approved:', { id: updated.id })
       setSelectedExpense(updated)
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense approved')
     } catch (err: any) {
+      console.error('[Expenses] Failed to approve expense:', err)
       toast.error(err?.response?.data?.message || 'Failed to approve expense')
     } finally {
       setActionLoading(false)
@@ -251,14 +275,17 @@ export default function Expenses() {
 
   const handleReject = async () => {
     if (!selectedExpense) return
+    console.log('[Expenses] Rejecting expense:', { id: selectedExpense.id, reason: rejectReason })
     setActionLoading(true)
     try {
       const updated = await expenseService.rejectExpense(selectedExpense.id, rejectReason || undefined)
+      console.log('[Expenses] Expense rejected:', { id: updated.id })
       setSelectedExpense(updated)
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense rejected')
       setRejectReason('')
     } catch (err: any) {
+      console.error('[Expenses] Failed to reject expense:', err)
       toast.error(err?.response?.data?.message || 'Failed to reject expense')
     } finally {
       setActionLoading(false)
@@ -271,6 +298,7 @@ export default function Expenses() {
       toast.error('Please fill all fields')
       return
     }
+    console.log('[Expenses] Saving budget:', { editingBudgetId, category: budgetForm.category, allocatedAmount: budgetForm.allocatedAmount })
     setBudgetSaving(true)
     try {
       const payload = {
@@ -281,15 +309,18 @@ export default function Expenses() {
       }
       if (editingBudgetId) {
         const updated = await expenseService.updateBudget(editingBudgetId, payload)
+        console.log('[Expenses] Budget updated:', { id: updated.id, allocatedAmount: updated.allocatedAmount })
         setBudgets(prev => prev.map(b => b.id === editingBudgetId ? updated : b))
         toast.success('Budget updated')
       } else {
         const created = await expenseService.createBudget(payload)
+        console.log('[Expenses] Budget created:', { id: created.id, category: created.category })
         setBudgets(prev => [...prev, created])
         toast.success('Budget created')
       }
       closeModal()
     } catch (err: any) {
+      console.error('[Expenses] Failed to save budget:', err)
       toast.error(err?.response?.data?.message || 'Failed to save budget')
     } finally {
       setBudgetSaving(false)
@@ -328,6 +359,7 @@ export default function Expenses() {
   const budgetByCategory = (cat: ExpenseCategory) => budgets.find(b => b.category === cat)
 
   useEffect(() => {
+    console.log('[Expenses] Filters changed, resetting page', { categoryFilter, statusFilter, searchQuery })
     setExpensesPage(0)
   }, [categoryFilter, statusFilter, searchQuery])
 

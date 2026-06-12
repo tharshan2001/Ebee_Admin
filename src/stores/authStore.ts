@@ -6,6 +6,7 @@ import type { AxiosError } from 'axios';
 
 interface AuthState {
   user: UserProfileResponse | null;
+  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
@@ -18,8 +19,9 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
+      token: null,
       isAuthenticated: false,
       isLoading: false,
       error: null,
@@ -39,9 +41,12 @@ export const useAuthStore = create<AuthState>()(
             status: 'active',
             createdAt: new Date().toISOString(),
           };
+          const token = authData.token || null;
+          (window as any).__AUTH_TOKEN__ = token;
           console.log('[AuthStore] Setting user state:', user);
           set({
             user,
+            token,
             isAuthenticated: true,
             isLoading: false,
           });
@@ -64,8 +69,10 @@ export const useAuthStore = create<AuthState>()(
         } catch {
           // Silently handle logout errors
         } finally {
+          (window as any).__AUTH_TOKEN__ = null;
           set({
             user: null,
+            token: null,
             isAuthenticated: false,
             isLoading: false,
             error: null,
@@ -83,11 +90,12 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage',
-      partialize: (state) => ({ user: state.user }),
+      partialize: (state) => ({ user: state.user, token: state.token }),
       onRehydrateStorage: () => (state) => {
         console.log('[AuthStore] Rehydrating, stored user:', state?.user);
         if (state?.user) {
           state.isAuthenticated = true;
+          (window as any).__AUTH_TOKEN__ = state.token;
         }
       },
     }

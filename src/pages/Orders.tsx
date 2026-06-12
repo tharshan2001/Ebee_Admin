@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Image } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
@@ -52,6 +52,7 @@ export default function Orders() {
   
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [allProducts, setAllProducts] = useState<ProductResponse[]>([]);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
 
   const [formData, setFormData] = useState({
@@ -76,6 +77,12 @@ export default function Orders() {
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
   const agentRef = useRef<HTMLDivElement>(null);
 
+  const [customers, setCustomers] = useState<CustomerResponse[]>([]);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const customerRef = useRef<HTMLDivElement>(null);
+
   const [productSearch, setProductSearch] = useState<string[]>([]);
   const [activeProductIndex, setActiveProductIndex] = useState<number | null>(null);
   const productsRef = useRef<HTMLDivElement>(null);
@@ -87,6 +94,9 @@ export default function Orders() {
       }
       if (productsRef.current && !productsRef.current.contains(e.target as Node)) {
         setActiveProductIndex(null);
+      }
+      if (customerRef.current && !customerRef.current.contains(e.target as Node)) {
+        setShowCustomerDropdown(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -105,6 +115,17 @@ export default function Orders() {
       )
     );
   }, [agents, agentSearch]);
+
+  const filteredCustomers = useMemo(() => {
+    if (!customerSearch.trim()) return customers;
+    const q = customerSearch.toLowerCase();
+    return customers.filter(c =>
+      c.firstName.toLowerCase().includes(q) ||
+      c.lastName.toLowerCase().includes(q) ||
+      `${c.firstName} ${c.lastName}`.toLowerCase().includes(q) ||
+      c.phoneNumber.includes(q)
+    );
+  }, [customers, customerSearch]);
 
   useEffect(() => {
     fetchOrders();
@@ -139,9 +160,11 @@ export default function Orders() {
     Promise.all([
       viewingOrder.agentId ? agentService.getAgentById(viewingOrder.agentId) : Promise.resolve(null),
       viewingOrder.customerId ? customerService.getCustomerById(viewingOrder.customerId) : Promise.resolve(null),
-    ]).then(([agent, customer]) => {
+      productService.getActiveProducts(),
+    ]).then(([agent, customer, productsData]) => {
       setOrderAgent(agent);
       setOrderCustomer(customer);
+      setAllProducts(productsData);
     }).catch(() => {}).finally(() => setOrderDetailLoading(false));
   }, [viewingOrder]);
 
@@ -158,19 +181,23 @@ export default function Orders() {
   const openCreateModal = async () => {
     setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
     setAgentSearch('');
+    setCustomerSearch('');
+    setSelectedCustomerId(null);
     setIsDirectOrder(false);
     setOrderItems([]);
     setProductSearch([]);
     setActiveProductIndex(null);
     try {
-      const [agentsData, productsData] = await Promise.all([
+      const [agentsData, productsData, customersData] = await Promise.all([
         agentService.getAllAgents(),
         productService.getActiveProducts(),
+        customerService.getAllCustomers(),
       ]);
       setAgents(agentsData);
       setProducts(productsData.filter(p => (p.inventory?.availableQuantity || 0) > 0));
+      setCustomers(customersData);
     } catch (err) {
-      console.error('Failed to load agents/products:', err);
+      console.error('Failed to load agents/products/customers:', err);
     }
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
@@ -208,6 +235,18 @@ export default function Orders() {
       p.itemCode.toLowerCase().includes(q)
     );
   };
+
+  const productsByCode = useMemo(() => {
+    const map: Record<string, ProductResponse> = {};
+    for (const p of products) map[p.itemCode] = p;
+    return map;
+  }, [products]);
+
+  const productsById = useMemo(() => {
+    const map: Record<string, ProductResponse> = {};
+    for (const p of allProducts) map[p.id] = p;
+    return map;
+  }, [allProducts]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -640,14 +679,56 @@ export default function Orders() {
                     </div>
                   </div>
                 )}
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Phone *</Label>
-                  <Input
-                    value={formData.customerPhoneNumber}
-                    onChange={(e) => setFormData({ ...formData, customerPhoneNumber: e.target.value })}
-                    placeholder="0712345678"
-                    className="h-8 text-sm"
-                  />
+                <div ref={customerRef}>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Customer *</Label>
+                  <div className="relative">
+                    <Input
+                      value={customerSearch}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCustomerSearch(val);
+                        if (selectedCustomerId) setSelectedCustomerId(null);
+                        setFormData({ ...formData, customerPhoneNumber: val });
+                        setShowCustomerDropdown(true);
+                      }}
+                      onFocus={() => setShowCustomerDropdown(true)}
+                      placeholder="Search by name or phone..."
+                      className="h-8 text-sm pr-8"
+                    />
+                    {selectedCustomerId && !customerSearch && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Selected: {customers.find(c => c.id === selectedCustomerId)?.firstName}{' '}
+                        {customers.find(c => c.id === selectedCustomerId)?.lastName} (
+                        {customers.find(c => c.id === selectedCustomerId)?.phoneNumber})
+                      </p>
+                    )}
+                    {showCustomerDropdown && (
+                      <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                        {filteredCustomers.length === 0 ? (
+                          <EmptyState icon={User} title="No customers found" size="sm" />
+                        ) : filteredCustomers.slice(0, 20).map(c => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className={cn(
+                              'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
+                              selectedCustomerId === c.id && 'bg-accent'
+                            )}
+                            onClick={() => {
+                              setFormData({ ...formData, customerPhoneNumber: c.phoneNumber });
+                              setCustomerSearch(`${c.firstName} ${c.lastName} (${c.phoneNumber})`);
+                              setSelectedCustomerId(c.id);
+                              setShowCustomerDropdown(false);
+                            }}
+                          >
+                            <span className="font-medium">{c.firstName} {c.lastName}</span>
+                            <span className="text-muted-foreground">- {c.phoneNumber}</span>
+                            {selectedCustomerId === c.id && <Check className="h-3 w-3 ml-auto text-primary" />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
@@ -666,8 +747,17 @@ export default function Orders() {
                 </Button>
               </div>
               <div ref={productsRef} className="space-y-2">
-                {orderItems.map((item, idx) => (
+                {orderItems.map((item, idx) => {
+                  const selectedProduct = item.productItemCode ? productsByCode[item.productItemCode] : undefined;
+                  return (
                   <div key={idx} className="flex gap-2 items-start">
+                    <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center mt-0.5">
+                      {selectedProduct && selectedProduct.imageUrls.length > 0 ? (
+                        <img src={selectedProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
+                      )}
+                    </div>
                     <div className="flex-1 relative">
                       <Input
                         value={productSearch[idx] || ''}
@@ -705,6 +795,13 @@ export default function Orders() {
                                 setActiveProductIndex(null);
                               }}
                             >
+                              <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                                {p.imageUrls.length > 0 ? (
+                                  <img src={p.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                )}
+                              </div>
                               <span className="font-medium truncate">{p.name}</span>
                               <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
                               <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
@@ -729,7 +826,8 @@ export default function Orders() {
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                ))}
+                  );
+                })}
                 {orderItems.length === 0 && (
                   <p className="text-xs text-muted-foreground py-2">Click "Add Product" to add items</p>
                 )}
@@ -819,15 +917,27 @@ export default function Orders() {
                 </div>
                 <div className="mt-3 space-y-1.5">
                   <p className="text-xs font-medium text-muted-foreground">Items ({viewingOrder.items.length})</p>
-                  {viewingOrder.items.map((item, idx) => (
+                  {viewingOrder.items.map((item, idx) => {
+                    const viewProduct = allProducts.length > 0 ? productsById[item.productId] : undefined;
+                    return (
                     <div key={idx} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium truncate">{item.productName}</p>
-                        <p className="text-[11px] text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="w-8 h-8 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                          {viewProduct && viewProduct.imageUrls.length > 0 ? (
+                            <img src={viewProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <Package className="w-4 h-4 text-muted-foreground/40" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium truncate">{item.productName}</p>
+                          <p className="text-[11px] text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
+                        </div>
                       </div>
                       <p className="text-xs font-medium tabular-nums shrink-0 ml-4">LKR {item.subtotal.toLocaleString()}</p>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
 

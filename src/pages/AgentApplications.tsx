@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import {
   ArrowLeft,
   FileText,
@@ -57,18 +57,6 @@ export default function AgentApplications() {
   const [deleteTarget, setDeleteTarget] = useState<AgentApplicationResponse | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const closeModal = useCallback(() => {
-    updateSearchParams({ mode: undefined, appId: undefined })
-  }, [updateSearchParams])
-
-  useEffect(() => {
-    if (appId && mode) {
-      agentApplicationService.getById(appId).then(setSelectedApp).catch(() => setSelectedApp(null))
-    } else {
-      setSelectedApp(null)
-    }
-  }, [appId, mode])
-
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
@@ -82,6 +70,18 @@ export default function AgentApplications() {
       return next
     }, { replace: true })
   }, [setSearchParams])
+
+  const closeModal = useCallback(() => {
+    updateSearchParams({ mode: undefined, appId: undefined })
+  }, [updateSearchParams])
+
+  useEffect(() => {
+    if (appId && mode) {
+      agentApplicationService.getById(appId).then(setSelectedApp).catch(() => setSelectedApp(null))
+    } else {
+      setSelectedApp(null)
+    }
+  }, [appId, mode])
 
   const fetchApplications = useCallback(async () => {
     try {

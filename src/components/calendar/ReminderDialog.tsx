@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { X, Trash2, Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { reminderService } from '@/services/reminderService'
 import type { Reminder, CreateReminderRequest, ReminderPriority } from '@/types/reminder'
 

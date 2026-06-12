@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { Upload, Trash2, Globe, Link, ExternalLink, Calendar, Pencil, Activity } from 'lucide-react'

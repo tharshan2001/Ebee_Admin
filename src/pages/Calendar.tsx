@@ -36,7 +36,7 @@ import { cn } from '@/lib/utils'
 import { reminderService } from '@/services/reminderService'
 import ReminderDialog from '@/components/calendar/ReminderDialog'
 import type { Reminder } from '@/types/reminder'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 
 const todayStr = () => format(new Date(), 'yyyy-MM-dd')
 

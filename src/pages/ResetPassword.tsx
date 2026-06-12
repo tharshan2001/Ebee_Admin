@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { authService } from '@/services/authService'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,10 +16,16 @@ export default function ResetPassword() {
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
+  const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@#$%^&+=!]).{8,}$/
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (newPassword.length < 8) {
+      setError('Password must be at least 8 characters')
+      return
+    }
+    if (!PASSWORD_REGEX.test(newPassword)) {
+      setError('Password must contain at least one uppercase letter, one lowercase letter, one digit, and one special character (@#$%^&+=!)')
       return
     }
     if (newPassword !== confirmPassword) {

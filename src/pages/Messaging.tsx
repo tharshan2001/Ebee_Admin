@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { formatDistanceToNow } from 'date-fns'
 import {
   MessageSquare,

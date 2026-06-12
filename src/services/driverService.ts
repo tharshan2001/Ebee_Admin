@@ -11,7 +11,6 @@ export interface DriverResponse {
   availability: 'AVAILABLE' | 'ON_TRIP' | 'OFFLINE' | 'SUSPENDED';
   isActive: boolean;
   createdAt: string;
-  generatedPassword?: string;
 }
 
 export interface CreateDriverRequest {

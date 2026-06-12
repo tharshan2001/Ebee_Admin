@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { commissionService, type CommissionResponse, type PendingPaymentResponse, type PayBatchResponse } from '../services/commissionService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';

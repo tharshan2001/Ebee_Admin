@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
-import './dashboard-styles.css'
 import {
   TrendingUp, ShoppingCart, Cookie, Users, Truck, Package,
   Activity, BarChart3, Loader2,
@@ -54,8 +53,19 @@ const STATUS_COLORS: Record<string, string> = {
   CONFIRMED: '#0891b2',
 }
 
+function getPreviousPeriod(period: string): string | null {
+  const map: Record<string, string> = {
+    today: 'yesterday',
+    this_week: 'last_week',
+    this_month: 'last_month',
+    this_quarter: 'last_quarter',
+    this_year: 'last_year',
+  }
+  return map[period] ?? null
+}
+
 function pctChange(current: number, previous: number) {
-  if (!previous) return { change: '', trend: 'up' as const }
+  if (!previous || current === previous) return undefined
   const pct = ((current - previous) / previous) * 100
   return {
     change: `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`,
@@ -88,6 +98,7 @@ export default function Dashboard() {
 
   // — state bags —
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
+  const [prevSalesSummary, setPrevSalesSummary] = useState<SalesSummary | null>(null)
   const [salesTrend, setSalesTrend] = useState<SalesTrend[]>([])
   const [salesBySource, setSalesBySource] = useState<SalesBySource | null>(null)
   const [salesByStatus, setSalesByStatus] = useState<SalesByStatus[]>([])
@@ -252,6 +263,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     setLoading(true)
+    const prevPeriod = getPreviousPeriod(period)
+    const prevPromise = prevPeriod
+      ? reportService.getSalesSummary(prevPeriod).catch(() => null)
+      : Promise.resolve(null)
     Promise.allSettled([
       reportService.getSalesSummary(period),
       reportService.getSalesTrend(period),
@@ -281,8 +296,9 @@ export default function Dashboard() {
       reportService.getCommissionLiability(),
       reportService.getActivityAuditSummary(period),
       orderService.getAllOrders(),
+      prevPromise,
     ]).then((results) => {
-      const [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27] = results
+      const [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28] = results
       if (r0.status === 'fulfilled') setSalesSummary(r0.value)
       if (r1.status === 'fulfilled') setSalesTrend(r1.value)
       if (r2.status === 'fulfilled') setSalesBySource(r2.value)
@@ -314,6 +330,7 @@ export default function Dashboard() {
         const today = new Date().toISOString().split('T')[0]
         setTodayOrders(r27.value.filter((o: OrderResponse) => o.createdAt.startsWith(today)).reverse().slice(0, 10))
       }
+      if (r28.status === 'fulfilled') setPrevSalesSummary(r28.value)
     }).finally(() => setLoading(false))
   }, [period])
 
@@ -378,24 +395,19 @@ export default function Dashboard() {
                 {[{
                   title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
                   icon: IconMoneybagPlus, color: 'bg-emerald-500/60',
-                  change: s ? pctChange(s.totalRevenue, s.previousPeriod.totalRevenue) : undefined,
+                  change: s ? pctChange(s.totalRevenue, prevSalesSummary?.totalRevenue ?? 0) : undefined,
                 }, {
                   title: 'Total Orders', value: s ? String(s.totalOrders) : '0',
                   icon: ShoppingCart, color: 'bg-blue-500/60',
-                  change: s ? pctChange(s.totalOrders, s.previousPeriod.totalOrders) : undefined,
+                  change: s ? pctChange(s.totalOrders, prevSalesSummary?.totalOrders ?? 0) : undefined,
                 }, {
                   title: 'Avg Order Value', value: s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0',
                   icon: Receipt, color: 'bg-violet-500/60',
-                  change: s ? (() => {
-                    const prevAOV = s.previousPeriod.totalOrders > 0
-                      ? s.previousPeriod.totalRevenue / s.previousPeriod.totalOrders
-                      : 0;
-                    return prevAOV > 0 ? pctChange(s.averageOrderValue, prevAOV) : undefined;
-                  })() : undefined,
+                  change: s ? pctChange(s.averageOrderValue, prevSalesSummary?.averageOrderValue ?? 0) : undefined,
                 }, {
                   title: 'Commission', value: s ? fmtCompact(s.totalCommission) : 'LKR 0',
                   icon: Cookie, color: 'bg-amber-500/60',
-                  change: s ? pctChange(s.totalCommission, s.previousPeriod.totalCommission) : undefined,
+                  change: s ? pctChange(s.totalCommission, prevSalesSummary?.totalCommission ?? 0) : undefined,
                 }].map((kpi) => (
                   <motion.div key={kpi.title} variants={staggerItem}>
                     <MetricCard

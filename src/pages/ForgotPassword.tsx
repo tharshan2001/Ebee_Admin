@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { authService } from '@/services/authService'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,8 +21,8 @@ export default function ForgotPassword() {
       await authService.forgotPassword(email)
       toast.success('OTP sent to your email and phone')
       navigate(`/verify-otp?email=${encodeURIComponent(email)}`)
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to send OTP')
+    } catch {
+      setError('Failed to send OTP. Please try again later.')
     } finally {
       setLoading(false)
     }

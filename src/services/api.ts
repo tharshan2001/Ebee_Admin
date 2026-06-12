@@ -1,4 +1,5 @@
 import axios, { type AxiosResponse, type AxiosError } from 'axios';
+import { toast } from '@/lib/toast';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -12,6 +13,12 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  // Attach Bearer token for authenticated endpoints
+  const token = (window as any).__AUTH_TOKEN__;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
   // Remove Content-Type for FormData requests to let browser set it with boundary
   if (config.data instanceof FormData) {
     delete config.headers['Content-Type'];
@@ -30,6 +37,8 @@ api.interceptors.response.use(
   (error: AxiosError) => {
     if (!error.response) {
       window.location.href = '/login?reason=network_error';
+    } else if (error.response.status === 429) {
+      toast.error('Too many requests. Please slow down and try again.');
     } else {
       const reason = REASON_MAP[error.response.status];
       if (reason) {

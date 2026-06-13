@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Progress, ProgressIndicator, ProgressTrack, ProgressValue, ProgressLabel } from '@/components/ui/progress'
+
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
@@ -22,7 +22,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
 import {
-  Receipt, Wallet, Plus, Search, ChevronLeft, ChevronRight, X,
+  Receipt, Plus, Search, ChevronLeft, ChevronRight, X,
   Plane, Fuel, Package, Zap, Wrench, MoreHorizontal, Loader2, FileText,
   CheckCircle2, XCircle, Clock, ExternalLink, Upload, Trash2, ArrowUpDown,
 } from 'lucide-react'
@@ -32,7 +32,6 @@ import {
   type ExpenseResponse,
   type ExpenseCategory,
   type ExpenseStatus,
-  type BudgetResponse,
   EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_LABELS,
 } from '@/services/expenseService'
@@ -90,7 +89,6 @@ export default function Expenses() {
   const currentTab = searchParams.get('tab') || 'expenses'
   const mode = searchParams.get('mode')
   const expenseId = searchParams.get('id')
-  const budgetId = searchParams.get('budgetId')
 
   // Expenses state
   const [expenses, setExpenses] = useState<ExpenseResponse[]>([])
@@ -119,20 +117,6 @@ export default function Expenses() {
   // Approve/reject
   const [rejectReason, setRejectReason] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
-
-  // Budgets state
-  const [budgets, setBudgets] = useState<BudgetResponse[]>([])
-  const [budgetsLoading, setBudgetsLoading] = useState(false)
-
-  // Budget form
-  const [budgetForm, setBudgetForm] = useState({
-    category: '' as ExpenseCategory | '',
-    periodStart: '',
-    periodEnd: '',
-    allocatedAmount: '',
-  })
-  const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null)
-  const [budgetSaving, setBudgetSaving] = useState(false)
 
   const updateSearchParams = (updates: Record<string, string | undefined>) => {
     console.log('[Expenses] Updating search params:', updates)
@@ -169,23 +153,6 @@ export default function Expenses() {
       .finally(() => setExpensesLoading(false))
   }, [currentTab, expensesPage, isAdmin])
 
-  // Fetch budgets
-  useEffect(() => {
-    if (currentTab !== 'budgets') return
-    console.log('[Expenses] Fetching budgets')
-    setBudgetsLoading(true)
-    expenseService.getAllBudgets()
-      .then((data) => {
-        console.log('[Expenses] Budgets fetched', { count: data.length })
-        setBudgets(data)
-      })
-      .catch((err) => {
-        console.error('[Expenses] Failed to fetch budgets', err)
-        toast.error('Failed to load budgets')
-      })
-      .finally(() => setBudgetsLoading(false))
-  }, [currentTab])
-
   // Fetch expense detail
   useEffect(() => {
     if (mode === 'view' && expenseId) {
@@ -207,12 +174,10 @@ export default function Expenses() {
   }, [mode, expenseId])
 
   const closeModal = () => {
-    updateSearchParams({ mode: undefined, id: undefined, budgetId: undefined })
+    updateSearchParams({ mode: undefined, id: undefined })
     setRejectReason('')
     setCreateForm({ category: '', amount: '', description: '', dateIncurred: new Date().toISOString().split('T')[0] })
     setReceiptFile(null)
-    setEditingBudgetId(null)
-    setBudgetForm({ category: '', periodStart: '', periodEnd: '', allocatedAmount: '' })
   }
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -292,71 +257,12 @@ export default function Expenses() {
     }
   }
 
-  const handleSaveBudget = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!budgetForm.category || !budgetForm.periodStart || !budgetForm.periodEnd || !budgetForm.allocatedAmount) {
-      toast.error('Please fill all fields')
-      return
-    }
-    console.log('[Expenses] Saving budget:', { editingBudgetId, category: budgetForm.category, allocatedAmount: budgetForm.allocatedAmount })
-    setBudgetSaving(true)
-    try {
-      const payload = {
-        category: budgetForm.category as ExpenseCategory,
-        periodStart: budgetForm.periodStart,
-        periodEnd: budgetForm.periodEnd,
-        allocatedAmount: parseFloat(budgetForm.allocatedAmount),
-      }
-      if (editingBudgetId) {
-        const updated = await expenseService.updateBudget(editingBudgetId, payload)
-        console.log('[Expenses] Budget updated:', { id: updated.id, allocatedAmount: updated.allocatedAmount })
-        setBudgets(prev => prev.map(b => b.id === editingBudgetId ? updated : b))
-        toast.success('Budget updated')
-      } else {
-        const created = await expenseService.createBudget(payload)
-        console.log('[Expenses] Budget created:', { id: created.id, category: created.category })
-        setBudgets(prev => [...prev, created])
-        toast.success('Budget created')
-      }
-      closeModal()
-    } catch (err: any) {
-      console.error('[Expenses] Failed to save budget:', err)
-      toast.error(err?.response?.data?.message || 'Failed to save budget')
-    } finally {
-      setBudgetSaving(false)
-    }
-  }
-
-  const openCreateBudget = (category?: ExpenseCategory) => {
-    setEditingBudgetId(null)
-    setBudgetForm({
-      category: category || '',
-      periodStart: '',
-      periodEnd: '',
-      allocatedAmount: '',
-    })
-    updateSearchParams({ tab: 'budgets', mode: 'create' })
-  }
-
-  const openEditBudget = (budget: BudgetResponse) => {
-    setEditingBudgetId(budget.id)
-    setBudgetForm({
-      category: budget.category,
-      periodStart: budget.periodStart,
-      periodEnd: budget.periodEnd,
-      allocatedAmount: String(budget.allocatedAmount),
-    })
-    updateSearchParams({ tab: 'budgets', mode: 'create' })
-  }
-
   const filteredExpenses = expenses.filter(e => {
     if (categoryFilter && e.category !== categoryFilter) return false
     if (statusFilter && e.status !== statusFilter) return false
     if (searchQuery && !e.description.toLowerCase().includes(searchQuery.toLowerCase())) return false
     return true
   })
-
-  const budgetByCategory = (cat: ExpenseCategory) => budgets.find(b => b.category === cat)
 
   useEffect(() => {
     console.log('[Expenses] Filters changed, resetting page', { categoryFilter, statusFilter, searchQuery })
@@ -377,10 +283,6 @@ export default function Expenses() {
             <TabsTrigger value="expenses" className="gap-1.5">
               <Receipt className="h-4 w-4" />
               Expenses
-            </TabsTrigger>
-            <TabsTrigger value="budgets" className="gap-1.5">
-              <Wallet className="h-4 w-4" />
-              Budgets
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -537,97 +439,7 @@ export default function Expenses() {
             </div>
           </TabsContent>
 
-          {/* Budgets Tab */}
-          <TabsContent value="budgets">
-            {budgetsLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                <SkeletonCard /><SkeletonCard /><SkeletonCard />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {EXPENSE_CATEGORIES.map(cat => {
-                  const Icon = CATEGORY_ICONS[cat]
-                  const bgColor = CATEGORY_BG_COLORS[cat]
-                  const budget = budgetByCategory(cat)
-                  return (
-                    <Card key={cat} className="overflow-hidden">
-                      <CardContent className="p-5 space-y-3">
-                        <div className="flex items-center gap-3">
-                          <div className={cn('flex items-center justify-center w-10 h-10 rounded-lg', bgColor)}>
-                            <Icon className="h-5 w-5" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">{EXPENSE_CATEGORY_LABELS[cat]}</p>
-                            {budget ? (
-                              <p className="text-xs text-muted-foreground">
-                                {formatDate(budget.periodStart)} – {formatDate(budget.periodEnd)}
-                              </p>
-                            ) : (
-                              <p className="text-xs text-muted-foreground">No budget set</p>
-                            )}
-                          </div>
-                          {isAdmin && (
-                            <Button
-                              variant="ghost" size="sm" className="h-7 text-xs"
-                              onClick={() => budget ? openEditBudget(budget) : openCreateBudget(cat)}
-                            >
-                              {budget ? 'Edit' : 'Set Budget'}
-                            </Button>
-                          )}
-                        </div>
-                        {budget ? (
-                          <>
-                            <div className="space-y-1">
-                              <Progress value={budget.utilizationPercent}>
-                                <ProgressTrack className={cn(
-                                  budget.utilizationPercent >= 100 ? 'bg-red-100' :
-                                  budget.utilizationPercent >= 80 ? 'bg-amber-100' : ''
-                                )}>
-                                  <ProgressIndicator className={cn(
-                                    budget.utilizationPercent >= 100 ? 'bg-red-500' :
-                                    budget.utilizationPercent >= 80 ? 'bg-amber-500' :
-                                    'bg-emerald-500'
-                                  )} />
-                                </ProgressTrack>
-                              </Progress>
-                            </div>
-                            <div className="grid grid-cols-3 gap-2 text-center">
-                              <div>
-                                <p className="text-[11px] text-muted-foreground">Allocated</p>
-                                <p className="text-xs font-medium tabular-nums">{formatCurrency(budget.allocatedAmount)}</p>
-                              </div>
-                              <div>
-                                <p className="text-[11px] text-muted-foreground">Spent</p>
-                                <p className="text-xs font-medium tabular-nums">{formatCurrency(budget.spentAmount)}</p>
-                              </div>
-                              <div>
-                                <p className="text-[11px] text-muted-foreground">Remaining</p>
-                                <p className="text-xs font-medium tabular-nums">{formatCurrency(budget.remainingAmount)}</p>
-                              </div>
-                            </div>
-                            <div className="text-center">
-                              <span className={cn(
-                                'text-xs font-medium',
-                                budget.utilizationPercent >= 100 ? 'text-red-600' :
-                                budget.utilizationPercent >= 80 ? 'text-amber-600' :
-                                'text-emerald-600'
-                              )}>
-                                {budget.utilizationPercent.toFixed(1)}% utilized
-                              </span>
-                            </div>
-                          </>
-                        ) : (
-                          <p className="text-xs text-muted-foreground text-center py-2">
-                            No budget allocated for this category
-                          </p>
-                        )}
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </div>
-            )}
-          </TabsContent>
+
         </Tabs>
       </div>
 
@@ -878,73 +690,7 @@ export default function Expenses() {
         </DialogContent>
       </Dialog>
 
-      {/* Create/Edit Budget Dialog */}
-      <Dialog open={mode === 'create' && currentTab === 'budgets'} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{editingBudgetId ? 'Edit Budget' : 'Create Budget'}</DialogTitle>
-            <DialogDescription>
-              {editingBudgetId ? 'Update the spending limit for this category' : 'Set a spending limit for a category'}
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSaveBudget} className="space-y-4">
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Category *</Label>
-              <Select
-                value={budgetForm.category}
-                onValueChange={(v) => setBudgetForm({ ...budgetForm, category: v as ExpenseCategory })}
-                disabled={!!editingBudgetId}
-              >
-                <SelectTrigger className="w-full h-8 text-sm">
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {EXPENSE_CATEGORIES.map(cat => (
-                    <SelectItem key={cat} value={cat}>{EXPENSE_CATEGORY_LABELS[cat]}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Period Start *</Label>
-                <Input
-                  type="date"
-                  value={budgetForm.periodStart}
-                  onChange={(e) => setBudgetForm({ ...budgetForm, periodStart: e.target.value })}
-                  className="h-8 text-sm"
-                />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Period End *</Label>
-                <Input
-                  type="date"
-                  value={budgetForm.periodEnd}
-                  onChange={(e) => setBudgetForm({ ...budgetForm, periodEnd: e.target.value })}
-                  className="h-8 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Allocated Amount (LKR) *</Label>
-              <Input
-                type="number" min="0" step="0.01"
-                value={budgetForm.allocatedAmount}
-                onChange={(e) => setBudgetForm({ ...budgetForm, allocatedAmount: e.target.value })}
-                placeholder="0.00"
-                className="h-8 text-sm"
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={closeModal}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={budgetSaving}>
-                {budgetSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {editingBudgetId ? 'Update Budget' : 'Create Budget'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+
     </div>
   )
 }

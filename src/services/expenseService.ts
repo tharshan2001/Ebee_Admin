@@ -36,26 +36,6 @@ export interface CreateExpenseRequest {
   driverId?: string | null;
 }
 
-export interface BudgetResponse {
-  id: string;
-  category: ExpenseCategory;
-  periodStart: string;
-  periodEnd: string;
-  allocatedAmount: number;
-  spentAmount: number;
-  remainingAmount: number;
-  utilizationPercent: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CreateBudgetRequest {
-  category: ExpenseCategory;
-  periodStart: string;
-  periodEnd: string;
-  allocatedAmount: number;
-}
-
 interface ApiResponse<T> {
   success: boolean;
   message: string;
@@ -132,25 +112,6 @@ export const expenseService = {
     return response.data.data!;
   },
 
-  getAllBudgets: async (): Promise<BudgetResponse[]> => {
-    const response = await api.get<ApiResponse<BudgetResponse[]>>('/api/expenses/budgets');
-    return response.data.data ?? [];
-  },
-
-  getBudgetById: async (id: string): Promise<BudgetResponse> => {
-    const response = await api.get<ApiResponse<BudgetResponse>>(`/api/expenses/budgets/${id}`);
-    return response.data.data!;
-  },
-
-  createBudget: async (data: CreateBudgetRequest): Promise<BudgetResponse> => {
-    const response = await api.post<ApiResponse<BudgetResponse>>('/api/expenses/budgets', data);
-    return response.data.data!;
-  },
-
-  updateBudget: async (id: string, data: CreateBudgetRequest): Promise<BudgetResponse> => {
-    const response = await api.put<ApiResponse<BudgetResponse>>(`/api/expenses/budgets/${id}`, data);
-    return response.data.data!;
-  },
 };
 
 export default expenseService;

@@ -66,7 +66,6 @@ export default function Categories() {
       setCategories(data)
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load categories')
-      toast.error(err.response?.data?.message || 'Failed to load categories')
     } finally {
       setLoading(false)
     }
@@ -89,7 +88,6 @@ export default function Categories() {
       await loadCategories()
       toast.success('Category created')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to create category')
       toast.error(err.response?.data?.message || 'Failed to create category')
     } finally {
       setCreating(false)
@@ -119,7 +117,6 @@ export default function Categories() {
       await loadCategories()
       toast.success('Category renamed')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to rename category')
       toast.error(err.response?.data?.message || 'Failed to rename category')
     } finally {
       setSavingId(null)
@@ -137,7 +134,6 @@ export default function Categories() {
       await loadCategories()
       toast.success('Category deleted')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to delete category')
       toast.error(err.response?.data?.message || 'Failed to delete category')
     } finally {
       setDeleting(false)

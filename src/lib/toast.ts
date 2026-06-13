@@ -1,11 +1,9 @@
 import { toast as sonnerToast } from 'sonner'
 
 function autoStyle(msg: string) {
-  const len = msg.length
-  if (len > 120) return { style: { width: '560px' } as const }
-  if (len > 80) return { style: { width: '480px' } as const }
-  if (len > 40) return { style: { width: '420px' } as const }
-  return {}
+  const len = msg.trim().length
+  const width = Math.min(560, Math.max(320, 280 + len * 3))
+  return { style: { width: `${width}px` } as const }
 }
 
 export const toast = {

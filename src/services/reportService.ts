@@ -213,6 +213,7 @@ export interface ProfitLoss {
   grossProfit: number
   grossMargin: number
   totalCommissions: number
+  totalExpenses: number
   netProfit: number
   period: PeriodRange
 }

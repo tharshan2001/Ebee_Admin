@@ -240,7 +240,7 @@ export default function ProductList() {
       closeModal()
     } catch (error) {
       console.error('[Products] Failed to save product:', error);
-      toast.error(`Failed to save product: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
+      toast.error('Failed to save product. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -306,7 +306,7 @@ export default function ProductList() {
       setProducts(data);
     } catch (error) {
       console.error('Failed:', error);
-      toast.error(`Failed: ${error instanceof Error ? error.message : 'Unknown error'}`, { style: { width: '420px' } });
+      toast.error('Failed to update stock. Please try again.');
     } finally {
       setStockAdjusting(false);
     }
@@ -535,7 +535,7 @@ export default function ProductList() {
                   if (newFiles.length <= remaining) {
                     setImages([...images, ...newFiles])
                   } else {
-                    toast.error(`Maximum 10 images allowed. You can add ${remaining} more.`, { style: { width: '420px' } })
+                    toast.error(`Maximum 10 images allowed. You can add ${remaining} more.`)
                   }
                   e.target.value = ''
                 }}

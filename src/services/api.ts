@@ -32,13 +32,19 @@ const REASON_MAP: Record<number, string> = {
   403: 'forbidden',
 };
 
+let lastRateLimitToastAt = 0;
+
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
   (error: AxiosError) => {
     if (!error.response) {
       window.location.href = '/login?reason=network_error';
     } else if (error.response.status === 429) {
-      toast.error('Too many requests. Please slow down and try again.');
+      const now = Date.now();
+      if (now - lastRateLimitToastAt > 5000) {
+        toast.error('Too many requests. Please slow down and try again.');
+        lastRateLimitToastAt = now;
+      }
     } else {
       const reason = REASON_MAP[error.response.status];
       if (reason) {

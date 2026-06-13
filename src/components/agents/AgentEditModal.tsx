@@ -77,7 +77,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
       onSuccess(updated)
       onClose()
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update agent', { style: { width: '420px' } })
+      toast.error(err.response?.data?.message || 'Failed to update agent')
     } finally {
       setLoading(false)
     }

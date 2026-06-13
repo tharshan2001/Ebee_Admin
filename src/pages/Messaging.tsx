@@ -136,7 +136,7 @@ export default function Messaging() {
       setAgents(agentData)
       setCustomers(customerData)
     } catch {
-      // silent
+      toast.error('Failed to load recipients')
     } finally {
       setLoadingOptions(false)
     }

@@ -89,7 +89,9 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
       onSuccess()
       onClose()
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to create agent')
+      const message = err.response?.data?.message || 'Failed to create agent'
+      setError(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }

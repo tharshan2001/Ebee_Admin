@@ -574,6 +574,7 @@ export default function Dashboard() {
                       <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalCommissions)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Expenses</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalExpenses)}` : '0'}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
                     </div>
                   </CardContent>

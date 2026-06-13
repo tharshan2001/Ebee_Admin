@@ -191,6 +191,7 @@ export default function Commissions() {
       const result = await commissionService.payBatch({ commissionIds: selectedPayIds });
       setPayResult(result);
       setDialogView('result');
+      toast.success(`Batch payment completed: ${result.commissionsPaid} commissions paid`);
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Batch payment failed');
     } finally {

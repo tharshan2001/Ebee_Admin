@@ -198,6 +198,7 @@ export default function Orders() {
       setCustomers(customersData);
     } catch (err) {
       console.error('Failed to load agents/products/customers:', err);
+      toast.error('Failed to load order form data. Please try again.');
     }
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)

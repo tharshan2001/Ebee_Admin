@@ -28,7 +28,9 @@ export default function VerifyOtp() {
       toast.success('OTP verified')
       navigate(`/reset-password?token=${encodeURIComponent(resetToken)}`)
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Invalid or expired OTP')
+      const message = err.response?.data?.message || 'Invalid or expired OTP'
+      setError(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }

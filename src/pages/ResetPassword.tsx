@@ -39,7 +39,9 @@ export default function ResetPassword() {
       toast.success('Password reset successfully. Please sign in.')
       navigate('/login')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Invalid or expired reset token')
+      const message = err.response?.data?.message || 'Invalid or expired reset token'
+      setError(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }

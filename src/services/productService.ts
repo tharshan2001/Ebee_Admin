@@ -51,6 +51,16 @@ export interface ApiResponse<T> {
   data: T | null;
 }
 
+export interface PageResponse<T> {
+  content: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 export interface CreateProductRequest {
   name: string;
   itemCode: string;
@@ -75,13 +85,46 @@ export interface StockAdjustRequest {
 
 class ProductService {
   async getAllProducts(): Promise<ProductResponse[]> {
-    const { data } = await api.get<ApiResponse<ProductResponse[]>>('/products');
-    return data.data ?? [];
+    // Fetch all products by iterating through all pages
+    const allProducts: ProductResponse[] = [];
+    let page = 0;
+    const size = 100;
+    let hasMore = true;
+
+    while (hasMore) {
+      const params = new URLSearchParams({ page: String(page), size: String(size) });
+      const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>(`/products?${params}`);
+      const pageData = data.data;
+      if (!pageData?.content?.length) break;
+      allProducts.push(...pageData.content);
+      hasMore = !pageData.last;
+      page++;
+      // Safety limit to prevent infinite loops
+      if (page > 100) break;
+    }
+    return allProducts;
+  }
+
+  async getAllProductsPaginated(params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<ProductResponse>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.search) queryParams.set('search', params.search);
+    const query = queryParams.toString();
+    const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>(`/products${query ? '?' + query : ''}`);
+    return data.data!;
   }
 
   async getActiveProducts(): Promise<ProductResponse[]> {
     const { data } = await api.get<ApiResponse<ProductResponse[]>>('/products/active');
     return data.data ?? [];
+  }
+
+  async searchProducts(search: string, size = 20): Promise<ProductResponse[]> {
+    const params = new URLSearchParams({ search, size: String(size), page: '0' });
+    const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>(`/products?${params}`);
+    return data.data?.content ?? [];
   }
 
   async getProductById(id: string): Promise<ProductResponse> {

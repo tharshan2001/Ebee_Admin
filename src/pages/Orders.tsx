@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Image } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Image, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
@@ -75,16 +75,22 @@ export default function Orders() {
 
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
+  const [searchingAgents, setSearchingAgents] = useState(false);
+  const [searchedAgents, setSearchedAgents] = useState<AgentResponse[]>([]);
   const agentRef = useRef<HTMLDivElement>(null);
 
   const [customers, setCustomers] = useState<CustomerResponse[]>([]);
   const [customerSearch, setCustomerSearch] = useState('');
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
+  const [searchingCustomers, setSearchingCustomers] = useState(false);
+  const [searchedCustomers, setSearchedCustomers] = useState<CustomerResponse[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const customerRef = useRef<HTMLDivElement>(null);
 
   const [productSearch, setProductSearch] = useState<string[]>([]);
   const [activeProductIndex, setActiveProductIndex] = useState<number | null>(null);
+  const [searchingProducts, setSearchingProducts] = useState<Record<number, boolean>>({});
+  const [searchedProducts, setSearchedProducts] = useState<Record<number, ProductResponse[]>>({});
   const productsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -103,29 +109,57 @@ export default function Orders() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const filteredAgents = useMemo(() => {
-    if (!agentSearch.trim()) return agents.filter(a => a.isActive);
-    const q = agentSearch.toLowerCase();
-    return agents.filter(a =>
-      a.isActive && (
-        a.agentCode.toLowerCase().includes(q) ||
-        a.fullName.toLowerCase().includes(q) ||
-        a.email?.toLowerCase().includes(q) ||
-        a.phoneNumber?.includes(q)
-      )
-    );
-  }, [agents, agentSearch]);
+  // Debounced search for agents
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (agentSearch.trim()) {
+        setSearchingAgents(true);
+        agentService.getAllAgents({ search: agentSearch.trim(), size: 20 })
+          .then(setSearchedAgents)
+          .catch(() => setSearchedAgents([]))
+          .finally(() => setSearchingAgents(false));
+      } else {
+        setSearchedAgents([]);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [agentSearch]);
 
-  const filteredCustomers = useMemo(() => {
-    if (!customerSearch.trim()) return customers;
-    const q = customerSearch.toLowerCase();
-    return customers.filter(c =>
-      c.firstName.toLowerCase().includes(q) ||
-      c.lastName.toLowerCase().includes(q) ||
-      `${c.firstName} ${c.lastName}`.toLowerCase().includes(q) ||
-      c.phoneNumber.includes(q)
-    );
-  }, [customers, customerSearch]);
+  // Debounced search for customers
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (customerSearch.trim()) {
+        setSearchingCustomers(true);
+        customerService.getAllCustomers({ search: customerSearch.trim(), size: 20 })
+          .then(setSearchedCustomers)
+          .catch(() => setSearchedCustomers([]))
+          .finally(() => setSearchingCustomers(false));
+      } else {
+        setSearchedCustomers([]);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+    }, [customerSearch]);
+
+  // Debounced search for products (per row)
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    productSearch.forEach((search, idx) => {
+      const timer = setTimeout(() => {
+        if (search.trim()) {
+          setSearchingProducts(prev => ({ ...prev, [idx]: true }));
+          productService.searchProducts(search.trim(), 20)
+            .then(results => setSearchedProducts(prev => ({ ...prev, [idx]: results })))
+            .catch(() => setSearchedProducts(prev => ({ ...prev, [idx]: [] })))
+            .finally(() => setSearchingProducts(prev => ({ ...prev, [idx]: false })));
+        } else {
+          setSearchedProducts(prev => ({ ...prev, [idx]: [] }));
+        }
+      }, 300);
+      timers.push(timer);
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [productSearch]);
 
   useEffect(() => {
     fetchOrders();
@@ -182,22 +216,19 @@ export default function Orders() {
     setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
     setAgentSearch('');
     setCustomerSearch('');
+    setSearchedAgents([]);
+    setSearchedCustomers([]);
     setSelectedCustomerId(null);
     setIsDirectOrder(false);
     setOrderItems([]);
     setProductSearch([]);
     setActiveProductIndex(null);
+    setSearchedProducts({});
     try {
-      const [agentsData, productsData, customersData] = await Promise.all([
-        agentService.getAllAgents(),
-        productService.getActiveProducts(),
-        customerService.getAllCustomers(),
-      ]);
-      setAgents(agentsData);
+      const productsData = await productService.getActiveProducts();
       setProducts(productsData.filter(p => (p.inventory?.availableQuantity || 0) > 0));
-      setCustomers(customersData);
     } catch (err) {
-      console.error('Failed to load agents/products/customers:', err);
+      console.error('Failed to load products:', err);
       toast.error('Failed to load order form data. Please try again.');
     }
     setSearchParams(prev => {
@@ -654,9 +685,16 @@ export default function Orders() {
                       )}
                       {showAgentDropdown && (
                         <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
-                          {filteredAgents.length === 0 ? (
+                          {searchingAgents ? (
+                            <div className="p-4 flex items-center justify-center">
+                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                              <span className="ml-2 text-xs text-muted-foreground">Searching agents...</span>
+                            </div>
+                          ) : searchedAgents.length === 0 && agentSearch.trim() ? (
                             <EmptyState icon={Users} title="No agents found" size="sm" />
-                          ) : filteredAgents.slice(0, 20).map(a => (
+                          ) : searchedAgents.length === 0 && !agentSearch.trim() ? (
+                            <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search agents...</p>
+                          ) : searchedAgents.map(a => (
                             <button
                               key={a.id}
                               type="button"
@@ -705,9 +743,16 @@ export default function Orders() {
                     )}
                     {showCustomerDropdown && (
                       <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
-                        {filteredCustomers.length === 0 ? (
+                        {searchingCustomers ? (
+                          <div className="p-4 flex items-center justify-center">
+                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                            <span className="ml-2 text-xs text-muted-foreground">Searching customers...</span>
+                          </div>
+                        ) : searchedCustomers.length === 0 && customerSearch.trim() ? (
                           <EmptyState icon={User} title="No customers found" size="sm" />
-                        ) : filteredCustomers.slice(0, 20).map(c => (
+                        ) : searchedCustomers.length === 0 && !customerSearch.trim() ? (
+                          <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search customers...</p>
+                        ) : searchedCustomers.map(c => (
                           <button
                             key={c.id}
                             type="button"
@@ -776,9 +821,16 @@ export default function Orders() {
                       />
                       {activeProductIndex === idx && (
                         <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-40 overflow-y-auto">
-                          {filteredProducts(productSearch[idx] || '').length === 0 ? (
+                          {searchingProducts[idx] ? (
+                            <div className="p-4 flex items-center justify-center">
+                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                              <span className="ml-2 text-xs text-muted-foreground">Searching products...</span>
+                            </div>
+                          ) : (searchedProducts[idx]?.length || 0) === 0 && (productSearch[idx] || '').trim() ? (
                             <EmptyState icon={Package} title="No products found" size="sm" />
-                          ) : filteredProducts(productSearch[idx] || '').slice(0, 20).map(p => (
+                          ) : (searchedProducts[idx]?.length || 0) === 0 && !(productSearch[idx] || '').trim() ? (
+                            <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search products...</p>
+                          ) : (searchedProducts[idx] || []).map(p => (
                             <button
                               key={p.id}
                               type="button"

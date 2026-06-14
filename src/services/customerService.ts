@@ -49,6 +49,16 @@ interface ApiResponse<T> {
   data: T | null;
 }
 
+export interface PageResponse<T> {
+  content: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 export const customerService = {
   createCustomer: async (data: CustomerRequest): Promise<CustomerResponse> => {
     const response = await api.post<ApiResponse<CustomerResponse>>('/customers', data);
@@ -71,9 +81,26 @@ export const customerService = {
     return response.data.data!;
   },
 
-  getAllCustomers: async (): Promise<CustomerResponse[]> => {
-    const response = await api.get<ApiResponse<CustomerResponse[]>>('/customers');
-    return response.data.data ?? [];
+  getAllCustomers: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<CustomerResponse[]> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.search) queryParams.set('search', params.search);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<CustomerResponse>>>(`/customers${query ? '?' + query : ''}`);
+    return response.data.data?.content ?? [];
+  },
+
+  getAllCustomersPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<CustomerResponse>> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.search) queryParams.set('search', params.search);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<CustomerResponse>>>(`/customers${query ? '?' + query : ''}`);
+    return response.data.data!;
   },
 };
 

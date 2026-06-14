@@ -231,7 +231,7 @@ export default function Drivers() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           {stats.map(s => (
-            <motion.div key={s.label} variants={staggerItem}>
+            <motion.div key={s.label}>
               <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} />
             </motion.div>
           ))}
@@ -250,19 +250,19 @@ export default function Drivers() {
                   <TableHead className="text-right w-16">Action</TableHead>
                 </TableRow>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {loading ? (
-                  <motion.tr variants={staggerItem}>
+                  <tr>
                     <TableCell colSpan={4}><SkeletonTable rows={8} /></TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : paginatedDrivers.length === 0 ? (
-                  <motion.tr variants={staggerItem}>
+                  <tr>
                     <TableCell colSpan={4}><EmptyState icon={Navigation} title="No drivers found" size="sm" /></TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : paginatedDrivers.map((driver) => {
                   const av = AVAILABILITY_CONFIG[driver.availability] || AVAILABILITY_CONFIG.OFFLINE
                   return (
-                    <motion.tr key={driver.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
+                    <tr key={driver.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
@@ -290,10 +290,10 @@ export default function Drivers() {
                           </Button>
                         </div>
                       </TableCell>
-                    </motion.tr>
+                    </tr>
                   )
                 })}
-              </motion.tbody>
+              </tbody>
             </Table>
           </CardContent>
         </Card>

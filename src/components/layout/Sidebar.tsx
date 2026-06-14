@@ -178,7 +178,7 @@ export default function Sidebar() {
                 <motion.ul
                   role="list"
                   variants={staggerContainer}
-                  initial="hidden"
+                  initial={false}
                   animate="visible"
                   className="space-y-0.5"
                 >

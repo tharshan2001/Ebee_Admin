@@ -278,7 +278,7 @@ export default function DatabaseBackup() {
       {/* Stats + Upload (fixed) */}
       <div className="shrink-0 space-y-6 mb-6">
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid gap-4 sm:grid-cols-3">
-          <motion.div variants={staggerItem}><Card>
+          <motion.div><Card>
             <CardContent className="flex items-center gap-3 p-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-600">
                 <HardDrive className="h-5 w-5" />
@@ -289,7 +289,7 @@ export default function DatabaseBackup() {
               </div>
             </CardContent>
           </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
+          <motion.div><Card>
             <CardContent className="flex items-center gap-3 p-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <Clock className="h-5 w-5" />
@@ -302,7 +302,7 @@ export default function DatabaseBackup() {
               </div>
             </CardContent>
           </Card></motion.div>
-          <motion.div variants={staggerItem}><Card>
+          <motion.div><Card>
             <CardContent className="flex items-center gap-3 p-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
                 <Database className="h-5 w-5" />
@@ -340,9 +340,9 @@ export default function DatabaseBackup() {
                   <TableHead className="w-40 font-normal">Actions</TableHead>
                 </TableRow>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {paginatedBackups.map((backup) => (
-                  <motion.tr key={backup.name} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr key={backup.name} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <CircuitBoard className="h-3.5 w-3.5 text-muted-foreground" />
@@ -373,9 +373,9 @@ export default function DatabaseBackup() {
                         </Button>
                       </div>
                     </TableCell>
-                  </motion.tr>
+                  </tr>
                 ))}
-              </motion.tbody>
+              </tbody>
             </Table>
           </CardContent></Card>
         )}

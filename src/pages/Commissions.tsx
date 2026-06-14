@@ -261,13 +261,13 @@ export default function Commissions() {
           </div>
 
            <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <motion.div variants={staggerItem}>
+            <motion.div>
               <MetricCard icon={Users} iconColor="bg-blue-600/60 text-blue-600" label="Total Agents" value={agents.length} />
             </motion.div>
-            <motion.div variants={staggerItem}>
+            <motion.div>
               <MetricCard icon={UserCheck} iconColor="bg-emerald-600/60 text-emerald-600" label="Active Agents" value={totalActive} />
             </motion.div>
-            <motion.div variants={staggerItem}>
+            <motion.div>
               <MetricCard icon={DollarSign} iconColor="bg-amber-600/60 text-amber-600" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
             </motion.div>
           </motion.div>
@@ -278,7 +278,7 @@ export default function Commissions() {
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <motion.tr>
+                  <tr>
                     <TableHead>Agent Code</TableHead>
                     {/* Name & District */}
                     <TableHead className="text-right">Rate</TableHead>
@@ -286,15 +286,15 @@ export default function Commissions() {
                     <TableHead className="text-right">Total Commission</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right w-16">Action</TableHead>
-                  </motion.tr>
+                  </tr>
                 </TableHeader>
-                <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+                <tbody className="[&_tr:last-child]:border-0">
                   {paginatedAgents.length === 0 ? (
-                    <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                    <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                       <TableCell colSpan={6}><EmptyState icon={Users} title="No agents found" size="sm" /></TableCell>
-                    </motion.tr>
+                    </tr>
                   ) : paginatedAgents.map((agent) => (
-                    <motion.tr key={agent.id} variants={staggerItem} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                    <tr key={agent.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                       <TableCell className="font-semibold text-primary">{agent.agentCode}</TableCell>
                       {/* Name & District */}
                       <TableCell className="text-right tabular-nums">{agent.commissionRate}%</TableCell>
@@ -314,9 +314,9 @@ export default function Commissions() {
                           </Button>
                         </div>
                       </TableCell>
-                    </motion.tr>
+                    </tr>
                   ))}
-                </motion.tbody>
+                </tbody>
               </Table>
             </CardContent>
           </Card>
@@ -398,16 +398,16 @@ export default function Commissions() {
         </div>
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={Clock} iconColor="bg-blue-600/60 text-blue-600" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={ShieldCheck} iconColor="bg-amber-600/60 text-amber-600" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={Wallet} iconColor="bg-purple-600/60 text-purple-600" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={CheckCheck} iconColor="bg-emerald-600/60 text-emerald-600" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
         </motion.div>
@@ -418,7 +418,7 @@ export default function Commissions() {
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <motion.tr>
+                <tr>
                   <TableHead>Order</TableHead>
                   <TableHead className="text-right">Order Amount</TableHead>
                   <TableHead className="text-right">Rate</TableHead>
@@ -426,21 +426,21 @@ export default function Commissions() {
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead className="text-right w-24">Action</TableHead>
-                </motion.tr>
+                </tr>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {commissionsLoading ? (
-                  <motion.tr variants={staggerItem} className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={7}><SkeletonTable rows={5} /></TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : paginatedCommissions.length === 0 ? (
-                  <motion.tr variants={staggerItem} className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={7}><EmptyState icon={Coins} title="No commissions found for this agent" size="sm" /></TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : paginatedCommissions.map((c) => {
                   const badge = STATUS_BADGES[c.status];
                   return (
-                    <motion.tr key={c.id} variants={staggerItem} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                    <tr key={c.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                       <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
                       <TableCell className="text-right tabular-nums">LKR {c.orderAmount.toLocaleString()}</TableCell>
                       <TableCell className="text-right tabular-nums">{c.commissionRate}%</TableCell>
@@ -475,10 +475,10 @@ export default function Commissions() {
                           )}
                         </div>
                       </TableCell>
-                    </motion.tr>
+                    </tr>
                   );
                 })}
-              </motion.tbody>
+              </tbody>
             </Table>
           </CardContent>
         </Card>
@@ -539,16 +539,16 @@ export default function Commissions() {
                   <ScrollArea className="max-h-80">
                     <Table>
                       <TableHeader>
-                        <motion.tr>
+                        <tr>
                           <TableHead className="w-10"></TableHead>
                           <TableHead>Order</TableHead>
                           <TableHead className="text-right">Amount</TableHead>
                           <TableHead>Approved</TableHead>
-                        </motion.tr>
+                        </tr>
                       </TableHeader>
-                      <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+                      <tbody className="[&_tr:last-child]:border-0">
                         {pendingPayment.commissions.map((c) => (
-                          <motion.tr key={c.id} variants={staggerItem} className={(selectedPayIds.includes(c.id) ? 'bg-muted/50 ' : '') + 'border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}>
+                          <tr key={c.id} className={(selectedPayIds.includes(c.id) ? 'bg-muted/50 ' : '') + 'border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}>
                             <TableCell>
                               <input
                                 type="checkbox"
@@ -562,9 +562,9 @@ export default function Commissions() {
                               LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                             </TableCell>
                             <TableCell className="text-xs">{c.approvedAt ? new Date(c.approvedAt).toLocaleDateString() : '-'}</TableCell>
-                          </motion.tr>
+                          </tr>
                         ))}
-                      </motion.tbody>
+                      </tbody>
                     </Table>
                   </ScrollArea>
                   <div className="flex items-center justify-between pt-2 border-t border-border">
@@ -617,15 +617,15 @@ export default function Commissions() {
                   <ScrollArea className="max-h-60">
                     <Table>
                       <TableHeader>
-                        <motion.tr>
+                        <tr>
                           <TableHead>Order</TableHead>
                           <TableHead className="text-right">Amount</TableHead>
                           <TableHead>Status</TableHead>
-                        </motion.tr>
+                        </tr>
                       </TableHeader>
-                      <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+                      <tbody className="[&_tr:last-child]:border-0">
                         {payResult.paidCommissions.map((c) => (
-                          <motion.tr key={c.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                          <tr key={c.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                             <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
                             <TableCell className="text-right tabular-nums font-medium">
                               LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -633,9 +633,9 @@ export default function Commissions() {
                             <TableCell>
                               <Badge variant="success">Paid</Badge>
                             </TableCell>
-                          </motion.tr>
+                          </tr>
                         ))}
-                      </motion.tbody>
+                      </tbody>
                     </Table>
                   </ScrollArea>
                   <div className="flex justify-end pt-2 border-t border-border">

@@ -454,7 +454,7 @@ export default function Delivery() {
             </p>
             <div>
               <Label className="text-[11px] text-muted-foreground mb-1 block">Drivers</Label>
-               <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
+               <Select value={selectedDriverId} onValueChange={(v) => setSelectedDriverId(v ?? '')}>
                 <SelectTrigger className="h-8 text-xs min-w-[260px]">
                   {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}
                 </SelectTrigger>

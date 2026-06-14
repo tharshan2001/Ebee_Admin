@@ -280,13 +280,13 @@ export default function Messaging() {
 
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={Send} iconColor="bg-blue-500/60 text-blue-600" label="Total Sent" value={totalElements} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={MessageSquare} iconColor="bg-brand-green/60 text-brand-green-deep" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
           </motion.div>
         </motion.div>
@@ -295,21 +295,21 @@ export default function Messaging() {
           <Card className="border-0 overflow-visible"><CardContent className="p-0">
             <Table>
               <TableHeader>
-                <motion.tr>
+                <tr>
                   <TableHead>Subject</TableHead>
                   <TableHead>Target</TableHead>
                   <TableHead className="text-right">Recipients</TableHead>
                   <TableHead>Sent</TableHead>
                   <TableHead className="text-right w-16">Action</TableHead>
-                </motion.tr>
+                </tr>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {loading ? (
-                  <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={5}><SkeletonTable rows={8} /></TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : messages.length === 0 ? (
-                  <motion.tr variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={5}>
                       <div className="flex flex-col items-center justify-center py-8 text-center">
                         <MessageSquare className="h-8 w-8 text-muted-foreground/40 mb-2" />
@@ -319,12 +319,12 @@ export default function Messaging() {
                         </Button>
                       </div>
                     </TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : (
                   messages.map((msg) => {
                     const TI = targetIcons[msg.targetType]
                     return (
-                    <motion.tr key={msg.id} variants={staggerItem} className="group cursor-pointer border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50" onClick={() => viewDetail(msg.id)}>
+                    <tr key={msg.id} className="group cursor-pointer border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50" onClick={() => viewDetail(msg.id)}>
                       <TableCell className="font-medium text-foreground">{msg.subject}</TableCell>
                       <TableCell>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
@@ -345,11 +345,11 @@ export default function Messaging() {
                           </Button>
                         </div>
                       </TableCell>
-                    </motion.tr>
+                    </tr>
                     )
                   })
                 )}
-              </motion.tbody>
+              </tbody>
             </Table>
           </CardContent></Card>
         </div>
@@ -589,7 +589,7 @@ export default function Messaging() {
         <>
           <div className="shrink-0 py-4 space-y-3 border-b border-border">
             <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <motion.div variants={staggerItem}>
+              <motion.div>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-surface p-1.5">
@@ -602,7 +602,7 @@ export default function Messaging() {
                 </CardContent>
               </Card>
               </motion.div>
-              <motion.div variants={staggerItem}>
+              <motion.div>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-surface p-1.5">
@@ -615,7 +615,7 @@ export default function Messaging() {
                 </CardContent>
               </Card>
               </motion.div>
-              <motion.div variants={staggerItem}>
+              <motion.div>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-emerald-500/10 p-1.5">
@@ -628,7 +628,7 @@ export default function Messaging() {
                 </CardContent>
               </Card>
               </motion.div>
-              <motion.div variants={staggerItem}>
+              <motion.div>
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-blue-500/10 p-1.5">
@@ -658,22 +658,22 @@ export default function Messaging() {
             <Card className="border-0 overflow-visible"><CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <motion.tr>
+                  <tr>
                     <TableHead>Name</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Contact</TableHead>
                     <TableHead className="text-center">SMS</TableHead>
                     <TableHead className="text-center">Email</TableHead>
-                  </motion.tr>
+                  </tr>
                 </TableHeader>
-                <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+                <tbody className="[&_tr:last-child]:border-0">
                   {detail.recipients.length === 0 ? (
-                    <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                    <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                       <TableCell colSpan={5}><EmptyState icon={Users} title="No recipients found" size="sm" /></TableCell>
-                    </motion.tr>
+                    </tr>
                   ) : (
                     detail.recipients.map((r) => (
-                      <motion.tr key={r.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                      <tr key={r.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                         <TableCell className="font-medium">{r.name}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[11px]">
@@ -700,9 +700,9 @@ export default function Messaging() {
                             <XCircle className="inline-block h-4 w-4 text-muted-foreground/50" />
                           )}
                         </TableCell>
-                    </motion.tr>
+                    </tr>
                   )))}
-                </motion.tbody>
+                </tbody>
               </Table>
             </CardContent></Card>
           </div>

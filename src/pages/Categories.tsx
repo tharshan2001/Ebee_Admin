@@ -187,19 +187,19 @@ export default function Categories() {
         <Card className="border-0 overflow-visible"><CardContent className="p-0">
           <Table>
               <TableHeader>
-                <motion.tr>
+                <tr>
                   <TableHead className="w-[60px]">#</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead className="text-right w-[160px]">Actions</TableHead>
-                </motion.tr>
+                </tr>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {loading ? (
-                  <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={3}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : filteredCategories.length === 0 ? (
-                  <motion.tr variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell colSpan={3}>
                     <div className="flex flex-col items-center justify-center py-8 text-center">
                       <Tags className="h-8 w-8 text-muted-foreground/40 mb-2" />
@@ -207,10 +207,10 @@ export default function Categories() {
                       <p className="text-xs text-muted-foreground/60 mt-1">Create your first category above</p>
                     </div>
                   </TableCell>
-                </motion.tr>
+                </tr>
               ) : (
                 paginatedCategories.map((cat, idx) => (
-                  <motion.tr key={cat.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr key={cat.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                     <TableCell className="text-xs tabular-nums">{(currentPage - 1) * pageSize + idx + 1}</TableCell>
                     <TableCell>
                       {editingId === cat.id ? (
@@ -273,10 +273,10 @@ export default function Categories() {
                         )}
                       </div>
                     </TableCell>
-                  </motion.tr>
+                  </tr>
                 ))
               )}
-            </motion.tbody>
+            </tbody>
           </Table>
         </CardContent></Card>
       </div>

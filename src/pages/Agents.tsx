@@ -212,13 +212,13 @@ export default function Agents() {
 
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Total Agents" value={agents.length} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={UserCheck} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={totalActive} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={UserX} iconColor="bg-destructive/60 text-destructive" label="Suspended" value={totalSuspended} />
           </motion.div>
         </motion.div>
@@ -240,14 +240,14 @@ export default function Agents() {
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {paginatedAgents.length === 0 ? (
-                <motion.tr variants={staggerItem}>
+                <tr>
                     <TableCell colSpan={7} className="h-32 text-center"><EmptyState icon={Users} title="No agents found" size="sm" className="py-0" /></TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : (
                   paginatedAgents.map((agent) => (
-                    <motion.tr key={agent.id} variants={staggerItem}>
+                    <tr key={agent.id}>
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
@@ -291,10 +291,10 @@ export default function Agents() {
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </TableCell>
-                    </motion.tr>
+                    </tr>
                   ))
                 )}
-              </motion.tbody>
+              </tbody>
               {/* Expandable detail rows (rendered outside TableBody hack) */}
             </Table>
           </CardContent>

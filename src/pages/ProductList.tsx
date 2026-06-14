@@ -379,13 +379,13 @@ export default function ProductList() {
         </div>
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={Package} iconColor="bg-blue-500/60 text-blue-600" label="Total Products" value={products.length} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={activeCount} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={AlertCircle} iconColor="bg-destructive/60 text-destructive" label="Low Stock" value={lowStockCount} />
           </motion.div>
         </motion.div>
@@ -705,7 +705,7 @@ export default function ProductList() {
           {selectedProduct && (
             <div className="flex flex-col min-h-0 max-h-[65vh]">
               <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-4 gap-2">
-                <motion.div variants={staggerItem}>
+                <motion.div>
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-foreground">{selectedProduct.inventory?.quantity || 0}</p>
@@ -713,7 +713,7 @@ export default function ProductList() {
                   </CardContent>
                 </Card>
                 </motion.div>
-                <motion.div variants={staggerItem}>
+                <motion.div>
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-emerald-600">{selectedProduct.inventory?.availableQuantity || 0}</p>
@@ -721,7 +721,7 @@ export default function ProductList() {
                   </CardContent>
                 </Card>
                 </motion.div>
-                <motion.div variants={staggerItem}>
+                <motion.div>
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-amber-600">{selectedProduct.inventory?.reservedQuantity || 0}</p>
@@ -729,7 +729,7 @@ export default function ProductList() {
                   </CardContent>
                 </Card>
                 </motion.div>
-                <motion.div variants={staggerItem}>
+                <motion.div>
                 <Card>
                   <CardContent className={`p-2.5 text-center ${selectedProduct.inventory?.isLowStock ? 'bg-destructive/5' : ''}`}>
                     <p className={`text-xl font-bold ${selectedProduct.inventory?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
@@ -848,7 +848,7 @@ export default function ProductList() {
         <Card className="border-0 overflow-visible"><CardContent className="p-0">
           <Table>
             <TableHeader>
-              <motion.tr>
+              <tr>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Item Code</TableHead>
@@ -857,19 +857,19 @@ export default function ProductList() {
                 <TableHead className="text-right">Stock</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right w-[140px]">Actions</TableHead>
-              </motion.tr>
+              </tr>
             </TableHeader>
-            <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+            <tbody className="[&_tr:last-child]:border-0">
               {loading ? (
-                <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
-                </motion.tr>
+                </tr>
               ) : paginatedProducts.length === 0 ? (
-                <motion.tr variants={staggerItem} className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell colSpan={8}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
-                </motion.tr>
+                </tr>
               ) : paginatedProducts.map((product) => (
-                <motion.tr key={product.id} variants={staggerItem} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                <tr key={product.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell>
                     <div
                       className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer"
@@ -949,9 +949,9 @@ export default function ProductList() {
                       )}
                     </div>
                   </TableCell>
-                </motion.tr>
+                </tr>
               ))}
-            </motion.tbody>
+            </tbody>
           </Table>
         </CardContent></Card>
       </div>

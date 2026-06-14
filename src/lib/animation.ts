@@ -12,12 +12,12 @@ export const fadeIn: Variants = {
 
 export const staggerContainer: Variants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
+  visible: { transition: { staggerChildren: 0.05 } },
 }
 
 export const staggerItem: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  hidden: { y: 12 },
+  visible: { y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
 }
 
 export const scaleOnTap = { scale: 0.97, transition: { duration: 0.1 } }

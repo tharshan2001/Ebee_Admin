@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { motion } from 'motion/react'
 import { LogOut, ChevronDown, Settings as SettingsIcon } from 'lucide-react'
 import NotificationBell from './NotificationBell'
 import { useAuth } from '../../contexts/AuthContext'
@@ -78,17 +77,12 @@ export default function TopNav() {
   return (
     <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-background shadow-sm px-4 sm:gap-x-6 sm:px-6 lg:px-8">
       <div className="flex flex-1 items-center gap-x-4 self-stretch lg:gap-x-6">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, x: -8 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
-        >
+        <div>
           <h1 className="text-xl font-semibold text-foreground leading-tight">{currentPage}</h1>
           {currentSubtitle && (
             <p className="text-xs text-muted-foreground leading-tight mt-0.5">{currentSubtitle}</p>
           )}
-        </motion.div>
+        </div>
 
         <div className="ml-auto flex items-center gap-x-4 lg:gap-x-6">
           <div>

@@ -64,6 +64,16 @@ interface ApiResponse<T> {
   data: T | null;
 }
 
+export interface PageResponse<T> {
+  content: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 export const agentService = {
   createAgent: async (data: AgentRequest, nicDocument?: File, bankPassbook?: File): Promise<AgentResponse> => {
     const formData = new FormData();
@@ -99,9 +109,26 @@ export const agentService = {
     return response.data.data!;
   },
 
-  getAllAgents: async (): Promise<AgentResponse[]> => {
-    const response = await api.get<ApiResponse<AgentResponse[]>>('/agents');
-    return response.data.data ?? [];
+  getAllAgents: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<AgentResponse[]> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.search) queryParams.set('search', params.search);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<AgentResponse>>>(`/agents${query ? '?' + query : ''}`);
+    return response.data.data?.content ?? [];
+  },
+
+  getAllAgentsPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<AgentResponse>> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.search) queryParams.set('search', params.search);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<AgentResponse>>>(`/agents${query ? '?' + query : ''}`);
+    return response.data.data!;
   },
 
   getAgentByCode: async (agentCode: string): Promise<AgentResponse> => {

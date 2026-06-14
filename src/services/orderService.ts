@@ -57,6 +57,16 @@ export interface ApiResponse<T> {
   data: T | null;
 }
 
+export interface PageResponse<T> {
+  content: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 export const orderService = {
   createOrder: async (data: CreateOrderRequest): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>('/orders', data);
@@ -83,9 +93,26 @@ export const orderService = {
     return response.data.data ?? [];
   },
 
-  getAllOrders: async (): Promise<OrderResponse[]> => {
-    const response = await api.get<ApiResponse<OrderResponse[]>>('/orders');
-    return response.data.data ?? [];
+  getAllOrders: async (params?: { page?: number; size?: number; sort?: string; status?: string }): Promise<OrderResponse[]> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.status) queryParams.set('status', params.status);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<OrderResponse>>>(`/orders${query ? '?' + query : ''}`);
+    return response.data.data?.content ?? [];
+  },
+
+  getAllOrdersPaginated: async (params?: { page?: number; size?: number; sort?: string; status?: string }): Promise<PageResponse<OrderResponse>> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.status) queryParams.set('status', params.status);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<OrderResponse>>>(`/orders${query ? '?' + query : ''}`);
+    return response.data.data!;
   },
 
   updateOrderStatus: async (id: string, status: OrderStatus): Promise<OrderResponse> => {

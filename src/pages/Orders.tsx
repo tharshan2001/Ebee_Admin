@@ -111,7 +111,7 @@ export default function Orders() {
         a.agentCode.toLowerCase().includes(q) ||
         a.fullName.toLowerCase().includes(q) ||
         a.email?.toLowerCase().includes(q) ||
-        a.phone?.includes(q)
+        a.phoneNumber?.includes(q)
       )
     );
   }, [agents, agentSearch]);
@@ -448,7 +448,7 @@ export default function Orders() {
               <SelectItem value="asc">Oldest First</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v)}>
+          <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v ?? '')}>
             <SelectTrigger className="w-[130px] h-8 text-xs">
               <SelectValue placeholder="All Time" />
             </SelectTrigger>
@@ -470,7 +470,7 @@ export default function Orders() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-6">
           {orderStats.map(s => (
-            <motion.div key={s.label} variants={staggerItem}>
+            <motion.div key={s.label}>
               <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} size="sm" />
             </motion.div>
           ))}
@@ -496,9 +496,9 @@ export default function Orders() {
                   <TableHead className="text-right w-[60px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {paginatedOrders.map(order => (
-                  <motion.tr key={order.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
+                  <tr key={order.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
                     <TableCell>
                       <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
                     </TableCell>
@@ -543,9 +543,9 @@ export default function Orders() {
                         </Button>
                       </div>
                     </TableCell>
-                  </motion.tr>
+                  </tr>
                 ))}
-              </motion.tbody>
+              </tbody>
             </Table>
           </CardContent></Card>
         )}
@@ -743,7 +743,7 @@ export default function Orders() {
                   <Package className="h-4 w-4 text-muted-foreground" />
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
                 </div>
-                <Button type="button" variant="secondary" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
+                <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
                   <Plus className="h-3.5 w-3.5" /> Add Product
                 </Button>
               </div>

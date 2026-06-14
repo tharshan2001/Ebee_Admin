@@ -281,16 +281,16 @@ export default function Reports() {
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
-                    <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+                    <tbody className="[&_tr:last-child]:border-0">
                       {orders.length === 0 ? (
-                        <motion.tr variants={staggerItem}>
+                        <tr>
                           <TableCell colSpan={5}><EmptyState icon={ShoppingCart} title="No orders found" size="sm" /></TableCell>
-                        </motion.tr>
+                        </tr>
                       ) : (
                         orders.map((order) => {
                           const badge = statusBadges[order.status] || { variant: 'neutral' as const, label: order.status };
                           return (
-                            <motion.tr key={order.id} variants={staggerItem} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                            <tr key={order.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                               <TableCell className="font-medium tabular-nums text-foreground">{order.orderNumber}</TableCell>
                               <TableCell className="text-charcoal">{order.customerName || order.customerPhone || '—'}</TableCell>
                               <TableCell className="text-muted-foreground">{order.agentName}</TableCell>
@@ -298,11 +298,11 @@ export default function Reports() {
                               <TableCell>
                                 <Badge variant={badge.variant}>{badge.label}</Badge>
                               </TableCell>
-                            </motion.tr>
+                            </tr>
                           );
                         })
                       )}
-                    </motion.tbody>
+                    </tbody>
                   </Table>
                 )}
             </CardContent>

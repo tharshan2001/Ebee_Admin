@@ -219,13 +219,13 @@ export default function AgentApplications() {
         </div>
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={FileText} iconColor="bg-blue-500/60 text-blue-600" label="Total Applications" value={applications.length} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={Users} iconColor="bg-amber-500/60 text-amber-600" label="Pending Review" value={applications.length} />
           </motion.div>
-          <motion.div variants={staggerItem}>
+          <motion.div>
             <MetricCard icon={UserPlus} iconColor="bg-blue-500/60 text-blue-600" label="Conversion Rate" value="—" />
           </motion.div>
         </motion.div>
@@ -245,16 +245,16 @@ export default function AgentApplications() {
                   <TableHead className="w-[100px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
-              <motion.tbody variants={staggerContainer} initial="hidden" animate="visible" className="[&_tr:last-child]:border-0">
+              <tbody className="[&_tr:last-child]:border-0">
                 {paginated.length === 0 ? (
-                  <motion.tr variants={staggerItem}>
+                  <tr>
                     <TableCell colSpan={5} className="h-32 text-center">
                       <EmptyState icon={FileText} title={search ? 'No matching applications' : 'No applications yet'} size="sm" className="py-0" />
                     </TableCell>
-                  </motion.tr>
+                  </tr>
                 ) : (
                   paginated.map((app) => (
-                    <motion.tr key={app.id} variants={staggerItem} className="cursor-pointer" onClick={() => handleViewDetail(app)}>
+                    <tr key={app.id} className="cursor-pointer" onClick={() => handleViewDetail(app)}>
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8 font-medium">
                         {app.firstName} {app.lastName}
                       </TableCell>
@@ -273,10 +273,10 @@ export default function AgentApplications() {
                           </Button>
                         </div>
                       </TableCell>
-                    </motion.tr>
+                    </tr>
                   ))
                 )}
-              </motion.tbody>
+              </tbody>
             </Table>
           </CardContent>
         </Card>

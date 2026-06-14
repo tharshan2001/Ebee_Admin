@@ -354,11 +354,10 @@ export default function Expenses() {
                           <th className="text-center font-medium px-4 py-3 w-20">Receipt</th>
                         </tr>
                       </thead>
-                      <motion.tbody variants={staggerContainer} initial="hidden" animate="visible">
+                      <tbody>
                         {filteredExpenses.map((exp) => (
-                          <motion.tr
+                          <tr
                             key={exp.id}
-                            variants={staggerItem}
                             className="group border-b border-border/50 text-sm hover:bg-muted/30 cursor-pointer transition-colors"
                             onClick={() => updateSearchParams({ tab: 'expenses', mode: 'view', id: exp.id })}
                           >
@@ -393,9 +392,9 @@ export default function Expenses() {
                                 <span className="text-muted-foreground/40">—</span>
                               )}
                             </td>
-                          </motion.tr>
+                          </tr>
                         ))}
-                      </motion.tbody>
+                      </tbody>
                     </table>
                   </CardContent>
                 </Card>

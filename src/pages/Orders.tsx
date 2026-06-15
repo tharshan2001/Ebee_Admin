@@ -67,7 +67,7 @@ export default function Orders() {
     notes: '',
   });
   const [isDirectOrder, setIsDirectOrder] = useState(false);
-  const [orderItems, setOrderItems] = useState<{ productItemCode: string; quantity: number }[]>([]);
+  const [orderItems, setOrderItems] = useState<Array<{ productItemCode: string; quantity: number; discountType?: 'PERCENTAGE' | 'FIXED'; discountValue?: number; applyDiscount?: boolean }>>([]);
   const orderItemsRef = useRef(orderItems);
   useEffect(() => { orderItemsRef.current = orderItems; }, [orderItems]);
   const formDataRef = useRef(formData);
@@ -257,7 +257,7 @@ export default function Orders() {
   };
 
   const handleAddItem = () => {
-    setOrderItems(prev => [...prev, { productItemCode: '', quantity: 1 }]);
+    setOrderItems(prev => [...prev, { productItemCode: '', quantity: 1, applyDiscount: false }]);
     setProductSearch(prev => [...prev, '']);
   };
 
@@ -266,7 +266,7 @@ export default function Orders() {
     setProductSearch(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleItemChange = (index: number, field: 'productItemCode' | 'quantity', value: string | number) => {
+  const handleItemChange = (index: number, field: 'productItemCode' | 'quantity' | 'discountType' | 'discountValue' | 'applyDiscount', value: string | number | boolean | undefined) => {
     setOrderItems(prev => {
       const newItems = [...prev];
       newItems[index] = { ...newItems[index], [field]: value };
@@ -328,13 +328,29 @@ export default function Orders() {
       return;
     }
 
+    // Build request items with optional discount fields
+    const requestItems = validItems.map(i => {
+      if (i.applyDiscount && i.discountType && i.discountValue != null && i.discountValue > 0) {
+        return {
+          productItemCode: i.productItemCode,
+          quantity: i.quantity,
+          discountType: i.discountType,
+          discountValue: i.discountValue,
+        };
+      }
+      return {
+        productItemCode: i.productItemCode,
+        quantity: i.quantity,
+      };
+    });
+
     try {
       setSubmitting(true);
       const request: CreateOrderRequest = {
         ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
         notes: currentFormData.notes || undefined,
-        items: validItems,
+        items: requestItems,
       };
       await orderService.createOrder(request);
       closeModal();
@@ -830,89 +846,160 @@ export default function Orders() {
               <div ref={productsRef} className="space-y-2">
                 {orderItems.map((item, idx) => {
                   const selectedProduct = item.productItemCode ? productsByCode[item.productItemCode] : undefined;
+                  const hasMaxDiscount = selectedProduct?.maxDiscountType != null && selectedProduct?.maxDiscountValue != null;
                   return (
-                  <div key={idx} className="flex gap-2 items-start">
-                    <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center mt-0.5">
-                      {selectedProduct && selectedProduct.imageUrls.length > 0 ? (
-                        <img src={selectedProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
-                      )}
-                    </div>
-                    <div className="flex-1 relative">
-                      <Input
-                        value={productSearch[idx] || ''}
-                        onChange={(e) => {
-                          setProductSearch(prev => {
-                            const next = [...prev];
-                            next[idx] = e.target.value;
-                            return next;
-                          });
-                          setActiveProductIndex(idx);
-                        }}
-                        onFocus={() => setActiveProductIndex(idx)}
-                        placeholder="Search product by name or item code..."
-                        className="h-8 text-sm pr-8"
-                      />
-                      {activeProductIndex === idx && (
-                        <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-40 overflow-y-auto">
-                          {searchingProducts[idx] ? (
-                            <div className="p-4 flex items-center justify-center">
-                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                              <span className="ml-2 text-xs text-muted-foreground">Searching products...</span>
-                            </div>
-                          ) : (searchedProducts[idx]?.length || 0) === 0 && (productSearch[idx] || '').trim() ? (
-                            <EmptyState icon={Package} title="No products found" size="sm" />
-                          ) : (searchedProducts[idx]?.length || 0) === 0 && !(productSearch[idx] || '').trim() ? (
-                            <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search products...</p>
-                          ) : (searchedProducts[idx] || []).map(p => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              className={cn(
-                                'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
-                                item.productItemCode === p.itemCode && 'bg-accent'
-                              )}
-                              onClick={() => {
-                                handleItemChange(idx, 'productItemCode', p.itemCode);
-                                setProductSearch(prev => {
-                                  const next = [...prev];
-                                  next[idx] = `${p.name} (${p.itemCode})`;
-                                  return next;
-                                });
-                                setActiveProductIndex(null);
-                              }}
-                            >
-                              <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                                {p.imageUrls.length > 0 ? (
-                                  <img src={p.imageUrls[0]} alt="" className="w-full h-full object-cover" />
-                                ) : (
-                                  <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
-                                )}
+                  <div key={idx} className="space-y-1.5">
+                    <div className="flex gap-2 items-start">
+                      <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center mt-0.5">
+                        {selectedProduct && selectedProduct.imageUrls.length > 0 ? (
+                          <img src={selectedProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
+                        )}
+                      </div>
+                      <div className="flex-1 relative">
+                        <Input
+                          value={productSearch[idx] || ''}
+                          onChange={(e) => {
+                            setProductSearch(prev => {
+                              const next = [...prev];
+                              next[idx] = e.target.value;
+                              return next;
+                            });
+                            setActiveProductIndex(idx);
+                          }}
+                          onFocus={() => setActiveProductIndex(idx)}
+                          placeholder="Search product by name or item code..."
+                          className="h-8 text-sm pr-8"
+                        />
+                        {activeProductIndex === idx && (
+                          <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-40 overflow-y-auto">
+                            {searchingProducts[idx] ? (
+                              <div className="p-4 flex items-center justify-center">
+                                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                <span className="ml-2 text-xs text-muted-foreground">Searching products...</span>
                               </div>
-                              <span className="font-medium truncate">{p.name}</span>
-                              <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
-                              <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
-                              {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                            ) : (searchedProducts[idx]?.length || 0) === 0 && (productSearch[idx] || '').trim() ? (
+                              <EmptyState icon={Package} title="No products found" size="sm" />
+                            ) : (searchedProducts[idx]?.length || 0) === 0 && !(productSearch[idx] || '').trim() ? (
+                              <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search products...</p>
+                            ) : (searchedProducts[idx] || []).map(p => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                className={cn(
+                                  'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
+                                  item.productItemCode === p.itemCode && 'bg-accent'
+                                )}
+                                onClick={() => {
+                                  handleItemChange(idx, 'productItemCode', p.itemCode);
+                                  setProductSearch(prev => {
+                                    const next = [...prev];
+                                    next[idx] = `${p.name} (${p.itemCode})`;
+                                    return next;
+                                  });
+                                  setActiveProductIndex(null);
+                                }}
+                              >
+                                <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                                  {p.imageUrls.length > 0 ? (
+                                    <img src={p.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                                  ) : (
+                                    <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                  )}
+                                </div>
+                                <span className="font-medium truncate">{p.name}</span>
+                                <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
+                                <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
+                                {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
+                        className="w-20 h-8 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(idx)}
+                        className="text-destructive hover:text-destructive/80 mt-1.5"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
                     </div>
-                    <Input
-                      type="number"
-                      min="1"
-                      value={item.quantity}
-                      onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
-                      className="w-20 h-8 text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(idx)}
-                      className="text-destructive hover:text-destructive/80 mt-1.5"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                    {selectedProduct && hasMaxDiscount && (
+                      <div className="ml-9 flex items-center gap-2 text-xs">
+                        <label className="flex items-center gap-1.5 text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            checked={item.applyDiscount ?? false}
+                            onChange={(e) => {
+                              handleItemChange(idx, 'applyDiscount', e.target.checked);
+                              if (e.target.checked && !item.discountType && selectedProduct.maxDiscountType) {
+                                handleItemChange(idx, 'discountType', selectedProduct.maxDiscountType);
+                              }
+                            }}
+                            className="rounded"
+                          />
+                          Apply discount
+                        </label>
+                        {item.applyDiscount && (
+                          <>
+                            <Select
+                              value={item.discountType || selectedProduct.maxDiscountType || 'PERCENTAGE'}
+                              onValueChange={(v) => handleItemChange(idx, 'discountType', v)}
+                            >
+                              <SelectTrigger className="h-7 w-24 text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {selectedProduct.maxDiscountType === 'PERCENTAGE' && (
+                                  <SelectItem value="PERCENTAGE">%</SelectItem>
+                                )}
+                                {selectedProduct.maxDiscountType === 'FIXED' && (
+                                  <SelectItem value="FIXED">LKR</SelectItem>
+                                )}
+                              </SelectContent>
+                            </Select>
+                            <Input
+                              type="number"
+                              min="0"
+                              step={item.discountType === 'PERCENTAGE' ? '1' : '0.01'}
+                              max={selectedProduct.maxDiscountValue ?? undefined}
+                              value={item.discountValue ?? ''}
+                              onChange={(e) => handleItemChange(idx, 'discountValue', parseFloat(e.target.value) || 0)}
+                              placeholder={`max ${selectedProduct.maxDiscountValue}${selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ''}`}
+                              className="w-20 h-7 text-xs"
+                            />
+                            <span className="text-muted-foreground">/ {selectedProduct.maxDiscountValue}{selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'}</span>
+                          </>
+                        )}
+                        {item.discountType === 'PERCENTAGE' && item.discountValue ? (() => {
+                          const discountedPrice = selectedProduct.price * (1 - item.discountValue / 100);
+                          return (
+                            <span className="text-emerald-600 ml-auto tabular-nums">
+                              = LKR {discountedPrice.toFixed(2)}
+                            </span>
+                          );
+                        })() : null}
+                        {item.discountType === 'FIXED' && item.discountValue ? (() => {
+                          const discountedPrice = Math.max(0, selectedProduct.price - item.discountValue);
+                          return (
+                            <span className="text-emerald-600 ml-auto tabular-nums">
+                              = LKR {discountedPrice.toFixed(2)}
+                            </span>
+                          );
+                        })() : null}
+                      </div>
+                    )}
+                    {selectedProduct && !hasMaxDiscount && selectedProduct.price && (
+                      <div className="ml-9 text-[11px] text-muted-foreground">No per-order discount available for this product</div>
+                    )}
                   </div>
                   );
                 })}
@@ -1007,22 +1094,35 @@ export default function Orders() {
                   <p className="text-xs font-medium text-muted-foreground">Items ({viewingOrder.items.length})</p>
                   {viewingOrder.items.map((item, idx) => {
                     const viewProduct = allProducts.length > 0 ? productsById[item.productId] : undefined;
+                    const hasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0;
                     return (
-                    <div key={idx} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                          {viewProduct && viewProduct.imageUrls.length > 0 ? (
-                            <img src={viewProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
-                          ) : (
-                            <Package className="w-4 h-4 text-muted-foreground/40" />
-                          )}
+                    <div key={idx} className="bg-muted/30 rounded-lg px-3 py-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-8 h-8 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                            {viewProduct && viewProduct.imageUrls.length > 0 ? (
+                              <img src={viewProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <Package className="w-4 h-4 text-muted-foreground/40" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium truncate">{item.productName}</p>
+                            <p className="text-[11px] text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium truncate">{item.productName}</p>
-                          <p className="text-[11px] text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
-                        </div>
+                        <p className="text-xs font-medium tabular-nums shrink-0 ml-4">LKR {item.subtotal.toLocaleString()}</p>
                       </div>
-                      <p className="text-xs font-medium tabular-nums shrink-0 ml-4">LKR {item.subtotal.toLocaleString()}</p>
+                      {hasDiscount && (
+                        <div className="mt-1.5 ml-11 flex items-center gap-2 text-[11px]">
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/30 text-emerald-600">
+                            {item.discountType === 'PERCENTAGE' ? `${item.discountValue}% off` : `LKR ${item.discountValue} off`}
+                          </Badge>
+                          <span className="text-muted-foreground">Unit:</span>
+                          <span className="line-through text-muted-foreground tabular-nums">LKR {viewProduct?.price.toLocaleString() ?? '–'}</span>
+                          <span className="font-medium tabular-nums">LKR {item.unitPrice.toLocaleString()}</span>
+                        </div>
+                      )}
                     </div>
                     );
                   })}

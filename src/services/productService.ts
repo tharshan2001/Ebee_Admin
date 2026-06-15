@@ -10,6 +10,10 @@ export interface ProductResponse {
   price: number;
   costPrice: number;
   isActive: boolean;
+  discountType: string | null;
+  discountValue: number | null;
+  maxDiscountType: string | null;
+  maxDiscountValue: number | null;
   imageUrls: string[];
   inventory: InventoryResponse | null;
   createdAt: string;

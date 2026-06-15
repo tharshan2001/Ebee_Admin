@@ -59,6 +59,8 @@ export default function ProductList() {
     price: '',
     costPrice: '',
     description: '',
+    maxDiscountType: '',
+    maxDiscountValue: '',
   });
   const [images, setImages] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -171,7 +173,7 @@ export default function ProductList() {
   }
 
   const openCreate = () => {
-    setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '' });
+    setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '', maxDiscountType: '', maxDiscountValue: '' });
     setImages([]);
     categoryService.getAll().then(setActiveCategories).catch(() => {});
     navigate(`/products?mode=create&${buildListParams()}`)
@@ -186,6 +188,8 @@ export default function ProductList() {
       price: selectedProduct.price.toString(),
       costPrice: selectedProduct.costPrice.toString(),
       description: selectedProduct.description || '',
+      maxDiscountType: selectedProduct.maxDiscountType || '',
+      maxDiscountValue: selectedProduct.maxDiscountValue != null ? selectedProduct.maxDiscountValue.toString() : '',
     });
     setImages([]);
     categoryService.getAll().then(setActiveCategories).catch(() => {});
@@ -218,13 +222,23 @@ export default function ProductList() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const baseData = {
+      const baseData: Record<string, unknown> = {
         name: formData.name.trim(),
         category: formData.category.trim(),
         price: parseFloat(formData.price),
         costPrice: parseFloat(formData.costPrice),
         description: formData.description.trim(),
       };
+      // Attach max-discount cap if both type and value are provided.
+      // Empty value clears the cap (admin can clear an existing max discount).
+      if (formData.maxDiscountType && formData.maxDiscountValue) {
+        baseData.maxDiscountType = formData.maxDiscountType;
+        baseData.maxDiscountValue = parseFloat(formData.maxDiscountValue);
+      } else if (mode === 'edit') {
+        // Allow clearing an existing max discount in edit mode by submitting empty
+        baseData.maxDiscountType = null;
+        baseData.maxDiscountValue = null;
+      }
 
       if (mode === 'edit' && productId) {
         const updateData: UpdateProductRequest = { ...baseData, itemCode: formData.itemCode.trim() };
@@ -238,7 +252,7 @@ export default function ProductList() {
         toast.success('Product created');
       }
 
-      setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '' });
+      setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '', maxDiscountType: '', maxDiscountValue: '' });
       setImages([]);
 
       const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
@@ -481,6 +495,55 @@ export default function ProductList() {
 
             <Separator />
 
+            {/* Per-Order Discount Cap */}
+            <section>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Per-Order Discount Cap</span>
+                <span className="text-[10px] text-muted-foreground/70">(optional)</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground mb-2">
+                When set, admin can apply a per-item discount (up to this cap) at order time.
+                Leave empty to disallow per-order discounts.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="maxDiscountType" className="text-[11px] text-muted-foreground mb-1 block">Type</Label>
+                  <Select
+                    value={formData.maxDiscountType || '_none'}
+                    onValueChange={(v) => setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : v, maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue })}
+                  >
+                    <SelectTrigger className="h-7 text-xs">
+                      <SelectValue placeholder="No cap" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="_none">No cap</SelectItem>
+                      <SelectItem value="PERCENTAGE">PERCENTAGE</SelectItem>
+                      <SelectItem value="FIXED">FIXED</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="maxDiscountValue" className="text-[11px] text-muted-foreground mb-1 block">
+                    Max Value {formData.maxDiscountType === 'PERCENTAGE' ? '(%)' : formData.maxDiscountType === 'FIXED' ? '(LKR)' : ''}
+                  </Label>
+                  <Input
+                    id="maxDiscountValue"
+                    type="number"
+                    step={formData.maxDiscountType === 'PERCENTAGE' ? '1' : '0.01'}
+                    min="0"
+                    max={formData.maxDiscountType === 'PERCENTAGE' ? '100' : undefined}
+                    value={formData.maxDiscountValue}
+                    onChange={(e) => setFormData({ ...formData, maxDiscountValue: e.target.value })}
+                    disabled={!formData.maxDiscountType}
+                    placeholder={formData.maxDiscountType ? 'e.g. 20' : 'select type first'}
+                    className="h-7 text-xs"
+                  />
+                </div>
+              </div>
+            </section>
+
+            <Separator />
+
             {/* Description */}
             <section>
               <div className="flex items-center gap-2 mb-2">
@@ -642,7 +705,7 @@ export default function ProductList() {
               {/* Pricing & Inventory */}
               <section>
                 <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
+                  <TrendingUp className="h-3.5 h-3.5 text-muted-foreground" />
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Pricing &amp; Inventory</span>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
@@ -677,6 +740,33 @@ export default function ProductList() {
                     </>
                   )}
                 </div>
+                {(selectedProduct.discountType || selectedProduct.maxDiscountType) && (
+                  <div className="mt-3 pt-3 border-t border-border">
+                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Discounts</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {selectedProduct.discountType && (
+                        <div>
+                          <p className="text-[11px] text-muted-foreground">Product Discount</p>
+                          <p className="text-xs font-medium">
+                            {selectedProduct.discountType === 'PERCENTAGE'
+                              ? `${selectedProduct.discountValue}% off`
+                              : `LKR ${selectedProduct.discountValue} off`}
+                          </p>
+                        </div>
+                      )}
+                      {selectedProduct.maxDiscountType && (
+                        <div>
+                          <p className="text-[11px] text-muted-foreground">Per-Order Cap</p>
+                          <p className="text-xs font-medium text-emerald-600">
+                            {selectedProduct.maxDiscountType === 'PERCENTAGE'
+                              ? `Up to ${selectedProduct.maxDiscountValue}%`
+                              : `Up to LKR ${selectedProduct.maxDiscountValue}`}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </section>
 
               <div className="flex gap-2 pt-1">

@@ -4,6 +4,13 @@ import { extractContent, toPageResponse, type PageResponse } from '../lib/pageRe
 export interface OrderItemRequest {
   productItemCode: string;
   quantity: number;
+  /**
+   * Optional per-item discount applied at order time. Must be within the
+   * product's maxDiscount cap. Both fields must be set together, or both
+   * omitted for no discount.
+   */
+  discountType?: 'PERCENTAGE' | 'FIXED';
+  discountValue?: number;
 }
 
 export interface CreateOrderRequest {
@@ -21,6 +28,8 @@ export interface OrderItemResponse {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  discountType: 'PERCENTAGE' | 'FIXED' | null;
+  discountValue: number | null;
 }
 
 export interface OrderResponse {

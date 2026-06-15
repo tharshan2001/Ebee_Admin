@@ -117,8 +117,8 @@ class ProductService {
   }
 
   async getActiveProducts(): Promise<ProductResponse[]> {
-    const { data } = await api.get<ApiResponse<ProductResponse[]>>('/products/active');
-    return data.data ?? [];
+    const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>('/products/active?page=0&size=10000');
+    return data.data?.content ?? [];
   }
 
   async getActiveProductsPaginated(params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<ProductResponse>> {

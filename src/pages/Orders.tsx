@@ -1140,10 +1140,38 @@ export default function Orders() {
                       {viewingOrder.status}
                     </Badge>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Total:</span>
-                    <span className="font-semibold text-right tabular-nums">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
-                  </div>
+                  {(() => {
+                    const totalOriginal = viewingOrder.items.reduce((sum, item) => {
+                      const viewProduct = productsById[item.productId];
+                      const originalUnit = viewProduct?.price ?? item.unitPrice;
+                      return sum + originalUnit * item.quantity;
+                    }, 0);
+                    const totalSavings = totalOriginal - viewingOrder.totalAmount;
+                    return totalSavings > 0 ? (
+                      <>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Subtotal (before discount):</span>
+                          <span className="line-through text-muted-foreground/60 text-right tabular-nums">
+                            LKR {totalOriginal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-emerald-600">
+                          <span>Total Savings:</span>
+                          <span className="font-medium text-right tabular-nums">− LKR {totalSavings.toLocaleString()}</span>
+                        </div>
+                        <div className="col-span-2 border-t border-border my-1" />
+                        <div className="flex justify-between col-span-2">
+                          <span className="text-muted-foreground font-medium">Total (after discount):</span>
+                          <span className="font-bold text-right text-sm tabular-nums">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex justify-between col-span-2">
+                        <span className="text-muted-foreground font-medium">Total:</span>
+                        <span className="font-bold text-right text-sm tabular-nums">LKR {viewingOrder.totalAmount.toLocaleString()}</span>
+                      </div>
+                    );
+                  })()}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Source:</span>
                     <span className="font-medium text-right">{viewingOrder.orderSource === 'DIRECT' ? 'Direct Order' : 'Agent Order'}</span>
@@ -1161,11 +1189,13 @@ export default function Orders() {
                     </div>
                   )}
                 </div>
-                <div className="mt-3 space-y-1.5">
+                 <div className="mt-3 space-y-1.5">
                   <p className="text-xs font-medium text-muted-foreground">Items ({viewingOrder.items.length})</p>
                   {viewingOrder.items.map((item, idx) => {
                     const viewProduct = allProducts.length > 0 ? productsById[item.productId] : undefined;
                     const hasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0;
+                    const originalSubtotal = viewProduct ? viewProduct.price * item.quantity : item.unitPrice * item.quantity;
+                    const itemSavings = originalSubtotal - item.subtotal;
                     return (
                     <div key={idx} className="bg-muted/30 rounded-lg px-3 py-2">
                       <div className="flex items-center justify-between">
@@ -1182,16 +1212,26 @@ export default function Orders() {
                             <p className="text-[11px] text-muted-foreground">{item.productItemCode} x {item.quantity}</p>
                           </div>
                         </div>
-                        <p className="text-xs font-medium tabular-nums shrink-0 ml-4">LKR {item.subtotal.toLocaleString()}</p>
+                        <div className="text-right shrink-0 ml-4">
+                          {hasDiscount && (
+                            <p className="text-[11px] line-through text-muted-foreground/60 tabular-nums">LKR {originalSubtotal.toLocaleString()}</p>
+                          )}
+                          <p className={`text-xs tabular-nums font-semibold ${hasDiscount ? 'text-emerald-600' : ''}`}>
+                            LKR {item.subtotal.toLocaleString()}
+                          </p>
+                        </div>
                       </div>
                       {hasDiscount && (
-                        <div className="mt-1.5 ml-11 flex items-center gap-2 text-[11px]">
+                        <div className="mt-1.5 ml-11 flex items-center gap-2 text-[11px] flex-wrap">
                           <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/30 text-emerald-600">
                             {item.discountType === 'PERCENTAGE' ? `${item.discountValue}% off` : `LKR ${item.discountValue} off`}
                           </Badge>
                           <span className="text-muted-foreground">Unit:</span>
-                          <span className="line-through text-muted-foreground tabular-nums">LKR {viewProduct?.price.toLocaleString() ?? '–'}</span>
-                          <span className="font-medium tabular-nums">LKR {item.unitPrice.toLocaleString()}</span>
+                          <span className="line-through text-muted-foreground/60 tabular-nums">LKR {viewProduct?.price.toLocaleString() ?? '–'}</span>
+                          <span className="font-medium tabular-nums">→ LKR {item.unitPrice.toLocaleString()}</span>
+                          <span className="ml-auto text-emerald-600 font-medium tabular-nums">
+                            Saves LKR {itemSavings.toLocaleString()}
+                          </span>
                         </div>
                       )}
                     </div>

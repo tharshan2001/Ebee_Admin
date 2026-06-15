@@ -1143,8 +1143,13 @@ export default function Orders() {
                   {(() => {
                     const totalOriginal = viewingOrder.items.reduce((sum, item) => {
                       const viewProduct = productsById[item.productId];
-                      const originalUnit = viewProduct?.price ?? item.unitPrice;
-                      return sum + originalUnit * item.quantity;
+                      // Prefer server-reported discount; fall back to
+                      // product.price for older backends.
+                      const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0;
+                      const productOriginalPrice = viewProduct?.price;
+                      const computedDiscount = !serverHasDiscount && productOriginalPrice != null && item.unitPrice < productOriginalPrice;
+                      const originalUnit = productOriginalPrice ?? item.unitPrice;
+                      return sum + (serverHasDiscount || computedDiscount ? originalUnit : item.unitPrice) * item.quantity;
                     }, 0);
                     const totalSavings = totalOriginal - viewingOrder.totalAmount;
                     return totalSavings > 0 ? (
@@ -1193,8 +1198,25 @@ export default function Orders() {
                   <p className="text-xs font-medium text-muted-foreground">Items ({viewingOrder.items.length})</p>
                   {viewingOrder.items.map((item, idx) => {
                     const viewProduct = allProducts.length > 0 ? productsById[item.productId] : undefined;
-                    const hasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0;
-                    const originalSubtotal = viewProduct ? viewProduct.price * item.quantity : item.unitPrice * item.quantity;
+                    // Prefer the discount fields returned by the new backend.
+                    // Fall back to computing from unitPrice vs product.price for
+                    // older backends that don't return discountType/discountValue.
+                    const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0;
+                    const productOriginalPrice = viewProduct?.price;
+                    const computedDiscount = !serverHasDiscount && productOriginalPrice != null && item.unitPrice < productOriginalPrice;
+                    const effectiveOriginalUnit = serverHasDiscount && viewProduct?.price
+                      ? viewProduct.price
+                      : (productOriginalPrice ?? item.unitPrice);
+                    const hasDiscount = serverHasDiscount || computedDiscount;
+                    const effectiveDiscountType = serverHasDiscount
+                      ? item.discountType
+                      : (computedDiscount ? 'PERCENTAGE' : null);
+                    const effectiveDiscountValue = serverHasDiscount
+                      ? item.discountValue
+                      : (computedDiscount && productOriginalPrice
+                        ? Math.round((1 - item.unitPrice / productOriginalPrice) * 10000) / 100
+                        : 0);
+                    const originalSubtotal = effectiveOriginalUnit * item.quantity;
                     const itemSavings = originalSubtotal - item.subtotal;
                     return (
                     <div key={idx} className="bg-muted/30 rounded-lg px-3 py-2">
@@ -1224,10 +1246,12 @@ export default function Orders() {
                       {hasDiscount && (
                         <div className="mt-1.5 ml-11 flex items-center gap-2 text-[11px] flex-wrap">
                           <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/30 text-emerald-600">
-                            {item.discountType === 'PERCENTAGE' ? `${item.discountValue}% off` : `LKR ${item.discountValue} off`}
+                            {effectiveDiscountType === 'PERCENTAGE'
+                              ? `${effectiveDiscountValue}% off${computedDiscount ? ' (computed)' : ''}`
+                              : `LKR ${effectiveDiscountValue} off`}
                           </Badge>
                           <span className="text-muted-foreground">Unit:</span>
-                          <span className="line-through text-muted-foreground/60 tabular-nums">LKR {viewProduct?.price.toLocaleString() ?? '–'}</span>
+                          <span className="line-through text-muted-foreground/60 tabular-nums">LKR {effectiveOriginalUnit.toLocaleString()}</span>
                           <span className="font-medium tabular-nums">→ LKR {item.unitPrice.toLocaleString()}</span>
                           <span className="ml-auto text-emerald-600 font-medium tabular-nums">
                             Saves LKR {itemSavings.toLocaleString()}

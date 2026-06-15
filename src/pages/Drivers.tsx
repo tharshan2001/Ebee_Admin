@@ -111,7 +111,7 @@ export default function Drivers() {
       email: selectedDriver.email,
       firstName: selectedDriver.firstName,
       lastName: selectedDriver.lastName,
-      phoneNumber: selectedDriver.phoneNumber,
+      phoneNumber: selectedDriver.userPhone,
       licenseNumber: selectedDriver.licenseNumber,
     })
     navigate(`/drivers?mode=edit&driverId=${selectedDriver.id}&${buildListParams()}`)
@@ -428,7 +428,7 @@ export default function Drivers() {
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">Phone</p>
-                    <p className="text-xs font-medium">{selectedDriver.phoneNumber || '—'}</p>
+                    <p className="text-xs font-medium">{selectedDriver.userPhone || '—'}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-muted-foreground">Status</p>

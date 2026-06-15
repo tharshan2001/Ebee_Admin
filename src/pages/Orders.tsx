@@ -241,7 +241,7 @@ export default function Orders() {
     try {
       const [productsData, agentsData] = await Promise.all([
         productService.getActiveProducts(),
-        agentService.getAllAgentsPaginated({ size: 10000 }),
+        agentService.getAllAgentsPaginated({ size: 100 }),
       ]);
       setProducts(productsData.filter(p => (p.inventory?.availableQuantity || 0) > 0));
       setAgents(agentsData.content);

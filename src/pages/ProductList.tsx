@@ -50,6 +50,7 @@ export default function ProductList() {
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
   const [activeCategories, setActiveCategories] = useState<Category[]>([]);
+  const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number }>({ total: 0, active: 0, lowStock: 0 });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -115,6 +116,12 @@ export default function ProductList() {
   }, [showActiveOnly, currentPage, search]);
 
   useEffect(() => {
+    productService.getProductStats()
+      .then(setProductStats)
+      .catch(() => setProductStats({ total: 0, active: 0, lowStock: 0 }));
+  }, [products]);
+
+  useEffect(() => {
     if (productId && mode && mode !== 'create') {
       productService.getProductById(productId).then(setSelectedProduct).catch(() => setSelectedProduct(null))
     } else {
@@ -148,9 +155,6 @@ export default function ProductList() {
   }, [products, categoryFilter, stockFilter]);
 
   const totalPages = totalPagesState;
-
-  const activeCount = products.filter(p => p.isActive).length;
-  const lowStockCount = products.filter(p => p.inventory?.isLowStock).length;
 
   const buildListParams = () => {
     const p = new URLSearchParams()
@@ -399,13 +403,13 @@ export default function ProductList() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <motion.div>
-            <MetricCard icon={Package} iconColor="bg-blue-500/60 text-blue-600" label="Total Products" value={products.length} />
+            <MetricCard icon={Package} iconColor="bg-blue-500/60 text-blue-600" label="Total Products" value={productStats.total} />
           </motion.div>
           <motion.div>
-            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={activeCount} />
+            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={productStats.active} />
           </motion.div>
           <motion.div>
-            <MetricCard icon={AlertCircle} iconColor="bg-destructive/60 text-destructive" label="Low Stock" value={lowStockCount} />
+            <MetricCard icon={AlertCircle} iconColor="bg-destructive/60 text-destructive" label="Low Stock" value={productStats.lowStock} />
           </motion.div>
         </motion.div>
       </div>

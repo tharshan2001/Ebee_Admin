@@ -81,6 +81,11 @@ export const customerService = {
     return response.data.data!;
   },
 
+  searchCustomers: async (q: string): Promise<CustomerResponse[]> => {
+    const response = await api.get<ApiResponse<CustomerResponse[]>>(`/customers/search?q=${encodeURIComponent(q)}`);
+    return response.data.data ?? [];
+  },
+
   getAllCustomers: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<CustomerResponse[]> => {
     const queryParams = new URLSearchParams();
     if (params?.page !== undefined) queryParams.set('page', String(params.page));

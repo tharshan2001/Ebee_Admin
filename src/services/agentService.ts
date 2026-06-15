@@ -131,6 +131,11 @@ export const agentService = {
     return response.data.data!;
   },
 
+  searchAgents: async (q: string): Promise<AgentResponse[]> => {
+    const response = await api.get<ApiResponse<AgentResponse[]>>(`/agents/search?q=${encodeURIComponent(q)}`);
+    return response.data.data ?? [];
+  },
+
   getAgentByCode: async (agentCode: string): Promise<AgentResponse> => {
     const response = await api.get<ApiResponse<AgentResponse>>(`/agents/code/${agentCode}`);
     return response.data.data!;

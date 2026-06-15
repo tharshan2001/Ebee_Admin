@@ -137,6 +137,11 @@ class ProductService {
     return data.data?.content ?? [];
   }
 
+  async searchProductsAdvanced(q: string): Promise<ProductResponse[]> {
+    const { data } = await api.get<ApiResponse<ProductResponse[]>>(`/products/search?q=${encodeURIComponent(q)}`);
+    return data.data ?? [];
+  }
+
   async getProductById(id: string): Promise<ProductResponse> {
     const { data } = await api.get<ApiResponse<ProductResponse>>(`/products/${id}`);
     return data.data!;

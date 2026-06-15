@@ -115,7 +115,7 @@ export default function Orders() {
     const timer = setTimeout(() => {
       if (agentSearch.trim()) {
         setSearchingAgents(true);
-        agentService.getAllAgents({ search: agentSearch.trim(), size: 20 })
+        agentService.searchAgents(agentSearch.trim())
           .then(setSearchedAgents)
           .catch(() => setSearchedAgents([]))
           .finally(() => setSearchingAgents(false));
@@ -131,7 +131,7 @@ export default function Orders() {
     const timer = setTimeout(() => {
       if (customerSearch.trim()) {
         setSearchingCustomers(true);
-        customerService.getAllCustomers({ search: customerSearch.trim(), size: 20 })
+        customerService.searchCustomers(customerSearch.trim())
           .then(setSearchedCustomers)
           .catch(() => setSearchedCustomers([]))
           .finally(() => setSearchingCustomers(false));
@@ -149,7 +149,7 @@ export default function Orders() {
       const timer = setTimeout(() => {
         if (search.trim()) {
           setSearchingProducts(prev => ({ ...prev, [idx]: true }));
-          productService.searchProducts(search.trim(), 20)
+          productService.searchProductsAdvanced(search.trim())
             .then(results => setSearchedProducts(prev => ({ ...prev, [idx]: results })))
             .catch(() => setSearchedProducts(prev => ({ ...prev, [idx]: [] })))
             .finally(() => setSearchingProducts(prev => ({ ...prev, [idx]: false })));

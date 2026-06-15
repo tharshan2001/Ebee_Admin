@@ -239,10 +239,14 @@ export default function Orders() {
     setActiveProductIndex(null);
     setSearchedProducts({});
     try {
-      const productsData = await productService.getActiveProducts();
+      const [productsData, agentsData] = await Promise.all([
+        productService.getActiveProducts(),
+        agentService.getAllAgentsPaginated({ size: 10000 }),
+      ]);
       setProducts(productsData.filter(p => (p.inventory?.availableQuantity || 0) > 0));
+      setAgents(agentsData.content);
     } catch (err) {
-      console.error('Failed to load products:', err);
+      console.error('Failed to load order form data:', err);
       toast.error('Failed to load order form data. Please try again.');
     }
     setSearchParams(prev => {

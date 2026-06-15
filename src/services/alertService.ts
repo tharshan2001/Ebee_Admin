@@ -1,4 +1,5 @@
 import api from './api';
+import { extractContent } from '../lib/pageResponse';
 
 export type AlertType =
   | 'AGENT_APPROVED'
@@ -45,10 +46,10 @@ interface UnreadCountData {
 
 export const alertService = {
   getAlerts: async (page = 0, size = 10): Promise<Alert[]> => {
-    const response = await api.get<ApiResponse<PaginatedData<Alert>>>('/alerts', {
+    const response = await api.get<ApiResponse<PaginatedData<Alert> | Alert[]>>('/alerts', {
       params: { page, size },
     });
-    return response.data.data?.content ?? [];
+    return extractContent(response.data.data);
   },
 
   getUnreadCount: async (): Promise<number> => {

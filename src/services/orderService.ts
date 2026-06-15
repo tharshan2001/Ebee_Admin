@@ -1,4 +1,5 @@
 import api from './api';
+import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export interface OrderItemRequest {
   productItemCode: string;
@@ -99,9 +100,10 @@ export const orderService = {
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.status) queryParams.set('status', params.status);
+    if (!params?.size) queryParams.set('size', '100');
     const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<OrderResponse>>>(`/orders${query ? '?' + query : ''}`);
-    return response.data.data?.content ?? [];
+    const response = await api.get<ApiResponse<PageResponse<OrderResponse> | OrderResponse[]>>(`/orders${query ? '?' + query : ''}`);
+    return extractContent(response.data.data);
   },
 
   getAllOrdersPaginated: async (params?: { page?: number; size?: number; sort?: string; status?: string }): Promise<PageResponse<OrderResponse>> => {
@@ -111,8 +113,8 @@ export const orderService = {
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.status) queryParams.set('status', params.status);
     const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<OrderResponse>>>(`/orders${query ? '?' + query : ''}`);
-    return response.data.data!;
+    const response = await api.get<ApiResponse<PageResponse<OrderResponse> | OrderResponse[]>>(`/orders${query ? '?' + query : ''}`);
+    return toPageResponse(response.data.data);
   },
 
   updateOrderStatus: async (id: string, status: OrderStatus): Promise<OrderResponse> => {

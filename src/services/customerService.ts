@@ -1,4 +1,5 @@
 import api from './api';
+import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export interface AddressRequest {
   street?: string;
@@ -92,9 +93,10 @@ export const customerService = {
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.search) queryParams.set('search', params.search);
+    if (!params?.size) queryParams.set('size', '100');
     const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<CustomerResponse>>>(`/customers${query ? '?' + query : ''}`);
-    return response.data.data?.content ?? [];
+    const response = await api.get<ApiResponse<PageResponse<CustomerResponse> | CustomerResponse[]>>(`/customers${query ? '?' + query : ''}`);
+    return extractContent(response.data.data);
   },
 
   getAllCustomersPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<CustomerResponse>> => {
@@ -104,8 +106,8 @@ export const customerService = {
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.search) queryParams.set('search', params.search);
     const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<CustomerResponse>>>(`/customers${query ? '?' + query : ''}`);
-    return response.data.data!;
+    const response = await api.get<ApiResponse<PageResponse<CustomerResponse> | CustomerResponse[]>>(`/customers${query ? '?' + query : ''}`);
+    return toPageResponse(response.data.data);
   },
 };
 

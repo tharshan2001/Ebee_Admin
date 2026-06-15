@@ -1,4 +1,5 @@
 import api from './api';
+import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export type CommissionStatus = 'CALCULATED' | 'APPROVED' | 'PROCESSING' | 'PAID' | 'REJECTED' | 'CANCELLED';
 
@@ -89,9 +90,16 @@ export const commissionService = {
     return response.data.data ?? [];
   },
 
-  getAllCommissions: async (): Promise<CommissionResponse[]> => {
-    const response = await api.get<ApiResponse<CommissionResponse[]>>('/commissions');
-    return response.data.data ?? [];
+  getAllCommissions: async (params?: { page?: number; size?: number; sort?: string }): Promise<CommissionResponse[]> => {
+    const response = await api.get<ApiResponse<PageResponse<CommissionResponse> | CommissionResponse[]>>('/commissions', {
+      params: { ...params, page: params?.page ?? 0, size: params?.size ?? 100 },
+    });
+    return extractContent(response.data.data);
+  },
+
+  getAllCommissionsPaginated: async (params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<CommissionResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<CommissionResponse> | CommissionResponse[]>>('/commissions', { params });
+    return toPageResponse(response.data.data);
   },
 
   getCommissionsByStatus: async (status: CommissionStatus): Promise<CommissionResponse[]> => {

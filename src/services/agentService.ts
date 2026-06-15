@@ -1,4 +1,5 @@
 import api from './api';
+import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export interface AgentRequest {
   email: string;
@@ -115,9 +116,10 @@ export const agentService = {
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.search) queryParams.set('search', params.search);
+    if (!params?.size) queryParams.set('size', '100');
     const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<AgentResponse>>>(`/agents${query ? '?' + query : ''}`);
-    return response.data.data?.content ?? [];
+    const response = await api.get<ApiResponse<PageResponse<AgentResponse> | AgentResponse[]>>(`/agents${query ? '?' + query : ''}`);
+    return extractContent(response.data.data);
   },
 
   getAllAgentsPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<AgentResponse>> => {
@@ -127,8 +129,8 @@ export const agentService = {
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.search) queryParams.set('search', params.search);
     const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<AgentResponse>>>(`/agents${query ? '?' + query : ''}`);
-    return response.data.data!;
+    const response = await api.get<ApiResponse<PageResponse<AgentResponse> | AgentResponse[]>>(`/agents${query ? '?' + query : ''}`);
+    return toPageResponse(response.data.data);
   },
 
   searchAgents: async (q: string): Promise<AgentResponse[]> => {

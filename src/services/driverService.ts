@@ -1,4 +1,5 @@
 import api from './api';
+import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export interface DriverResponse {
   id: string;
@@ -6,11 +7,18 @@ export interface DriverResponse {
   email: string;
   firstName: string;
   lastName: string;
-  phoneNumber: string;
+  userName: string;
+  userEmail: string;
+  userPhone: string;
   licenseNumber: string;
   availability: 'AVAILABLE' | 'ON_TRIP' | 'OFFLINE' | 'SUSPENDED';
   isActive: boolean;
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface DriverWithCredentialsResponse extends DriverResponse {
+  generatedPassword?: string;
 }
 
 export interface CreateDriverRequest {
@@ -40,14 +48,21 @@ interface ApiResponse<T> {
 }
 
 export const driverService = {
-  getAllDrivers: async (params?: { availability?: string }): Promise<DriverResponse[]> => {
-    const response = await api.get<ApiResponse<DriverResponse[]>>('/drivers', { params });
-    return response.data.data ?? [];
+  getAllDrivers: async (params?: { availability?: string; page?: number; size?: number; sort?: string }): Promise<DriverResponse[]> => {
+    const response = await api.get<ApiResponse<PageResponse<DriverResponse> | DriverResponse[]>>('/drivers', {
+      params: { ...params, page: params?.page ?? 0, size: params?.size ?? 100 },
+    });
+    return extractContent(response.data.data);
+  },
+
+  getAllDriversPaginated: async (params?: { availability?: string; page?: number; size?: number; sort?: string }): Promise<PageResponse<DriverResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<DriverResponse> | DriverResponse[]>>('/drivers', { params });
+    return toPageResponse(response.data.data);
   },
 
   getAvailableDrivers: async (): Promise<DriverResponse[]> => {
-    const response = await api.get<ApiResponse<DriverResponse[]>>('/drivers/available');
-    return response.data.data ?? [];
+    const response = await api.get<ApiResponse<PageResponse<DriverResponse> | DriverResponse[]>>('/drivers/available?page=0&size=100');
+    return extractContent(response.data.data);
   },
 
   getDriverById: async (id: string): Promise<DriverResponse> => {
@@ -55,8 +70,8 @@ export const driverService = {
     return response.data.data!;
   },
 
-  createDriver: async (data: CreateDriverRequest): Promise<DriverResponse> => {
-    const response = await api.post<ApiResponse<DriverResponse>>('/drivers', data);
+  createDriver: async (data: CreateDriverRequest): Promise<DriverWithCredentialsResponse> => {
+    const response = await api.post<ApiResponse<DriverWithCredentialsResponse>>('/drivers', data);
     return response.data.data!;
   },
 

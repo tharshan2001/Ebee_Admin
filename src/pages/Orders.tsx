@@ -295,6 +295,33 @@ export default function Orders() {
     return map;
   }, [allProducts]);
 
+  // Compute order summary (subtotal, discount, total) for the form preview.
+  // Mirrors the backend logic in Product.getPriceWithDiscount().
+  const orderSummary = useMemo(() => {
+    let originalSubtotal = 0;
+    let discountedSubtotal = 0;
+    for (const item of orderItems) {
+      if (!item.productItemCode || !item.quantity) continue;
+      const p = productsByCode[item.productItemCode];
+      if (!p) continue;
+      const originalLine = p.price * item.quantity;
+      originalSubtotal += originalLine;
+      if (item.applyDiscount && item.discountType && item.discountValue) {
+        const discounted = item.discountType === 'PERCENTAGE'
+          ? p.price * (1 - item.discountValue / 100)
+          : Math.max(0, p.price - item.discountValue);
+        discountedSubtotal += discounted * item.quantity;
+      } else {
+        discountedSubtotal += originalLine;
+      }
+    }
+    return {
+      originalSubtotal,
+      discountedSubtotal,
+      totalSavings: originalSubtotal - discountedSubtotal,
+    };
+  }, [orderItems, productsByCode]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const currentItems = orderItemsRef.current;
@@ -982,16 +1009,20 @@ export default function Orders() {
                         {item.discountType === 'PERCENTAGE' && item.discountValue ? (() => {
                           const discountedPrice = selectedProduct.price * (1 - item.discountValue / 100);
                           return (
-                            <span className="text-emerald-600 ml-auto tabular-nums">
-                              = LKR {discountedPrice.toFixed(2)}
-                            </span>
+                            <>
+                              <span className="ml-auto flex items-center gap-2 tabular-nums">
+                                <span className="line-through text-muted-foreground/60">LKR {selectedProduct.price.toFixed(2)}</span>
+                                <span className="text-emerald-600 font-medium">= LKR {discountedPrice.toFixed(2)}</span>
+                              </span>
+                            </>
                           );
                         })() : null}
                         {item.discountType === 'FIXED' && item.discountValue ? (() => {
                           const discountedPrice = Math.max(0, selectedProduct.price - item.discountValue);
                           return (
-                            <span className="text-emerald-600 ml-auto tabular-nums">
-                              = LKR {discountedPrice.toFixed(2)}
+                            <span className="ml-auto flex items-center gap-2 tabular-nums">
+                              <span className="line-through text-muted-foreground/60">LKR {selectedProduct.price.toFixed(2)}</span>
+                              <span className="text-emerald-600 font-medium">= LKR {discountedPrice.toFixed(2)}</span>
                             </span>
                           );
                         })() : null}
@@ -1008,6 +1039,42 @@ export default function Orders() {
                 )}
               </div>
             </section>
+
+            {/* Order Summary */}
+            {orderItems.some(i => i.productItemCode && i.quantity) && (
+              <>
+                <Separator />
+                <section>
+                  <div className="flex items-center gap-2 mb-2">
+                    <ShoppingCart className="h-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Summary</span>
+                  </div>
+                  <div className="bg-muted/30 rounded-lg px-4 py-3 space-y-1.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Subtotal (before discounts)</span>
+                      <span className={`tabular-nums ${orderSummary.totalSavings > 0 ? 'line-through text-muted-foreground/60' : 'font-medium'}`}>
+                        LKR {orderSummary.originalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    {orderSummary.totalSavings > 0 && (
+                      <div className="flex justify-between text-emerald-600">
+                        <span>Total savings</span>
+                        <span className="tabular-nums font-medium">
+                          − LKR {orderSummary.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    )}
+                    <Separator className="my-1.5" />
+                    <div className="flex justify-between text-sm">
+                      <span className="font-semibold">Total</span>
+                      <span className="font-bold tabular-nums">
+                        LKR {orderSummary.discountedSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
 
             <Separator />
 

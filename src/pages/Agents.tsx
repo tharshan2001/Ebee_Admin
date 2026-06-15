@@ -34,6 +34,8 @@ export default function Agents() {
   const agentIdParam = searchParams.get('agentId')
 
   const [agents, setAgents] = useState<AgentResponse[]>([])
+  const [totalElements, setTotalElements] = useState(0)
+  const [totalPagesState, setTotalPagesState] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedAgent, setSelectedAgent] = useState<AgentResponse | null>(null)
@@ -52,9 +54,29 @@ export default function Agents() {
     }, { replace: true })
   }, [setSearchParams])
 
-  useEffect(() => {
-    fetchAgents()
+  const fetchAgents = useCallback(async (p: number, s: string) => {
+    try {
+      setLoading(true)
+      const res = await agentService.getAllAgentsPaginated({
+        page: p - 1,
+        size: ITEMS_PER_PAGE,
+        search: s || undefined,
+      })
+      setAgents(res.content)
+      setTotalElements(res.totalElements)
+      setTotalPagesState(res.totalPages)
+    } catch (err) {
+      setError('Failed to load agents')
+      toast.error('Failed to load agents')
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
   }, [])
+
+  useEffect(() => {
+    fetchAgents(currentPage, search)
+  }, [currentPage, search, fetchAgents])
 
   useEffect(() => {
     if (agentIdParam && mode && mode !== 'create') {
@@ -63,19 +85,6 @@ export default function Agents() {
       setSelectedAgent(null)
     }
   }, [agentIdParam, mode])
-
-  const fetchAgents = async () => {
-    try {
-      setLoading(true)
-      const data = await agentService.getAllAgents()
-      setAgents(data)
-    } catch (err) {
-      setError('Failed to load agents')
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const fetchAgentById = async (id: string) => {
     try {
@@ -123,42 +132,21 @@ export default function Agents() {
     updateSearchParams({ page: page > 1 ? String(page) : undefined })
   }
 
-  const filteredAgents = agents.filter((a) => {
-    if (!search.trim()) return true
-    const q = search.toLowerCase()
-    return (
-      a.agentCode.toLowerCase().includes(q) ||
-      a.fullName.toLowerCase().includes(q) ||
-      a.firstName.toLowerCase().includes(q) ||
-      a.lastName.toLowerCase().includes(q) ||
-      a.phoneNumber?.toLowerCase().includes(q) ||
-      a.nicNumber?.toLowerCase().includes(q) ||
-      a.district?.toLowerCase().includes(q) ||
-      a.email?.toLowerCase().includes(q)
-    )
-  })
-
-  const totalPages = Math.ceil(filteredAgents.length / ITEMS_PER_PAGE)
-  const paginatedAgents = filteredAgents.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  )
-
   const totalActive = agents.filter(a => a.isActive).length
   const totalSuspended = agents.filter(a => !a.isActive).length
 
   const getPageNumbers = () => {
     const pages: (number | string)[] = []
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    if (totalPagesState <= 7) {
+      for (let i = 1; i <= totalPagesState; i++) pages.push(i)
     } else {
       pages.push(1)
       if (currentPage > 3) pages.push('...')
       const start = Math.max(2, currentPage - 1)
-      const end = Math.min(totalPages - 1, currentPage + 1)
+      const end = Math.min(totalPagesState - 1, currentPage + 1)
       for (let i = start; i <= end; i++) pages.push(i)
-      if (currentPage < totalPages - 2) pages.push('...')
-      pages.push(totalPages)
+      if (currentPage < totalPagesState - 2) pages.push('...')
+      pages.push(totalPagesState)
     }
     return pages
   }
@@ -213,7 +201,7 @@ export default function Agents() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div>
-            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Total Agents" value={agents.length} />
+            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Total Agents" value={totalElements} />
           </motion.div>
           <motion.div>
             <MetricCard icon={UserCheck} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={totalActive} />
@@ -241,12 +229,12 @@ export default function Agents() {
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
-                {paginatedAgents.length === 0 ? (
+                {agents.length === 0 ? (
                 <tr>
                     <TableCell colSpan={7} className="h-32 text-center"><EmptyState icon={Users} title="No agents found" size="sm" className="py-0" /></TableCell>
                   </tr>
                 ) : (
-                  paginatedAgents.map((agent) => (
+                  agents.map((agent) => (
                     <tr key={agent.id}>
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8">
                         <div className="flex items-center gap-3">
@@ -303,10 +291,10 @@ export default function Agents() {
         </div>
 
         {/* Pagination */}
-        {filteredAgents.length > 0 && (
+        {totalElements > 0 && (
           <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
             <p className="text-sm text-muted-foreground">
-              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredAgents.length)} of {filteredAgents.length} agents
+              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, totalElements)} of {totalElements} agents
             </p>
             <div className="flex items-center gap-1">
               <Button
@@ -337,8 +325,8 @@ export default function Agents() {
                 variant="outline"
                 size="sm"
                 className="h-8"
-                disabled={currentPage === totalPages}
-                onClick={() => setAgentPage(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage >= totalPagesState}
+                onClick={() => setAgentPage(Math.min(totalPagesState, currentPage + 1))}
               >
                 Next <ChevronRight className="size-4" />
               </Button>
@@ -595,7 +583,7 @@ export default function Agents() {
       </AlertDialog>
 
       {showCreateModal && (
-        <AgentCreateModal isOpen={true} onClose={closeModal} onSuccess={() => { fetchAgents(); closeModal() }} />
+        <AgentCreateModal isOpen={true} onClose={closeModal} onSuccess={() => { fetchAgents(currentPage, search); closeModal() }} />
       )}
       {showEditModal && selectedAgent && (
         <AgentEditModal isOpen={true} onClose={closeModal} onSuccess={(updated) => { setAgents(prev => prev.map(a => a.id === updated.id ? updated : a)); closeModal() }} agent={selectedAgent} />

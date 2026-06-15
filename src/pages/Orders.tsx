@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
@@ -38,14 +38,20 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | 
 const ITEMS_PER_PAGE = 10
 
 export default function Orders() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const mode = searchParams.get('mode');
+  const orderIdParam = searchParams.get('orderId');
+
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewingOrder, setViewingOrder] = useState<OrderResponse | null>(null);
   const [orderAgent, setOrderAgent] = useState<AgentResponse | null>(null);
   const [orderCustomer, setOrderCustomer] = useState<CustomerResponse | null>(null);
   const [orderDetailLoading, setOrderDetailLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => parseInt(searchParams.get('page') || '1'));
+  const [totalElements, setTotalElements] = useState(0);
+  const [totalPagesState, setTotalPagesState] = useState(1);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [periodFilter, setPeriodFilter] = useState('');
   const [searchOrder, setSearchOrder] = useState('');
@@ -67,11 +73,6 @@ export default function Orders() {
   const formDataRef = useRef(formData);
   useEffect(() => { formDataRef.current = formData; }, [formData]);
   const [submitting, setSubmitting] = useState(false);
-
-  const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const mode = searchParams.get('mode');
-  const orderIdParam = searchParams.get('orderId');
 
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
@@ -161,9 +162,34 @@ export default function Orders() {
     return () => timers.forEach(clearTimeout);
   }, [productSearch]);
 
-  useEffect(() => {
-    fetchOrders();
+  const pageParam = searchParams.get('page') || '1';
+  const statusParam = searchParams.get('status') || '';
+  const sortParam = (searchParams.get('sort') as 'asc' | 'desc') || 'desc';
+
+  const fetchOrders = useCallback(async (p: number, s: string, sort: string) => {
+    try {
+      setLoading(true);
+      setCurrentPage(p);
+      const res = await orderService.getAllOrdersPaginated({
+        page: p - 1,
+        size: ITEMS_PER_PAGE,
+        status: s || undefined,
+        sort: `createdAt,${sort}`,
+      });
+      setOrders(res.content);
+      setTotalElements(res.totalElements);
+      setTotalPagesState(res.totalPages);
+    } catch (err) {
+      console.error('Failed to load orders:', err);
+      toast.error('Failed to load orders');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchOrders(parseInt(pageParam), statusParam, sortParam);
+  }, [pageParam, statusParam, sortParam, fetchOrders]);
 
   useEffect(() => {
     if (!orderIdParam) return;
@@ -171,18 +197,6 @@ export default function Orders() {
       .then(order => setViewingOrder(order))
       .catch(() => toast.error('Order not found'));
   }, [orderIdParam]);
-
-  const fetchOrders = async () => {
-    try {
-      setLoading(true);
-      const data = await orderService.getAllOrders();
-      setOrders(data);
-    } catch (err) {
-      console.error('Failed to load orders:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     if (!viewingOrder) {
@@ -237,9 +251,6 @@ export default function Orders() {
       return next
     }, { replace: true })
   };
-
-  // Reset to page 1 when filters/search change
-  useEffect(() => { setCurrentPage(1) }, [statusFilter, periodFilter, searchOrder])
 
   const handleAddItem = () => {
     setOrderItems(prev => [...prev, { productItemCode: '', quantity: 1 }]);
@@ -324,7 +335,7 @@ export default function Orders() {
       };
       await orderService.createOrder(request);
       closeModal();
-      fetchOrders();
+      fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
       toast.success('Order created');
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Failed to create order');
@@ -347,12 +358,12 @@ export default function Orders() {
       if (orderConfirm.action === 'status' && orderConfirm.status) {
         await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
         setViewingOrder(prev => prev ? { ...prev, status: orderConfirm.status! } : null);
-        fetchOrders();
+        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success(`Order status updated to ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
         await orderService.cancelOrder(orderConfirm.orderId);
         setViewingOrder(prev => prev ? { ...prev, status: 'CANCELLED' as OrderStatus } : null);
-        fetchOrders();
+        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success('Order cancelled');
       }
     } catch (err: any) {
@@ -369,11 +380,6 @@ export default function Orders() {
   };
 
   const filteredOrders = orders.filter(o => {
-    if (statusFilter) {
-      if (statusFilter === 'FAILED') {
-        if (o.deliveryStatus !== 'FAILED' && o.deliveryStatus !== 'FAILED_PERMANENT') return false;
-      } else if (o.status !== statusFilter) return false;
-    }
     if (searchOrder.trim()) {
       const q = searchOrder.trim().toLowerCase()
       const matches =
@@ -399,35 +405,24 @@ export default function Orders() {
     return true;
   });
 
-  const sortedOrders = [...filteredOrders].sort((a, b) => {
-    const dateA = new Date(a.createdAt).getTime()
-    const dateB = new Date(b.createdAt).getTime()
-    return sortOrder === 'desc' ? dateB - dateA : dateA - dateB
-  })
-  const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE)
-  const paginatedOrders = sortedOrders.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  )
-
   const getPageNumbers = () => {
     const pages: (number | string)[] = []
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    if (totalPagesState <= 7) {
+      for (let i = 1; i <= totalPagesState; i++) pages.push(i)
     } else {
       pages.push(1)
       if (currentPage > 3) pages.push('...')
       const start = Math.max(2, currentPage - 1)
-      const end = Math.min(totalPages - 1, currentPage + 1)
+      const end = Math.min(totalPagesState - 1, currentPage + 1)
       for (let i = start; i <= end; i++) pages.push(i)
-      if (currentPage < totalPages - 2) pages.push('...')
-      pages.push(totalPages)
+      if (currentPage < totalPagesState - 2) pages.push('...')
+      pages.push(totalPagesState)
     }
     return pages
   }
 
   const orderStats = [
-    { label: 'Total', count: orders.length, icon: ClipboardList, color: 'text-blue-600', bg: 'bg-blue-500/60' },
+    { label: 'Total', count: totalElements, icon: ClipboardList, color: 'text-blue-600', bg: 'bg-blue-500/60' },
     { label: 'Pending', count: orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/60' },
     { label: 'Processing', count: orders.filter(o => o.status === 'PROCESSING').length, icon: Truck, color: 'text-purple-600', bg: 'bg-purple-600/60' },
     { label: 'Delivered', count: orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-600/60' },
@@ -459,7 +454,16 @@ export default function Orders() {
               className="pl-8 h-8 text-sm"
             />
           </div>
-          <Select value={statusFilter} onValueChange={(value) => value !== null && setStatusFilter(value)}>
+          <Select value={searchParams.get('status') || ''} onValueChange={(v) => {
+            const value = v ?? '';
+            setSearchParams(prev => {
+              const next = new URLSearchParams(prev);
+              if (value) next.set('status', value);
+              else next.delete('status');
+              next.set('page', '1');
+              return next;
+            }, { replace: true });
+          }}>
             <SelectTrigger className="w-[140px] h-8 text-xs">
               <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
@@ -470,7 +474,17 @@ export default function Orders() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as 'asc' | 'desc')}>
+          <Select value={searchParams.get('sort') || 'desc'} onValueChange={(v) => {
+            const value = v ?? 'desc';
+            setSortOrder(value as 'asc' | 'desc');
+            setSearchParams(prev => {
+              const next = new URLSearchParams(prev);
+              if (value !== 'desc') next.set('sort', value);
+              else next.delete('sort');
+              next.set('page', '1');
+              return next;
+            }, { replace: true });
+          }}>
             <SelectTrigger className="w-[130px] h-8 text-xs">
               <SelectValue />
             </SelectTrigger>
@@ -528,7 +542,7 @@ export default function Orders() {
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
-                {paginatedOrders.map(order => (
+                {filteredOrders.map(order => (
                   <tr key={order.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
                     <TableCell>
                       <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
@@ -558,8 +572,8 @@ export default function Orders() {
                       LKR {order.totalAmount.toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusVariant(statusFilter === 'FAILED' && order.deliveryStatus ? order.deliveryStatus : order.status)} className="text-[11px] px-2 py-0.5 font-normal">
-                        {statusFilter === 'FAILED' && order.deliveryStatus ? order.deliveryStatus : order.status}
+                      <Badge variant={getStatusVariant(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status)} className="text-[11px] px-2 py-0.5 font-normal">
+                        {order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -569,7 +583,7 @@ export default function Orders() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { prev.set('mode', 'view'); prev.set('orderId', order.id); return prev }) }}>
+                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'view'); next.set('orderId', order.id); return next }) }}>
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </div>
@@ -583,41 +597,59 @@ export default function Orders() {
       </div>
 
       {/* Pagination */}
-      {filteredOrders.length > 0 && (
+      {totalElements > 0 && (
         <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
           <p className="text-sm text-muted-foreground">
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredOrders.length)} of {filteredOrders.length} orders
+            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, totalElements)} of {totalElements} orders
           </p>
           <div className="flex items-center gap-1">
             <Button
               variant="outline"
               size="sm"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage <= 1}
+              onClick={() => {
+                setSearchParams(prev => {
+                  const next = new URLSearchParams(prev);
+                  next.set('page', String(currentPage - 1));
+                  return next;
+                }, { replace: true });
+              }}
               className="h-8"
             >
               <ChevronLeft className="size-4" /> Previous
             </Button>
-            {getPageNumbers().map((page, i) =>
-              typeof page === 'string' ? (
+            {getPageNumbers().map((p, i) =>
+              typeof p === 'string' ? (
                 <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
               ) : (
                 <Button
-                  key={page}
-                  variant={page === currentPage ? 'default' : 'outline'}
+                  key={p}
+                  variant={p === currentPage ? 'default' : 'outline'}
                   size="sm"
                   className="min-w-9 h-8 text-xs"
-                  onClick={() => setCurrentPage(page)}
+                  onClick={() => {
+                    setSearchParams(prev => {
+                      const next = new URLSearchParams(prev);
+                      next.set('page', String(p));
+                      return next;
+                    }, { replace: true });
+                  }}
                 >
-                  {page}
+                  {p}
                 </Button>
               )
             )}
             <Button
               variant="outline"
               size="sm"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage >= totalPagesState}
+              onClick={() => {
+                setSearchParams(prev => {
+                  const next = new URLSearchParams(prev);
+                  next.set('page', String(currentPage + 1));
+                  return next;
+                }, { replace: true });
+              }}
               className="h-8"
             >
               Next <ChevronRight className="size-4" />

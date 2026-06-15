@@ -45,6 +45,8 @@ export default function ProductList() {
   const productId = searchParams.get('productId')
 
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [totalElements, setTotalElements] = useState(0);
+  const [totalPagesState, setTotalPagesState] = useState(1);
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
   const [activeCategories, setActiveCategories] = useState<Category[]>([]);
@@ -94,10 +96,15 @@ export default function ProductList() {
     const loadProducts = async () => {
       setLoading(true);
       try {
-        const data = showActiveOnly
-          ? await productService.getActiveProducts()
-          : await productService.getAllProducts();
-        setProducts(data);
+        const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
+        const pageData = search
+          ? await productService.getAllProductsPaginated(params)
+          : showActiveOnly
+            ? await productService.getActiveProductsPaginated(params)
+            : await productService.getAllProductsPaginated(params);
+        setProducts(pageData.content);
+        setTotalElements(pageData.totalElements);
+        setTotalPagesState(pageData.totalPages);
       } catch (error) {
         console.error('Failed to load products:', error);
       } finally {
@@ -105,7 +112,7 @@ export default function ProductList() {
       }
     };
     loadProducts();
-  }, [showActiveOnly]);
+  }, [showActiveOnly, currentPage, search]);
 
   useEffect(() => {
     if (productId && mode && mode !== 'create') {
@@ -133,17 +140,14 @@ export default function ProductList() {
 
   const filteredProducts = useMemo(() => {
     let result = products;
-    const q = search.toLowerCase();
-    if (q) result = result.filter(p => p.name.toLowerCase().includes(q) || p.itemCode.toLowerCase().includes(q));
     if (categoryFilter !== 'all') result = result.filter(p => p.category === categoryFilter);
     if (stockFilter === 'low') result = result.filter(p => p.inventory?.isLowStock);
     else if (stockFilter === 'out') result = result.filter(p => !p.inventory?.quantity);
     else if (stockFilter === 'in') result = result.filter(p => p.inventory?.quantity && !p.inventory?.isLowStock);
     return result;
-  }, [products, search, categoryFilter, stockFilter]);
+  }, [products, categoryFilter, stockFilter]);
 
-  const totalPages = Math.ceil(filteredProducts.length / pageSize);
-  const paginatedProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const totalPages = totalPagesState;
 
   const activeCount = products.filter(p => p.isActive).length;
   const lowStockCount = products.filter(p => p.inventory?.isLowStock).length;
@@ -233,10 +237,15 @@ export default function ProductList() {
       setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '' });
       setImages([]);
 
-      const data = showActiveOnly
-        ? await productService.getActiveProducts()
-        : await productService.getAllProducts();
-      setProducts(data);
+      const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
+      const pageData = search
+        ? await productService.getAllProductsPaginated(params)
+        : showActiveOnly
+          ? await productService.getActiveProductsPaginated(params)
+          : await productService.getAllProductsPaginated(params);
+      setProducts(pageData.content);
+      setTotalElements(pageData.totalElements);
+      setTotalPagesState(pageData.totalPages);
       closeModal()
     } catch (error) {
       console.error('[Products] Failed to save product:', error);
@@ -250,10 +259,15 @@ export default function ProductList() {
     try {
       await productService.deleteProduct(id);
       toast.success('Product deleted');
-      const data = showActiveOnly
-        ? await productService.getActiveProducts()
-        : await productService.getAllProducts();
-      setProducts(data);
+      const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
+      const pageData = search
+        ? await productService.getAllProductsPaginated(params)
+        : showActiveOnly
+          ? await productService.getActiveProductsPaginated(params)
+          : await productService.getAllProductsPaginated(params);
+      setProducts(pageData.content);
+      setTotalElements(pageData.totalElements);
+      setTotalPagesState(pageData.totalPages);
     } catch (error) {
       console.error('Failed to delete product:', error);
       toast.error('Failed to delete product');
@@ -300,10 +314,15 @@ export default function ProductList() {
       setStockHistory(history);
       setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
 
-      const data = showActiveOnly
-        ? await productService.getActiveProducts()
-        : await productService.getAllProducts();
-      setProducts(data);
+      const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
+      const pageData = search
+        ? await productService.getAllProductsPaginated(params)
+        : showActiveOnly
+          ? await productService.getActiveProductsPaginated(params)
+          : await productService.getAllProductsPaginated(params);
+      setProducts(pageData.content);
+      setTotalElements(pageData.totalElements);
+      setTotalPagesState(pageData.totalPages);
     } catch (error) {
       console.error('Failed:', error);
       toast.error('Failed to update stock. Please try again.');
@@ -864,11 +883,11 @@ export default function ProductList() {
                 <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
                 </tr>
-              ) : paginatedProducts.length === 0 ? (
+              ) : filteredProducts.length === 0 ? (
                 <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell colSpan={8}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
                 </tr>
-              ) : paginatedProducts.map((product) => (
+              ) : filteredProducts.map((product) => (
                 <tr key={product.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                   <TableCell>
                     <div
@@ -959,7 +978,7 @@ export default function ProductList() {
       {!loading && totalPages > 1 && (
         <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, filteredProducts.length)} of {filteredProducts.length}
+            Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, totalElements)} of {totalElements}
           </p>
           <div className="flex items-center gap-1">
             <Button

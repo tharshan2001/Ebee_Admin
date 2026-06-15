@@ -121,6 +121,16 @@ class ProductService {
     return data.data ?? [];
   }
 
+  async getActiveProductsPaginated(params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<ProductResponse>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    const query = queryParams.toString();
+    const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>(`/products/active${query ? '?' + query : ''}`);
+    return data.data!;
+  }
+
   async searchProducts(search: string, size = 20): Promise<ProductResponse[]> {
     const params = new URLSearchParams({ search, size: String(size), page: '0' });
     const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>(`/products?${params}`);

@@ -317,9 +317,8 @@ export default function Orders() {
       return;
     }
     if (!isDirect) {
-      const validAgent = agents.find(a => a.agentCode === currentFormData.agentCode);
-      if (!validAgent) {
-        toast.error('Please select a valid agent from the suggestions');
+      if (!currentFormData.agentCode) {
+        toast.error('Please select an agent');
         return;
       }
     }

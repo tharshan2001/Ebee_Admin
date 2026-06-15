@@ -959,51 +959,53 @@ export default function Orders() {
                         <X className="w-4 h-4" />
                       </button>
                     </div>
-                    {selectedProduct && hasMaxDiscount && (
-                      <div className="ml-9 flex items-center gap-2 text-xs">
-                        <label className="flex items-center gap-1.5 text-muted-foreground">
+                    {selectedProduct && (
+                      <div className="ml-9 flex items-center gap-2 text-xs flex-wrap">
+                        <label className="flex items-center gap-1.5 text-muted-foreground cursor-pointer">
                           <input
                             type="checkbox"
                             checked={item.applyDiscount ?? false}
                             onChange={(e) => {
                               handleItemChange(idx, 'applyDiscount', e.target.checked);
-                              if (e.target.checked && !item.discountType && selectedProduct.maxDiscountType) {
-                                handleItemChange(idx, 'discountType', selectedProduct.maxDiscountType);
+                              if (e.target.checked && !item.discountType) {
+                                handleItemChange(idx, 'discountType', selectedProduct.maxDiscountType || 'PERCENTAGE');
                               }
                             }}
                             className="rounded"
                           />
-                          Apply discount
+                          <span className={hasMaxDiscount ? '' : 'text-amber-600'}>
+                            Apply discount{!hasMaxDiscount && ' (no cap set)'}
+                          </span>
                         </label>
                         {item.applyDiscount && (
                           <>
                             <Select
-                              value={item.discountType || selectedProduct.maxDiscountType || 'PERCENTAGE'}
-                              onValueChange={(v) => handleItemChange(idx, 'discountType', v)}
+                              value={item.discountType || 'PERCENTAGE'}
+                              onValueChange={(v) => handleItemChange(idx, 'discountType', v as 'PERCENTAGE' | 'FIXED')}
                             >
                               <SelectTrigger className="h-7 w-24 text-xs">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {selectedProduct.maxDiscountType === 'PERCENTAGE' && (
-                                  <SelectItem value="PERCENTAGE">%</SelectItem>
-                                )}
-                                {selectedProduct.maxDiscountType === 'FIXED' && (
-                                  <SelectItem value="FIXED">LKR</SelectItem>
-                                )}
+                                <SelectItem value="PERCENTAGE">% (Percent)</SelectItem>
+                                <SelectItem value="FIXED">LKR (Fixed)</SelectItem>
                               </SelectContent>
                             </Select>
                             <Input
                               type="number"
                               min="0"
                               step={item.discountType === 'PERCENTAGE' ? '1' : '0.01'}
-                              max={selectedProduct.maxDiscountValue ?? undefined}
+                              max={selectedProduct.maxDiscountValue ?? (item.discountType === 'PERCENTAGE' ? 100 : undefined)}
                               value={item.discountValue ?? ''}
                               onChange={(e) => handleItemChange(idx, 'discountValue', parseFloat(e.target.value) || 0)}
-                              placeholder={`max ${selectedProduct.maxDiscountValue}${selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ''}`}
+                              placeholder={hasMaxDiscount
+                                ? `max ${selectedProduct.maxDiscountValue}${selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ''}`
+                                : (item.discountType === 'PERCENTAGE' ? '0-100%' : 'amount')}
                               className="w-20 h-7 text-xs"
                             />
-                            <span className="text-muted-foreground">/ {selectedProduct.maxDiscountValue}{selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'}</span>
+                            {hasMaxDiscount && (
+                              <span className="text-muted-foreground">/ {selectedProduct.maxDiscountValue}{selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'}</span>
+                            )}
                           </>
                         )}
                         {item.discountType === 'PERCENTAGE' && item.discountValue ? (() => {
@@ -1028,8 +1030,10 @@ export default function Orders() {
                         })() : null}
                       </div>
                     )}
-                    {selectedProduct && !hasMaxDiscount && selectedProduct.price && (
-                      <div className="ml-9 text-[11px] text-muted-foreground">No per-order discount available for this product</div>
+                    {selectedProduct && !hasMaxDiscount && (
+                      <div className="ml-9 text-[11px] text-amber-600">
+                        ⚠ No max discount cap set for this product. The order will be rejected unless a cap is set in the product's "Per-Order Discount Cap" section.
+                      </div>
                     )}
                   </div>
                   );

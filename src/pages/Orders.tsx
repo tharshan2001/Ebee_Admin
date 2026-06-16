@@ -5,6 +5,7 @@ import { orderService, type OrderResponse, type OrderStatus, type CreateOrderReq
 import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
 import { productService, type ProductResponse } from '../services/productService';
+import { DiscountDetails } from '../components/DiscountDetails';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent } from '@/components/ui/card';
@@ -1094,8 +1095,15 @@ export default function Orders() {
                     )}
                     <Separator className="my-1.5" />
                     <div className="flex justify-between text-sm">
-                      <span className="font-semibold">Total</span>
-                      <span className="font-bold text-emerald-700 tabular-nums">
+                      <span className="font-semibold">
+                        {orderSummary.totalSavings > 0 ? 'Total (after discount)' : 'Total'}
+                      </span>
+                      <span
+                        className={cn(
+                          'font-bold tabular-nums',
+                          orderSummary.totalSavings > 0 ? 'text-emerald-700' : 'text-foreground'
+                        )}
+                      >
                         LKR {orderSummary.discountedSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
@@ -1256,7 +1264,7 @@ export default function Orders() {
                       className={cn(
                         'rounded-lg border px-3 py-2.5',
                         hasDiscount
-                          ? 'border-emerald-500/20 bg-emerald-500/[0.03]'
+                          ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
                           : 'border-border bg-muted/30'
                       )}
                     >
@@ -1270,25 +1278,29 @@ export default function Orders() {
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium truncate">{item.productName}</p>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <p className="text-xs font-medium truncate">{item.productName}</p>
+                              {hasDiscount && (
+                                <Badge
+                                  variant="outline"
+                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/40 text-emerald-700 bg-emerald-500/10"
+                                >
+                                  <Tag className="h-2.5 w-2.5 mr-0.5" /> Discounted
+                                </Badge>
+                              )}
+                            </div>
                             <p className="text-[11px] text-muted-foreground tabular-nums">
                               {item.productItemCode} · qty {item.quantity}
                             </p>
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          {hasDiscount ? (
-                            <p className="text-[11px] text-muted-foreground/60 line-through tabular-nums">
-                              LKR {originalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </p>
-                          ) : null}
-                          <p className={cn(
-                            'text-sm font-semibold tabular-nums',
-                            hasDiscount ? 'text-emerald-700' : 'text-foreground'
-                          )}>
-                            LKR {item.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </p>
-                        </div>
+                        <DiscountDetails
+                          compact
+                          price={originalSubtotal}
+                          discountType={effectiveDiscountType}
+                          discountValue={effectiveDiscountType === 'FIXED' ? effectiveDiscountValue * item.quantity : effectiveDiscountValue}
+                          className="justify-end"
+                        />
                       </div>
                       {hasDiscount && (
                         <div className="mt-2 ml-12 grid grid-cols-3 gap-2 text-[11px]">

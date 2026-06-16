@@ -3,7 +3,7 @@ import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { productService, computeEffectivePrice, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
+import { productService, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
 import { categoryService, type Category } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -986,16 +986,13 @@ export default function ProductList() {
                   <TableCell className="tabular-nums">{product.itemCode}</TableCell>
                   <TableCell>{product.category}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {product.discountType && product.discountValue && product.discountValue > 0 ? (
-                      <div className="flex flex-col items-end">
-                        <span className="text-[10px] line-through text-muted-foreground/60">LKR {product.price.toLocaleString()}</span>
-                        <span className="text-xs font-semibold text-emerald-600">
-                          LKR {computeEffectivePrice(product.price, product.discountType, product.discountValue).toLocaleString()}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-xs font-medium">LKR {product.price.toLocaleString()}</span>
-                    )}
+                    <DiscountDetails
+                      compact
+                      price={product.price}
+                      discountType={product.discountType}
+                      discountValue={product.discountValue}
+                      className="justify-end"
+                    />
                   </TableCell>
                   <TableCell className="text-right">
                     <span className={product.inventory?.isLowStock ? 'text-destructive font-medium' : ''}>

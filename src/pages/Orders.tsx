@@ -4,7 +4,7 @@ import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
-import { productService, type ProductResponse } from '../services/productService';
+import { productService, computeEffectivePrice, type ProductResponse } from '../services/productService';
 import { DiscountDetails } from '../components/DiscountDetails';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -297,7 +297,9 @@ export default function Orders() {
   }, [allProducts]);
 
   // Compute order summary (subtotal, discount, total) for the form preview.
-  // Mirrors the backend logic in Product.getPriceWithDiscount().
+  // Mirrors the backend logic in Product.getPriceWithDiscount():
+  // the product's own (catalog) discount is applied first via
+  // computeEffectivePrice, then any per-order admin discount layers on top.
   const orderSummary = useMemo(() => {
     let originalSubtotal = 0;
     let discountedSubtotal = 0;
@@ -307,13 +309,14 @@ export default function Orders() {
       if (!p) continue;
       const originalLine = p.price * item.quantity;
       originalSubtotal += originalLine;
+      const effectiveBase = computeEffectivePrice(p.price, p.discountType, p.discountValue);
       if (item.applyDiscount && item.discountType && item.discountValue) {
         const discounted = item.discountType === 'PERCENTAGE'
-          ? p.price * (1 - item.discountValue / 100)
-          : Math.max(0, p.price - item.discountValue);
+          ? effectiveBase * (1 - item.discountValue / 100)
+          : Math.max(0, effectiveBase - item.discountValue);
         discountedSubtotal += discounted * item.quantity;
       } else {
-        discountedSubtotal += originalLine;
+        discountedSubtotal += effectiveBase * item.quantity;
       }
     }
     return {
@@ -1028,9 +1031,17 @@ export default function Orders() {
                               )}
                             </div>
                             {item.discountType && item.discountValue ? (() => {
+                              // Apply the product's own (catalog) discount first
+                              // (computeEffectivePrice), then the per-order admin
+                              // discount on top -- mirrors Product.getPriceWithDiscount().
+                              const effectiveBase = computeEffectivePrice(
+                                selectedProduct.price,
+                                selectedProduct.discountType,
+                                selectedProduct.discountValue
+                              );
                               const discountedPrice = item.discountType === 'PERCENTAGE'
-                                ? selectedProduct.price * (1 - item.discountValue / 100)
-                                : Math.max(0, selectedProduct.price - item.discountValue);
+                                ? effectiveBase * (1 - item.discountValue / 100)
+                                : Math.max(0, effectiveBase - item.discountValue);
                               const lineTotal = discountedPrice * item.quantity;
                               return (
                                 <div className="text-right tabular-nums leading-tight shrink-0">

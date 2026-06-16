@@ -95,6 +95,12 @@ export default function Orders() {
   const [searchedProducts, setSearchedProducts] = useState<Record<number, ProductResponse[]>>({});
   const productsRef = useRef<HTMLDivElement>(null);
 
+  const fetchOrdersIdRef = useRef(0);
+  const orderDetailLoadingRef = useRef<string | null>(null);
+  const agentSearchIdRef = useRef(0);
+  const customerSearchIdRef = useRef(0);
+  const productSearchIdRef = useRef(0);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (agentRef.current && !agentRef.current.contains(e.target as Node)) {
@@ -113,13 +119,21 @@ export default function Orders() {
 
   // Debounced search for agents
   useEffect(() => {
+    const searchId = ++agentSearchIdRef.current;
     const timer = setTimeout(() => {
       if (agentSearch.trim()) {
         setSearchingAgents(true);
         agentService.searchAgents(agentSearch.trim())
-          .then(setSearchedAgents)
-          .catch(() => setSearchedAgents([]))
-          .finally(() => setSearchingAgents(false));
+          .then(results => {
+            if (searchId !== agentSearchIdRef.current) return;
+            setSearchedAgents(results);
+          })
+          .catch(() => {
+            if (searchId === agentSearchIdRef.current) setSearchedAgents([]);
+          })
+          .finally(() => {
+            if (searchId === agentSearchIdRef.current) setSearchingAgents(false);
+          });
       } else {
         setSearchedAgents([]);
       }
@@ -129,13 +143,21 @@ export default function Orders() {
 
   // Debounced search for customers
   useEffect(() => {
+    const searchId = ++customerSearchIdRef.current;
     const timer = setTimeout(() => {
       if (customerSearch.trim()) {
         setSearchingCustomers(true);
         customerService.searchCustomers(customerSearch.trim())
-          .then(setSearchedCustomers)
-          .catch(() => setSearchedCustomers([]))
-          .finally(() => setSearchingCustomers(false));
+          .then(results => {
+            if (searchId !== customerSearchIdRef.current) return;
+            setSearchedCustomers(results);
+          })
+          .catch(() => {
+            if (searchId === customerSearchIdRef.current) setSearchedCustomers([]);
+          })
+          .finally(() => {
+            if (searchId === customerSearchIdRef.current) setSearchingCustomers(false);
+          });
       } else {
         setSearchedCustomers([]);
       }
@@ -145,15 +167,27 @@ export default function Orders() {
 
   // Debounced search for products (per row)
   useEffect(() => {
+    const batchId = ++productSearchIdRef.current;
     const timers: ReturnType<typeof setTimeout>[] = [];
     productSearch.forEach((search, idx) => {
       const timer = setTimeout(() => {
         if (search.trim()) {
           setSearchingProducts(prev => ({ ...prev, [idx]: true }));
           productService.searchProductsAdvanced(search.trim())
-            .then(results => setSearchedProducts(prev => ({ ...prev, [idx]: results })))
-            .catch(() => setSearchedProducts(prev => ({ ...prev, [idx]: [] })))
-            .finally(() => setSearchingProducts(prev => ({ ...prev, [idx]: false })));
+            .then(results => {
+              if (batchId !== productSearchIdRef.current) return;
+              setSearchedProducts(prev => ({ ...prev, [idx]: results }));
+            })
+            .catch(() => {
+              if (batchId === productSearchIdRef.current) {
+                setSearchedProducts(prev => ({ ...prev, [idx]: [] }));
+              }
+            })
+            .finally(() => {
+              if (batchId === productSearchIdRef.current) {
+                setSearchingProducts(prev => ({ ...prev, [idx]: false }));
+              }
+            });
         } else {
           setSearchedProducts(prev => ({ ...prev, [idx]: [] }));
         }
@@ -168,6 +202,7 @@ export default function Orders() {
   const sortParam = (searchParams.get('sort') as 'asc' | 'desc') || 'desc';
 
   const fetchOrders = useCallback(async (p: number, s: string, sort: string) => {
+    const fetchId = ++fetchOrdersIdRef.current;
     try {
       setLoading(true);
       setCurrentPage(p);
@@ -177,14 +212,18 @@ export default function Orders() {
         status: s || undefined,
         sort: `createdAt,${sort}`,
       });
+      if (fetchId !== fetchOrdersIdRef.current) return;
       setOrders(res.content);
       setTotalElements(res.totalElements);
       setTotalPagesState(res.totalPages);
     } catch (err) {
+      if (fetchId !== fetchOrdersIdRef.current) return;
       console.error('Failed to load orders:', err);
       toast.error('Failed to load orders');
     } finally {
-      setLoading(false);
+      if (fetchId === fetchOrdersIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -205,16 +244,23 @@ export default function Orders() {
       setOrderCustomer(null);
       return;
     }
+    const orderId = viewingOrder.id;
+    orderDetailLoadingRef.current = orderId;
     setOrderDetailLoading(true);
     Promise.all([
       viewingOrder.agentId ? agentService.getAgentById(viewingOrder.agentId) : Promise.resolve(null),
       viewingOrder.customerId ? customerService.getCustomerById(viewingOrder.customerId) : Promise.resolve(null),
       productService.getActiveProducts(),
     ]).then(([agent, customer, productsData]) => {
+      if (orderDetailLoadingRef.current !== orderId) return;
       setOrderAgent(agent);
       setOrderCustomer(customer);
       setAllProducts(productsData);
-    }).catch(() => {}).finally(() => setOrderDetailLoading(false));
+    }).catch(() => {}).finally(() => {
+      if (orderDetailLoadingRef.current === orderId) {
+        setOrderDetailLoading(false);
+      }
+    });
   }, [viewingOrder]);
 
   const closeModal = () => {

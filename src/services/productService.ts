@@ -114,6 +114,13 @@ export interface PageResponse<T> {
 export interface CreateProductRequest {
   name: string;
   itemCode: string;
+  category?: string;
+  price?: number;
+  costPrice?: number;
+  description?: string;
+  maxDiscountType?: string | null;
+  maxDiscountValue?: number | null;
+  images?: File[];
 }
 
 export interface UpdateProductRequest {
@@ -123,6 +130,8 @@ export interface UpdateProductRequest {
   price?: number;
   costPrice?: number;
   description?: string;
+  maxDiscountType?: string | null;
+  maxDiscountValue?: number | null;
   images?: File[];
 }
 
@@ -197,11 +206,16 @@ class ProductService {
     const formData = new FormData();
     formData.append('name', request.name);
     formData.append('itemCode', request.itemCode);
-    formData.append('category', request.category);
-    formData.append('price', String(request.price));
-    formData.append('costPrice', String(request.costPrice));
-
+    if (request.category !== undefined) formData.append('category', request.category);
+    if (request.price !== undefined) formData.append('price', String(request.price));
+    if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description) formData.append('description', request.description);
+    if (request.maxDiscountType !== undefined && request.maxDiscountType !== null) {
+      formData.append('maxDiscountType', request.maxDiscountType);
+    }
+    if (request.maxDiscountValue !== undefined && request.maxDiscountValue !== null) {
+      formData.append('maxDiscountValue', String(request.maxDiscountValue));
+    }
 
     if (request.images && request.images.length > 0) {
       request.images.forEach((image) => {
@@ -221,6 +235,8 @@ class ProductService {
       price: request.price,
       costPrice: request.costPrice,
       description: request.description,
+      maxDiscountType: request.maxDiscountType,
+      maxDiscountValue: request.maxDiscountValue,
       imagesCount: request.images?.length ?? 0,
     });
 
@@ -232,6 +248,12 @@ class ProductService {
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);
+    if (request.maxDiscountType !== undefined && request.maxDiscountType !== null) {
+      formData.append('maxDiscountType', request.maxDiscountType);
+    }
+    if (request.maxDiscountValue !== undefined && request.maxDiscountValue !== null) {
+      formData.append('maxDiscountValue', String(request.maxDiscountValue));
+    }
 
     if (request.images && request.images.length > 0) {
       request.images.forEach((image) => {
@@ -251,6 +273,8 @@ class ProductService {
       message: data.message,
       productName: data.data?.name,
       imageUrls: data.data?.imageUrls,
+      maxDiscountType: data.data?.maxDiscountType,
+      maxDiscountValue: data.data?.maxDiscountValue,
     });
 
     return data.data!;

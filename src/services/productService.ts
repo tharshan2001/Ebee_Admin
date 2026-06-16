@@ -14,10 +14,55 @@ export interface ProductResponse {
   discountValue: number | null;
   maxDiscountType: string | null;
   maxDiscountValue: number | null;
+  effectivePrice: number | null;
   imageUrls: string[];
   inventory: InventoryResponse | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Mirrors the backend's Product.getEffectivePrice() logic. Used as a
+ * fallback when the server doesn't return effectivePrice (e.g. when the
+ * product has a discount configured but the running backend is the old
+ * build that doesn't compute it).
+ */
+export function computeEffectivePrice(
+  price: number,
+  discountType: string | null,
+  discountValue: number | null
+): number {
+  if (discountType == null || discountValue == null) return price;
+  if (discountType === 'PERCENTAGE') {
+    return Math.max(0, price * (1 - discountValue / 100));
+  }
+  if (discountType === 'FIXED') {
+    return Math.max(0, price - discountValue);
+  }
+  return price;
+}
+
+/**
+ * Computes the selling price after a custom per-order admin discount,
+ * mirroring the backend's Product.getPriceWithDiscount() logic. Used as
+ * a client-side preview in the order form.
+ */
+export function computePriceWithDiscount(
+  price: number,
+  discountType: string | null,
+  discountValue: number | null
+): number {
+  return computeEffectivePrice(price, discountType, discountValue);
+}
+
+/**
+ * Formats a discount description for display.
+ */
+export function formatDiscount(type: string | null, value: number | null): string {
+  if (type == null || value == null) return 'No discount';
+  if (type === 'PERCENTAGE') return `${value}% off`;
+  if (type === 'FIXED') return `LKR ${value} off`;
+  return 'No discount';
 }
 
 export interface InventoryResponse {

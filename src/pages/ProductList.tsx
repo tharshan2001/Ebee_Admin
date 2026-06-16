@@ -3,7 +3,7 @@ import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { productService, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
+import { productService, computeEffectivePrice, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
 import { categoryService, type Category } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,6 +21,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText, AlertCircle, ExternalLink } from 'lucide-react';
 import { Skeleton, SkeletonTable } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
+import { DiscountDetails } from '../components/DiscountDetails';
 
 const stockAdjustTypes = {
   IN: 'Stock In',
@@ -710,10 +711,6 @@ export default function ProductList() {
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Price</p>
-                    <p className="text-xs font-medium text-green-600">LKR {selectedProduct.price}</p>
-                  </div>
-                  <div>
                     <p className="text-[11px] text-muted-foreground">Cost Price</p>
                     <p className="text-xs font-medium">LKR {selectedProduct.costPrice}</p>
                   </div>
@@ -740,33 +737,14 @@ export default function ProductList() {
                     </>
                   )}
                 </div>
-                {(selectedProduct.discountType || selectedProduct.maxDiscountType) && (
-                  <div className="mt-3 pt-3 border-t border-border">
-                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Discounts</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {selectedProduct.discountType && (
-                        <div>
-                          <p className="text-[11px] text-muted-foreground">Product Discount</p>
-                          <p className="text-xs font-medium">
-                            {selectedProduct.discountType === 'PERCENTAGE'
-                              ? `${selectedProduct.discountValue}% off`
-                              : `LKR ${selectedProduct.discountValue} off`}
-                          </p>
-                        </div>
-                      )}
-                      {selectedProduct.maxDiscountType && (
-                        <div>
-                          <p className="text-[11px] text-muted-foreground">Per-Order Cap</p>
-                          <p className="text-xs font-medium text-emerald-600">
-                            {selectedProduct.maxDiscountType === 'PERCENTAGE'
-                              ? `Up to ${selectedProduct.maxDiscountValue}%`
-                              : `Up to LKR ${selectedProduct.maxDiscountValue}`}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+                <Separator className="my-3" />
+                <DiscountDetails
+                  price={selectedProduct.price}
+                  discountType={selectedProduct.discountType}
+                  discountValue={selectedProduct.discountValue}
+                  maxDiscountType={selectedProduct.maxDiscountType}
+                  maxDiscountValue={selectedProduct.maxDiscountValue}
+                />
               </section>
 
               <div className="flex gap-2 pt-1">
@@ -1007,7 +985,18 @@ export default function ProductList() {
                   </TableCell>
                   <TableCell className="tabular-nums">{product.itemCode}</TableCell>
                   <TableCell>{product.category}</TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">LKR {product.price}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {product.discountType && product.discountValue && product.discountValue > 0 ? (
+                      <div className="flex flex-col items-end">
+                        <span className="text-[10px] line-through text-muted-foreground/60">LKR {product.price.toLocaleString()}</span>
+                        <span className="text-xs font-semibold text-emerald-600">
+                          LKR {computeEffectivePrice(product.price, product.discountType, product.discountValue).toLocaleString()}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs font-medium">LKR {product.price.toLocaleString()}</span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-right">
                     <span className={product.inventory?.isLowStock ? 'text-destructive font-medium' : ''}>
                       {product.inventory?.quantity || 0}

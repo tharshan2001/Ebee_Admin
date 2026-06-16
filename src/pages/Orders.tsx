@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Image, Loader2, Tag, Shield, TrendingDown } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Image, Loader2, Tag, Shield, TrendingDown, Percent, Banknote } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
@@ -988,68 +988,144 @@ export default function Orders() {
                           </label>
                           {hasMaxDiscount && (
                             <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 bg-amber-500/10 border border-amber-500/20 rounded-full px-2 py-0.5">
-                              <Shield className="h-2.5 w-2.5" /> Cap: up to {selectedProduct.maxDiscountValue}{selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'}
+                              <Shield className="h-2.5 w-2.5" /> Cap: up to {selectedProduct.maxDiscountType === 'PERCENTAGE' ? `${selectedProduct.maxDiscountValue}%` : `LKR ${selectedProduct.maxDiscountValue.toLocaleString()}`}
                             </span>
                           )}
                         </div>
 
                         {/* Discount editor + preview */}
-                        {item.applyDiscount && (
-                          <div className="grid grid-cols-[1fr_auto] gap-3 rounded-md border border-emerald-500/20 bg-emerald-500/[0.03] px-3 py-2">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Select
-                                value={item.discountType || 'PERCENTAGE'}
-                                onValueChange={(v) => handleItemChange(idx, 'discountType', v as 'PERCENTAGE' | 'FIXED')}
-                              >
-                                <SelectTrigger className="h-7 w-[100px] text-xs">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="PERCENTAGE">Percent</SelectItem>
-                                  <SelectItem value="FIXED">Fixed LKR</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <Input
-                                type="number"
-                                min="0"
-                                step={item.discountType === 'PERCENTAGE' ? '1' : '0.01'}
-                                max={selectedProduct.maxDiscountValue ?? (item.discountType === 'PERCENTAGE' ? 100 : undefined)}
-                                value={item.discountValue ?? ''}
-                                onChange={(e) => handleItemChange(idx, 'discountValue', parseFloat(e.target.value) || 0)}
-                                placeholder={hasMaxDiscount
-                                  ? `0 – ${selectedProduct.maxDiscountValue}${selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ''}`
-                                  : (item.discountType === 'PERCENTAGE' ? '0–100%' : 'amount')}
-                                className="w-24 h-7 text-xs"
-                              />
-                              {hasMaxDiscount && (
-                                <span className="text-[10px] text-muted-foreground">
-                                  max {selectedProduct.maxDiscountValue}{selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'}
-                                </span>
+                        {item.applyDiscount && (() => {
+                          const currentType = item.discountType || 'PERCENTAGE';
+                          const productCapType = selectedProduct.maxDiscountType;
+                          const productCapValue = selectedProduct.maxDiscountValue;
+                          const typeMismatch = hasMaxDiscount && currentType !== productCapType;
+                          const isPercent = currentType === 'PERCENTAGE';
+                          const inputMax = isPercent
+                            ? (productCapValue ?? 100)
+                            : productCapValue;
+                          const placeholder = hasMaxDiscount
+                            ? (isPercent
+                              ? `0 – ${productCapValue}`
+                              : `0 – ${productCapValue.toLocaleString()}`)
+                            : (isPercent ? '0 – 100' : 'amount in LKR');
+                          return (
+                            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.04] p-3 space-y-2.5">
+                              {/* Type segmented control */}
+                              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md border border-emerald-500/20 bg-emerald-500/[0.04]">
+                                <button
+                                  type="button"
+                                  onClick={() => handleItemChange(idx, 'discountType', 'PERCENTAGE')}
+                                  className={cn(
+                                    'inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-all',
+                                    isPercent
+                                      ? 'bg-emerald-500 text-white shadow-sm'
+                                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                                  )}
+                                >
+                                  <Percent className="h-3 w-3" /> Percent
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleItemChange(idx, 'discountType', 'FIXED')}
+                                  className={cn(
+                                    'inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-all',
+                                    !isPercent
+                                      ? 'bg-emerald-500 text-white shadow-sm'
+                                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                                  )}
+                                >
+                                  <Banknote className="h-3 w-3" /> Fixed LKR
+                                </button>
+                              </div>
+
+                              {/* Value input + max hint */}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <div className="relative w-40">
+                                  {!isPercent && (
+                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-muted-foreground pointer-events-none">
+                                      LKR
+                                    </span>
+                                  )}
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step={isPercent ? '1' : '0.01'}
+                                    max={inputMax ?? undefined}
+                                    value={item.discountValue ?? ''}
+                                    onChange={(e) => handleItemChange(idx, 'discountValue', parseFloat(e.target.value) || 0)}
+                                    placeholder={placeholder}
+                                    className={cn('h-8 text-sm tabular-nums', !isPercent && 'pl-10 pr-2', isPercent && 'pr-7')}
+                                  />
+                                  {isPercent && (
+                                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-muted-foreground pointer-events-none">
+                                      %
+                                    </span>
+                                  )}
+                                </div>
+                                {hasMaxDiscount && (
+                                  <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1">
+                                    <Shield className="h-2.5 w-2.5" />
+                                    max {productCapType === 'PERCENTAGE' ? `${productCapValue}%` : `LKR ${productCapValue.toLocaleString()}`}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Type mismatch warning */}
+                              {typeMismatch && (
+                                <p className="text-[11px] text-amber-700 inline-flex items-center gap-1">
+                                  <TriangleAlert className="h-3 w-3" />
+                                  Type mismatch: product cap is {productCapType} but you selected {currentType}. Switch type to {productCapType} or the order will be rejected.
+                                </p>
+                              )}
+
+                              {/* Preview */}
+                              {item.discountValue && item.discountValue > 0 ? (() => {
+                                const discountedPrice = isPercent
+                                  ? selectedProduct.price * (1 - item.discountValue / 100)
+                                  : Math.max(0, selectedProduct.price - item.discountValue);
+                                const lineTotal = discountedPrice * item.quantity;
+                                const lineSavings = (selectedProduct.price - discountedPrice) * item.quantity;
+                                const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                return (
+                                  <div className="rounded-md border border-emerald-500/20 bg-white/60 p-2.5">
+                                    <div className="grid grid-cols-2 gap-3">
+                                      <div>
+                                        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Unit price</p>
+                                        <div className="flex items-baseline gap-1.5 tabular-nums">
+                                          <span className="text-[11px] text-muted-foreground/60 line-through">
+                                            LKR {fmt(selectedProduct.price)}
+                                          </span>
+                                          <span className="text-sm font-semibold text-emerald-700">
+                                            LKR {fmt(discountedPrice)}
+                                          </span>
+                                        </div>
+                                      </div>
+                                      <div className="text-right">
+                                        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Line total (qty {item.quantity})</p>
+                                        <p className="text-sm font-semibold text-emerald-700 tabular-nums">
+                                          LKR {fmt(lineTotal)}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <div className="mt-1.5 pt-1.5 border-t border-emerald-500/15 flex items-center justify-between text-[10px]">
+                                      <span className="text-muted-foreground">
+                                        {isPercent ? `${item.discountValue}% off` : `LKR ${fmt(item.discountValue)} off`} per unit
+                                      </span>
+                                      <span className="text-emerald-700 font-semibold tabular-nums inline-flex items-center gap-0.5">
+                                        <TrendingDown className="h-2.5 w-2.5" />
+                                        saves LKR {fmt(lineSavings)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })() : (
+                                <p className="text-[11px] text-muted-foreground italic">
+                                  Enter a value above to see the live preview
+                                </p>
                               )}
                             </div>
-                            {item.discountType && item.discountValue ? (() => {
-                              const discountedPrice = item.discountType === 'PERCENTAGE'
-                                ? selectedProduct.price * (1 - item.discountValue / 100)
-                                : Math.max(0, selectedProduct.price - item.discountValue);
-                              const lineTotal = discountedPrice * item.quantity;
-                              return (
-                                <div className="text-right tabular-nums leading-tight shrink-0">
-                                  <p className="text-[10px] text-muted-foreground">Unit after discount</p>
-                                  <p className="text-sm font-semibold text-emerald-700">
-                                    LKR {discountedPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                  </p>
-                                  <p className="text-[10px] text-muted-foreground">
-                                    Line: LKR {lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                  </p>
-                                </div>
-                              );
-                            })() : (
-                              <p className="text-[10px] text-muted-foreground self-center text-right shrink-0">
-                                Enter a value to preview
-                              </p>
-                            )}
-                          </div>
-                        )}
+                          );
+                        })()}
 
                         {!hasMaxDiscount && item.applyDiscount && (
                           <p className="text-[11px] text-amber-700 inline-flex items-center gap-1">

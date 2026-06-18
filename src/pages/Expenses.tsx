@@ -4,7 +4,7 @@ import { staggerContainer, staggerItem } from '@/lib/animation'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@//lib/toast'
 import { useAuthStore } from '@/stores/authStore'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -271,175 +271,151 @@ export default function Expenses() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-4 space-y-4 border-b border-border">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold text-foreground">Expenses</h1>
-        </div>
-        <Tabs
-          value={currentTab}
-          onValueChange={(v) => updateSearchParams({ tab: v, mode: undefined, id: undefined })}
-        >
-          <TabsList>
-            <TabsTrigger value="expenses" className="gap-1.5">
-              <Receipt className="h-4 w-4" />
-              Expenses
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
       <div className="flex-1 overflow-y-auto min-h-0 pt-4">
-        <Tabs value={currentTab} onValueChange={(v) => updateSearchParams({ tab: v })}>
-          {/* Expenses Tab */}
-          <TabsContent value="expenses">
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="relative flex-1 max-w-xs">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search description..."
-                    className="h-8 pl-8 text-sm"
-                  />
-                </div>
-                <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v ?? '')}>
-                  <SelectTrigger className="w-[140px] h-8 text-xs">
-                    <SelectValue placeholder="All Categories" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All Categories</SelectItem>
-                    {EXPENSE_CATEGORIES.map(cat => (
-                      <SelectItem key={cat} value={cat}>{EXPENSE_CATEGORY_LABELS[cat]}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? '')}>
-                  <SelectTrigger className="w-[130px] h-8 text-xs">
-                    <SelectValue placeholder="All Statuses" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All Statuses</SelectItem>
-                    <SelectItem value="PENDING">Pending</SelectItem>
-                    <SelectItem value="APPROVED">Approved</SelectItem>
-                    <SelectItem value="REJECTED">Rejected</SelectItem>
-                  </SelectContent>
-                </Select>
-                <div className="ml-auto">
-                  <Button size="sm" className="h-8 gap-1.5" onClick={() => updateSearchParams({ tab: 'expenses', mode: 'create' })}>
-                    <Plus className="h-4 w-4" />
-                    New Expense
-                  </Button>
-                </div>
-              </div>
-
-              {expensesLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  <SkeletonCard /><SkeletonCard /><SkeletonCard />
-                </div>
-              ) : filteredExpenses.length === 0 ? (
-                <EmptyState icon={Receipt} title="No expenses found" description="Create a new expense to get started" />
-              ) : (
-                <Card className="border-0 overflow-visible">
-                  <CardContent className="p-0">
-                    <table className="w-full">
-                      <thead>
-                        <tr className="border-b border-border text-xs text-muted-foreground">
-                          <th className="text-left font-medium px-4 py-3">Date</th>
-                          <th className="text-left font-medium px-4 py-3">Category</th>
-                          <th className="text-left font-medium px-4 py-3">Description</th>
-                          <th className="text-right font-medium px-4 py-3">Amount</th>
-                          <th className="text-center font-medium px-4 py-3">Status</th>
-                          <th className="text-left font-medium px-4 py-3">Submitted By</th>
-                          <th className="text-center font-medium px-4 py-3 w-20">Receipt</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredExpenses.map((exp) => (
-                          <tr
-                            key={exp.id}
-                            className="group border-b border-border/50 text-sm hover:bg-muted/30 cursor-pointer transition-colors"
-                            onClick={() => updateSearchParams({ tab: 'expenses', mode: 'view', id: exp.id })}
-                          >
-                            <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(exp.dateIncurred)}</td>
-                            <td className="px-4 py-3">
-                              <Badge variant="outline" className={cn('font-normal', CATEGORY_COLORS[exp.category])}>
-                                {EXPENSE_CATEGORY_LABELS[exp.category]}
-                              </Badge>
-                            </td>
-                            <td className="px-4 py-3 max-w-[200px] truncate">{exp.description}</td>
-                            <td className="px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap">{formatCurrency(exp.amount)}</td>
-                            <td className="px-4 py-3 text-center">
-                              <Badge variant={getStatusVariant(exp.status)} className="capitalize">
-                                {exp.status.toLowerCase()}
-                              </Badge>
-                            </td>
-                            <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                              {exp.driverName || exp.createdByName}
-                            </td>
-                            <td className="px-4 py-3 text-center">
-                              {exp.receiptUrl ? (
-                                <a
-                                  href={exp.receiptUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                                >
-                                  <FileText className="h-4 w-4" />
-                                </a>
-                              ) : (
-                                <span className="text-muted-foreground/40">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </CardContent>
-                </Card>
-              )}
-
-              {isAdmin && expensesTotalPages > 1 && (
-                <div className="flex items-center justify-between pt-2 border-t border-border">
-                  <p className="text-xs text-muted-foreground">
-                    Showing {expensesPage * ITEMS_PER_PAGE + 1}–
-                    {Math.min((expensesPage + 1) * ITEMS_PER_PAGE, expensesTotalElements)} of {expensesTotalElements}
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost" size="sm" className="h-7 w-7 p-0"
-                      disabled={expensesPage === 0}
-                      onClick={() => setExpensesPage(p => p - 1)}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    {Array.from({ length: expensesTotalPages }, (_, i) => (
-                      <Button
-                        key={i}
-                        variant={i === expensesPage ? 'default' : 'ghost'}
-                        size="sm"
-                        className="h-7 min-w-7 p-0 text-xs"
-                        onClick={() => setExpensesPage(i)}
-                      >
-                        {i + 1}
-                      </Button>
-                    ))}
-                    <Button
-                      variant="ghost" size="sm" className="h-7 w-7 p-0"
-                      disabled={expensesPage >= expensesTotalPages - 1}
-                      onClick={() => setExpensesPage(p => p + 1)}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1 max-w-xs">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search description..."
+                className="h-8 pl-8 text-sm"
+              />
             </div>
-          </TabsContent>
+            <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v ?? '')}>
+              <SelectTrigger className="w-[140px] h-8 text-xs">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Categories</SelectItem>
+                {EXPENSE_CATEGORIES.map(cat => (
+                  <SelectItem key={cat} value={cat}>{EXPENSE_CATEGORY_LABELS[cat]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? '')}>
+              <SelectTrigger className="w-[130px] h-8 text-xs">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Statuses</SelectItem>
+                <SelectItem value="PENDING">Pending</SelectItem>
+                <SelectItem value="APPROVED">Approved</SelectItem>
+                <SelectItem value="REJECTED">Rejected</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="ml-auto">
+              <Button size="sm" className="h-8 gap-1.5" onClick={() => updateSearchParams({ tab: 'expenses', mode: 'create' })}>
+                <Plus className="h-4 w-4" />
+                New Expense
+              </Button>
+            </div>
+          </div>
 
+          {expensesLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <SkeletonCard /><SkeletonCard /><SkeletonCard />
+            </div>
+          ) : filteredExpenses.length === 0 ? (
+            <EmptyState icon={Receipt} title="No expenses found" description="Create a new expense to get started" />
+          ) : (
+            <Card className="border-0 overflow-visible">
+              <CardContent className="p-0">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border text-xs text-muted-foreground">
+                      <th className="text-left font-medium px-4 py-3">Date</th>
+                      <th className="text-left font-medium px-4 py-3">Category</th>
+                      <th className="text-left font-medium px-4 py-3">Description</th>
+                      <th className="text-right font-medium px-4 py-3">Amount</th>
+                      <th className="text-center font-medium px-4 py-3">Status</th>
+                      <th className="text-left font-medium px-4 py-3">Submitted By</th>
+                      <th className="text-center font-medium px-4 py-3 w-20">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredExpenses.map((exp) => (
+                      <tr
+                        key={exp.id}
+                        className="group border-b border-border/50 text-sm hover:bg-muted/30 cursor-pointer transition-colors"
+                        onClick={() => updateSearchParams({ tab: 'expenses', mode: 'view', id: exp.id })}
+                      >
+                        <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(exp.dateIncurred)}</td>
+                        <td className="px-4 py-3">
+                          <Badge variant="outline" className={cn('font-normal', CATEGORY_COLORS[exp.category])}>
+                            {EXPENSE_CATEGORY_LABELS[exp.category]}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 max-w-[200px] truncate">{exp.description}</td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap">{formatCurrency(exp.amount)}</td>
+                        <td className="px-4 py-3 text-center">
+                          <Badge variant={getStatusVariant(exp.status)} className="capitalize">
+                            {exp.status.toLowerCase()}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
+                          {exp.driverName || exp.createdByName}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          {exp.receiptUrl ? (
+                            <a
+                              href={exp.receiptUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </a>
+                          ) : (
+                            <span className="text-muted-foreground/40">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
+          )}
 
-        </Tabs>
+          {isAdmin && expensesTotalPages > 1 && (
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <p className="text-xs text-muted-foreground">
+                Showing {expensesPage * ITEMS_PER_PAGE + 1}–
+                {Math.min((expensesPage + 1) * ITEMS_PER_PAGE, expensesTotalElements)} of {expensesTotalElements}
+              </p>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost" size="sm" className="h-7 w-7 p-0"
+                  disabled={expensesPage === 0}
+                  onClick={() => setExpensesPage(p => p - 1)}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                {Array.from({ length: expensesTotalPages }, (_, i) => (
+                  <Button
+                    key={i}
+                    variant={i === expensesPage ? 'default' : 'ghost'}
+                    size="sm"
+                    className="h-7 min-w-7 p-0 text-xs"
+                    onClick={() => setExpensesPage(i)}
+                  >
+                    {i + 1}
+                  </Button>
+                ))}
+                <Button
+                  variant="ghost" size="sm" className="h-7 w-7 p-0"
+                  disabled={expensesPage >= expensesTotalPages - 1}
+                  onClick={() => setExpensesPage(p => p + 1)}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Create Expense Dialog */}

@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import Sidebar from './components/layout/Sidebar'
 import TopNav from './components/layout/TopNav'
+import RoleGuard from './components/layout/RoleGuard'
 import { AnimatedPage } from './components/layout/AnimatedPage'
 import Dashboard from './pages/Dashboard'
 import Agents from './pages/Agents'
@@ -22,6 +23,8 @@ import Drivers from './pages/Drivers'
 import Expenses from './pages/Expenses'
 import DatabaseBackup from './pages/DatabaseBackup'
 import AgentApplications from './pages/AgentApplications'
+import AdminManagement from './pages/AdminManagement'
+import CommissionConfig from './pages/CommissionConfig'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import VerifyOtp from './pages/VerifyOtp'
@@ -84,7 +87,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Agents />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Agents />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -94,7 +99,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Orders />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Orders />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -104,7 +111,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Customers />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Customers />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -114,7 +123,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Delivery />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Delivery />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -124,7 +135,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Commissions />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Commissions />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -134,7 +147,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Commissions />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Commissions />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -144,7 +159,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Expenses />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Expenses />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -154,7 +171,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Reports />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Reports />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -164,7 +183,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Calendar />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Calendar />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -174,7 +195,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Settings />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Settings />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -184,7 +207,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <ProductList />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <ProductList />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -194,7 +219,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Categories />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Categories />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -204,7 +231,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Messaging />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Messaging />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -214,7 +243,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <Drivers />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <Drivers />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -224,7 +255,9 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <AgentApplications />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <AgentApplications />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -234,7 +267,33 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <DatabaseBackup />
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <DatabaseBackup />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN']}>
+                      <AdminManagement />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/commission-config"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN']}>
+                      <CommissionConfig />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }

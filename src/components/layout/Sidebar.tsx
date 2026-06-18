@@ -16,74 +16,111 @@ import {
   Mails,
   Handshake,
   Database,
+  Shield,
+  Percent,
 } from 'lucide-react'
 import { IconCoins, IconReceipt } from '@tabler/icons-react'
 import { cn } from '../../lib/utils'
+import { useAuth } from '../../contexts/AuthContext'
+import type { Role } from '../../types'
 
 interface NavItem {
   name: string
   href?: string
   icon: React.ComponentType<{ className?: string }>
   children?: { name: string; href: string; icon: React.ComponentType<{ className?: string }> }[]
+  roles?: Role[]
 }
 
-const sections: { name: string; items: NavItem[] }[] = [
-  {
-    name: 'Main',
-    items: [
-      { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    ],
-  },
-  {
-    name: 'Operations',
-    items: [
-      {
-        name: 'Products',
-        icon: Package,
-        children: [
-          { name: 'All Products', href: '/products', icon: Package },
-          { name: 'Categories', href: '/products/categories', icon: Tags },
-        ],
-      },
-      { name: 'Orders', href: '/orders', icon: ShoppingCart },
-      { name: 'Delivery', href: '/delivery', icon: Truck },
-    ],
-  },
-  {
-    name: 'Accounts',
-    items: [
-      { name: 'Customers', href: '/customers', icon: Handshake },
-      { name: 'Agents', href: '/agents', icon: Users },
-      { name: 'Drivers', href: '/drivers', icon: Navigation },
-    ],
-  },
-  {
-    name: 'Finance',
-    items: [
-      { name: 'Commissions', href: '/commissions', icon: IconCoins },
-      { name: 'Expenses', href: '/expenses', icon: IconReceipt },
-      { name: 'Reports', href: '/reports', icon: BarChart3 },
-    ],
-  },
-  {
-    name: 'Tools',
-    items: [
-      { name: 'Calendar', href: '/calendar', icon: CalendarDays },
-      { name: 'Messaging', href: '/messaging', icon: Mails },
-    ],
-  },
-  {
-    name: 'Admin',
-    items: [
-      { name: 'DB Backup', href: '/database-backup', icon: Database },
-    ],
-  },
-]
+interface Section {
+  name: string
+  items: NavItem[]
+  roles?: Role[]
+}
+
+function useFilteredSections() {
+  const { user } = useAuth()
+  const role = user?.role
+
+  const allSections: Section[] = [
+    {
+      name: 'Main',
+      items: [
+        { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+      ],
+    },
+    {
+      name: 'Operations',
+      items: [
+        {
+          name: 'Products',
+          icon: Package,
+          children: [
+            { name: 'All Products', href: '/products', icon: Package },
+            { name: 'Categories', href: '/products/categories', icon: Tags },
+          ],
+        },
+        { name: 'Orders', href: '/orders', icon: ShoppingCart },
+        { name: 'Delivery', href: '/delivery', icon: Truck },
+      ],
+      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Accounts',
+      items: [
+        { name: 'Customers', href: '/customers', icon: Handshake },
+        { name: 'Agents', href: '/agents', icon: Users },
+        { name: 'Drivers', href: '/drivers', icon: Navigation },
+      ],
+      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Finance',
+      items: [
+        { name: 'Commissions', href: '/commissions', icon: IconCoins },
+        { name: 'Expenses', href: '/expenses', icon: IconReceipt },
+        { name: 'Reports', href: '/reports', icon: BarChart3 },
+      ],
+      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Tools',
+      items: [
+        { name: 'Calendar', href: '/calendar', icon: CalendarDays },
+        { name: 'Messaging', href: '/messaging', icon: Mails },
+      ],
+      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Admin',
+      items: [
+        { name: 'DB Backup', href: '/database-backup', icon: Database },
+      ],
+      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Super Admin',
+      items: [
+        { name: 'Admin Mgmt', href: '/admin/users', icon: Shield },
+        { name: 'Commission Config', href: '/admin/commission-config', icon: Percent },
+      ],
+      roles: ['SUPER_ADMIN'],
+    },
+  ]
+
+  if (!role) return []
+
+  return allSections.filter(section => {
+    if (!section.roles) return true
+    return section.roles.includes(role)
+  })
+}
 
 export default function Sidebar() {
   const location = useLocation()
   const isProductsActive = location.pathname.startsWith('/products')
   const [productsOpen, setProductsOpen] = useState(isProductsActive)
+  const sections = useFilteredSections()
 
   function renderNavItem(item: NavItem) {
     if (item.children) {

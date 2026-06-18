@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authService } from '../services';
-import type { UserProfileResponse } from '../types';
+import type { UserProfileResponse, Role } from '../types';
 import type { AxiosError } from 'axios';
 
 interface AuthState {
@@ -37,12 +37,13 @@ export const useAuthStore = create<AuthState>()(
             id: authData.userId || '',
             name: `${authData.firstName || ''} ${authData.lastName || ''}`.trim() || email,
             email: authData.email || email,
-            role: (authData.role as 'ADMIN' | 'AGENT') || 'AGENT',
+            role: (authData.role as Role) || 'AGENT',
             status: 'active',
             createdAt: new Date().toISOString(),
           };
           const token = authData.token || null;
           (window as any).__AUTH_TOKEN__ = token;
+          (window as any).__AUTH_ROLE__ = user.role;
           console.log('[AuthStore] Setting user state:', user);
           set({
             user,
@@ -70,6 +71,7 @@ export const useAuthStore = create<AuthState>()(
           // Silently handle logout errors
         } finally {
           (window as any).__AUTH_TOKEN__ = null;
+          (window as any).__AUTH_ROLE__ = null;
           set({
             user: null,
             token: null,
@@ -96,6 +98,7 @@ export const useAuthStore = create<AuthState>()(
         if (state?.user) {
           state.isAuthenticated = true;
           (window as any).__AUTH_TOKEN__ = state.token;
+          (window as any).__AUTH_ROLE__ = state.user.role;
         }
       },
     }

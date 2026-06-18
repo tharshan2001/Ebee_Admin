@@ -45,6 +45,12 @@ api.interceptors.response.use(
         toast.error('Too many requests. Please slow down and try again.');
         lastRateLimitToastAt = now;
       }
+    } else if (error.response.status === 403) {
+      const role = (window as any).__AUTH_ROLE__;
+      if (role === 'SUPER_ADMIN') {
+        return Promise.reject(error);
+      }
+      window.location.href = '/login?reason=forbidden';
     } else {
       const reason = REASON_MAP[error.response.status];
       if (reason) {

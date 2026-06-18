@@ -29,6 +29,8 @@ const pageNames: Record<string, string> = {
   '/reports': 'Reports',
   '/messaging': 'Messaging',
   '/settings': 'Settings',
+  '/admin/users': 'Admin Management',
+  '/admin/commission-config': 'Commission Config',
 }
 
 const pageSubtitles: Record<string, string> = {
@@ -46,6 +48,8 @@ const pageSubtitles: Record<string, string> = {
   '/reports': 'Business analytics and reports',
   '/messaging': 'Send broadcasts to agents and customers',
   '/settings': 'Account and system settings',
+  '/admin/users': 'Create and manage admin users',
+  '/admin/commission-config': 'Configure default commission rate',
 }
 
 export default function TopNav() {
@@ -123,7 +127,7 @@ export default function TopNav() {
                   )}
                   <div className="mt-2">
                     <Badge variant="outline" className="text-[11px] uppercase tracking-wider capitalize">
-                      {profile?.role.toLowerCase() || user?.role.toLowerCase() || 'admin'}
+                      {(profile?.role || user?.role || 'admin').replace(/_/g, ' ').toLowerCase()}
                     </Badge>
                   </div>
                 </div>

@@ -1,23 +1,38 @@
 import api from './api';
-import type { UserResponse, UserProfileResponse } from '../types';
+import type { UserResponse, UserProfileResponse, Role } from '../types';
 
 export interface UserRequest {
-  name: string;
   email: string;
   password: string;
-  role: 'ADMIN' | 'AGENT' | 'DRIVER';
+  firstName: string;
+  lastName: string;
+  phoneNumber?: string;
+  role: Role;
 }
 
 export interface UserUpdateRequest {
-  name?: string;
   email?: string;
   password?: string;
+  firstName?: string;
+  lastName?: string;
+  phoneNumber?: string;
+}
+
+function mapUser(raw: any): UserResponse {
+  return {
+    id: raw.id,
+    name: `${raw.firstName || ''} ${raw.lastName || ''}`.trim() || raw.name || '',
+    email: raw.email,
+    role: raw.role,
+    status: raw.status,
+    createdAt: raw.createdAt,
+  }
 }
 
 export const userService = {
   createUser: async (data: UserRequest): Promise<UserResponse> => {
     const response = await api.post('/users', data);
-    return response.data.data;
+    return mapUser(response.data.data);
   },
 
   getCurrentUser: async (): Promise<UserProfileResponse> => {
@@ -27,22 +42,22 @@ export const userService = {
 
   getUserById: async (id: string): Promise<UserResponse> => {
     const response = await api.get(`/users/${id}`);
-    return response.data.data;
+    return mapUser(response.data.data);
   },
 
   getAllUsers: async (): Promise<UserResponse[]> => {
     const response = await api.get('/users');
-    return response.data.data;
+    return (response.data.data || []).map(mapUser);
   },
 
-  getUsersByRole: async (role: 'ADMIN' | 'AGENT' | 'DRIVER'): Promise<UserResponse[]> => {
+  getUsersByRole: async (role: Role): Promise<UserResponse[]> => {
     const response = await api.get(`/users/role/${role}`);
-    return response.data.data;
+    return (response.data.data || []).map(mapUser);
   },
 
   updateUser: async (id: string, data: UserUpdateRequest): Promise<UserResponse> => {
     const response = await api.patch(`/users/${id}`, data);
-    return response.data.data;
+    return mapUser(response.data.data);
   },
 
   deleteUser: async (id: string): Promise<void> => {
@@ -51,6 +66,6 @@ export const userService = {
 
   activateUser: async (id: string): Promise<UserResponse> => {
     const response = await api.put(`/users/${id}/activate`);
-    return response.data.data;
+    return mapUser(response.data.data);
   },
 };

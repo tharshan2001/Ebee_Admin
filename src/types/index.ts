@@ -21,11 +21,13 @@ export interface Lead {
   submittedAt: string;
 }
 
+export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'AGENT' | 'DRIVER';
+
 export interface UserResponse {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'AGENT' | 'DRIVER';
+  role: Role;
   status: 'active' | 'inactive';
   createdAt: string;
 }

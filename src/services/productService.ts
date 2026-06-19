@@ -133,6 +133,7 @@ export interface UpdateProductRequest {
   maxDiscountType?: string | null;
   maxDiscountValue?: number | null;
   images?: File[];
+  removeImageUrls?: string[];
 }
 
 export interface StockAdjustRequest {
@@ -258,6 +259,12 @@ class ProductService {
     if (request.images && request.images.length > 0) {
       request.images.forEach((image) => {
         formData.append('images', image);
+      });
+    }
+
+    if (request.removeImageUrls && request.removeImageUrls.length > 0) {
+      request.removeImageUrls.forEach((url) => {
+        formData.append('removeImageUrls', url);
       });
     }
 

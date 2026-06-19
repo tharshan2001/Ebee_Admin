@@ -64,6 +64,7 @@ export default function ProductList() {
     maxDiscountValue: '',
   });
   const [images, setImages] = useState<File[]>([]);
+  const [urlsToRemove, setUrlsToRemove] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [stockAdjust, setStockAdjust] = useState({
@@ -193,6 +194,7 @@ export default function ProductList() {
       maxDiscountValue: selectedProduct.maxDiscountValue != null ? selectedProduct.maxDiscountValue.toString() : '',
     });
     setImages([]);
+    setUrlsToRemove([]);
     categoryService.getAll().then(setActiveCategories).catch(() => {});
     navigate(`/products?mode=edit&productId=${selectedProduct.id}&${buildListParams()}`)
   }
@@ -244,6 +246,7 @@ export default function ProductList() {
       if (mode === 'edit' && productId) {
         const updateData: UpdateProductRequest = { ...baseData, itemCode: formData.itemCode.trim() };
         if (images && images.length > 0) updateData.images = images;
+        if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove;
         await productService.updateProduct(productId, updateData);
         toast.success('Product updated');
       } else {
@@ -255,6 +258,7 @@ export default function ProductList() {
 
       setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '', maxDiscountType: '', maxDiscountValue: '' });
       setImages([]);
+      setUrlsToRemove([]);
 
       const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
       const pageData = search
@@ -564,50 +568,65 @@ export default function ProductList() {
               </div>
 
               <div className="grid grid-cols-5 gap-1.5">
-                {Array.from({ length: 10 }).map((_, i) => {
-                  const existingUrls = showEditModal && selectedProduct ? selectedProduct.imageUrls : []
+                {(() => {
+                  const existingUrls = showEditModal && selectedProduct
+                    ? selectedProduct.imageUrls.filter(url => !urlsToRemove.includes(url))
+                    : []
                   const existingCount = existingUrls.length
-                  const isExisting = i < existingCount
-                  const isNew = !isExisting && i < existingCount + images.length
+                  const totalCount = existingCount + images.length
 
-                  if (isExisting) {
+                  return Array.from({ length: 10 }).map((_, i) => {
+                    const isExisting = i < existingCount
+                    const isNew = !isExisting && i < totalCount
+
+                    if (isExisting) {
+                      const isRemoving = selectedProduct?.imageUrls.includes(existingUrls[i]) && urlsToRemove.includes(existingUrls[i])
+                      return (
+                        <div key={`existing-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted group">
+                          <img src={existingUrls[i]} alt="" className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setUrlsToRemove([...urlsToRemove, existingUrls[i]])}
+                            className="absolute top-0.5 right-0.5 w-4 h-4 bg-destructive text-white rounded-full text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/80"
+                            title="Remove image"
+                          >
+                            &times;
+                          </button>
+                          <span className="absolute bottom-0.5 left-0.5 bg-black/60 text-[8px] text-white px-1 py-0.5 rounded">Existing</span>
+                        </div>
+                      )
+                    }
+
+                    if (isNew) {
+                      const fileIdx = i - existingCount
+                      const file = images[fileIdx]
+                      return (
+                        <div key={`new-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted group">
+                          <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))}
+                            className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/60 text-white rounded-full text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
+                          >
+                            &times;
+                          </button>
+                        </div>
+                      )
+                    }
+
                     return (
-                      <div key={`existing-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted">
-                        <img src={existingUrls[i]} alt="" className="w-full h-full object-cover" />
-                        <span className="absolute bottom-0.5 left-0.5 bg-black/60 text-[8px] text-white px-1 py-0.5 rounded">Existing</span>
-                      </div>
+                      <button
+                        type="button"
+                        key={`empty-${i}`}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="aspect-square rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-0.5 hover:border-primary/50 hover:bg-muted/30 transition-colors"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-muted-foreground/40" />
+                        <span className="text-[8px] text-muted-foreground/40">Slot {i + 1}</span>
+                      </button>
                     )
-                  }
-
-                  if (isNew) {
-                    const fileIdx = i - existingCount
-                    const file = images[fileIdx]
-                    return (
-                      <div key={`new-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted group">
-                        <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))}
-                          className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/60 text-white rounded-full text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
-                        >
-                          &times;
-                        </button>
-                      </div>
-                    )
-                  }
-
-                  return (
-                    <button
-                      type="button"
-                      key={`empty-${i}`}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="aspect-square rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-0.5 hover:border-primary/50 hover:bg-muted/30 transition-colors"
-                    >
-                      <Upload className="h-3.5 w-3.5 text-muted-foreground/40" />
-                      <span className="text-[8px] text-muted-foreground/40">Slot {i + 1}</span>
-                    </button>
-                  )
-                })}
+                  })
+                })()}
               </div>
 
               <input
@@ -617,7 +636,10 @@ export default function ProductList() {
                 accept="image/*"
                 onChange={(e) => {
                   const newFiles = Array.from(e.target.files || [])
-                  const existingCount = (showEditModal && selectedProduct ? selectedProduct.imageUrls.length : 0)
+                  const existingUrls = showEditModal && selectedProduct
+                    ? selectedProduct.imageUrls.filter(url => !urlsToRemove.includes(url))
+                    : []
+                  const existingCount = existingUrls.length
                   const remaining = 10 - existingCount - images.length
                   if (newFiles.length <= remaining) {
                     setImages([...images, ...newFiles])
@@ -748,6 +770,9 @@ export default function ProductList() {
               </section>
 
               <div className="flex gap-2 pt-1">
+                <Button size="sm" variant="outline" onClick={() => window.open(`/products/${selectedProduct?.id}`, '_blank', 'noopener,noreferrer')}>
+                  <ExternalLink /> Open Page
+                </Button>
                 <Button size="sm" onClick={openEdit}>
                   <Pencil /> Edit
                 </Button>

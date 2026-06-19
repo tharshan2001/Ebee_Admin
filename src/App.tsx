@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import Sidebar from './components/layout/Sidebar'
+import NotificationBell from './components/layout/NotificationBell'
 import RoleGuard from './components/layout/RoleGuard'
 import { AnimatedPage } from './components/layout/AnimatedPage'
 import Dashboard from './pages/Dashboard'
@@ -44,13 +45,61 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
 }
 
+const pageNames: Record<string, string> = {
+  '/': 'Dashboard',
+  '/agents': 'Agents',
+  '/customers': 'Customers',
+  '/orders': 'Orders',
+  '/products': 'Products',
+  '/products/categories': 'Categories',
+  '/calendar': 'Calendar',
+  '/expenses': 'Expenses',
+  '/delivery': 'Delivery',
+  '/drivers': 'Drivers',
+  '/commissions': 'Commissions',
+  '/reports': 'Reports',
+  '/messaging': 'Messaging',
+  '/settings': 'Settings',
+  '/admin/users': 'Admin Management',
+  '/admin/commission-config': 'Commission Config',
+}
+
+const pageSubtitles: Record<string, string> = {
+  '/': 'Overview of your business',
+  '/agents': 'Manage your sales agents',
+  '/customers': 'View and manage customers',
+  '/orders': 'Track customer orders and status',
+  '/products': 'Manage your product catalog',
+  '/products/categories': 'Organize products by categories',
+  '/calendar': 'Schedule events and reminders',
+  '/expenses': 'Manage expense submissions and approvals',
+  '/delivery': 'Assign and track deliveries',
+  '/drivers': 'Manage driver profiles and availability',
+  '/commissions': 'Track agent commissions and payouts',
+  '/reports': 'Business analytics and reports',
+  '/messaging': 'Send broadcasts to agents and customers',
+  '/settings': 'Account and system settings',
+  '/admin/users': 'Create and manage admin users',
+  '/admin/commission-config': 'Configure default commission rate',
+}
+
 function AppLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation()
+  const currentPage = pageNames[location.pathname] || ''
+  const currentSubtitle = pageSubtitles[location.pathname] || ''
   return (
     <div className="h-screen overflow-hidden">
       <Sidebar />
       <div className="lg:ml-20 h-full flex flex-col min-h-0">
-        <header className="h-10 shrink-0 bg-brand-green/10 border-b border-brand-green-deep" />
+        <header className="h-14 shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm flex items-center px-6 sm:px-8 lg:pl-10">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl font-semibold text-foreground leading-tight">{currentPage}</h1>
+            {currentSubtitle && (
+              <p className="text-xs text-muted-foreground leading-tight mt-0.5">{currentSubtitle}</p>
+            )}
+          </div>
+          <NotificationBell />
+        </header>
         <main className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8">
           <AnimatePresence mode="wait">
             <AnimatedPage key={location.pathname}>{children}</AnimatedPage>

@@ -21,7 +21,6 @@ import {
 import { IconCoins } from '@tabler/icons-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
-import NotificationBell from './NotificationBell'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { profileService, type ProfileResponse } from '@/services/profileService'
 import type { Role } from '../../types'
@@ -205,7 +204,7 @@ export default function Sidebar() {
 
   return (
     <aside className="group fixed inset-y-0 left-0 z-50 w-[80px] hover:w-[300px] transition-all duration-[400ms] ebee-sidebar">
-      <div className="relative h-full bg-sidebar border-r border-sidebar-border/50 ebee-sidebar__container">
+      <div className="relative h-full bg-sidebar border-r border-sidebar-border/50 rounded-tr-lg ebee-sidebar__container">
         {/* Left column - icon bar always visible */}
         <div className="absolute left-0 top-0 bottom-0 w-[80px] z-10 flex flex-col items-center bg-sidebar ebee-sidebar__icons">
           <img src="/logo.png" alt="Ebee" className="w-9 my-5 ebee-sidebar__logo" />
@@ -234,7 +233,6 @@ export default function Sidebar() {
           ))}
 
           <div className="mt-auto mb-5 flex flex-col items-center gap-1 ebee-sidebar__footer">
-            <NotificationBell />
             <button
               onClick={handleLogout}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"
@@ -262,6 +260,7 @@ export default function Sidebar() {
                 </AvatarFallback>
               </Avatar>
             </div>
+            <div className="border-t border-sidebar-border/50 mx-4 mb-4 ebee-sidebar__divider" />
 
             {/* Navigation */}
             <nav className="flex-1 px-2.5 pb-4 overflow-y-auto ebee-sidebar__nav">

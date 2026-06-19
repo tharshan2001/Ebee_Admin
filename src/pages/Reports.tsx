@@ -134,7 +134,7 @@ export default function Reports() {
         {loading
           ? Array.from({ length: 4 }).map((_, i) => (
               <BlurFade key={i} delay={i * 0.05}>
-                <Card><CardContent className="p-5"><Skeleton className="h-20 w-full" /></CardContent></Card>
+                <Card><CardContent className="p-4"><Skeleton className="h-20 w-full" /></CardContent></Card>
               </BlurFade>
             ))
           : kpis.map((kpi, idx) => (
@@ -156,7 +156,7 @@ export default function Reports() {
             <CardHeader>
               <CardTitle>Revenue Trend</CardTitle>
             </CardHeader>
-            <CardContent className="p-5">
+            <CardContent className="p-4">
               <div className="h-64">
                 {loading ? (
                   <Skeleton className="h-full w-full" />
@@ -216,7 +216,7 @@ export default function Reports() {
             <CardHeader>
               <CardTitle>Top Agents</CardTitle>
             </CardHeader>
-            <CardContent className="p-5">
+            <CardContent className="p-4">
               <div className="space-y-4">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
@@ -263,7 +263,7 @@ export default function Reports() {
             <CardHeader>
               <CardTitle>Recent Orders</CardTitle>
             </CardHeader>
-            <CardContent className="p-5">
+            <CardContent className="p-4">
                 {loading ? (
                   <div className="space-y-3">
                     {Array.from({ length: 5 }).map((_, i) => (

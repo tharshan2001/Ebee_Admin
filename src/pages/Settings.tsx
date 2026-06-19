@@ -123,14 +123,14 @@ export default function Settings() {
           <Skeleton className="mb-6 h-8 w-48" />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-1">
-              <CardContent className="space-y-4 p-6">
+              <CardContent className="space-y-4 p-4">
                 <Skeleton className="mx-auto h-24 w-24 rounded-full" />
                 <Skeleton className="mx-auto h-5 w-32" />
                 <Skeleton className="mx-auto h-4 w-40" />
               </CardContent>
             </Card>
             <Card className="lg:col-span-2">
-              <CardContent className="space-y-4 p-6">
+              <CardContent className="space-y-4 p-4">
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-full" />
@@ -150,7 +150,7 @@ export default function Settings() {
 
           <motion.div variants={staggerItem}>{/* ─── Left: Profile Card ─── */}
           <Card className="lg:col-span-1">
-            <CardContent className="p-6">
+            <CardContent className="p-4">
               <div className="flex flex-col items-center text-center">
                 <div className="relative mb-4">
                   <Avatar className="h-24 w-24 ring-4 ring-card">

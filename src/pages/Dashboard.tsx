@@ -77,7 +77,7 @@ function pctChange(current: number, previous: number) {
 }
 
 function SkeletonCard({ className }: { className?: string }) {
-  return <div className={className}><Card><CardContent className="p-5"><Skeleton className="h-4 w-24 mb-2" /><Skeleton className="h-8 w-32" /></CardContent></Card></div>
+  return <div className={className}><Card><CardContent className="p-4"><Skeleton className="h-4 w-24 mb-2" /><Skeleton className="h-8 w-32" /></CardContent></Card></div>
 }
 
 function MiniStat({ title, value, icon: Icon, color }: { title: string; value: string; icon: React.ElementType; color: string }) {
@@ -439,7 +439,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Spotlight Chart — spans 2 cols */}
                 <Card className="lg:col-span-2">
-                  <CardContent className="p-5">
+                  <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-sm font-medium text-foreground">Revenue Trend</h3>
                       <Tabs value={chartView} onValueChange={setChartView}>
@@ -490,7 +490,7 @@ export default function Dashboard() {
 
                 {/* Sales by Source PieChart */}
                 <Card>
-                  <CardContent className="p-5">
+                  <CardContent className="p-4">
                     <h3 className="text-sm font-medium text-foreground mb-4">Sales by Source</h3>
                     <div>
                       <div className="h-48">
@@ -607,7 +607,7 @@ export default function Dashboard() {
 
               {/* Sales by Status BarChart */}
               <Card>
-                <CardContent className="p-5">
+                <CardContent className="p-4">
                   <h3 className="text-sm font-medium text-foreground mb-4">Sales by Status</h3>
                   <div className="h-56">
                     {salesByStatus.length === 0 ? (

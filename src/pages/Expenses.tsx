@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '@/lib/animation'
 import { useSearchParams } from 'react-router-dom'
-import { toast } from '@//lib/toast'
+import { toast } from '@/lib/toast'
 import { useAuthStore } from '@/stores/authStore'
 
 import { Card, CardContent } from '@/components/ui/card'
@@ -324,7 +324,7 @@ export default function Expenses() {
               <CardContent className="p-0">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-border text-xs text-muted-foreground">
+                    <tr className="border-b border-hairline-soft text-xs text-muted-foreground">
                       <th className="text-left font-medium px-4 py-3">Date</th>
                       <th className="text-left font-medium px-4 py-3">Category</th>
                       <th className="text-left font-medium px-4 py-3">Description</th>
@@ -338,7 +338,7 @@ export default function Expenses() {
                     {filteredExpenses.map((exp) => (
                       <tr
                         key={exp.id}
-                        className="group border-b border-border/50 text-sm hover:bg-muted/30 cursor-pointer transition-colors"
+                        className="group border-b border-hairline-soft text-sm hover:bg-gray-50 cursor-pointer transition-colors"
                         onClick={() => updateSearchParams({ tab: 'expenses', mode: 'view', id: exp.id })}
                       >
                         <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(exp.dateIncurred)}</td>

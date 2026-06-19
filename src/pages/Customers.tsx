@@ -300,7 +300,7 @@ export default function Customers() {
                   </tr>
                 ) : (
                   paginatedCustomers.map((customer) => (
-                    <tr key={customer.id}>
+                    <tr key={customer.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                       <TableCell className="pl-4 sm:pl-6 lg:pl-8">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">

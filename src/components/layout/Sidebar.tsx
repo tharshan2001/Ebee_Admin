@@ -1,27 +1,28 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'motion/react'
-import { staggerContainer, staggerItem } from '../../lib/animation'
 import {
   LayoutDashboard,
-  Users,
+  Package,
   ShoppingCart,
   Truck,
+  Handshake,
+  Users,
   Navigation,
   BarChart3,
-  Package,
-  Tags,
-  ChevronDown,
   CalendarDays,
   Mails,
-  Handshake,
   Database,
   Shield,
   Percent,
+  LogOut,
+  Receipt,
 } from 'lucide-react'
-import { IconCoins, IconReceipt } from '@tabler/icons-react'
+import { IconCoins } from '@tabler/icons-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
+import NotificationBell from './NotificationBell'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { profileService, type ProfileResponse } from '@/services/profileService'
 import type { Role } from '../../types'
 
 interface NavItem {
@@ -36,6 +37,24 @@ interface Section {
   name: string
   items: NavItem[]
   roles?: Role[]
+}
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Dashboard: LayoutDashboard,
+  Products: Package,
+  Orders: ShoppingCart,
+  Delivery: Truck,
+  Customers: Handshake,
+  Agents: Users,
+  Drivers: Navigation,
+  Commissions: IconCoins,
+  Expenses: Receipt,
+  Reports: BarChart3,
+  Calendar: CalendarDays,
+  Messaging: Mails,
+  'DB Backup': Database,
+  'Admin Mgmt': Shield,
+  'Commission Config': Percent,
 }
 
 function useFilteredSections() {
@@ -57,7 +76,7 @@ function useFilteredSections() {
           icon: Package,
           children: [
             { name: 'All Products', href: '/products', icon: Package },
-            { name: 'Categories', href: '/products/categories', icon: Tags },
+            { name: 'Categories', href: '/products/categories', icon: Package },
           ],
         },
         { name: 'Orders', href: '/orders', icon: ShoppingCart },
@@ -78,7 +97,7 @@ function useFilteredSections() {
       name: 'Finance',
       items: [
         { name: 'Commissions', href: '/commissions', icon: IconCoins },
-        { name: 'Expenses', href: '/expenses', icon: IconReceipt },
+        { name: 'Expenses', href: '/expenses', icon: Receipt },
         { name: 'Reports', href: '/reports', icon: BarChart3 },
       ],
       roles: ['ADMIN', 'AGENT', 'DRIVER'],
@@ -117,119 +136,156 @@ function useFilteredSections() {
 }
 
 export default function Sidebar() {
+  const { user, logout } = useAuth()
   const location = useLocation()
-  const isProductsActive = location.pathname.startsWith('/products')
-  const [productsOpen, setProductsOpen] = useState(isProductsActive)
   const sections = useFilteredSections()
+  const [profile, setProfile] = useState<ProfileResponse | null>(null)
+  const [selectedSection, setSelectedSection] = useState<string | null>('Main')
 
-  function renderNavItem(item: NavItem) {
-    if (item.children) {
-      return (
-        <>
-          <button
-            onClick={() => setProductsOpen(!productsOpen)}
-            className={cn(
-              isProductsActive && !productsOpen
-                ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
-                : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-              'group flex w-full items-center gap-x-3.5 rounded-lg px-4 py-2 text-sm'
-            )}
-          >
-            <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className="flex-1 text-left">{item.name}</span>
-            <ChevronDown
-              className={cn(
-                'h-4 w-4 transition-transform text-muted-foreground',
-                productsOpen && 'rotate-180'
-              )}
-            />
-          </button>
-          <AnimatePresence initial={false}>
-            {productsOpen && (
-              <motion.ul
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15, ease: 'easeInOut' }}
-                className="mt-0.5 space-y-0.5 pl-9 overflow-hidden"
-              >
-                {item.children.map((child) => (
-                  <li key={child.name}>
-                    <NavLink
-                      to={child.href}
-                      end
-                      className={({ isActive }) =>
-                        cn(
-                          isActive
-                            ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
-                            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                          'group flex items-center gap-x-3 rounded-lg px-4 py-2 text-sm'
-                        )
-                      }
-                    >
-                      <child.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                      {child.name}
-                    </NavLink>
-                  </li>
-                ))}
-              </motion.ul>
-            )}
-          </AnimatePresence>
-        </>
-      )
-    }
+  useEffect(() => {
+    profileService.getProfile()
+      .then(setProfile)
+      .catch(() => {})
+  }, [])
 
-    return (
-      <NavLink
-        to={item.href!}
-        end={item.href === '/'}
-        className={({ isActive }) =>
-          cn(
-            isActive
-              ? 'bg-brand-green/10 border border-brand-green/20 text-sidebar-accent-foreground font-medium'
-              : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-            'group flex gap-x-3.5 rounded-lg px-4 py-2 text-sm'
-          )
-        }
-      >
-        <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-        {item.name}
-      </NavLink>
-    )
+  const initials = profile
+    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
+    : user?.name?.charAt(0).toUpperCase() || 'A'
+
+  const displayName = profile
+    ? `${profile.firstName} ${profile.lastName}`
+    : user?.name || 'Admin'
+
+  const isActiveRoute = (href: string) => {
+    if (href === '/') return location.pathname === '/'
+    return location.pathname.startsWith(href)
   }
 
+  const handleLogout = async () => {
+    await logout()
+    window.location.href = '/login'
+  }
+
+  const sectionIcons = sections.map(section => ({
+    name: section.name,
+    icon: section.items[0]?.icon || LayoutDashboard,
+  }))
+
+  const flattenedSections = sections.map(section => ({
+    ...section,
+    items: section.items.flatMap(item =>
+      item.children ? item.children : [item]
+    ),
+  }))
+
+  const activeSection = sections.find(s =>
+    s.items.some(item => {
+      if (item.href) {
+        if (item.href === '/') return location.pathname === '/'
+        return location.pathname.startsWith(item.href)
+      }
+      if (item.children) {
+        return item.children.some(child => location.pathname.startsWith(child.href))
+      }
+      return false
+    })
+  )?.name || null
+
   return (
-    <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-64 lg:flex-col">
-      <div className="flex grow flex-col gap-y-5 border-r border-border bg-background px-4 pb-4">
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-1">
-          <img src="/logo.png" alt="Ebee" className="h-9 w-auto" />
-          <span className="text-lg font-semibold text-foreground">Ebee Portal</span>
+    <aside className="group fixed inset-y-0 left-0 z-50 w-[80px] hover:w-[300px] transition-all duration-[400ms] ebee-sidebar">
+      <div className="relative h-full bg-sidebar border-r border-sidebar-border/50 ebee-sidebar__container">
+        {/* Left column - icon bar always visible */}
+        <div className="absolute left-0 top-0 bottom-0 w-[80px] z-10 flex flex-col items-center bg-sidebar ebee-sidebar__icons">
+          <img src="/logo.png" alt="Ebee" className="w-9 my-5 ebee-sidebar__logo" />
+
+          {sectionIcons.map((section) => (
+            <button
+              key={section.name}
+              onClick={() => {
+                const entry = flattenedSections.find(s => s.name === section.name)
+                if (!entry) return
+                if (entry.items.length === 1 && entry.items[0].href) {
+                  window.location.href = entry.items[0].href
+                } else {
+                  setSelectedSection(section.name)
+                }
+              }}
+              className={cn(
+                'w-11 h-11 grid place-items-center rounded-lg transition-colors mb-0.5 ebee-sidebar__icon-btn',
+                activeSection === section.name
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground ebee-sidebar__icon-btn--active'
+                  : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+              )}
+            >
+              <section.icon className="h-5 w-5" />
+            </button>
+          ))}
+
+          <div className="mt-auto mb-5 flex flex-col items-center gap-1 ebee-sidebar__footer">
+            <NotificationBell />
+            <button
+              onClick={handleLogout}
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
         </div>
-        <nav className="flex flex-1 flex-col">
-          <ul role="list" className="flex flex-1 flex-col gap-y-4">
-            {sections.map((section) => (
-              <li key={section.name}>
-                <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground">
-                  {section.name}
-                </p>
-                <motion.ul
-                  role="list"
-                  variants={staggerContainer}
-                  initial={false}
-                  animate="visible"
-                  className="space-y-0.5"
-                >
-                  {section.items.map((item) => (
-                    <motion.div key={item.name} variants={staggerItem}>
-                      {renderNavItem(item)}
-                    </motion.div>
-                  ))}
-                </motion.ul>
-              </li>
-            ))}
-          </ul>
-        </nav>
+
+        {/* Right column - expands on hover */}
+        <div className="absolute left-[76px] top-0 bottom-0 right-0 overflow-hidden transition-all duration-[400ms] ebee-sidebar__panel">
+          <div className="absolute inset-1.5 left-0.5 rounded-xl bg-sidebar-accent flex flex-col overflow-y-auto ebee-sidebar__panel-inner">
+            {/* Header with user profile */}
+            <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0 ebee-sidebar__profile">
+              <div className="min-w-0 flex-1 mr-2">
+                <h2 className="text-sm font-semibold text-foreground truncate ebee-sidebar__user-name">{displayName}</h2>
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5 ebee-sidebar__user-email">{user?.email}</p>
+              </div>
+              <Avatar className="h-9 w-9 shrink-0 ebee-sidebar__avatar">
+                <AvatarImage src={profile?.profilePictureUrl || undefined} />
+                <AvatarFallback className="bg-sidebar text-xs text-sidebar-foreground">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+            </div>
+
+            {/* Navigation */}
+            <nav className="flex-1 px-2.5 pb-4 overflow-y-auto ebee-sidebar__nav">
+              {selectedSection ? (() => {
+                const section = flattenedSections.find(s => s.name === selectedSection)
+                if (!section) return null
+                return (
+                  <div>
+                    <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 ebee-sidebar__section-label">
+                      {section.name}
+                    </p>
+                    {section.items.map((item) => (
+                      <NavLink
+                        key={item.name}
+                        to={item.href!}
+                        end={item.href === '/'}
+                        className={({ isActive }) =>
+                          cn(
+                            'flex items-center gap-2.5 h-8 px-3 text-sm rounded-lg transition-colors ebee-sidebar__item',
+                            isActive
+                              ? 'bg-sidebar text-sidebar-foreground font-medium'
+                              : 'text-muted-foreground hover:bg-sidebar hover:text-sidebar-foreground',
+                          )
+                        }
+                      >
+                        {item.icon && <item.icon className="h-[18px] w-[18px] shrink-0" />}
+                        {item.name}
+                      </NavLink>
+                    ))}
+                  </div>
+                )
+              })() : (
+                <p className="px-3 text-xs text-muted-foreground/40">Select a section</p>
+              )}
+            </nav>
+          </div>
+        </div>
       </div>
-    </div>
+    </aside>
   )
 }

@@ -4,7 +4,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import Sidebar from './components/layout/Sidebar'
-import TopNav from './components/layout/TopNav'
 import RoleGuard from './components/layout/RoleGuard'
 import { AnimatedPage } from './components/layout/AnimatedPage'
 import Dashboard from './pages/Dashboard'
@@ -50,14 +49,11 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="h-screen overflow-hidden">
       <Sidebar />
-      <div className="lg:pl-64 h-full flex flex-col min-h-0">
-        <TopNav />
-        <main className="flex-1 flex flex-col min-h-0 py-8 px-4 sm:px-6 lg:px-8">
-          <AnimatePresence mode="wait">
-            <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
-          </AnimatePresence>
-        </main>
-      </div>
+      <main className="h-full flex flex-col min-h-0 py-8 px-4 sm:px-6 lg:pl-28 lg:pr-8 overflow-y-auto">
+        <AnimatePresence mode="wait">
+          <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
+        </AnimatePresence>
+      </main>
     </div>
   );
 }

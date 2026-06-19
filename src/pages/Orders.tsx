@@ -1430,7 +1430,7 @@ export default function Orders() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Commission Rate:</span>
-                      <span className="font-medium text-right tabular-nums">{orderAgent.commissionRate}%</span>
+                      <span className="font-medium text-right tabular-nums">{(orderAgent.effectiveCommissionRate ?? orderAgent.commissionRate)}%</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Bank:</span>

@@ -1,31 +1,31 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import { toast } from '@/lib/toast'
-import { Percent, Save, Loader2 } from 'lucide-react'
+import { Percent, Save, Loader2, Check, Calendar, Tag, FileText, Activity, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import { Separator } from '@/components/ui/separator'
 import { SkeletonStat } from '@/components/ui/skeleton'
+import { MetricCard } from '@/components/ui/metric-card'
 import { commissionConfigService, type CommissionConfigResponse } from '../services'
+
+const PRESETS = [5, 10, 15, 20]
 
 export default function CommissionConfig() {
   const [config, setConfig] = useState<CommissionConfigResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-
-  const [name, setName] = useState('')
   const [commissionRate, setCommissionRate] = useState('')
-  const [appliesTo, setAppliesTo] = useState('')
 
   useEffect(() => {
     (async () => {
       try {
         const res = await commissionConfigService.getDefaultConfig()
         setConfig(res)
-        setName(res.name)
         setCommissionRate(String(res.commissionRate))
-        setAppliesTo(res.appliesTo)
       } catch {
         toast.error('Failed to load default commission config')
       } finally {
@@ -39,9 +39,7 @@ export default function CommissionConfig() {
     setSaving(true)
     try {
       const updated = await commissionConfigService.upsertDefaultConfig({
-        name,
         commissionRate: parseFloat(commissionRate),
-        appliesTo,
       })
       setConfig(updated)
       toast.success('Default commission config updated')
@@ -52,9 +50,13 @@ export default function CommissionConfig() {
     }
   }
 
+  const applyPreset = (rate: number) => {
+    setCommissionRate(String(rate))
+  }
+
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 max-w-3xl">
         <div className="flex items-center gap-3">
           <Percent className="h-6 w-6 text-muted-foreground" />
           <div>
@@ -67,81 +69,154 @@ export default function CommissionConfig() {
     )
   }
 
+  const hasChanges = config && parseFloat(commissionRate) !== config.commissionRate
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="space-y-6"
+      className="space-y-6 max-w-3xl"
     >
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-primary/10">
-          <Percent className="h-5 w-5 text-primary" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Percent className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold">Default Commission Config</h2>
+            <p className="text-sm text-muted-foreground">
+              Global commission rate applied to all agents by default.
+            </p>
+          </div>
         </div>
-        <div>
-          <h2 className="text-lg font-semibold">Default Commission Config</h2>
-          <p className="text-sm text-muted-foreground">
-            {config ? 'Last updated ' + new Date(config.updatedAt).toLocaleDateString() : 'Set the default commission rate'}
-          </p>
-        </div>
+        <Badge variant="success" className="gap-1">
+          <Check className="h-3 w-3" />
+          Active
+        </Badge>
       </div>
 
+      <MetricCard
+        icon={Percent}
+        iconColor="bg-primary"
+        label="Current default rate"
+        value={`${config?.commissionRate ?? 0}%`}
+        trend={hasChanges ? { value: 'unsaved changes', direction: 'up' } : undefined}
+      />
+
       <Card>
-        <CardContent className="p-6">
-          <form onSubmit={handleSave} className="space-y-5 max-w-lg">
+        <CardHeader>
+          <CardTitle className="text-base">Commission Rate</CardTitle>
+          <CardDescription>
+            Set the percentage commission agents earn on each eligible order.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <form id="commission-form" onSubmit={handleSave} className="space-y-4">
             <div>
-              <Label htmlFor="name" className="text-xs text-muted-foreground mb-1.5 block">Config Name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                placeholder="e.g. Default Agent Commission"
-                className="h-9 text-sm"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="rate" className="text-xs text-muted-foreground mb-1.5 block">Commission Rate (%)</Label>
-              <Input
-                id="rate"
-                type="number"
-                step="0.01"
-                min="0"
-                max="100"
-                value={commissionRate}
-                onChange={(e) => setCommissionRate(e.target.value)}
-                required
-                placeholder="e.g. 5.0"
-                className="h-9 text-sm"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="appliesTo" className="text-xs text-muted-foreground mb-1.5 block">Applies To</Label>
-              <Input
-                id="appliesTo"
-                value={appliesTo}
-                onChange={(e) => setAppliesTo(e.target.value)}
-                required
-                placeholder="e.g. ALL_AGENTS"
-                className="h-9 text-sm"
-              />
-            </div>
-
-            <div className="flex items-center gap-3 pt-2">
-              <Button type="submit" disabled={saving} className="gap-2">
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {saving ? 'Saving…' : 'Save Configuration'}
-              </Button>
-              {config && (
-                <p className="text-xs text-muted-foreground">
-                  Current rate: <strong>{config.commissionRate}%</strong>
+              <Label htmlFor="rate" className="text-sm font-medium">
+                Rate (%)
+              </Label>
+              <div className="mt-1.5 flex items-center gap-3">
+                <div className="relative flex-1 max-w-[180px]">
+                  <Input
+                    id="rate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    value={commissionRate}
+                    onChange={(e) => setCommissionRate(e.target.value)}
+                    required
+                    placeholder="0.00"
+                    className="h-11 pr-10 text-lg font-semibold"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">
+                    %
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {PRESETS.map((rate) => (
+                    <Button
+                      key={rate}
+                      type="button"
+                      variant={commissionRate === String(rate) ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => applyPreset(rate)}
+                      className="min-w-[52px]"
+                    >
+                      {rate}%
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Example: a 10% rate means an agent earns Rs. 100 on a Rs. 1,000 order.
+              </p>
+              <div className="mt-3 flex items-start gap-2 rounded-md bg-amber-50 p-2.5 text-amber-800 border border-amber-200">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <p className="text-xs leading-relaxed">
+                  Saving a new rate will recalculate calculated and approved commissions that use the default config. Paid or processing commissions are not affected.
                 </p>
-              )}
+              </div>
             </div>
           </form>
+
+          <Separator />
+
+          <div className="space-y-3">
+            <h4 className="text-sm font-medium text-muted-foreground">Configuration details</h4>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <FileText className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Name</p>
+                  <p className="text-sm font-medium">{config?.name ?? '—'}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <Tag className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Applies to</p>
+                  <p className="text-sm font-medium">{config?.appliesTo ?? '—'}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Effective from</p>
+                  <p className="text-sm font-medium">
+                    {config?.effectiveFrom
+                      ? new Date(config.effectiveFrom).toLocaleDateString()
+                      : '—'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <Activity className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Status</p>
+                  <p className="text-sm font-medium">{config?.isActive ? 'Active' : 'Inactive'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </CardContent>
+        <CardFooter className="flex items-center justify-between border-t bg-muted/50 px-6 py-4">
+          <p className="text-xs text-muted-foreground">
+            Last updated{' '}
+            {config?.updatedAt ? new Date(config.updatedAt).toLocaleString() : '—'}
+          </p>
+          <Button
+            type="submit"
+            form="commission-form"
+            disabled={saving || !hasChanges}
+            className="gap-2"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? 'Saving…' : 'Save Changes'}
+          </Button>
+        </CardFooter>
       </Card>
     </motion.div>
   )

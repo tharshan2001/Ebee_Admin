@@ -261,7 +261,7 @@ export default function Agents() {
                       <TableCell>
                         <div className="flex items-center gap-1.5">
                           <Badge variant="secondary">
-                            {agent.commissionRate}%
+                            {(agent.effectiveCommissionRate ?? agent.commissionRate)}%
                           </Badge>
                           <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 font-normal text-muted-foreground">
                             {agent.commissionType}
@@ -466,7 +466,7 @@ export default function Agents() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Commission Rate:</span>
-                    <span className="font-medium text-right">{selectedAgent.commissionRate}%</span>
+                    <span className="font-medium text-right">{(selectedAgent.effectiveCommissionRate ?? selectedAgent.commissionRate)}%</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Commission Type:</span>

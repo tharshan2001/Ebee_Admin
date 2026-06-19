@@ -297,7 +297,7 @@ export default function Commissions() {
                     <tr key={agent.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                       <TableCell className="font-semibold text-primary">{agent.agentCode}</TableCell>
                       {/* Name & District */}
-                      <TableCell className="text-right tabular-nums">{agent.commissionRate}%</TableCell>
+                      <TableCell className="text-right tabular-nums">{(agent.effectiveCommissionRate ?? agent.commissionRate)}%</TableCell>
                       <TableCell className="text-right tabular-nums">LKR {(agentSalesMap.get(agent.id) ?? agent.totalSales).toLocaleString()}</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">
                         LKR {agent.totalCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}

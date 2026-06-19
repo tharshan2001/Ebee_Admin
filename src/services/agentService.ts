@@ -39,6 +39,7 @@ export interface AgentResponse {
   district: string;
   phoneNumber: string;
   commissionRate: number;
+  effectiveCommissionRate?: number;
   commissionType: 'DEFAULT' | 'PERFORMANCE';
   totalSales: number;
   totalCommission: number;

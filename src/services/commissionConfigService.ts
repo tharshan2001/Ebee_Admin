@@ -36,7 +36,7 @@ interface ApiResponse<T> {
 }
 
 export const commissionConfigService = {
-  upsertDefaultConfig: async (data: { name: string; commissionRate: number; appliesTo: string }): Promise<CommissionConfigResponse> => {
+  upsertDefaultConfig: async (data: { commissionRate: number }): Promise<CommissionConfigResponse> => {
     const response = await api.put<ApiResponse<CommissionConfigResponse>>('/commission-configs/default', data);
     return response.data.data!;
   },

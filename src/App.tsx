@@ -49,11 +49,14 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="h-screen overflow-hidden">
       <Sidebar />
-      <main className="h-full flex flex-col min-h-0 py-8 px-4 sm:px-6 lg:pl-28 lg:pr-8 overflow-y-auto">
-        <AnimatePresence mode="wait">
-          <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
-        </AnimatePresence>
-      </main>
+      <div className="lg:ml-20 h-full flex flex-col min-h-0">
+        <header className="h-10 shrink-0 bg-brand-green/10 border-b border-brand-green-deep" />
+        <main className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8">
+          <AnimatePresence mode="wait">
+            <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
+          </AnimatePresence>
+        </main>
+      </div>
     </div>
   );
 }

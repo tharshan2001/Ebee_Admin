@@ -17,6 +17,7 @@ import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import Calendar from './pages/Calendar'
 import ProductList from './pages/ProductList'
+import ProductDetails from './pages/ProductDetails'
 import Categories from './pages/Categories'
 import Messaging from './pages/Messaging'
 import Drivers from './pages/Drivers'
@@ -269,6 +270,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
                       <Categories />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/products/:id"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['ADMIN', 'AGENT', 'DRIVER']}>
+                      <ProductDetails />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

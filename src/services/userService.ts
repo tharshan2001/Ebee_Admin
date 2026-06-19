@@ -24,7 +24,7 @@ function mapUser(raw: any): UserResponse {
     name: `${raw.firstName || ''} ${raw.lastName || ''}`.trim() || raw.name || '',
     email: raw.email,
     role: raw.role,
-    status: raw.status,
+    status: raw.status?.toLowerCase() ?? '',
     createdAt: raw.createdAt,
   }
 }

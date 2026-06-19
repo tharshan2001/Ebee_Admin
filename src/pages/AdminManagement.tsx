@@ -105,9 +105,13 @@ export default function AdminManagement() {
     if (!deactivatingAdmin) return
     setDeactivating(true)
     try {
-      const newStatus = deactivatingAdmin.status === 'active' ? 'inactive' : 'active'
-      await userService.updateUser(deactivatingAdmin.id, { status: newStatus } as any)
-      toast.success(`Admin ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully`)
+      if (deactivatingAdmin.status === 'active') {
+        await userService.deleteUser(deactivatingAdmin.id)
+        toast.success('Admin deactivated successfully')
+      } else {
+        await userService.activateUser(deactivatingAdmin.id)
+        toast.success('Admin activated successfully')
+      }
       setDeactivatingAdmin(null)
       fetchAdmins()
     } catch (err: any) {

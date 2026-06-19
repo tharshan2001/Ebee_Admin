@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   LayoutDashboard,
   Package,
@@ -191,6 +192,17 @@ export default function Sidebar() {
     })
   )?.name || null
 
+  const staggerContainer = {
+    hidden: {},
+    visible: { transition: { staggerChildren: 0.04, delayChildren: 0.1 } },
+  }
+
+  const staggerItem = {
+    hidden: { opacity: 0, x: -12 },
+    visible: { opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+    exit: { opacity: 0, x: -12, transition: { duration: 0.12 } },
+  }
+
   return (
     <aside className="group fixed inset-y-0 left-0 z-50 w-[80px] hover:w-[300px] transition-all duration-[400ms] ebee-sidebar">
       <div className="relative h-full bg-sidebar border-r border-sidebar-border/50 ebee-sidebar__container">
@@ -234,7 +246,9 @@ export default function Sidebar() {
 
         {/* Right column - expands on hover */}
         <div className="absolute left-[76px] top-0 bottom-0 right-0 overflow-hidden transition-all duration-[400ms] ebee-sidebar__panel">
-          <div className="absolute inset-1.5 left-0.5 rounded-xl bg-sidebar-accent flex flex-col overflow-y-auto ebee-sidebar__panel-inner">
+          <div className="absolute inset-1.5 left-0.5 rounded-xl bg-sidebar-accent flex flex-col overflow-y-auto 
+              opacity-0 group-hover:opacity-100 translate-x-[-8px] group-hover:translate-x-0 
+              transition-all duration-300 delay-100 ebee-sidebar__panel-inner">
             {/* Header with user profile */}
             <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0 ebee-sidebar__profile">
               <div className="min-w-0 flex-1 mr-2">
@@ -251,37 +265,54 @@ export default function Sidebar() {
 
             {/* Navigation */}
             <nav className="flex-1 px-2.5 pb-4 overflow-y-auto ebee-sidebar__nav">
-              {selectedSection ? (() => {
-                const section = flattenedSections.find(s => s.name === selectedSection)
-                if (!section) return null
-                return (
-                  <div>
-                    <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 ebee-sidebar__section-label">
-                      {section.name}
-                    </p>
-                    {section.items.map((item) => (
-                      <NavLink
-                        key={item.name}
-                        to={item.href!}
-                        end={item.href === '/'}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex items-center gap-2.5 h-8 px-3 text-sm rounded-lg transition-colors ebee-sidebar__item',
-                            isActive
-                              ? 'bg-sidebar text-sidebar-foreground font-medium'
-                              : 'text-muted-foreground hover:bg-sidebar hover:text-sidebar-foreground',
-                          )
-                        }
-                      >
-                        {item.icon && <item.icon className="h-[18px] w-[18px] shrink-0" />}
-                        {item.name}
-                      </NavLink>
-                    ))}
-                  </div>
-                )
-              })() : (
-                <p className="px-3 text-xs text-muted-foreground/40">Select a section</p>
-              )}
+              <AnimatePresence mode="wait">
+                {selectedSection ? (() => {
+                  const section = flattenedSections.find(s => s.name === selectedSection)
+                  if (!section) return null
+                  return (
+                    <motion.div
+                      key={selectedSection}
+                      variants={staggerContainer}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                    >
+                      <motion.p variants={staggerItem} className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 ebee-sidebar__section-label">
+                        {section.name}
+                      </motion.p>
+                      {section.items.map((item) => (
+                        <motion.div key={item.name} variants={staggerItem}>
+                          <NavLink
+                            to={item.href!}
+                            end={item.href === '/'}
+                            className={({ isActive }) =>
+                              cn(
+                                'flex items-center gap-2.5 h-8 px-3 text-sm rounded-lg transition-colors ebee-sidebar__item',
+                                isActive
+                                  ? 'bg-sidebar text-sidebar-foreground font-medium'
+                                  : 'text-muted-foreground hover:bg-sidebar hover:text-sidebar-foreground',
+                              )
+                            }
+                          >
+                            {item.icon && <item.icon className="h-[18px] w-[18px] shrink-0" />}
+                            {item.name}
+                          </NavLink>
+                        </motion.div>
+                      ))}
+                    </motion.div>
+                  )
+                })() : (
+                  <motion.p
+                    key="empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="px-3 text-xs text-muted-foreground/40"
+                  >
+                    Select a section
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </nav>
           </div>
         </div>

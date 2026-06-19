@@ -102,52 +102,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [chartView, setChartView] = useState('revenue')
 
-  if (user?.role === 'SUPER_ADMIN') {
-    return (
-      <motion.div
-        variants={staggerContainer}
-        initial="hidden"
-        animate="visible"
-        className="space-y-6"
-      >
-        <div>
-          <h2 className="text-lg font-semibold">Welcome, {user.name}</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            You are logged in as <span className="font-medium uppercase text-xs tracking-wider">Super Admin</span>
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <motion.div variants={staggerItem}>
-            <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/admin/users')}>
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-primary/10">
-                  <Shield className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Admin Management</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Create and manage admin users</p>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-          <motion.div variants={staggerItem}>
-            <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/admin/commission-config')}>
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 rounded-lg bg-amber-500/10">
-                  <Percent className="h-6 w-6 text-amber-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Commission Config</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Configure the default commission rate</p>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </div>
-      </motion.div>
-    )
-  }
-
   // — state bags —
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
   const [prevSalesSummary, setPrevSalesSummary] = useState<SalesSummary | null>(null)

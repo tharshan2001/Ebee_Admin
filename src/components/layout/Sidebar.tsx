@@ -35,26 +35,9 @@ interface NavItem {
 
 interface Section {
   name: string
+  icon: React.ComponentType<{ className?: string }>
   items: NavItem[]
   roles?: Role[]
-}
-
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Dashboard: LayoutDashboard,
-  Products: Package,
-  Orders: ShoppingCart,
-  Delivery: Truck,
-  Customers: Handshake,
-  Agents: Users,
-  Drivers: Navigation,
-  Commissions: IconCoins,
-  Expenses: Receipt,
-  Reports: BarChart3,
-  Calendar: CalendarDays,
-  Messaging: Mails,
-  'DB Backup': Database,
-  'Admin Mgmt': Shield,
-  'Commission Config': Percent,
 }
 
 function useFilteredSections() {
@@ -64,12 +47,14 @@ function useFilteredSections() {
   const allSections: Section[] = [
     {
       name: 'Main',
+      icon: LayoutDashboard,
       items: [
         { name: 'Dashboard', href: '/', icon: LayoutDashboard },
       ],
     },
     {
       name: 'Operations',
+      icon: Package,
       items: [
         {
           name: 'Products',
@@ -82,57 +67,63 @@ function useFilteredSections() {
         { name: 'Orders', href: '/orders', icon: ShoppingCart },
         { name: 'Delivery', href: '/delivery', icon: Truck },
       ],
-      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Accounts',
+      icon: Users,
       items: [
         { name: 'Customers', href: '/customers', icon: Handshake },
         { name: 'Agents', href: '/agents', icon: Users },
         { name: 'Drivers', href: '/drivers', icon: Navigation },
       ],
-      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Finance',
+      icon: IconCoins,
       items: [
         { name: 'Commissions', href: '/commissions', icon: IconCoins },
         { name: 'Expenses', href: '/expenses', icon: Receipt },
         { name: 'Reports', href: '/reports', icon: BarChart3 },
       ],
-      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Tools',
+      icon: CalendarDays,
       items: [
         { name: 'Calendar', href: '/calendar', icon: CalendarDays },
         { name: 'Messaging', href: '/messaging', icon: Mails },
       ],
-      roles: ['ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Admin',
+      icon: Shield,
       items: [
         { name: 'DB Backup', href: '/database-backup', icon: Database },
+        { name: 'Admin Mgmt', href: '/admin/users', icon: Shield, roles: ['SUPER_ADMIN'] },
+        { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
       ],
-      roles: ['ADMIN', 'AGENT', 'DRIVER'],
-    },
-    {
-      name: 'Super Admin',
-      items: [
-        { name: 'Admin Mgmt', href: '/admin/users', icon: Shield },
-        { name: 'Commission Config', href: '/admin/commission-config', icon: Percent },
-      ],
-      roles: ['SUPER_ADMIN'],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
   ]
 
   if (!role) return []
 
-  return allSections.filter(section => {
-    if (!section.roles) return true
-    return section.roles.includes(role)
-  })
+  return allSections
+    .filter(section => {
+      if (!section.roles) return true
+      return section.roles.includes(role)
+    })
+    .map(section => ({
+      ...section,
+      items: section.items.filter(item => {
+        if (!item.roles) return true
+        return item.roles.includes(role)
+      }),
+    }))
 }
 
 export default function Sidebar() {
@@ -168,7 +159,7 @@ export default function Sidebar() {
 
   const sectionIcons = sections.map(section => ({
     name: section.name,
-    icon: section.items[0]?.icon || LayoutDashboard,
+    icon: section.icon,
   }))
 
   const flattenedSections = sections.map(section => ({
@@ -190,6 +181,12 @@ export default function Sidebar() {
       return false
     })
   )?.name || null
+
+  useEffect(() => {
+    if (activeSection) {
+      setSelectedSection(activeSection)
+    }
+  }, [activeSection])
 
   const staggerContainer = {
     hidden: {},

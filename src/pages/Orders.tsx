@@ -603,7 +603,7 @@ export default function Orders() {
               <SelectItem value="5y">5 Years</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto">
+          <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
             <Plus className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>
@@ -679,7 +679,7 @@ export default function Orders() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'view'); next.set('orderId', order.id); return next }) }}>
+                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'view'); next.set('orderId', order.id); return next }) }} data-testid="view-order-button">
                           <ExternalLink className="size-3.5" />
                         </Button>
                       </div>
@@ -779,6 +779,7 @@ export default function Orders() {
                     type="button"
                     role="switch"
                     aria-checked={isDirectOrder}
+                    data-testid="direct-order-toggle"
                     onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData({ ...formData, agentCode: '' }); setAgentSearch(''); }}
                     className={cn(
                       'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors',
@@ -861,6 +862,7 @@ export default function Orders() {
                       onFocus={() => setShowCustomerDropdown(true)}
                       placeholder="Search by name or phone..."
                       className="h-8 text-sm pr-8"
+                      data-testid="customer-search-input"
                     />
                     {selectedCustomerId && !customerSearch && (
                       <p className="text-xs text-muted-foreground mt-1">
@@ -916,7 +918,7 @@ export default function Orders() {
                   <Package className="h-4 w-4 text-muted-foreground" />
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
+                <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1" data-testid="add-product-button">
                   <Plus className="h-3.5 w-3.5" /> Add Product
                 </Button>
               </div>
@@ -948,6 +950,7 @@ export default function Orders() {
                           onFocus={() => setActiveProductIndex(idx)}
                           placeholder="Search product by name or item code..."
                           className="h-8 text-sm pr-8"
+                          data-testid={`product-search-${idx}`}
                         />
                         {activeProductIndex === idx && (
                           <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-40 overflow-y-auto">
@@ -1000,6 +1003,7 @@ export default function Orders() {
                         value={item.quantity}
                         onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
                         className="w-20 h-8 text-sm"
+                        data-testid={`product-quantity-${idx}`}
                       />
                       <button
                         type="button"
@@ -1029,6 +1033,7 @@ export default function Orders() {
                                 }
                               }}
                               className="rounded"
+                              data-testid={`apply-discount-${idx}`}
                             />
                             <Tag className="h-3 w-3" />
                             <span className="text-xs font-medium">
@@ -1050,7 +1055,7 @@ export default function Orders() {
                                 value={item.discountType || 'PERCENTAGE'}
                                 onValueChange={(v) => handleItemChange(idx, 'discountType', v as 'PERCENTAGE' | 'FIXED')}
                               >
-                                <SelectTrigger className="h-7 w-[100px] text-xs">
+                                <SelectTrigger className="h-7 w-[100px] text-xs" data-testid={`discount-type-${idx}`}>
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -1069,6 +1074,7 @@ export default function Orders() {
                                   ? `0 – ${selectedProduct.maxDiscountValue}${selectedProduct.maxDiscountType === 'PERCENTAGE' ? '%' : ''}`
                                   : (item.discountType === 'PERCENTAGE' ? '0–100%' : 'amount')}
                                 className="w-24 h-7 text-xs"
+                                data-testid={`discount-value-${idx}`}
                               />
                               {hasMaxDiscount && (
                                 <span className="text-[10px] text-muted-foreground">
@@ -1190,7 +1196,7 @@ export default function Orders() {
               <Button type="button" variant="ghost" onClick={closeModal} disabled={submitting}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting} className="min-w-[120px]">
+              <Button type="submit" disabled={submitting} className="min-w-[120px]" data-testid="create-order-submit">
                 {submitting ? 'Creating…' : 'Create Order'}
               </Button>
             </div>
@@ -1502,21 +1508,21 @@ export default function Orders() {
               <div className="flex gap-2 flex-wrap pt-1">
                 {viewingOrder.status === 'PENDING' && (
                   <>
-                    <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'CONFIRMED')}>
+                    <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'CONFIRMED')} data-testid="order-confirm-button">
                       Confirm
                     </Button>
-                    <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleCancelOrder(viewingOrder.id)}>
+                    <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleCancelOrder(viewingOrder.id)} data-testid="order-cancel-button">
                       Cancel
                     </Button>
                   </>
                 )}
                 {viewingOrder.status === 'CONFIRMED' && (
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')}>
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')} data-testid="order-processing-button">
                     Start Processing
                   </Button>
                 )}
                 {viewingOrder.status === 'PROCESSING' && (
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')}>
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')} data-testid="order-ship-button">
                     Mark Shipped
                   </Button>
                 )}
@@ -1542,7 +1548,7 @@ export default function Orders() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm}>
+              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} data-testid="order-confirm-status">
                 {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
               </AlertDialogAction>
             </AlertDialogFooter>

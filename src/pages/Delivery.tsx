@@ -266,6 +266,7 @@ export default function Delivery() {
                     ) : items.map((d, idx) => (
                       <div
                         key={d.orderId}
+                        data-testid={`delivery-card-${d.orderNumber}`}
                         className="rounded-lg border border-border p-2.5 hover:border-foreground/30 cursor-pointer transition-colors bg-card"
                         onClick={() => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
                       >
@@ -382,46 +383,46 @@ export default function Delivery() {
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {selectedDelivery.status === 'PENDING' && (
-                    <Button size="sm" onClick={openAssignDriver}>
+                    <Button size="sm" onClick={openAssignDriver} data-testid="assign-driver-button">
                       <User className="h-3.5 w-3.5 mr-1" /> Assign Driver
                     </Button>
                   )}
                   {selectedDelivery.status === 'ASSIGNED' && (
                     <>
-                      <Button size="sm" onClick={() => handleUpdateStatus('PICKED_UP')}>
+                      <Button size="sm" onClick={() => handleUpdateStatus('PICKED_UP')} data-testid="mark-picked-up-button">
                         Mark Picked Up
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }}>
+                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }} data-testid="mark-failed-button">
                         Mark Failed
                       </Button>
                     </>
                   )}
                   {selectedDelivery.status === 'PICKED_UP' && (
                     <>
-                      <Button size="sm" onClick={() => handleUpdateStatus('IN_TRANSIT')}>
+                      <Button size="sm" onClick={() => handleUpdateStatus('IN_TRANSIT')} data-testid="mark-in-transit-button">
                         Mark In Transit
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }}>
+                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }} data-testid="mark-failed-button">
                         Mark Failed
                       </Button>
                     </>
                   )}
                   {selectedDelivery.status === 'IN_TRANSIT' && (
                     <>
-                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleUpdateStatus('DELIVERED')}>
+                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleUpdateStatus('DELIVERED')} data-testid="mark-delivered-button">
                         Mark Delivered
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }}>
+                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }} data-testid="mark-failed-button">
                         Mark Failed
                       </Button>
                     </>
                   )}
                   {selectedDelivery.status === 'FAILED' && (
                     <>
-                      <Button size="sm" onClick={() => handleUpdateStatus('PENDING')}>
+                      <Button size="sm" onClick={() => handleUpdateStatus('PENDING')} data-testid="retry-delivery-button">
                         Retry
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('FAILED_PERMANENT')}>
+                      <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('FAILED_PERMANENT')} data-testid="fail-permanently-button">
                         Fail Permanently
                       </Button>
                     </>
@@ -455,7 +456,7 @@ export default function Delivery() {
             <div>
               <Label className="text-[11px] text-muted-foreground mb-1 block">Drivers</Label>
                <Select value={selectedDriverId} onValueChange={(v) => setSelectedDriverId(v ?? '')}>
-                <SelectTrigger className="h-8 text-xs min-w-[260px]">
+                <SelectTrigger className="h-8 text-xs min-w-[260px]" data-testid="driver-select">
                   {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}
                 </SelectTrigger>
                 <SelectContent>
@@ -472,7 +473,7 @@ export default function Delivery() {
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
             <Button variant="ghost" onClick={() => setShowAssignDialog(false)}>Cancel</Button>
-            <Button disabled={!selectedDriverId || assigning} onClick={handleAssignDriver}>
+            <Button disabled={!selectedDriverId || assigning} onClick={handleAssignDriver} data-testid="assign-driver-submit">
               {assigning ? 'Assigning...' : 'Assign'}
             </Button>
           </div>

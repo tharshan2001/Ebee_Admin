@@ -413,7 +413,7 @@ export default function ProductList() {
             Active
           </button>
           <div className="ml-auto">
-            <Button onClick={openCreate} size="sm" className="gap-1.5 h-8">
+            <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
               <Plus className="h-3.5 w-3.5" />
               Add Product
             </Button>
@@ -434,7 +434,7 @@ export default function ProductList() {
       </div>
 
       <Dialog open={showCreateModal || showEditModal} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-y-auto max-h-[90vh]" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
               <DialogTitle className="text-base">{showEditModal ? 'Edit Product' : 'Create Product'}</DialogTitle>
@@ -456,16 +456,16 @@ export default function ProductList() {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <Label htmlFor="name" className="text-[11px] text-muted-foreground mb-1 block">Name *</Label>
-                  <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-7 text-xs" />
+                  <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-7 text-xs" data-testid="product-name" />
                 </div>
                 <div>
                   <Label htmlFor="itemCode" className="text-[11px] text-muted-foreground mb-1 block">Item Code *</Label>
-                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={showEditModal} placeholder="e.g., PRD-001" className="h-7 text-xs" />
+                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={showEditModal} placeholder="e.g., PRD-001" className="h-7 text-xs" data-testid="product-item-code" />
                 </div>
                 <div>
                   <Label htmlFor="category" className="text-[11px] text-muted-foreground mb-1 block">Category *</Label>
                   <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
-                    <SelectTrigger className="h-7 text-xs">
+                    <SelectTrigger className="h-7 text-xs" data-testid="product-category">
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
@@ -489,11 +489,11 @@ export default function ProductList() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label htmlFor="price" className="text-[11px] text-muted-foreground mb-1 block">Price (LKR) *</Label>
-                  <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-7 text-xs" />
+                  <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-7 text-xs" data-testid="product-price" />
                 </div>
                 <div>
                   <Label htmlFor="costPrice" className="text-[11px] text-muted-foreground mb-1 block">Cost Price (LKR) *</Label>
-                  <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-7 text-xs" />
+                  <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-7 text-xs" data-testid="product-cost-price" />
                 </div>
               </div>
             </section>
@@ -517,7 +517,7 @@ export default function ProductList() {
                     value={formData.maxDiscountType || '_none'}
                     onValueChange={(v) => setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : v, maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue })}
                   >
-                    <SelectTrigger className="h-7 text-xs">
+                    <SelectTrigger className="h-7 text-xs" data-testid="product-max-discount-type">
                       <SelectValue placeholder="No cap" />
                     </SelectTrigger>
                     <SelectContent>
@@ -542,6 +542,7 @@ export default function ProductList() {
                     disabled={!formData.maxDiscountType}
                     placeholder={formData.maxDiscountType ? 'e.g. 20' : 'select type first'}
                     className="h-7 text-xs"
+                    data-testid="product-max-discount-value"
                   />
                 </div>
               </div>
@@ -658,7 +659,7 @@ export default function ProductList() {
             <Button type="button" variant="ghost" onClick={closeModal}>
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting} onClick={handleSubmit}>
+            <Button type="submit" disabled={submitting} onClick={handleSubmit} data-testid="product-submit">
               {submitting ? 'Saving...' : showEditModal ? 'Update Product' : 'Create Product'}
             </Button>
           </div>
@@ -863,7 +864,7 @@ export default function ProductList() {
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
                     <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as keyof typeof stockAdjustTypes })}>
-                      <SelectTrigger className="w-32">
+                      <SelectTrigger className="w-32" data-testid="stock-movement-type">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -887,9 +888,10 @@ export default function ProductList() {
                       onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
                       onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
                       className="w-20"
+                      data-testid="stock-quantity"
                     />
                   </div>
-                  <Button onClick={handleStockAdjust} disabled={stockAdjusting} className="shrink-0">
+                  <Button onClick={handleStockAdjust} disabled={stockAdjusting} className="shrink-0" data-testid="stock-apply">
                     {stockAdjusting ? (
                       <span className="flex items-center gap-1"><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Apply</span>
                     ) : (
@@ -1011,13 +1013,7 @@ export default function ProductList() {
                   <TableCell className="tabular-nums">{product.itemCode}</TableCell>
                   <TableCell>{product.category}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    <DiscountDetails
-                      compact
-                      price={product.price}
-                      discountType={product.discountType}
-                      discountValue={product.discountValue}
-                      className="justify-end"
-                    />
+                    LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell className="text-right">
                     <span className={product.inventory?.isLowStock ? 'text-destructive font-medium' : ''}>
@@ -1038,7 +1034,7 @@ export default function ProductList() {
                       <Button variant="ghost" size="icon-sm" onClick={() => viewProduct(product)}>
                         <ExternalLink className="size-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/products?mode=stock&productId=${product.id}&${buildListParams()}`)}>
+                      <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/products?mode=stock&productId=${product.id}&${buildListParams()}`)} data-testid="manage-stock-button">
                         <Package className="size-3.5" />
                       </Button>
                       <Button variant="ghost" size="icon-sm" onClick={() => {

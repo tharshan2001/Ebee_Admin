@@ -254,11 +254,13 @@ export default function Customers() {
               className="w-full pl-8 h-8 text-sm"
               value={search}
               onChange={(e) => updateSearchParams({ search: e.target.value, page: '1' }) }
+              data-testid="customer-search-input"
             />
           </div>
           <Button
             onClick={() => { setFormData({ firstName: '', lastName: '', phoneNumber: '', email: '', address: { street: '', city: '', district: '', postalCode: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
             className="ml-auto"
+            data-testid="add-customer-button"
           >
             <Plus className="h-4 w-4" />
             Add Customer
@@ -550,6 +552,7 @@ export default function Customers() {
                   onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                   required
                   className="h-8 text-sm"
+                  data-testid="customer-first-name"
                 />
               </div>
               <div className="space-y-1.5">
@@ -559,6 +562,7 @@ export default function Customers() {
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                   required
                   className="h-8 text-sm"
+                  data-testid="customer-last-name"
                 />
               </div>
             </div>
@@ -571,6 +575,7 @@ export default function Customers() {
                 placeholder="0712345678"
                 required
                 className="h-8 text-sm"
+                data-testid="customer-phone"
               />
             </div>
 
@@ -612,7 +617,7 @@ export default function Customers() {
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">District</Label>
                   <Select value={formData.address?.district || ''} onValueChange={(value) => setFormData({ ...formData, address: { ...formData.address!, district: value } })}>
-                    <SelectTrigger className="h-8 text-sm">
+                    <SelectTrigger className="h-8 text-sm" data-testid="customer-district">
                       <SelectValue placeholder="Select District" />
                     </SelectTrigger>
                     <SelectContent>
@@ -637,7 +642,7 @@ export default function Customers() {
               <Button type="button" variant="ghost" size="sm" onClick={closeModal} disabled={submitting}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={submitting}>
+              <Button type="submit" size="sm" disabled={submitting} data-testid="customer-submit">
                 {submitting ? 'Saving...' : mode === 'edit' ? 'Update Customer' : 'Create Customer'}
               </Button>
             </div>

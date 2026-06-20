@@ -58,6 +58,34 @@ export async function createDriver(request: APIRequestContext, data: {
   return (await response.json()).data
 }
 
+export async function createAgent(request: APIRequestContext, data: {
+  email: string
+  firstName: string
+  lastName: string
+  address: string
+  district: string
+  phoneNumber?: string
+}) {
+  const token = await loginAsAdmin(request)
+  const formData = new FormData()
+  formData.append('email', data.email)
+  formData.append('firstName', data.firstName)
+  formData.append('lastName', data.lastName)
+  formData.append('address', data.address)
+  formData.append('district', data.district)
+  if (data.phoneNumber) formData.append('phoneNumber', data.phoneNumber)
+
+  const response = await request.post(`${baseURL}/api/agents`, {
+    multipart: formData,
+    headers: authHeaders(token),
+  })
+  if (!response.ok()) {
+    const body = await response.text()
+    throw new Error(`Failed to create agent: ${response.status()} ${body}`)
+  }
+  return (await response.json()).data
+}
+
 export async function getAvailableDrivers(request: APIRequestContext) {
   const token = await loginAsAdmin(request)
   const response = await request.get(`${baseURL}/api/drivers/available`, {
@@ -124,6 +152,21 @@ export async function cleanupTestData(request: APIRequestContext) {
     for (const driver of drivers) {
       if (driver.firstName?.startsWith('E2E')) {
         await request.delete(`${baseURL}/api/drivers/${driver.id}`, {
+          headers: authHeaders(token),
+        })
+      }
+    }
+  }
+
+  // Delete agents that match E2E prefix
+  const agentsRes = await request.get(`${baseURL}/api/agents?size=100`, {
+    headers: authHeaders(token),
+  })
+  if (agentsRes.ok()) {
+    const agents = (await agentsRes.json()).data?.content || []
+    for (const agent of agents) {
+      if (agent.firstName?.startsWith('E2E')) {
+        await request.delete(`${baseURL}/api/agents/${agent.id}`, {
           headers: authHeaders(token),
         })
       }

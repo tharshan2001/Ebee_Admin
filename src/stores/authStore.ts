@@ -92,11 +92,10 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage',
-      partialize: (state) => ({ user: state.user, token: state.token }),
+      partialize: (state) => ({ user: state.user, token: state.token, isAuthenticated: state.isAuthenticated }),
       onRehydrateStorage: () => (state) => {
         console.log('[AuthStore] Rehydrating, stored user:', state?.user);
         if (state?.user) {
-          state.isAuthenticated = true;
           (window as any).__AUTH_TOKEN__ = state.token;
           (window as any).__AUTH_ROLE__ = state.user.role;
         }

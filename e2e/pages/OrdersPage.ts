@@ -16,7 +16,7 @@ export class OrdersPage extends BasePage {
     const dialog = this.page.getByRole('dialog', { name: /create order/i })
     await expect(dialog).toBeVisible()
 
-    // Enable direct order
+    // Enable direct order toggle
     await this.clickByTestId('direct-order-toggle')
 
     // Select customer
@@ -36,6 +36,39 @@ export class OrdersPage extends BasePage {
       await this.page.getByRole('option', { name: data.discount.type === 'PERCENTAGE' ? 'Percent' : 'Fixed LKR' }).click()
       await this.page.getByTestId('discount-value-0').fill(data.discount.value)
     }
+
+    // Submit
+    await this.clickByTestId('create-order-submit')
+    await expect(dialog).not.toBeVisible({ timeout: 10_000 })
+  }
+
+  async createAgentOrder(data: {
+    agentCode: string
+    customerPhone: string
+    productName: string
+    itemCode: string
+    quantity: string
+  }) {
+    await this.goto('/orders')
+    await this.expectHeading(/orders/i)
+    await this.clickByTestId('create-order-button')
+
+    const dialog = this.page.getByRole('dialog', { name: /create order/i })
+    await expect(dialog).toBeVisible()
+
+    // Agent mode is default (toggle off). Search and select agent.
+    await this.fillByTestId('agent-search-input', data.agentCode)
+    await this.page.getByRole('button', { name: new RegExp(data.agentCode) }).click()
+
+    // Select customer
+    await this.fillByTestId('customer-search-input', data.customerPhone)
+    await this.page.getByRole('button', { name: new RegExp(data.customerPhone) }).click()
+
+    // Add product
+    await this.clickByTestId('add-product-button')
+    await this.fillByTestId('product-search-0', data.productName)
+    await this.page.getByRole('button', { name: new RegExp(data.itemCode) }).click()
+    await this.fillByTestId('product-quantity-0', data.quantity)
 
     // Submit
     await this.clickByTestId('create-order-submit')

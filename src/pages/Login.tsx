@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,7 +50,14 @@ export default function Login() {
           <CardTitle className="text-2xl font-semibold">Ebee</CardTitle>
           <CardDescription className="text-sm text-muted-foreground">Sign in to your account</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="relative">
+          {isLoading && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 rounded-b-xl">
+              <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
+              <p className="mt-3 text-sm text-muted-foreground">Signing in...</p>
+            </div>
+          )}
+
           {reasonMessage && (
             <div className="mb-4 flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200 p-3 rounded-md text-sm">
               <span>{reasonMessage}</span>
@@ -63,7 +71,7 @@ export default function Login() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className={`space-y-4 ${isLoading ? 'pointer-events-none opacity-50' : ''}`}>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input

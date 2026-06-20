@@ -16,3 +16,4 @@ export { profileService, type ProfileResponse, type UpdateProfileRequest, type P
 export { messageService } from './messageService';
 export { backupService } from './backupService';
 export { agentApplicationService } from './agentApplicationService';
+export { ipWhitelistService } from './ipWhitelistService';

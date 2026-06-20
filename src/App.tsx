@@ -1,6 +1,9 @@
+import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
+import { Loader2 } from 'lucide-react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
+import { useAuthStore } from './stores/authStore'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import Sidebar from './components/layout/Sidebar'
@@ -26,6 +29,7 @@ import DatabaseBackup from './pages/DatabaseBackup'
 import AgentApplications from './pages/AgentApplications'
 import AdminManagement from './pages/AdminManagement'
 import CommissionConfig from './pages/CommissionConfig'
+import IpWhitelist from './pages/IpWhitelist'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import VerifyOtp from './pages/VerifyOtp'
@@ -34,11 +38,32 @@ import './index.css'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const [verifying, setVerifying] = useState(() => isAuthenticated);
 
-  if (isLoading) {
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setVerifying(false);
+      return;
+    }
+
+    const token = (window as any).__AUTH_TOKEN__;
+    fetch('/api/users/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((res) => {
+      if (!res.ok) {
+        useAuthStore.getState().logout();
+      }
+      setVerifying(false);
+    }).catch(() => {
+      useAuthStore.getState().logout();
+      setVerifying(false);
+    });
+  }, [isAuthenticated]);
+
+  if (isLoading || verifying) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-foreground">Loading...</div>
+        <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
       </div>
     );
   }
@@ -62,6 +87,7 @@ const pageNames: Record<string, string> = {
   '/messaging': 'Messaging',
   '/settings': 'Settings',
   '/admin/users': 'Admin Management',
+  '/admin/ip-whitelist': 'IP Whitelist',
   '/admin/commission-config': 'Commission Config',
   '/database-backup': 'Database Backup',
 }
@@ -82,6 +108,7 @@ const pageSubtitles: Record<string, string> = {
   '/messaging': 'Send broadcasts to agents and customers',
   '/settings': 'Account and system settings',
   '/admin/users': 'Create and manage admin users',
+  '/admin/ip-whitelist': 'Manage IP whitelist for admin access',
   '/admin/commission-config': 'Configure default commission rate',
   '/database-backup': 'Back up and restore your database',
 }
@@ -344,6 +371,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN']}>
                       <AdminManagement />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/ip-whitelist"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN']}>
+                      <IpWhitelist />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

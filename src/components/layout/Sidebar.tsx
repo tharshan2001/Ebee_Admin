@@ -14,6 +14,7 @@ import {
   Mails,
   Database,
   Shield,
+  ShieldCheck,
   Percent,
   LogOut,
   Receipt,
@@ -104,6 +105,7 @@ function useFilteredSections() {
       items: [
         { name: 'DB Backup', href: '/database-backup', icon: Database },
         { name: 'Admin Mgmt', href: '/admin/users', icon: Shield, roles: ['SUPER_ADMIN'] },
+        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
         { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],

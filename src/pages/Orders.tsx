@@ -808,6 +808,7 @@ export default function Orders() {
                         onFocus={() => setShowAgentDropdown(true)}
                         placeholder="Search by code, name, phone, or email..."
                         className="h-8 text-sm pr-8"
+                        data-testid="agent-search-input"
                       />
                       {formData.agentCode && !agentSearch && (
                         <p className="text-xs text-muted-foreground mt-1">Selected: {formData.agentCode}</p>

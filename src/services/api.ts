@@ -46,6 +46,16 @@ api.interceptors.response.use(
         lastRateLimitToastAt = now;
       }
     } else if (error.response.status === 403) {
+      const data = error.response.data as { message?: string };
+      if (data?.message?.includes('IP is not whitelisted')) {
+        (window as any).__AUTH_TOKEN__ = null;
+        (window as any).__AUTH_ROLE__ = null;
+        localStorage.removeItem('auth-storage');
+        if (!window.location.pathname.startsWith('/login')) {
+          window.location.href = '/login?reason=forbidden';
+        }
+        return Promise.reject(error);
+      }
       const role = (window as any).__AUTH_ROLE__;
       if (role === 'SUPER_ADMIN') {
         return Promise.reject(error);

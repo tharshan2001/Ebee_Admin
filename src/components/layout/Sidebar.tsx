@@ -20,6 +20,7 @@ import {
   Package,
 } from 'lucide-react'
 import { IconCoins, IconSettingsCog } from '@tabler/icons-react'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -204,26 +205,32 @@ export default function Sidebar() {
           <img src="/logo.png" alt="Ebee" className="w-9 my-5 ebee-sidebar__logo" />
 
           {sectionIcons.map((section) => (
-            <button
-              key={section.name}
-              onClick={() => {
-                const entry = flattenedSections.find(s => s.name === section.name)
-                if (!entry) return
-                if (entry.items.length === 1 && entry.items[0].href) {
-                  window.location.href = entry.items[0].href
-                } else {
-                  setSelectedSection(section.name)
-                }
-              }}
-              className={cn(
-                'w-11 h-11 grid place-items-center rounded-lg transition-colors mb-0.5 ebee-sidebar__icon-btn',
-                activeSection === section.name
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground ebee-sidebar__icon-btn--active'
-                  : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-              )}
-            >
-              <section.icon className="h-5 w-5" />
-            </button>
+            <Tooltip key={section.name}>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => {
+                    const entry = flattenedSections.find(s => s.name === section.name)
+                    if (!entry) return
+                    if (entry.items.length === 1 && entry.items[0].href) {
+                      window.location.href = entry.items[0].href
+                    } else {
+                      setSelectedSection(section.name)
+                    }
+                  }}
+                  className={cn(
+                    'w-11 h-11 grid place-items-center rounded-lg transition-colors mb-0.5 ebee-sidebar__icon-btn',
+                    activeSection === section.name
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground ebee-sidebar__icon-btn--active'
+                      : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                  )}
+                >
+                  <section.icon className="h-5 w-5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={8}>
+                {section.name}
+              </TooltipContent>
+            </Tooltip>
           ))}
 
           <div className="mt-auto mb-5 flex flex-col items-center gap-1 ebee-sidebar__footer">

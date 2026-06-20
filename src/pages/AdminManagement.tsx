@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from '@/lib/toast'
+import { Badge } from '@/components/ui/badge'
 import { Plus, Search, UserCog, Shield, ShieldOff, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

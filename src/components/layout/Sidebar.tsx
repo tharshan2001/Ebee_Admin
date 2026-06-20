@@ -18,9 +18,8 @@ import {
   LogOut,
   Receipt,
   Package,
-  Cog,
 } from 'lucide-react'
-import { IconCoins } from '@tabler/icons-react'
+import { IconCoins, IconSettingsCog } from '@tabler/icons-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -56,7 +55,7 @@ function useFilteredSections() {
     },
     {
       name: 'Operations',
-      icon: Cog,
+      icon: IconSettingsCog,
       items: [
         {
           name: 'Products',

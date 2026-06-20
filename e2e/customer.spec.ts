@@ -1,0 +1,24 @@
+import { test, expect } from '@playwright/test'
+import { CustomersPage } from './pages/CustomersPage'
+import { uniqueName } from './utils'
+
+test.describe('customer workflow', () => {
+  test.use({ storageState: 'e2e/.auth/admin.json' })
+
+  test('admin can create and search customer', async ({ page }) => {
+    const customersPage = new CustomersPage(page)
+
+    const customerPhone = `07${Math.floor(10000000 + Math.random() * 89999999)}`
+    const customerName = uniqueName('E2E Customer')
+
+    await customersPage.createCustomer({
+      firstName: customerName,
+      lastName: 'Test',
+      phone: customerPhone,
+      district: 'Jaffna',
+    })
+
+    await page.getByTestId('customer-search-input').fill(customerPhone)
+    await expect(page.getByText(customerPhone)).toBeVisible()
+  })
+})

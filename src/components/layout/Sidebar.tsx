@@ -17,6 +17,8 @@ import {
   Percent,
   LogOut,
   Receipt,
+  Package,
+  Cog,
 } from 'lucide-react'
 import { IconCoins } from '@tabler/icons-react'
 import { cn } from '../../lib/utils'
@@ -54,7 +56,7 @@ function useFilteredSections() {
     },
     {
       name: 'Operations',
-      icon: Package,
+      icon: Cog,
       items: [
         {
           name: 'Products',

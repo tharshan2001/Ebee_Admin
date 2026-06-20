@@ -2,10 +2,10 @@ import api from './api';
 import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export interface AddressRequest {
-  street?: string;
-  city?: string;
-  district?: string;
-  postalCode?: string;
+  street: string;
+  city: string;
+  district: string;
+  postalCode: string;
 }
 
 export interface AddressResponse {

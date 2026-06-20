@@ -153,6 +153,10 @@ export default function Customers() {
       toast.error('Phone number must be 10 digits starting with 0');
       return;
     }
+    if (!formData.address?.street?.trim() || !formData.address?.city?.trim() || !formData.address?.district?.trim() || !formData.address?.postalCode?.trim()) {
+      toast.error('All address fields are required');
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -163,10 +167,10 @@ export default function Customers() {
           phoneNumber: formData.phoneNumber.trim(),
           email: formData.email?.trim() || undefined,
           address: {
-            street: formData.address?.street?.trim() || undefined,
-            city: formData.address?.city?.trim() || undefined,
-            district: formData.address?.district?.trim() || undefined,
-            postalCode: formData.address?.postalCode?.trim() || undefined,
+            street: formData.address?.street?.trim() || '',
+            city: formData.address?.city?.trim() || '',
+            district: formData.address?.district?.trim() || '',
+            postalCode: formData.address?.postalCode?.trim() || '',
           },
         };
         const updated = await customerService.updateCustomer(selectedCustomer.id, updateData);
@@ -179,10 +183,10 @@ export default function Customers() {
           phoneNumber: formData.phoneNumber.trim(),
           email: formData.email?.trim() || undefined,
           address: {
-            street: formData.address?.street?.trim() || undefined,
-            city: formData.address?.city?.trim() || undefined,
-            district: formData.address?.district?.trim() || undefined,
-            postalCode: formData.address?.postalCode?.trim() || undefined,
+            street: formData.address?.street?.trim() || '',
+            city: formData.address?.city?.trim() || '',
+            district: formData.address?.district?.trim() || '',
+            postalCode: formData.address?.postalCode?.trim() || '',
           },
         });
         toast.success('Customer created');
@@ -599,23 +603,27 @@ export default function Customers() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Street</Label>
+                  <Label className="text-xs text-muted-foreground">Street *</Label>
                   <Input
                     value={formData.address?.street || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, street: e.target.value } })}
+                    required
                     className="h-8 text-sm"
+                    data-testid="customer-street"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">City</Label>
+                  <Label className="text-xs text-muted-foreground">City *</Label>
                   <Input
                     value={formData.address?.city || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, city: e.target.value } })}
+                    required
                     className="h-8 text-sm"
+                    data-testid="customer-city"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">District</Label>
+                  <Label className="text-xs text-muted-foreground">District *</Label>
                   <Select value={formData.address?.district || ''} onValueChange={(value) => setFormData({ ...formData, address: { ...formData.address!, district: value } })}>
                     <SelectTrigger className="h-8 text-sm" data-testid="customer-district">
                       <SelectValue placeholder="Select District" />
@@ -628,11 +636,13 @@ export default function Customers() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Postal Code</Label>
+                  <Label className="text-xs text-muted-foreground">Postal Code *</Label>
                   <Input
                     value={formData.address?.postalCode || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, postalCode: e.target.value } })}
+                    required
                     className="h-8 text-sm"
+                    data-testid="customer-postal-code"
                   />
                 </div>
               </div>

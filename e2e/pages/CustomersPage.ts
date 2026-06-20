@@ -6,7 +6,10 @@ export class CustomersPage extends BasePage {
     firstName: string
     lastName: string
     phone: string
-    district?: string
+    district: string
+    street: string
+    city: string
+    postalCode: string
   }) {
     await this.goto('/customers')
     await this.expectHeading(/customers/i)
@@ -16,10 +19,12 @@ export class CustomersPage extends BasePage {
     await this.fillByTestId('customer-last-name', data.lastName)
     await this.fillByTestId('customer-phone', data.phone)
 
-    if (data.district) {
-      await this.page.getByTestId('customer-district').click()
-      await this.page.getByRole('option', { name: data.district }).click()
-    }
+    await this.page.getByTestId('customer-district').click()
+    await this.page.getByRole('option', { name: data.district }).click()
+
+    await this.fillByTestId('customer-street', data.street)
+    await this.fillByTestId('customer-city', data.city)
+    await this.fillByTestId('customer-postal-code', data.postalCode)
 
     await this.clickByTestId('customer-submit')
     await expect(this.page.getByText(data.phone)).toBeVisible()

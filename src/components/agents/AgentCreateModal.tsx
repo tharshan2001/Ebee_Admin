@@ -169,8 +169,8 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
                 <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber || ''} onChange={handleChange} placeholder="0771234567" className="h-8 text-sm" />
               </div>
               <div>
-                <Label htmlFor="address" className="text-xs text-muted-foreground mb-1.5 block">Address</Label>
-                <Input id="address" name="address" value={formData.address || ''} onChange={handleChange} placeholder="123 Main Street" className="h-8 text-sm" />
+                <Label htmlFor="address" className="text-xs text-muted-foreground mb-1.5 block">Address *</Label>
+                <Input id="address" name="address" value={formData.address || ''} onChange={handleChange} required placeholder="123 Main Street" className="h-8 text-sm" />
               </div>
             </div>
           </section>

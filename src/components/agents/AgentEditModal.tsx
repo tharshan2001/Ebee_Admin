@@ -63,7 +63,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
           commissionRate: agent.commissionRate,
           commissionType: agent.commissionType,
           district: formData.district,
-          address: formData.address || undefined,
+          address: formData.address,
           phoneNumber: formData.phoneNumber || undefined,
           nicNumber: formData.nicNumber || undefined,
           bankName: formData.bankName || undefined,
@@ -138,7 +138,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <Label htmlFor="district" className="text-xs text-muted-foreground mb-1.5 block">District</Label>
+                <Label htmlFor="district" className="text-xs text-muted-foreground mb-1.5 block">District *</Label>
                 <Select value={formData.district} onValueChange={(value) => setFormData(prev => ({ ...prev, district: value }))}>
                   <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Select District" />
@@ -155,8 +155,8 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
                 <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} placeholder="0771234567" className="h-8 text-sm" />
               </div>
               <div>
-                <Label htmlFor="address" className="text-xs text-muted-foreground mb-1.5 block">Address</Label>
-                <Input id="address" name="address" value={formData.address} onChange={handleChange} placeholder="123 Main Street" className="h-8 text-sm" />
+                <Label htmlFor="address" className="text-xs text-muted-foreground mb-1.5 block">Address *</Label>
+                <Input id="address" name="address" value={formData.address} onChange={handleChange} required placeholder="123 Main Street" className="h-8 text-sm" />
               </div>
             </div>
           </section>

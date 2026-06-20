@@ -35,6 +35,9 @@ test.describe('order workflow', () => {
       lastName: 'Test',
       phone: customerPhone,
       district: 'Jaffna',
+      street: '123 Main St',
+      city: 'Jaffna City',
+      postalCode: '40000',
     })
 
     await ordersPage.createDirectOrder({

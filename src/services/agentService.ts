@@ -6,7 +6,7 @@ export interface AgentRequest {
   firstName: string;
   lastName: string;
   district: string;
-  address?: string;
+  address: string;
   phoneNumber?: string;
   nicNumber?: string;
   bankAccountNumber?: string;
@@ -18,8 +18,8 @@ export interface AgentUpdateRequest {
   agentCode: string;
   commissionRate: number;
   commissionType?: 'DEFAULT' | 'PERFORMANCE';
-  district?: string;
-  address?: string;
+  district: string;
+  address: string;
   phoneNumber?: string;
   nicNumber?: string;
   bankAccountNumber?: string;
@@ -83,7 +83,7 @@ export const agentService = {
     formData.append('firstName', data.firstName);
     formData.append('lastName', data.lastName);
     formData.append('district', data.district);
-    if (data.address) formData.append('address', data.address);
+    formData.append('address', data.address);
     if (data.phoneNumber) formData.append('phoneNumber', data.phoneNumber);
     if (data.nicNumber) formData.append('nicNumber', data.nicNumber);
     if (data.bankAccountNumber) formData.append('bankAccountNumber', data.bankAccountNumber);

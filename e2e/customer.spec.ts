@@ -16,6 +16,9 @@ test.describe('customer workflow', () => {
       lastName: 'Test',
       phone: customerPhone,
       district: 'Jaffna',
+      street: '123 Main St',
+      city: 'Jaffna City',
+      postalCode: '40000',
     })
 
     await page.getByTestId('customer-search-input').fill(customerPhone)

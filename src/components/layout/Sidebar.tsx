@@ -186,6 +186,10 @@ export default function Sidebar() {
     }
   }, [activeSection])
 
+  useEffect(() => {
+    setSelectedSection(null)
+  }, [location.pathname])
+
   const staggerContainer = {
     hidden: {},
     visible: { transition: { staggerChildren: 0.04, delayChildren: 0.1 } },
@@ -198,7 +202,7 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="group fixed inset-y-0 left-0 z-50 w-[80px] hover:w-[300px] transition-all duration-[400ms] ebee-sidebar">
+    <aside className={cn('fixed inset-y-0 left-0 z-50 transition-all duration-[400ms] ebee-sidebar', selectedSection ? 'w-[300px]' : 'w-[80px]')}>
       <div className="relative h-full bg-sidebar border-r border-sidebar-border/50 rounded-tr-lg ebee-sidebar__container">
         {/* Left column - icon bar always visible */}
         <div className="absolute left-0 top-0 bottom-0 w-[80px] z-10 flex flex-col items-center bg-sidebar ebee-sidebar__icons">
@@ -213,8 +217,9 @@ export default function Sidebar() {
                     if (!entry) return
                     if (entry.items.length === 1 && entry.items[0].href) {
                       window.location.href = entry.items[0].href
+                      setSelectedSection(null)
                     } else {
-                      setSelectedSection(section.name)
+                      setSelectedSection(prev => prev === section.name ? null : section.name)
                     }
                   }}
                   className={cn(
@@ -243,11 +248,12 @@ export default function Sidebar() {
           </div>
         </div>
 
-        {/* Right column - expands on hover */}
+        {/* Right column - opens on section click */}
         <div className="absolute left-[76px] top-0 bottom-0 right-0 overflow-hidden transition-all duration-[400ms] ebee-sidebar__panel">
-          <div className="absolute inset-1.5 left-0.5 rounded-xl bg-sidebar-accent flex flex-col overflow-y-auto 
-              opacity-0 group-hover:opacity-100 translate-x-[-8px] group-hover:translate-x-0 
-              transition-all duration-300 delay-100 ebee-sidebar__panel-inner">
+          <div className={cn(
+              'absolute inset-1.5 left-0.5 rounded-xl bg-sidebar-accent flex flex-col overflow-y-auto transition-all duration-300 ebee-sidebar__panel-inner',
+              selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 translate-x-[-8px] pointer-events-none',
+            )}>
             {/* Header with user profile */}
             <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0 ebee-sidebar__profile">
               <div className="min-w-0 flex-1 mr-2">
@@ -285,6 +291,7 @@ export default function Sidebar() {
                           <NavLink
                             to={item.href!}
                             end={item.href === '/'}
+                            onClick={() => setSelectedSection(null)}
                             className={({ isActive }) =>
                               cn(
                                 'flex items-center gap-2.5 h-8 px-3 text-sm rounded-lg transition-colors ebee-sidebar__item',

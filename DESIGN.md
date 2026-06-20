@@ -125,13 +125,13 @@ Default content card:
 Use raw `<tr>` with the standard row style:
 
 ```tsx
-<tr className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+<tr className="border-b border-hairline-soft transition-colors duration-150 ease-[var(--ease-out)] hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
 ```
 
 For empty states inside tables:
 
 ```tsx
-<tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+<tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors duration-150 ease-[var(--ease-out)] hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
   <TableCell colSpan={N}>
     <EmptyState icon={Icon} title="No items found" size="sm" />
   </TableCell>
@@ -286,7 +286,7 @@ When generating new pages:
 1. **Layout:** "Use `flex flex-col h-full overflow-hidden` wrapper for list pages."
 2. **Header:** "Page title `text-lg font-semibold`, description `text-sm text-muted-foreground`."
 3. **Cards:** "White card, `CardContent className="p-4"`."
-4. **Tables:** "Raw `<tr>` with `border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50`."
+4. **Tables:** "Raw `<tr>` with `border-b border-hairline-soft transition-colors duration-150 ease-[var(--ease-out)] hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50`."
 5. **Buttons:** "Primary actions use `size="sm" className="h-8 gap-1.5"`."
 6. **Badges:** "Status badges use `variant="outline"` + semantic color classes."
 7. **Loading:** "Use `SkeletonStat`, `SkeletonCard`, or `SkeletonTable` from `@/components/ui/skeleton`."

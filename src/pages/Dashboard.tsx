@@ -485,11 +485,11 @@ export default function Dashboard() {
                         </TabsList>
                       </Tabs>
                     </div>
-                    <div className="h-64">
+                    <div>
                       {trendData.length === 0 ? (
                         <EmptyState icon={TrendingUp} title="No trend data" />
                       ) : (
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height={256}>
                           <AreaChart data={trendData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                             <defs>
                               <linearGradient id="spotGrad" x1="0" y1="0" x2="0" y2="1">
@@ -528,11 +528,11 @@ export default function Dashboard() {
                   <CardContent className="p-4">
                     <h3 className="text-sm font-medium text-foreground mb-4">Sales by Source</h3>
                     <div>
-                      <div className="h-48">
+                      <div>
                         {!salesBySource ? (
                           <EmptyState icon={BarChart3} title="No source data" />
                         ) : (
-                          <ResponsiveContainer width="100%" height="100%">
+                          <ResponsiveContainer width="100%" height={192}>
                             <PieChart>
                               <Pie data={[
                                 { name: 'Agent', value: salesBySource.agent.totalRevenue },
@@ -644,11 +644,11 @@ export default function Dashboard() {
               <Card>
                 <CardContent className="p-4">
                   <h3 className="text-sm font-medium text-foreground mb-4">Sales by Status</h3>
-                  <div className="h-56">
+                  <div>
                     {salesByStatus.length === 0 ? (
                       <EmptyState icon={BarChart3} title="No status data" />
                     ) : (
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height={224}>
                         <BarChart data={salesByStatus} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                           <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />

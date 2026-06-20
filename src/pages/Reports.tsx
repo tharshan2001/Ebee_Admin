@@ -157,18 +157,18 @@ export default function Reports() {
               <CardTitle>Revenue Trend</CardTitle>
             </CardHeader>
             <CardContent className="p-4">
-              <div className="h-64">
+              <div>
                 {loading ? (
-                  <Skeleton className="h-full w-full" />
+                  <Skeleton className="h-64 w-full" />
                 ) : trend.length === 0 ? (
-                  <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-border bg-surface">
+                  <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-border bg-surface">
                     <div className="text-center">
                       <TrendingUp className="mx-auto h-10 w-10 text-ink" />
                       <EmptyState icon={BarChart3} title="No sales data for this period" size="sm" />
                     </div>
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height={256}>
                     <AreaChart data={trend} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                       <defs>
                         <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">

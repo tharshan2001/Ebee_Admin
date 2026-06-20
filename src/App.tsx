@@ -91,7 +91,7 @@ const pageNames: Record<string, string> = {
   '/customers': 'Customers',
   '/orders': 'Orders',
   '/products': 'Products',
-  '/products/categories': 'Categories',
+  '/categories': 'Categories',
   '/calendar': 'Calendar',
   '/expenses': 'Expenses',
   '/delivery': 'Delivery',
@@ -112,7 +112,7 @@ const pageSubtitles: Record<string, string> = {
   '/customers': 'View and manage customers',
   '/orders': 'Track customer orders and status',
   '/products': 'Manage your product catalog',
-  '/products/categories': 'Organize products by categories',
+  '/categories': 'Organize products by categories',
   '/calendar': 'Schedule events and reminders',
   '/expenses': 'Manage expense submissions and approvals',
   '/delivery': 'Assign and track deliveries',
@@ -307,7 +307,7 @@ function App() {
               }
             />
             <Route
-              path="/products/categories"
+              path="/categories"
               element={
                 <ProtectedRoute>
                   <AppLayout>

@@ -62,7 +62,7 @@ function useFilteredSections() {
           icon: Package,
           children: [
             { name: 'All Products', href: '/products', icon: Package },
-            { name: 'Categories', href: '/products/categories', icon: Package },
+            { name: 'Categories', href: '/categories', icon: Package },
           ],
         },
         { name: 'Orders', href: '/orders', icon: ShoppingCart },

@@ -16,15 +16,18 @@ const REASON_MESSAGES: Record<string, string> = {
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [reasonMessage, setReasonMessage] = useState('');
+  const [reasonDismissed, setReasonDismissed] = useState(false);
   const { login, isLoading, error, clearError } = useAuth();
   const navigate = useNavigate();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlReason = urlParams.get('reason');
+  const reasonMessage = !reasonDismissed && urlReason && REASON_MESSAGES[urlReason] ? REASON_MESSAGES[urlReason] : null;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reason = params.get('reason');
     if (reason && REASON_MESSAGES[reason]) {
-      setReasonMessage(REASON_MESSAGES[reason]);
       params.delete('reason');
       const newUrl = params.toString() ? `?${params.toString()}` : window.location.pathname;
       window.history.replaceState(null, '', newUrl);
@@ -61,7 +64,7 @@ export default function Login() {
           {reasonMessage && (
             <div className="mb-4 flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200 p-3 rounded-md text-sm">
               <span>{reasonMessage}</span>
-              <button onClick={() => setReasonMessage('')} className="ml-2 text-amber-800 hover:text-amber-600 font-bold">×</button>
+              <button onClick={() => setReasonDismissed(true)} className="ml-2 text-amber-800 hover:text-amber-600 font-bold">×</button>
             </div>
           )}
           {error && (

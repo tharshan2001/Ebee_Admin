@@ -27,8 +27,9 @@ export default function VerifyOtp() {
       const { resetToken } = await authService.verifyOtp(email, otp)
       toast.success('OTP verified')
       navigate(`/reset-password?token=${encodeURIComponent(resetToken)}`)
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Invalid or expired OTP'
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      const message = axiosErr.response?.data?.message || 'Invalid or expired OTP'
       setError(message)
       toast.error(message)
     } finally {

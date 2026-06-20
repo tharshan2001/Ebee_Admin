@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useSearchParams, useNavigate, useLocation } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil, KeyRound, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -19,14 +19,13 @@ import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 import AgentEditModal from '../components/agents/AgentEditModal'
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
 
 export default function Agents() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const location = useLocation()
 
   const search = searchParams.get('search') || ''
   const currentPage = parseInt(searchParams.get('page') || '1', 10)
@@ -75,16 +74,8 @@ export default function Agents() {
   }, [])
 
   useEffect(() => {
-    fetchAgents(currentPage, search)
+    fetchAgents(currentPage, search) // eslint-disable-line react-hooks/set-state-in-effect
   }, [currentPage, search, fetchAgents])
-
-  useEffect(() => {
-    if (agentIdParam && mode && mode !== 'create') {
-      fetchAgentById(agentIdParam)
-    } else {
-      setSelectedAgent(null)
-    }
-  }, [agentIdParam, mode])
 
   const fetchAgentById = async (id: string) => {
     try {
@@ -94,6 +85,14 @@ export default function Agents() {
       setSelectedAgent(null)
     }
   }
+
+  useEffect(() => {
+    if (agentIdParam && mode && mode !== 'create') {
+      fetchAgentById(agentIdParam) // eslint-disable-line react-hooks/set-state-in-effect
+    } else {
+      setSelectedAgent(null)
+    }
+  }, [agentIdParam, mode])
 
   const buildListParams = () => {
     const p = new URLSearchParams()

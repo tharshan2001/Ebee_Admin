@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { BasePage } from './BasePage'
 
 export class CategoriesPage extends BasePage {

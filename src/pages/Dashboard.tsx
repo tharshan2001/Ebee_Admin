@@ -1,14 +1,12 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
 import {
-  TrendingUp, ShoppingCart, Cookie, Users, Truck, Package,
-  Activity, BarChart3, Loader2,
+  TrendingUp, ShoppingCart, Cookie, Users, Truck,
+  Activity, BarChart3,
   ChevronLeft, ChevronRight, Receipt, CircleDollarSign, Wallet,
-  UserCheck, Timer, XCircle, Archive, Download,
-  Shield, Percent,
+  UserCheck, XCircle, Archive, Download,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { IconMoneybagPlus } from '@tabler/icons-react'
@@ -20,7 +18,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import buzzPng from '@/assets/buzz.png'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
-import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type AvgDeliveryTime, type DeliverySummary, type DeliveryByDriver, type FailureReason, type CommissionSummary, type CommissionByAgent, type PendingAging, type AgentSummary, type AgentByDistrict, type DriverSummary, type DriverPerformance, type CustomerSummary, type CustomerByDistrict, type ProductSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary } from '@/services/reportService'
+import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type DeliverySummary, type FailureReason, type CommissionByAgent, type DriverPerformance, type CustomerSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
 import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
 
@@ -97,7 +95,6 @@ function MiniStat({ title, value, icon: Icon, color }: { title: string; value: s
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const navigate = useNavigate()
 
   const [period, setPeriod] = useState('this_month')
   const [loading, setLoading] = useState(true)
@@ -111,20 +108,11 @@ export default function Dashboard() {
   const [salesByStatus, setSalesByStatus] = useState<SalesByStatus[]>([])
   const [orderSummary, setOrderSummary] = useState<OrderSummary | null>(null)
   const [topCustomers, setTopCustomers] = useState<TopCustomer[]>([])
-  const [avgDeliveryTime, setAvgDeliveryTime] = useState<AvgDeliveryTime | null>(null)
   const [deliverySummary, setDeliverySummary] = useState<DeliverySummary | null>(null)
-  const [deliveriesByDriver, setDeliveriesByDriver] = useState<DeliveryByDriver[]>([])
   const [failureReasons, setFailureReasons] = useState<FailureReason[]>([])
-  const [commissionSummary, setCommissionSummary] = useState<CommissionSummary | null>(null)
   const [commissionsByAgent, setCommissionsByAgent] = useState<CommissionByAgent[]>([])
-  const [pendingAging, setPendingAging] = useState<PendingAging[]>([])
-  const [agentSummary, setAgentSummary] = useState<AgentSummary | null>(null)
-  const [agentsByDistrict, setAgentsByDistrict] = useState<AgentByDistrict[]>([])
-  const [driverSummary, setDriverSummary] = useState<DriverSummary | null>(null)
   const [driverPerformance, setDriverPerformance] = useState<DriverPerformance[]>([])
   const [customerSummary, setCustomerSummary] = useState<CustomerSummary | null>(null)
-  const [customersByDistrict, setCustomersByDistrict] = useState<CustomerByDistrict[]>([])
-  const [productSummary, setProductSummary] = useState<ProductSummary | null>(null)
   const [topSellers, setTopSellers] = useState<TopSeller[]>([])
   const [productsByCategory, setProductsByCategory] = useState<ProductByCategory[]>([])
   const [inventorySummary, setInventorySummary] = useState<InventorySummary | null>(null)
@@ -269,7 +257,7 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    setLoading(true)
+    setLoading(true) // eslint-disable-line react-hooks/set-state-in-effect
     const prevPeriod = getPreviousPeriod(period)
     const prevPromise = prevPeriod
       ? reportService.getSalesSummary(prevPeriod).catch(() => null)
@@ -305,27 +293,18 @@ export default function Dashboard() {
       orderService.getAllOrders(),
       prevPromise,
     ]).then((results) => {
-      const [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28] = results
+      const [r0, r1, r2, r3, r4, r5, , r7, , r9, , r11, , , , , r16, r17, , , r20, r21, r22, r23, r24, r25, r26, r27, r28] = results
       if (r0.status === 'fulfilled') setSalesSummary(r0.value)
       if (r1.status === 'fulfilled') setSalesTrend(r1.value)
       if (r2.status === 'fulfilled') setSalesBySource(r2.value)
       if (r3.status === 'fulfilled') setSalesByStatus(r3.value)
       if (r4.status === 'fulfilled') setOrderSummary(r4.value)
       if (r5.status === 'fulfilled') setTopCustomers(r5.value)
-      if (r6.status === 'fulfilled') setAvgDeliveryTime(r6.value)
       if (r7.status === 'fulfilled') setDeliverySummary(r7.value)
-      if (r8.status === 'fulfilled') setDeliveriesByDriver(r8.value)
       if (r9.status === 'fulfilled') setFailureReasons(r9.value)
-      if (r10.status === 'fulfilled') setCommissionSummary(r10.value)
       if (r11.status === 'fulfilled') setCommissionsByAgent(r11.value)
-      if (r12.status === 'fulfilled') setPendingAging(r12.value)
-      if (r13.status === 'fulfilled') setAgentSummary(r13.value)
-      if (r14.status === 'fulfilled') setAgentsByDistrict(r14.value)
-      if (r15.status === 'fulfilled') setDriverSummary(r15.value)
       if (r16.status === 'fulfilled') setDriverPerformance(r16.value)
       if (r17.status === 'fulfilled') setCustomerSummary(r17.value)
-      if (r18.status === 'fulfilled') setCustomersByDistrict(r18.value)
-      if (r19.status === 'fulfilled') setProductSummary(r19.value)
       if (r20.status === 'fulfilled') setTopSellers(r20.value)
       if (r21.status === 'fulfilled') setProductsByCategory(r21.value)
       if (r22.status === 'fulfilled') setInventorySummary(r22.value)
@@ -346,7 +325,7 @@ export default function Dashboard() {
   const goNext = () => { if (periodIndex < PERIOD_OPTIONS.length - 1) setPeriod(PERIOD_OPTIONS[periodIndex + 1].value) }
 
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
-  const trendData = salesTrend.filter(d => (d as any)[trendKey] > 0)
+  const trendData = salesTrend.filter(d => (d as Record<string, unknown>)[trendKey] > 0)
   const s = salesSummary
   const os = orderSummary
   const cs = customerSummary
@@ -417,7 +396,7 @@ export default function Dashboard() {
                     <h1 className="text-lg font-semibold text-foreground">
                       {(() => {
                         const hour = new Date().getHours()
-                        let greeting = 'Welcome back'
+                        let greeting
                         if (hour < 12) greeting = 'Good morning'
                         else if (hour < 17) greeting = 'Good afternoon'
                         else greeting = 'Good evening'

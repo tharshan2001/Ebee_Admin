@@ -18,7 +18,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
 import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX, ShoppingBag } from 'lucide-react';
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 
 const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
   PENDING: 'warning',
@@ -93,33 +93,6 @@ export default function Customers() {
 
   const closeModal = () => { navigate(`/customers?${buildListParams()}`) }
 
-  useEffect(() => {
-    fetchCustomers();
-  }, []);
-
-  useEffect(() => {
-    if (customerId && mode && mode !== 'create') {
-      customerService.getCustomerById(customerId).then(customer => {
-        setSelectedCustomer(customer)
-        if (mode === 'view') fetchCustomerOrders(customer.id)
-        if (mode === 'edit') {
-          setFormData({
-            firstName: customer.firstName,
-            lastName: customer.lastName,
-            phoneNumber: customer.phoneNumber,
-            email: customer.email || '',
-            address: customer.address ? { ...customer.address } : { street: '', city: '', district: '', postalCode: '' },
-          })
-        }
-      }).catch(() => {
-        setSelectedCustomer(null)
-        toast.error('Customer not found')
-      })
-    } else {
-      setSelectedCustomer(null)
-    }
-  }, [customerId, mode])
-
   const fetchCustomers = async () => {
     try {
       setLoading(true);
@@ -145,6 +118,47 @@ export default function Customers() {
       setOrdersLoading(false);
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const data = await customerService.getAllCustomers();
+        if (!cancelled) setCustomers(data);
+      } catch (err) {
+        if (!cancelled) console.error('Failed to load customers:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!customerId || !mode || mode === 'create') return;
+    let cancelled = false;
+    customerService.getCustomerById(customerId).then(customer => {
+      if (cancelled) return;
+      setSelectedCustomer(customer)
+      if (mode === 'view') fetchCustomerOrders(customer.id)
+      if (mode === 'edit') {
+        setFormData({
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+          phoneNumber: customer.phoneNumber,
+          email: customer.email || '',
+          address: customer.address ? { ...customer.address } : { street: '', city: '', district: '', postalCode: '' },
+        })
+      }
+    }).catch(() => {
+      if (cancelled) return;
+      setSelectedCustomer(null)
+      toast.error('Customer not found')
+    })
+    return () => { cancelled = true; };
+  }, [customerId, mode])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,8 +207,9 @@ export default function Customers() {
       }
       closeModal();
       fetchCustomers();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to save customer');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to save customer');
     } finally {
       setSubmitting(false);
     }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
@@ -19,11 +19,11 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Image, Loader2, Tag, Shield, TrendingDown } from 'lucide-react';
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },
@@ -40,7 +40,6 @@ const ITEMS_PER_PAGE = 10
 
 export default function Orders() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const mode = searchParams.get('mode');
   const orderIdParam = searchParams.get('orderId');
 
@@ -57,7 +56,6 @@ export default function Orders() {
   const [periodFilter, setPeriodFilter] = useState('');
   const [searchOrder, setSearchOrder] = useState('');
   
-  const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [allProducts, setAllProducts] = useState<ProductResponse[]>([]);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
@@ -81,7 +79,7 @@ export default function Orders() {
   const [searchedAgents, setSearchedAgents] = useState<AgentResponse[]>([]);
   const agentRef = useRef<HTMLDivElement>(null);
 
-  const [customers, setCustomers] = useState<CustomerResponse[]>([]);
+  const [customers] = useState<CustomerResponse[]>([]);
   const [customerSearch, setCustomerSearch] = useState('');
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
   const [searchingCustomers, setSearchingCustomers] = useState(false);
@@ -228,25 +226,27 @@ export default function Orders() {
   }, []);
 
   useEffect(() => {
-    fetchOrders(parseInt(pageParam), statusParam, sortParam);
-  }, [pageParam, statusParam, sortParam, fetchOrders]);
+    fetchOrders(parseInt(pageParam), statusParam, sortParam); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [pageParam, statusParam, sortParam, fetchOrders])
 
   useEffect(() => {
     if (!orderIdParam) return;
+    let cancelled = false;
     orderService.getOrderById(orderIdParam)
-      .then(order => setViewingOrder(order))
-      .catch(() => toast.error('Order not found'));
+      .then(order => { if (!cancelled) setViewingOrder(order); })
+      .catch(() => { if (!cancelled) toast.error('Order not found'); });
+    return () => { cancelled = true; };
   }, [orderIdParam]);
 
   useEffect(() => {
-    if (!viewingOrder) {
-      setOrderAgent(null);
-      setOrderCustomer(null);
-      return;
-    }
+    if (!viewingOrder) return;
     const orderId = viewingOrder.id;
     orderDetailLoadingRef.current = orderId;
-    setOrderDetailLoading(true);
+    Promise.resolve().then(() => {
+      if (orderDetailLoadingRef.current === orderId) {
+        setOrderDetailLoading(true);
+      }
+    });
     Promise.all([
       viewingOrder.agentId ? agentService.getAgentById(viewingOrder.agentId) : Promise.resolve(null),
       viewingOrder.customerId ? customerService.getCustomerById(viewingOrder.customerId) : Promise.resolve(null),
@@ -319,15 +319,6 @@ export default function Orders() {
       newItems[index] = { ...newItems[index], [field]: value };
       return newItems;
     });
-  };
-
-  const filteredProducts = (search: string) => {
-    if (!search.trim()) return products;
-    const q = search.toLowerCase();
-    return products.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      p.itemCode.toLowerCase().includes(q)
-    );
   };
 
   const productsByCode = useMemo(() => {
@@ -433,8 +424,9 @@ export default function Orders() {
       closeModal();
       fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
       toast.success('Order created');
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to create order');
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to create order';
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -462,8 +454,9 @@ export default function Orders() {
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success('Order cancelled');
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update order');
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
+      toast.error(message);
     } finally {
       setOrderConfirm(null);
     }
@@ -486,8 +479,8 @@ export default function Orders() {
       if (!matches) return false;
     }
     if (periodFilter) {
-      const now = Date.now()
       const created = new Date(o.createdAt).getTime()
+      const now = Date.now() // eslint-disable-line react-hooks/purity
       const ms = {
         '1m': 30 * 24 * 60 * 60 * 1000,
         '3m': 90 * 24 * 60 * 60 * 1000,

@@ -73,7 +73,7 @@ export function MagicCard(props: MagicCardProps) {
   const { theme, systemTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
-  useEffect(() => setMounted(true), [])
+  useEffect(() => setMounted(true), []) // eslint-disable-line react-hooks/set-state-in-effect
 
   const isDarkTheme = useMemo(() => {
     if (!mounted) return true

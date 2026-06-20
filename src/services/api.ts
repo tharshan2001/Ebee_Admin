@@ -14,7 +14,7 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   // Attach Bearer token for authenticated endpoints
-  const token = (window as any).__AUTH_TOKEN__;
+  const token = (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ as string;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -48,15 +48,16 @@ api.interceptors.response.use(
     } else if (error.response.status === 403) {
       const data = error.response.data as { message?: string };
       if (data?.message?.includes('IP is not whitelisted')) {
-        (window as any).__AUTH_TOKEN__ = null;
-        (window as any).__AUTH_ROLE__ = null;
+        const w = window as unknown as Record<string, unknown>
+        w.__AUTH_TOKEN__ = null;
+        w.__AUTH_ROLE__ = null;
         localStorage.removeItem('auth-storage');
         if (!window.location.pathname.startsWith('/login')) {
           window.location.href = '/login?reason=forbidden';
         }
         return Promise.reject(error);
       }
-      const role = (window as any).__AUTH_ROLE__;
+      const role = (window as unknown as Record<string, unknown>).__AUTH_ROLE__ as string;
       if (role === 'SUPER_ADMIN') {
         return Promise.reject(error);
       }

@@ -1,9 +1,7 @@
-import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { productService, type ProductResponse, type UpdateProductRequest, type StockMovementResponse } from '../services/productService';
+import { productService, type ProductResponse, type UpdateProductRequest } from '../services/productService';
 import { categoryService, type Category } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +12,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DiscountDetails } from '../components/DiscountDetails';
-import { Package, Image, TrendingUp, Pencil, ArrowLeft, Upload, X, ExternalLink } from 'lucide-react';
+import { Package, Image, TrendingUp, Pencil, ArrowLeft, Upload } from 'lucide-react';
 
 export default function ProductDetails() {
   const { id } = useParams<{ id: string }>();
@@ -27,8 +25,6 @@ export default function ProductDetails() {
 
   const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
-  const [stockLoading, setStockLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -46,18 +42,28 @@ export default function ProductDetails() {
 
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
-    setError(null);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        setLoading(true);
+        setError(null);
+      }
+    });
     Promise.all([
       productService.getProductById(id),
       categoryService.getAll(),
     ]).then(([prod, cats]) => {
+      if (cancelled) return;
       setProduct(prod);
       setActiveCategories(cats);
     }).catch((err) => {
+      if (cancelled) return;
       console.error('[ProductDetails] Failed to load product:', err);
       setError('Failed to load product. It may have been deleted.');
-    }).finally(() => setLoading(false));
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
   }, [id]);
 
   const startEditing = () => {
@@ -126,7 +132,7 @@ export default function ProductDetails() {
       const updated = await productService.getProductById(id);
       setProduct(updated);
       toast.success('Product deactivated');
-    } catch (err) {
+    } catch {
       toast.error('Failed to deactivate product');
     }
   };
@@ -137,7 +143,7 @@ export default function ProductDetails() {
       const updated = await productService.activateProduct(id);
       setProduct(updated);
       toast.success('Product activated');
-    } catch (err) {
+    } catch {
       toast.error('Failed to activate product');
     }
   };

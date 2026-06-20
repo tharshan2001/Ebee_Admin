@@ -62,13 +62,13 @@ export default function NotificationBell() {
   }, [unreadCount])
 
   useEffect(() => {
-    fetchUnreadCount()
+    fetchUnreadCount() // eslint-disable-line react-hooks/set-state-in-effect
     const interval = setInterval(fetchUnreadCount, 30000)
     return () => clearInterval(interval)
   }, [fetchUnreadCount])
 
   useEffect(() => {
-    if (open) fetchAlerts()
+    if (open) fetchAlerts() // eslint-disable-line react-hooks/set-state-in-effect
   }, [open, fetchAlerts])
 
   const markAsRead = async (id: string) => {

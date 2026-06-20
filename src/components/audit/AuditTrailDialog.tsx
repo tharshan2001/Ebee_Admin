@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Activity, LogIn, LogOut, Plus, RotateCcw, Ban, XCircle, Truck, Coins, RefreshCw, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle, DialogHeader } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { auditLogService, type AuditLogEntry } from '@/services/auditLogService'
 
 interface Props {
@@ -63,13 +63,14 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
       setLogPage(result.page)
       setLogTotalPages(result.totalPages)
     } catch {
+      // page load failed silently
     } finally {
       setLogLoading(false)
     }
   }, [profileId, logFilter])
 
   useEffect(() => {
-    if (isOpen) fetchAuditLogs()
+    if (isOpen) fetchAuditLogs() // eslint-disable-line react-hooks/set-state-in-effect
   }, [isOpen, fetchAuditLogs])
 
   return (

@@ -4,11 +4,11 @@ import autoTable from 'jspdf-autotable'
 export interface ExportColumn {
   header: string
   dataKey: string
-  formatter?: (value: any) => string
+  formatter?: (value: unknown) => string
 }
 
 export function exportTableToPDF(
-  data: any[],
+  data: unknown[],
   columns: ExportColumn[],
   title: string,
   filename: string

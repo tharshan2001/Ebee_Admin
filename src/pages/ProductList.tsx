@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
@@ -11,7 +11,7 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table';
+import { Table, TableCell, TableHead, TableHeader } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText, AlertCircle, ExternalLink } from 'lucide-react';
-import { Skeleton, SkeletonTable } from '@/components/ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
 import { DiscountDetails } from '../components/DiscountDetails';
 
@@ -78,7 +78,6 @@ export default function ProductList() {
 
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
   const [productConfirm, setProductConfirm] = useState<{ action: 'activate' | 'deactivate'; product: ProductResponse } | null>(null);
-  const [searchSku, setSearchSku] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const pageSize = 10;
@@ -127,22 +126,28 @@ export default function ProductList() {
 
   useEffect(() => {
     if (productId && mode && mode !== 'create') {
-      productService.getProductById(productId).then(setSelectedProduct).catch(() => setSelectedProduct(null))
-    } else {
-      setSelectedProduct(null)
+      let cancelled = false;
+      productService.getProductById(productId).then(prod => {
+        if (!cancelled) setSelectedProduct(prod);
+      }).catch(() => {
+        if (!cancelled) setSelectedProduct(null);
+      });
+      return () => { cancelled = true; };
     }
   }, [productId, mode])
 
   useEffect(() => {
-    if (mode === 'stock' && selectedProduct) {
-      setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
-      setStockLoading(true);
-      productService.getStockHistory(selectedProduct.id)
-        .then(setStockHistory)
-        .catch(() => setStockHistory([]))
-        .finally(() => setStockLoading(false));
-    }
-  }, [mode, selectedProduct?.id])
+    if (!(mode === 'stock' && selectedProduct)) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setStockLoading(true);
+    });
+    productService.getStockHistory(selectedProduct.id)
+      .then(data => { if (!cancelled) setStockHistory(data); })
+      .catch(() => { if (!cancelled) setStockHistory([]); })
+      .finally(() => { if (!cancelled) setStockLoading(false); });
+    return () => { cancelled = true; };
+  }, [mode, selectedProduct])
 
   const categories = useMemo(() => {
     const cats = new Set(products.map(p => p.category));
@@ -201,6 +206,7 @@ export default function ProductList() {
 
   const openStock = () => {
     if (!selectedProduct) return
+    setStockAdjust({ quantity: '', movementType: 'IN', notes: '' })
     navigate(`/products?mode=stock&productId=${selectedProduct.id}&${buildListParams()}`)
   }
 
@@ -251,7 +257,7 @@ export default function ProductList() {
         toast.success('Product updated');
       } else {
         const createData = { ...baseData, itemCode: formData.itemCode.trim() };
-        if (images && images.length > 0) (createData as any).images = images;
+        if (images && images.length > 0) (createData as Record<string, unknown>).images = images;
         await productService.createProduct(createData);
         toast.success('Product created');
       }
@@ -294,16 +300,6 @@ export default function ProductList() {
     } catch (error) {
       console.error('Failed to delete product:', error);
       toast.error('Failed to delete product');
-    }
-  };
-
-  const handleSearchBySku = async () => {
-    if (!searchSku) return;
-    try {
-      const product = await productService.getProductByItemCode(searchSku);
-      navigate(`/products?mode=view&productId=${product.id}&${buildListParams()}`)
-    } catch {
-      toast.error('Product not found');
     }
   };
 
@@ -581,7 +577,6 @@ export default function ProductList() {
                     const isNew = !isExisting && i < totalCount
 
                     if (isExisting) {
-                      const isRemoving = selectedProduct?.imageUrls.includes(existingUrls[i]) && urlsToRemove.includes(existingUrls[i])
                       return (
                         <div key={`existing-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted group">
                           <img src={existingUrls[i]} alt="" className="w-full h-full object-cover" />

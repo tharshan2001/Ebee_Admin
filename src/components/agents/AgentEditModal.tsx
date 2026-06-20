@@ -76,8 +76,9 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
       toast.success(`${updated.fullName} (${updated.agentCode}) updated`)
       onSuccess(updated)
       onClose()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update agent')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update agent')
     } finally {
       setLoading(false)
     }

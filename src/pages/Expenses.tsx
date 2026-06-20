@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
-import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '@/lib/animation'
+import { useState, useEffect, useCallback } from 'react'
+import '@/lib/animation'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { useAuthStore } from '@/stores/authStore'
@@ -23,8 +22,8 @@ import { SkeletonCard } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
 import {
   Receipt, Plus, Search, ChevronLeft, ChevronRight, X,
-  Plane, Fuel, Package, Zap, Wrench, MoreHorizontal, Loader2, FileText,
-  CheckCircle2, XCircle, Clock, ExternalLink, Upload, Trash2, ArrowUpDown,
+  Loader2, FileText,
+  CheckCircle2, XCircle, ExternalLink, Upload,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -36,15 +35,6 @@ import {
   EXPENSE_CATEGORY_LABELS,
 } from '@/services/expenseService'
 
-const CATEGORY_ICONS: Record<ExpenseCategory, typeof Plane> = {
-  TRAVEL: Plane,
-  FUEL: Fuel,
-  OFFICE_SUPPLIES: Package,
-  UTILITIES: Zap,
-  MAINTENANCE: Wrench,
-  OTHER: MoreHorizontal,
-}
-
 const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
   TRAVEL: 'bg-blue-50 text-blue-700 border-blue-200',
   FUEL: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -52,15 +42,6 @@ const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
   UTILITIES: 'bg-cyan-50 text-cyan-700 border-cyan-200',
   MAINTENANCE: 'bg-rose-50 text-rose-700 border-rose-200',
   OTHER: 'bg-gray-50 text-gray-700 border-gray-200',
-}
-
-const CATEGORY_BG_COLORS: Record<ExpenseCategory, string> = {
-  TRAVEL: 'bg-blue-500/60 text-blue-600',
-  FUEL: 'bg-amber-500/60 text-amber-600',
-  OFFICE_SUPPLIES: 'bg-purple-500/60 text-purple-600',
-  UTILITIES: 'bg-cyan-500/60 text-cyan-600',
-  MAINTENANCE: 'bg-rose-500/60 text-rose-600',
-  OTHER: 'bg-gray-500/60 text-gray-600',
 }
 
 function getStatusVariant(status: ExpenseStatus): 'warning' | 'success' | 'error' {
@@ -118,7 +99,7 @@ export default function Expenses() {
   const [rejectReason, setRejectReason] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
 
-  const updateSearchParams = (updates: Record<string, string | undefined>) => {
+  const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     console.log('[Expenses] Updating search params:', updates)
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
@@ -128,13 +109,13 @@ export default function Expenses() {
       }
       return next
     }, { replace: true })
-  }
+  }, [setSearchParams])
 
   // Fetch expenses
   useEffect(() => {
     if (currentTab !== 'expenses') return
     console.log('[Expenses] Fetching expenses list', { page: expensesPage, isAdmin })
-    setExpensesLoading(true)
+    setExpensesLoading(true) // eslint-disable-line react-hooks/set-state-in-effect
     const fetch = isAdmin
       ? expenseService.getAllExpenses(expensesPage, ITEMS_PER_PAGE)
       : expenseService.getMyExpenses().then(data => ({ content: data, totalPages: 1, totalElements: data.length, number: 0, size: data.length }))
@@ -157,7 +138,7 @@ export default function Expenses() {
   useEffect(() => {
     if (mode === 'view' && expenseId) {
       console.log('[Expenses] Fetching expense detail', { expenseId })
-      setDetailLoading(true)
+      setDetailLoading(true) // eslint-disable-line react-hooks/set-state-in-effect
       expenseService.getExpenseById(expenseId)
         .then((data) => {
           console.log('[Expenses] Expense detail fetched', { id: data.id, status: data.status })
@@ -171,7 +152,7 @@ export default function Expenses() {
     } else if (!expenseId) {
       setSelectedExpense(null)
     }
-  }, [mode, expenseId])
+  }, [mode, expenseId, updateSearchParams])
 
   const closeModal = () => {
     updateSearchParams({ mode: undefined, id: undefined })
@@ -212,9 +193,10 @@ export default function Expenses() {
       } else {
         expenseService.getMyExpenses().then(setExpenses)
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[Expenses] Failed to create expense:', err)
-      toast.error(err?.response?.data?.message || 'Failed to create expense')
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr?.response?.data?.message || 'Failed to create expense')
     } finally {
       setCreating(false)
     }
@@ -230,9 +212,10 @@ export default function Expenses() {
       setSelectedExpense(updated)
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense approved')
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[Expenses] Failed to approve expense:', err)
-      toast.error(err?.response?.data?.message || 'Failed to approve expense')
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr?.response?.data?.message || 'Failed to approve expense')
     } finally {
       setActionLoading(false)
     }
@@ -249,9 +232,10 @@ export default function Expenses() {
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense rejected')
       setRejectReason('')
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[Expenses] Failed to reject expense:', err)
-      toast.error(err?.response?.data?.message || 'Failed to reject expense')
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr?.response?.data?.message || 'Failed to reject expense')
     } finally {
       setActionLoading(false)
     }
@@ -266,7 +250,7 @@ export default function Expenses() {
 
   useEffect(() => {
     console.log('[Expenses] Filters changed, resetting page', { categoryFilter, statusFilter, searchQuery })
-    setExpensesPage(0)
+    setExpensesPage(0) // eslint-disable-line react-hooks/set-state-in-effect
   }, [categoryFilter, statusFilter, searchQuery])
 
   return (

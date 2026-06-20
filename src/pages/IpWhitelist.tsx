@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { toast } from '@/lib/toast'
 import { Plus, Search, Trash2, ShieldCheck, Globe, Monitor, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -29,35 +29,39 @@ export default function IpWhitelist() {
   const [removingEntry, setRemovingEntry] = useState<IpWhitelistEntry | null>(null)
   const [removing, setRemoving] = useState(false)
 
-  const fetchEntries = useCallback(async () => {
-    try {
-      setLoading(true)
-      const [entriesRes, configRes] = await Promise.all([
-        ipWhitelistService.getAll(),
-        ipWhitelistService.getConfig().catch(() => null),
-      ])
-      setEntries(entriesRes)
-      setConfig(configRes)
-    } catch {
-      toast.error('Failed to load IP whitelist entries')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const fetchAdmins = useCallback(async () => {
-    try {
-      const res = await userService.getUsersByRole('ADMIN')
-      setAdmins(res)
-    } catch {
-      // non-critical
-    }
-  }, [])
-
   useEffect(() => {
-    fetchEntries()
-    fetchAdmins()
-  }, [fetchEntries, fetchAdmins])
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) setLoading(true)
+    })
+    const load = async () => {
+      try {
+        const [entriesRes, configRes] = await Promise.all([
+          ipWhitelistService.getAll(),
+          ipWhitelistService.getConfig().catch(() => null),
+        ])
+        if (!cancelled) {
+          setEntries(entriesRes)
+          setConfig(configRes)
+        }
+      } catch {
+        if (!cancelled) toast.error('Failed to load IP whitelist entries')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    const loadAdmins = async () => {
+      try {
+        const res = await userService.getUsersByRole('ADMIN')
+        if (!cancelled) setAdmins(res)
+      } catch {
+        // non-critical
+      }
+    }
+    load()
+    loadAdmins()
+    return () => { cancelled = true }
+  }, [])
 
   const filtered = search
     ? entries.filter(e =>
@@ -75,8 +79,9 @@ export default function IpWhitelist() {
       setShowAddDialog(false)
       setAddForm({ userId: '', ipAddress: '' })
       fetchEntries()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to add IP entry')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to add IP entry')
     } finally {
       setAdding(false)
     }
@@ -90,8 +95,9 @@ export default function IpWhitelist() {
       toast.success('IP whitelist entry removed')
       setRemovingEntry(null)
       fetchEntries()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to remove IP entry')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to remove IP entry')
     } finally {
       setRemoving(false)
     }

@@ -42,8 +42,9 @@ export default function CommissionConfig() {
       })
       setConfig(updated)
       toast.success('Default commission config updated')
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update commission config')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update commission config')
     } finally {
       setSaving(false)
     }

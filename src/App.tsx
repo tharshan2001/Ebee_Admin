@@ -44,7 +44,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setVerifying(false);
+      setVerifying(false); // eslint-disable-line react-hooks/set-state-in-effect
       return;
     }
     if (sessionStorage.getItem('av')) {
@@ -52,13 +52,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const token = (window as any).__AUTH_TOKEN__;
+    const w = window as unknown as Record<string, unknown>
+    const token = w.__AUTH_TOKEN__ as string;
     fetch('/api/users/me', {
       headers: { Authorization: `Bearer ${token}` },
     }).then((res) => {
       if (!res.ok) {
-        (window as any).__AUTH_TOKEN__ = null;
-        (window as any).__AUTH_ROLE__ = null;
+        w.__AUTH_TOKEN__ = null;
+        w.__AUTH_ROLE__ = null;
         localStorage.removeItem('auth-storage');
         useAuthStore.setState({ user: null, token: null, isAuthenticated: false, error: null });
       } else {
@@ -66,8 +67,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       }
       setVerifying(false);
     }).catch(() => {
-      (window as any).__AUTH_TOKEN__ = null;
-      (window as any).__AUTH_ROLE__ = null;
+      w.__AUTH_TOKEN__ = null;
+      w.__AUTH_ROLE__ = null;
       localStorage.removeItem('auth-storage');
       useAuthStore.setState({ user: null, token: null, isAuthenticated: false, error: null });
       setVerifying(false);

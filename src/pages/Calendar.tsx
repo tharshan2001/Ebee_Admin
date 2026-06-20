@@ -73,8 +73,8 @@ export default function Calendar() {
 
   const view = (searchParams.get('view') as 'month' | 'week' | 'day') || 'month'
   const dateStr = searchParams.get('date') || todayStr()
-  const parsed = parseISO(dateStr)
-  const currentDate = isValid(parsed) ? parsed : new Date()
+  const parsed = useMemo(() => parseISO(dateStr), [dateStr])
+  const currentDate = useMemo(() => isValid(parsed) ? parsed : new Date(), [parsed])
 
   const updateParams = useCallback((updates: Record<string, string>) => {
     setSearchParams((prev) => {
@@ -87,8 +87,8 @@ export default function Calendar() {
     })
   }, [setSearchParams])
 
-  const monthStart = useMemo(() => startOfMonth(currentDate), [dateStr])
-  const monthEnd = useMemo(() => endOfMonth(currentDate), [dateStr])
+  const monthStart = useMemo(() => startOfMonth(currentDate), [currentDate])
+  const monthEnd = useMemo(() => endOfMonth(currentDate), [currentDate])
 
   const calendarDays = useMemo(() => {
     const start = startOfWeek(monthStart, { weekStartsOn: 0 })
@@ -100,9 +100,9 @@ export default function Calendar() {
     const start = startOfWeek(currentDate, { weekStartsOn: 0 })
     const end = endOfWeek(currentDate, { weekStartsOn: 0 })
     return eachDayOfInterval({ start, end })
-  }, [dateStr])
+  }, [currentDate])
 
-  const fetchReminders = async () => {
+  const fetchReminders = useCallback(async () => {
     setLoading(true)
     const startDate = format(monthStart, 'yyyy-MM-dd')
     const endDate = format(monthEnd, 'yyyy-MM-dd')
@@ -114,11 +114,26 @@ export default function Calendar() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [monthStart, monthEnd])
 
   useEffect(() => {
-    fetchReminders()
-  }, [dateStr])
+    let cancelled = false
+    const load = async () => {
+      setLoading(true)
+      const startDate = format(monthStart, 'yyyy-MM-dd')
+      const endDate = format(monthEnd, 'yyyy-MM-dd')
+      try {
+        const data = await reminderService.getReminders(startDate, endDate)
+        if (!cancelled) setReminders(data)
+      } catch {
+        if (!cancelled) toast.error('Failed to load reminders')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [monthStart, monthEnd])
 
   const weekReminders = useMemo(
     () => weekDays.map((d) => {

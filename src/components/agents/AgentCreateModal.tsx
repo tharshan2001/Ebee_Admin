@@ -41,8 +41,16 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
     bankName: initialData?.bankName ?? '',
     bankBranch: initialData?.bankBranch ?? '',
   })
+  const [nicDocument, setNicDocument] = useState<File | null>(null)
+  const [bankPassbook, setBankPassbook] = useState<File | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const nicRef = useRef<HTMLInputElement>(null)
+  const passbookRef = useRef<HTMLInputElement>(null)
+
+  const prevIsOpenRef = useRef(isOpen)
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !prevIsOpenRef.current) {
       setFormData({
         email: initialData?.email ?? '',
         firstName: initialData?.firstName ?? '',
@@ -59,16 +67,8 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
       setBankPassbook(null)
       setError(null)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    prevIsOpenRef.current = isOpen
   }, [isOpen, initialData])
-
-  const [nicDocument, setNicDocument] = useState<File | null>(null)
-  const [bankPassbook, setBankPassbook] = useState<File | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const nicRef = useRef<HTMLInputElement>(null)
-  const passbookRef = useRef<HTMLInputElement>(null)
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
@@ -88,8 +88,10 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
       toast.success(`${response.fullName} (${response.agentCode}) created successfully`)
       onSuccess()
       onClose()
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Failed to create agent'
+    } catch (err: unknown) {
+      const message = err instanceof Error && 'response' in err
+        ? (err as { response: { data: { message: string } } }).response.data.message
+        : 'Failed to create agent'
       setError(message)
       toast.error(message)
     } finally {

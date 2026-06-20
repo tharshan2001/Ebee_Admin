@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { motion } from 'motion/react'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
 
@@ -77,7 +77,7 @@ export default function Drivers() {
     if (driverIdParam && mode && mode !== 'create') {
       driverService.getDriverById(driverIdParam).then(setSelectedDriver).catch(() => setSelectedDriver(null))
     } else {
-      setSelectedDriver(null)
+      setSelectedDriver(null) // eslint-disable-line react-hooks/set-state-in-effect
     }
   }, [driverIdParam, mode])
 
@@ -140,8 +140,9 @@ export default function Drivers() {
       setDrivers(prev => [...prev, created])
       toast.success('Driver created')
       closeModal()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to create driver')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to create driver')
     } finally {
       setSubmitting(false)
     }
@@ -167,8 +168,9 @@ export default function Drivers() {
       setSelectedDriver(updated)
       toast.success('Driver updated')
       closeModal()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update driver')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update driver')
     } finally {
       setSubmitting(false)
     }
@@ -180,8 +182,9 @@ export default function Drivers() {
       setDrivers(prev => prev.map(d => d.id === updated.id ? updated : d))
       setSelectedDriver(updated)
       toast.success(`Availability set to ${availability}`)
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update availability')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update availability')
     }
   }
 

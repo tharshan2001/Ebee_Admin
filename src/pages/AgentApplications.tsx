@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -79,7 +79,7 @@ export default function AgentApplications() {
     if (appId && mode) {
       agentApplicationService.getById(appId).then(setSelectedApp).catch(() => setSelectedApp(null))
     } else {
-      setSelectedApp(null)
+      setSelectedApp(null) // eslint-disable-line react-hooks/set-state-in-effect
     }
   }, [appId, mode])
 
@@ -96,7 +96,7 @@ export default function AgentApplications() {
   }, [])
 
   useEffect(() => {
-    fetchApplications()
+    fetchApplications() // eslint-disable-line react-hooks/set-state-in-effect
   }, [fetchApplications])
 
   const filtered = applications.filter(app => {

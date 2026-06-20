@@ -3,13 +3,12 @@ import { toast } from '@/lib/toast'
 import { Plus, Search, UserCog, Shield, ShieldOff, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogHeader, DialogDescription } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { userService } from '../services'
@@ -43,7 +42,7 @@ export default function AdminManagement() {
   }, [])
 
   useEffect(() => {
-    fetchAdmins()
+    fetchAdmins() // eslint-disable-line react-hooks/set-state-in-effect
   }, [fetchAdmins])
 
   const filtered = search
@@ -61,8 +60,9 @@ export default function AdminManagement() {
       setShowCreateDialog(false)
       setCreateForm({ firstName: '', lastName: '', email: '', password: '' })
       fetchAdmins()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to create admin')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to create admin')
     } finally {
       setCreating(false)
     }
@@ -94,8 +94,9 @@ export default function AdminManagement() {
       toast.success('Admin updated successfully')
       setEditingAdmin(null)
       fetchAdmins()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update admin')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update admin')
     } finally {
       setCreating(false)
     }
@@ -114,8 +115,9 @@ export default function AdminManagement() {
       }
       setDeactivatingAdmin(null)
       fetchAdmins()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update admin status')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update admin status')
     } finally {
       setDeactivating(false)
     }

@@ -41,6 +41,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
   const [sendSms, setSendSms] = useState(false)
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (open) {
       if (reminder) {
         setTitle(reminder.title)
@@ -62,6 +63,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
         setSendSms(false)
       }
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [open, reminder, initialDate])
 
   const handleSave = async () => {

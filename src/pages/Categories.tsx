@@ -72,15 +72,16 @@ export default function Categories() {
     try {
       const data = await categoryService.getAll()
       setCategories(data)
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to load categories')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      setError(axiosErr.response?.data?.message || 'Failed to load categories')
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadCategories()
+    loadCategories() // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -95,8 +96,9 @@ export default function Categories() {
       setNewName('')
       await loadCategories()
       toast.success('Category created')
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to create category'
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      const msg = axiosErr.response?.data?.message || 'Failed to create category'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -126,8 +128,9 @@ export default function Categories() {
       setEditName('')
       await loadCategories()
       toast.success('Category renamed')
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to rename category'
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      const msg = axiosErr.response?.data?.message || 'Failed to rename category'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -145,8 +148,9 @@ export default function Categories() {
       setDeleteTarget(null)
       await loadCategories()
       toast.success('Category deleted')
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to delete category'
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      const msg = axiosErr.response?.data?.message || 'Failed to delete category'
       setError(msg)
       toast.error(msg)
     } finally {

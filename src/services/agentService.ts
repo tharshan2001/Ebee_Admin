@@ -93,7 +93,7 @@ export const agentService = {
     if (bankPassbook) formData.append('bankPassbookDocument', bankPassbook);
 
     const response = await api.post<ApiResponse<AgentResponse>>('/agents', formData);
-    const raw = response.data.data as any;
+    const raw = response.data.data as Record<string, unknown>;
     return {
       ...raw,
       id: raw.agentId,

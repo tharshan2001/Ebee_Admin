@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableHeader, TableBody, TableHead, TableCell } from '@/components/ui/table';
+import { Table, TableHeader, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -54,41 +54,6 @@ export default function Commissions() {
   const [payResult, setPayResult] = useState<PayBatchResponse | null>(null);
   const [batchPaying, setBatchPaying] = useState(false);
 
-  useEffect(() => {
-    fetchAgents();
-    fetchAllCommissions();
-  }, []);
-
-  useEffect(() => {
-    if (agentIdParam) {
-      loadAgentHistory(agentIdParam);
-    } else {
-      setSelectedAgent(null);
-      setAgentCommissions([]);
-    }
-  }, [agentIdParam]);
-
-  const fetchAgents = async () => {
-    try {
-      setAgentsLoading(true);
-      const data = await agentService.getAllAgents();
-      setAgents(data);
-    } catch (err) {
-      console.error('Failed to load agents:', err);
-    } finally {
-      setAgentsLoading(false);
-    }
-  };
-
-  const fetchAllCommissions = async () => {
-    try {
-      const data = await commissionService.getAllCommissions();
-      setAllCommissions(data);
-    } catch {
-      console.error('Failed to load commissions');
-    }
-  };
-
   const loadAgentHistory = async (agentId: string) => {
     setCommissionsLoading(true);
     setPendingPaymentLoading(true);
@@ -110,6 +75,66 @@ export default function Commissions() {
       setPendingPaymentLoading(false);
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadAgents = async () => {
+      try {
+        const data = await agentService.getAllAgents();
+        if (!cancelled) {
+          setAgents(data);
+          setAgentsLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Failed to load agents:', err);
+          setAgentsLoading(false);
+        }
+      }
+    };
+    const loadCommissions = async () => {
+      try {
+        const data = await commissionService.getAllCommissions();
+        if (!cancelled) setAllCommissions(data);
+      } catch {
+        if (!cancelled) console.error('Failed to load commissions');
+      }
+    };
+    loadAgents();
+    loadCommissions();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!agentIdParam) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        setCommissionsLoading(true);
+        setPendingPaymentLoading(true);
+      }
+    });
+    Promise.all([
+      agentService.getAgentById(agentIdParam),
+      commissionService.getCommissionsByAgent(agentIdParam),
+      commissionService.getPendingPayment(agentIdParam),
+    ]).then(([agent, commissions, pending]) => {
+      if (cancelled) return;
+      setSelectedAgent(agent);
+      setAgentCommissions(commissions);
+      setPendingPayment(pending);
+    }).catch(() => {
+      if (cancelled) return;
+      setSelectedAgent(null);
+      setAgentCommissions([]);
+      setPendingPayment(null);
+    }).finally(() => {
+      if (cancelled) return;
+      setCommissionsLoading(false);
+      setPendingPaymentLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [agentIdParam]);
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -173,8 +198,9 @@ export default function Commissions() {
       }
       const data = await commissionService.getCommissionsByAgent(selectedAgent!.id);
       setAgentCommissions(data);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || `Failed to ${action} commission`);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || `Failed to ${action} commission`);
     } finally {
       setActionLoading(false);
     }
@@ -192,8 +218,9 @@ export default function Commissions() {
       setPayResult(result);
       setDialogView('result');
       toast.success(`Batch payment completed: ${result.commissionsPaid} commissions paid`);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Batch payment failed');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Batch payment failed');
     } finally {
       setBatchPaying(false);
     }

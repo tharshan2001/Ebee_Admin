@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test'
+import { Page, type Role } from '@playwright/test'
 
 export abstract class BasePage {
   constructor(protected page: Page) {}
@@ -19,7 +19,7 @@ export abstract class BasePage {
     await this.page.getByTestId(testId).click()
   }
 
-  async clickByRole(role: string, name: string | RegExp) {
-    await this.page.getByRole(role as any, { name }).click()
+  async clickByRole(role: Role, name: string | RegExp) {
+    await this.page.getByRole(role, { name }).click()
   }
 }

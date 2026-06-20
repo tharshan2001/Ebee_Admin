@@ -18,7 +18,7 @@ export interface UserUpdateRequest {
   phoneNumber?: string;
 }
 
-function mapUser(raw: any): UserResponse {
+function mapUser(raw: Record<string, unknown>): UserResponse {
   return {
     id: raw.id,
     name: `${raw.firstName || ''} ${raw.lastName || ''}`.trim() || raw.name || '',

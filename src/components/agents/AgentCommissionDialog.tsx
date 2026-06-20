@@ -41,8 +41,9 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
       })
       toast.success(`${updated.agentCode} commission updated`)
       onUpdate(updated)
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update commission')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update commission')
     } finally {
       setSaving(false)
     }

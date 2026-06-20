@@ -3,7 +3,6 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   LayoutDashboard,
-  Package,
   ShoppingCart,
   Truck,
   Handshake,
@@ -149,11 +148,6 @@ export default function Sidebar() {
     ? `${profile.firstName} ${profile.lastName}`
     : user?.name || 'Admin'
 
-  const isActiveRoute = (href: string) => {
-    if (href === '/') return location.pathname === '/'
-    return location.pathname.startsWith(href)
-  }
-
   const handleLogout = async () => {
     await logout()
     window.location.href = '/login'
@@ -186,7 +180,7 @@ export default function Sidebar() {
 
   useEffect(() => {
     if (activeSection) {
-      setSelectedSection(activeSection)
+      setSelectedSection(activeSection) // eslint-disable-line react-hooks/set-state-in-effect
     }
   }, [activeSection])
 

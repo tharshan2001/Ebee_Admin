@@ -19,7 +19,7 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       user: null,
       token: null,
       isAuthenticated: false,
@@ -41,9 +41,10 @@ export const useAuthStore = create<AuthState>()(
             status: 'active',
             createdAt: new Date().toISOString(),
           };
+          const w = window as unknown as Record<string, unknown>
           const token = authData.token || null;
-          (window as any).__AUTH_TOKEN__ = token;
-          (window as any).__AUTH_ROLE__ = user.role;
+          w.__AUTH_TOKEN__ = token;
+          w.__AUTH_ROLE__ = user.role;
           console.log('[AuthStore] Setting user state:', user);
           set({
             user,
@@ -70,8 +71,9 @@ export const useAuthStore = create<AuthState>()(
         } catch {
           // Silently handle logout errors
         } finally {
-          (window as any).__AUTH_TOKEN__ = null;
-          (window as any).__AUTH_ROLE__ = null;
+          const w = window as unknown as Record<string, unknown>
+          w.__AUTH_TOKEN__ = null;
+          w.__AUTH_ROLE__ = null;
           set({
             user: null,
             token: null,
@@ -96,8 +98,9 @@ export const useAuthStore = create<AuthState>()(
       onRehydrateStorage: () => (state) => {
         console.log('[AuthStore] Rehydrating, stored user:', state?.user);
         if (state?.user) {
-          (window as any).__AUTH_TOKEN__ = state.token;
-          (window as any).__AUTH_ROLE__ = state.user.role;
+          const w = window as unknown as Record<string, unknown>
+          w.__AUTH_TOKEN__ = state.token;
+          w.__AUTH_ROLE__ = state.user.role;
         }
       },
     }

@@ -19,7 +19,7 @@ export interface IpWhitelistConfig {
   configured: boolean;
 }
 
-function mapEntry(raw: any): IpWhitelistEntry {
+function mapEntry(raw: Record<string, unknown>): IpWhitelistEntry {
   return {
     id: raw.id,
     userId: raw.userId,

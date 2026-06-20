@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
+import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader, DialogFooter } from '@/components/ui/dialog'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
@@ -91,7 +90,17 @@ export default function DatabaseBackup() {
   }
 
   useEffect(() => {
-    fetchAuditLogs()
+    let cancelled = false
+    const load = async () => {
+      try {
+        const data = await backupService.getAuditLogs()
+        if (!cancelled) setLogs(data)
+      } catch (err) {
+        if (!cancelled) console.error('[DatabaseBackup] failed to fetch audit logs:', err)
+      }
+    }
+    load()
+    return () => { cancelled = true }
   }, [])
 
   async function fetchBackups() {
@@ -106,7 +115,19 @@ export default function DatabaseBackup() {
   }
 
   useEffect(() => {
-    fetchBackups()
+    let cancelled = false
+    const load = async () => {
+      try {
+        const data = await backupService.listBackups()
+        if (!cancelled) setBackups(data.sort((a, b) => b.lastModified - a.lastModified))
+      } catch (err) {
+        if (!cancelled) toast.error(getApiErrorMessage(err))
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
   }, [])
 
   async function sendOtpAndPrompt(action: { type: 'backup' | 'restore' | 'upload'; file?: File }) {

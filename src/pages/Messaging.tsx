@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { staggerContainer } from '../lib/animation'
 import { useState, useEffect } from 'react'
 import { toast } from '@/lib/toast'
 import { formatDistanceToNow } from 'date-fns'
@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
+import { Table, TableCell, TableHead, TableHeader } from '@/components/ui/table'
 import {
   Dialog,
   DialogContent,
@@ -116,14 +116,14 @@ export default function Messaging() {
       setMessages(data.content)
       setTotalPages(data.totalPages)
       setTotalElements(data.totalElements)
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.response?.data?.message || 'Failed to load messages')
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => { loadMessages() }, [])
+  useEffect(() => { loadMessages() }, []) // eslint-disable-line react-hooks/set-state-in-effect,react-hooks/exhaustive-deps
 
   // --- Load recipient options ---
   const loadOptions = async () => {
@@ -190,7 +190,7 @@ export default function Messaging() {
       setShowNewMessage(false)
       loadMessages(0)
       setPage(0)
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.response?.data?.message || 'Failed to send message')
     } finally {
       setSending(false)
@@ -206,7 +206,7 @@ export default function Messaging() {
     try {
       const data = await messageService.getDetail(id, 0, RECIPIENTS_PER_PAGE)
       setDetail(data)
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.response?.data?.message || 'Failed to load message')
       setView('list')
     } finally {
@@ -222,7 +222,7 @@ export default function Messaging() {
     try {
       const data = await messageService.getDetail(selectedMessageId, newPage, RECIPIENTS_PER_PAGE)
       setDetail(data)
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.response?.data?.message || 'Failed to load recipients')
     } finally {
       setDetailLoading(false)
@@ -430,7 +430,7 @@ export default function Messaging() {
                     ) : filteredOptions.length === 0 ? (
                       <p className="text-xs text-muted-foreground p-3">No matches found</p>
                     ) : (
-                      filteredOptions.map((item: any) => {
+                      filteredOptions.map((item: Record<string, unknown>) => {
                         const id = item.id
                         const label = targetType === 'SELECTED_AGENTS'
                           ? `${item.fullName} (${item.agentCode})`

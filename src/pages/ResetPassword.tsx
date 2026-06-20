@@ -38,8 +38,9 @@ export default function ResetPassword() {
       await authService.resetPassword(resetToken, newPassword)
       toast.success('Password reset successfully. Please sign in.')
       navigate('/login')
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Invalid or expired reset token'
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      const message = axiosErr.response?.data?.message || 'Invalid or expired reset token'
       setError(message)
       toast.error(message)
     } finally {

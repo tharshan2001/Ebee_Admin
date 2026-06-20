@@ -26,7 +26,7 @@ test.describe('delivery workflow', () => {
 
     // Seed a driver via API (faster than UI)
     await loginAsAdmin(request)
-    const driver = await createDriver(request, {
+    await createDriver(request, {
       email: `e2e-driver-${Date.now()}@example.com`,
       firstName: uniqueName('E2E Driver'),
       lastName: 'Test',

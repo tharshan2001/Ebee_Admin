@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
@@ -32,19 +32,8 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
 
 const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'FAILED_PERMANENT')
 
-const NEXT_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
-  PENDING: null,
-  ASSIGNED: 'PICKED_UP',
-  PICKED_UP: 'IN_TRANSIT',
-  IN_TRANSIT: 'DELIVERED',
-  DELIVERED: null,
-  FAILED: null,
-  FAILED_PERMANENT: null,
-}
-
 export default function Delivery() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const navigate = useNavigate()
   const mode = searchParams.get('mode')
   const deliveryId = searchParams.get('deliveryId')
 
@@ -53,7 +42,12 @@ export default function Delivery() {
   const [districtFilter, setDistrictFilter] = useState('')
   const [unassignedOnly, setUnassignedOnly] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedDelivery, setSelectedDelivery] = useState<DeliveryResponse | null>(null)
+  const selectedDelivery = useMemo(() => {
+    if (deliveryId && mode === 'view') {
+      return deliveries.find(d => d.orderId === deliveryId) || null
+    }
+    return null
+  }, [deliveryId, mode, deliveries])
   const [showAssignDialog, setShowAssignDialog] = useState(false)
   const [availableDrivers, setAvailableDrivers] = useState<DriverResponse[]>([])
   const [selectedDriverId, setSelectedDriverId] = useState('')
@@ -67,7 +61,6 @@ export default function Delivery() {
   }, [availableDrivers, selectedDriverId])
 
   const closeModal = useCallback(() => {
-    setSelectedDelivery(null)
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
       next.delete('mode')
@@ -75,19 +68,6 @@ export default function Delivery() {
       return next
     }, { replace: true })
   }, [setSearchParams])
-
-  useEffect(() => {
-    if (deliveryId && mode === 'view') {
-      const delivery = deliveries.find(d => d.orderId === deliveryId) || null
-      setSelectedDelivery(delivery)
-    } else if (!deliveryId) {
-      setSelectedDelivery(null)
-    }
-  }, [deliveryId, mode, deliveries])
-
-  useEffect(() => {
-    fetchDeliveries()
-  }, [])
 
   const fetchDeliveries = async () => {
     setLoading(true)
@@ -101,6 +81,23 @@ export default function Delivery() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      setLoading(true)
+      try {
+        const data = await deliveryService.getDeliveries()
+        if (!cancelled) setDeliveries(data)
+      } catch {
+        if (!cancelled) toast.error('Failed to load deliveries')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
 
   const districts = useMemo(() => {
     const set = new Set(deliveries.map(d => d.district))
@@ -156,8 +153,9 @@ export default function Delivery() {
       setShowAssignDialog(false)
       closeModal()
       fetchDeliveries()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to assign driver')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to assign driver')
     } finally {
       setAssigning(false)
     }
@@ -170,8 +168,9 @@ export default function Delivery() {
       toast.success(`Status updated to ${STATUS_CONFIG[status].label}`)
       closeModal()
       fetchDeliveries()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update status')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update status')
     }
   }
 

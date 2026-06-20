@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 
 const REASON_MESSAGES: Record<string, string> = {
   session_expired: 'Your session has expired. Please sign in again.',
-  forbidden: 'You do not have permission to access that resource. Please sign in with a different account.',
+  forbidden: 'Access denied.',
   network_error: 'Unable to connect to the server. Please check your connection and try again.',
 };
 

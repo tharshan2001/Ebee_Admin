@@ -38,10 +38,16 @@ import './index.css'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
-  const [verifying, setVerifying] = useState(() => isAuthenticated);
+  const [verifying, setVerifying] = useState(() =>
+    isAuthenticated && !sessionStorage.getItem('av')
+  );
 
   useEffect(() => {
     if (!isAuthenticated) {
+      setVerifying(false);
+      return;
+    }
+    if (sessionStorage.getItem('av')) {
       setVerifying(false);
       return;
     }
@@ -51,11 +57,19 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       headers: { Authorization: `Bearer ${token}` },
     }).then((res) => {
       if (!res.ok) {
-        useAuthStore.getState().logout();
+        (window as any).__AUTH_TOKEN__ = null;
+        (window as any).__AUTH_ROLE__ = null;
+        localStorage.removeItem('auth-storage');
+        useAuthStore.setState({ user: null, token: null, isAuthenticated: false, error: null });
+      } else {
+        sessionStorage.setItem('av', '1');
       }
       setVerifying(false);
     }).catch(() => {
-      useAuthStore.getState().logout();
+      (window as any).__AUTH_TOKEN__ = null;
+      (window as any).__AUTH_ROLE__ = null;
+      localStorage.removeItem('auth-storage');
+      useAuthStore.setState({ user: null, token: null, isAuthenticated: false, error: null });
       setVerifying(false);
     });
   }, [isAuthenticated]);

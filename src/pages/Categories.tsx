@@ -1,5 +1,3 @@
-import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast';
@@ -142,147 +140,156 @@ export default function Categories() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
+      <div className="shrink-0 pb-5 space-y-4">
         {error && (
-          <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm border border-destructive/20">
+          <div className="p-3 bg-destructive/10 text-destructive rounded-xl text-sm border border-destructive/20">
             {error}
           </div>
         )}
 
         <div className="flex items-end gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search categories..."
-              className="w-full pl-8 h-8 text-sm"
+              className="w-full pl-9 h-9 text-sm rounded-full bg-muted/30 border-0 focus-visible:ring-1"
               value={search}
               onChange={(e) => updateSearchParams({ search: e.target.value || undefined, page: undefined })}
             />
           </div>
 
           <form onSubmit={handleCreate} className="flex items-end gap-3 ml-auto">
-          <div className="flex-1 max-w-sm">
-            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">New Category</label>
-            <Input
-              value={newName}
-              onChange={e => setNewName(e.target.value)}
-              placeholder="Category name"
-              className="h-8 text-sm"
-              disabled={creating}
-            />
-          </div>
-          <Button type="submit" disabled={creating || !newName.trim()} className="h-8 gap-1.5">
-            {creating ? (
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            ) : (
-              <Plus className="h-3.5 w-3.5" />
-            )}
-            Create
-          </Button>
-        </form>
+            <div className="flex-1 max-w-sm">
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">New Category</label>
+              <Input
+                value={newName}
+                onChange={e => setNewName(e.target.value)}
+                placeholder="Category name"
+                className="h-9 text-sm rounded-xl bg-muted/30 border-0 focus-visible:ring-1"
+                disabled={creating}
+                data-testid="category-name-input"
+              />
+            </div>
+            <Button type="submit" disabled={creating || !newName.trim()} className="h-9 gap-1.5 rounded-xl px-5" data-testid="category-create-button">
+              {creating ? (
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : (
+                <Plus className="h-3.5 w-3.5" />
+              )}
+              Create
+            </Button>
+          </form>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0 overflow-visible"><CardContent className="p-0">
-          <Table>
+        <Card className="border-border/50 shadow-sm rounded-2xl overflow-hidden">
+          <CardContent className="p-6">
+            <Table>
               <TableHeader>
-                <tr>
-                  <TableHead className="w-[60px]">#</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="text-right w-[160px]">Actions</TableHead>
+                <tr className="border-b border-border/50 text-xs text-muted-foreground">
+                  <TableHead className="w-[60px] font-medium">#</TableHead>
+                  <TableHead className="font-medium">Name</TableHead>
+                  <TableHead className="text-right w-[160px] font-medium">Actions</TableHead>
                 </tr>
               </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
+              <TableBody className="[&_tr:last-child]:border-0">
                 {loading ? (
-                  <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={3}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
+                  <tr className="border-b border-border/50">
+                    <TableCell colSpan={3}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
                   </tr>
                 ) : filteredCategories.length === 0 ? (
-                  <tr className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                  <tr className="border-b border-border/50">
                     <TableCell colSpan={3}>
-                    <div className="flex flex-col items-center justify-center py-8 text-center">
-                      <Tags className="h-8 w-8 text-muted-foreground/40 mb-2" />
-                      <EmptyState icon={Tags} title="No categories yet" size="sm" />
-                      <p className="text-xs text-muted-foreground/60 mt-1">Create your first category above</p>
-                    </div>
-                  </TableCell>
-                </tr>
-              ) : (
-                paginatedCategories.map((cat, idx) => (
-                  <tr key={cat.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell className="text-xs tabular-nums">{(currentPage - 1) * pageSize + idx + 1}</TableCell>
-                    <TableCell>
-                      {editingId === cat.id ? (
-                        <div className="flex items-center gap-1.5">
-                          <Input
-                            value={editName}
-                            onChange={e => setEditName(e.target.value)}
-                            className="h-7 text-sm max-w-xs"
-                            autoFocus
-                            onKeyDown={e => {
-                              if (e.key === 'Enter') handleRename(cat.id)
-                              if (e.key === 'Escape') cancelEditing()
-                            }}
-                          />
-                          <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="ghost"
-                            onClick={() => handleRename(cat.id)}
-                            disabled={savingId === cat.id || !editName.trim()}
-                            className="size-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="ghost"
-                            onClick={cancelEditing}
-                            className="size-7 text-muted-foreground hover:text-foreground"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
+                      <div className="flex flex-col items-center justify-center py-14 text-center">
+                        <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
+                          <Tags className="h-7 w-7 text-muted-foreground/50" />
                         </div>
-                      ) : (
-                        <span className="text-sm font-medium">{cat.name}</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-0.5">
-                        {editingId !== cat.id && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => startEditing(cat)}
-                              className="text-muted-foreground hover:text-foreground"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => setDeleteTarget(cat)}
-                              className="text-muted-foreground hover:text-destructive"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </>
-                        )}
+                        <EmptyState icon={Tags} title="No categories yet" size="sm" />
+                        <p className="text-xs text-muted-foreground mt-1">Create your first category above</p>
                       </div>
                     </TableCell>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </Table>
-        </CardContent></Card>
+                ) : (
+                  paginatedCategories.map((cat, idx) => (
+                    <tr key={cat.id} className="border-b border-border/50 transition-colors hover:bg-muted/30">
+                      <TableCell className="text-xs tabular-nums text-muted-foreground">{(currentPage - 1) * pageSize + idx + 1}</TableCell>
+                      <TableCell>
+                        {editingId === cat.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              value={editName}
+                              onChange={e => setEditName(e.target.value)}
+                              className="h-8 text-sm max-w-xs rounded-lg bg-background border-border/50"
+                              autoFocus
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') handleRename(cat.id)
+                                if (e.key === 'Escape') cancelEditing()
+                              }}
+                            />
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={() => handleRename(cat.id)}
+                              disabled={savingId === cat.id || !editName.trim()}
+                              className="size-7 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                            >
+                              {savingId === cat.id ? (
+                                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                              ) : (
+                                <Check className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={cancelEditing}
+                              className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-sm font-medium">{cat.name}</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-0.5">
+                          {editingId !== cat.id && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => startEditing(cat)}
+                                className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => setDeleteTarget(cat)}
+                                className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </tr>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
 
       {!loading && totalPages > 1 && (
-        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border/50 py-4 flex items-center justify-between text-sm text-muted-foreground">
           <p>
             Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, filteredCategories.length)} of {filteredCategories.length}
           </p>
@@ -292,7 +299,7 @@ export default function Categories() {
               size="sm"
               onClick={() => setPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
-              className="h-8"
+              className="h-8 rounded-lg border-border/50"
             >
               <ChevronLeft className="size-4" /> Previous
             </Button>
@@ -317,7 +324,7 @@ export default function Categories() {
                     key={page}
                     variant={page === currentPage ? 'default' : 'outline'}
                     size="sm"
-                    className="min-w-9 h-8 text-xs"
+                    className="min-w-9 h-8 text-xs rounded-lg border-border/50"
                     onClick={() => setPage(page)}
                   >
                     {page}
@@ -330,7 +337,7 @@ export default function Categories() {
               size="sm"
               onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
-              className="h-8"
+              className="h-8 rounded-lg border-border/50"
             >
               Next <ChevronRight className="size-4" />
             </Button>
@@ -339,7 +346,7 @@ export default function Categories() {
       )}
 
       <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null) }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle>Delete Category</DialogTitle>
             <DialogDescription>
@@ -347,8 +354,8 @@ export default function Categories() {
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+            <Button variant="outline" className="rounded-lg" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="destructive" className="rounded-lg" onClick={handleDelete} disabled={deleting}>
               {deleting ? 'Deleting...' : 'Delete'}
             </Button>
           </div>

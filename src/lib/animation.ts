@@ -10,14 +10,16 @@ export const fadeIn: Variants = {
   visible: { opacity: 1, transition: { duration: 0.3, ease: 'easeOut' } },
 }
 
+// Metric-card/page-content stagger is seen on every page load; keep it instant
+// so frequently-visited pages (Orders, Customers, Dashboard) feel snappy.
 export const staggerContainer: Variants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.05 } },
+  visible: { transition: { staggerChildren: 0 } },
 }
 
 export const staggerItem: Variants = {
-  hidden: { opacity: 0, transform: 'translateY(12px)' },
-  visible: { opacity: 1, transform: 'translateY(0)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } },
+  hidden: { opacity: 1 },
+  visible: { opacity: 1, transition: { duration: 0 } },
 }
 
 export const scaleOnTap = { scale: 0.97, transition: { duration: 0.1 } }

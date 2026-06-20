@@ -1,12 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { AnimatePresence } from 'motion/react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import Sidebar from './components/layout/Sidebar'
 import NotificationBell from './components/layout/NotificationBell'
 import RoleGuard from './components/layout/RoleGuard'
-import { AnimatedPage } from './components/layout/AnimatedPage'
 import Dashboard from './pages/Dashboard'
 import Agents from './pages/Agents'
 import Orders from './pages/Orders'
@@ -104,9 +102,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
           <NotificationBell />
         </header>
         <main className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8">
-          <AnimatePresence mode="wait">
-            <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
-          </AnimatePresence>
+          {children}
         </main>
       </div>
     </div>

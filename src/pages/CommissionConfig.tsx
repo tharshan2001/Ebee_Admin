@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'motion/react'
 import { toast } from '@/lib/toast'
 import { Percent, Save, Loader2, Check, Calendar, Tag, FileText, Activity, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -72,12 +71,7 @@ export default function CommissionConfig() {
   const hasChanges = config && parseFloat(commissionRate) !== config.commissionRate
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="space-y-6 max-w-3xl"
-    >
+    <div className="space-y-6 max-w-3xl">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-primary/10">
@@ -218,6 +212,6 @@ export default function CommissionConfig() {
           </Button>
         </CardFooter>
       </Card>
-    </motion.div>
+    </div>
   )
 }

@@ -18,6 +18,7 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
+import buzzPng from '@/assets/buzz.png'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type AvgDeliveryTime, type DeliverySummary, type DeliveryByDriver, type FailureReason, type CommissionSummary, type CommissionByAgent, type PendingAging, type AgentSummary, type AgentByDistrict, type DriverSummary, type DriverPerformance, type CustomerSummary, type CustomerByDistrict, type ProductSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
@@ -387,6 +388,7 @@ export default function Dashboard() {
 
           {loading ? (
             <>
+              <div className="h-6 bg-muted/30 animate-pulse rounded-md w-48" />
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
               </div>
@@ -396,6 +398,39 @@ export default function Dashboard() {
             </>
           ) : (
             <>
+              <section className="relative">
+                <div className="flex items-center gap-4">
+                  <div className="relative w-20 h-20 shrink-0">
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full" />
+                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full" />
+                    <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full" />
+                    <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full" />
+                    <img
+                      src={buzzPng}
+                      alt="Ebee"
+                      className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)]"
+                    />
+                    <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
+                    <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
+                  </div>
+                  <div>
+                    <h1 className="text-lg font-semibold text-foreground">
+                      {(() => {
+                        const hour = new Date().getHours()
+                        let greeting = 'Welcome back'
+                        if (hour < 12) greeting = 'Good morning'
+                        else if (hour < 17) greeting = 'Good afternoon'
+                        else greeting = 'Good evening'
+                        return greeting
+                      })()}, {user?.firstName || 'there'}!
+                    </h1>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      Here&rsquo;s your business overview for today.
+                    </p>
+                  </div>
+                </div>
+              </section>
+
               {/* ===== Headline KPIs ===== */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {[{

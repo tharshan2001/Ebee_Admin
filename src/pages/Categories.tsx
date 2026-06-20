@@ -28,6 +28,16 @@ export default function Categories() {
   const [error, setError] = useState<string | null>(null)
   const pageSize = 10
 
+  const trimmedName = newName.trim().toLowerCase()
+  const duplicateName = trimmedName
+    ? categories.find(c => c.name.toLowerCase() === trimmedName)?.name
+    : null
+
+  const editTrimmed = editName.trim().toLowerCase()
+  const editDuplicate = editTrimmed && editingId
+    ? categories.find(c => c.id !== editingId && c.name.toLowerCase() === editTrimmed)?.name
+    : null
+
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
@@ -86,7 +96,9 @@ export default function Categories() {
       await loadCategories()
       toast.success('Category created')
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to create category')
+      const msg = err.response?.data?.message || 'Failed to create category'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setCreating(false)
     }
@@ -115,7 +127,9 @@ export default function Categories() {
       await loadCategories()
       toast.success('Category renamed')
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to rename category')
+      const msg = err.response?.data?.message || 'Failed to rename category'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setSavingId(null)
     }
@@ -132,7 +146,9 @@ export default function Categories() {
       await loadCategories()
       toast.success('Category deleted')
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to delete category')
+      const msg = err.response?.data?.message || 'Failed to delete category'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setDeleting(false)
     }
@@ -149,10 +165,10 @@ export default function Categories() {
 
         <div className="flex items-end gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               placeholder="Search categories..."
-              className="w-full pl-9 h-9 text-sm rounded-full bg-muted/30 border-0 focus-visible:ring-1"
+              className="pl-8 h-8 text-sm"
               value={search}
               onChange={(e) => updateSearchParams({ search: e.target.value || undefined, page: undefined })}
             />
@@ -160,17 +176,19 @@ export default function Categories() {
 
           <form onSubmit={handleCreate} className="flex items-end gap-3 ml-auto">
             <div className="flex-1 max-w-sm">
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">New Category</label>
               <Input
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
                 placeholder="Category name"
-                className="h-9 text-sm rounded-xl bg-muted/30 border-0 focus-visible:ring-1"
+                className="h-9 text-sm rounded-xl"
                 disabled={creating}
                 data-testid="category-name-input"
               />
+              {duplicateName && (
+                <p className="text-xs text-destructive mt-1">Category &#8220;{duplicateName}&#8221; already exists</p>
+              )}
             </div>
-            <Button type="submit" disabled={creating || !newName.trim()} className="h-9 gap-1.5 rounded-xl px-5" data-testid="category-create-button">
+            <Button type="submit" disabled={creating || !newName.trim() || !!duplicateName} className="h-9 gap-1.5 rounded-xl px-5" data-testid="category-create-button">
               {creating ? (
                 <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (
@@ -216,40 +234,45 @@ export default function Categories() {
                       <TableCell className="text-xs tabular-nums text-muted-foreground">{(currentPage - 1) * pageSize + idx + 1}</TableCell>
                       <TableCell>
                         {editingId === cat.id ? (
-                          <div className="flex items-center gap-1.5">
-                            <Input
-                              value={editName}
-                              onChange={e => setEditName(e.target.value)}
-                              className="h-8 text-sm max-w-xs rounded-lg bg-background border-border/50"
-                              autoFocus
-                              onKeyDown={e => {
-                                if (e.key === 'Enter') handleRename(cat.id)
-                                if (e.key === 'Escape') cancelEditing()
-                              }}
-                            />
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="ghost"
-                              onClick={() => handleRename(cat.id)}
-                              disabled={savingId === cat.id || !editName.trim()}
-                              className="size-7 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                            >
-                              {savingId === cat.id ? (
-                                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                              ) : (
-                                <Check className="h-3.5 w-3.5" />
-                              )}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="ghost"
-                              onClick={cancelEditing}
-                              className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </Button>
+                          <div className="flex flex-col gap-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                value={editName}
+                                onChange={e => setEditName(e.target.value)}
+                                className="h-8 text-sm max-w-xs rounded-lg bg-background border-border/50"
+                                autoFocus
+                                onKeyDown={e => {
+                                  if (e.key === 'Enter') handleRename(cat.id)
+                                  if (e.key === 'Escape') cancelEditing()
+                                }}
+                              />
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                onClick={() => handleRename(cat.id)}
+                                disabled={savingId === cat.id || !editName.trim() || !!editDuplicate}
+                                className="size-7 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                              >
+                                {savingId === cat.id ? (
+                                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                ) : (
+                                  <Check className="h-3.5 w-3.5" />
+                                )}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                onClick={cancelEditing}
+                                className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                            {editDuplicate && (
+                              <p className="text-xs text-destructive">Category &ldquo;{editDuplicate}&rdquo; already exists</p>
+                            )}
                           </div>
                         ) : (
                           <span className="text-sm font-medium">{cat.name}</span>

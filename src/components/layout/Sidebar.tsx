@@ -18,9 +18,10 @@ import {
   LogOut,
   Receipt,
   Package,
+  Cog,
+  HandCoins,
+  Rocket,
 } from 'lucide-react'
-import { IconCoins, IconSettingsCog } from '@tabler/icons-react'
-import { RocketLaunch } from '@nine-thirty-five/material-symbols-react/outlined/700'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -57,7 +58,7 @@ function useFilteredSections() {
     },
     {
       name: 'Operations',
-      icon: IconSettingsCog,
+      icon: Cog,
       items: [
         {
           name: 'Products',
@@ -84,9 +85,9 @@ function useFilteredSections() {
     },
     {
       name: 'Finance',
-      icon: IconCoins,
+      icon: HandCoins,
       items: [
-        { name: 'Commissions', href: '/commissions', icon: IconCoins },
+        { name: 'Commissions', href: '/commissions', icon: HandCoins },
         { name: 'Expenses', href: '/expenses', icon: Receipt },
         { name: 'Reports', href: '/reports', icon: BarChart3 },
       ],
@@ -94,7 +95,7 @@ function useFilteredSections() {
     },
     {
       name: 'Tools',
-      icon: RocketLaunch,
+      icon: Rocket,
       items: [
         { name: 'Calendar', href: '/calendar', icon: CalendarDays },
         { name: 'Messaging', href: '/messaging', icon: Mails },

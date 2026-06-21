@@ -311,7 +311,7 @@ class ProductService {
   }
 
   async deactivateProduct(id: string): Promise<void> {
-    await api.delete<ApiResponse<void>>(`/products/${id}`);
+    await api.patch<ApiResponse<void>>(`/products/${id}/deactivate`);
   }
 
   async getInventoryByProduct(productId: string): Promise<InventoryResponse> {

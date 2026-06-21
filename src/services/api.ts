@@ -27,6 +27,23 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (value: unknown) => void;
+  reject: (reason: unknown) => void;
+}> = [];
+
+const processQueue = (error: unknown, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
 const REASON_MAP: Record<number, string> = {
   401: 'session_expired',
   403: 'forbidden',
@@ -36,7 +53,7 @@ let lastRateLimitToastAt = 0;
 
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     if (!error.response) {
       window.location.href = '/login?reason=network_error';
     } else if (error.response.status === 429) {
@@ -62,6 +79,48 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
       window.location.href = '/login?reason=forbidden';
+    } else if (error.response.status === 401) {
+      const originalRequest = error.config;
+      if (originalRequest && originalRequest.url !== '/auth/refresh') {
+        if (!isRefreshing) {
+          isRefreshing = true;
+          try {
+            const { authService } = await import('./authService');
+            const result = await authService.refreshToken();
+            const newToken = result.token;
+            if (newToken) {
+              (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ = newToken;
+              processQueue(null, newToken);
+              originalRequest.headers.Authorization = `Bearer ${newToken}`;
+              return api(originalRequest);
+            }
+          } catch (refreshError) {
+            processQueue(refreshError, null);
+            const w = window as unknown as Record<string, unknown>;
+            w.__AUTH_TOKEN__ = null;
+            w.__AUTH_ROLE__ = null;
+            localStorage.removeItem('auth-storage');
+            if (!window.location.pathname.startsWith('/login')) {
+              window.location.href = '/login?reason=session_expired';
+            }
+            return Promise.reject(refreshError);
+          } finally {
+            isRefreshing = false;
+          }
+        } else {
+          return new Promise((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          }).then((token) => {
+            if (originalRequest) {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+              return api(originalRequest);
+            }
+          });
+        }
+      }
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login?reason=session_expired';
+      }
     } else {
       const reason = REASON_MAP[error.response.status];
       if (reason) {

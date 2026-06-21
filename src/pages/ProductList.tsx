@@ -167,11 +167,6 @@ export default function ProductList() {
     navigate(`/products/new`)
   }
 
-  const openEdit = () => {
-    if (!selectedProduct) return
-    navigate(`/products/${selectedProduct.id}/edit`)
-  }
-
   const openStock = () => {
     if (!selectedProduct) return
     setStockAdjust({ quantity: '', movementType: 'IN', notes: '' })
@@ -442,12 +437,6 @@ export default function ProductList() {
               </section>
 
               <div className="flex gap-2 pt-1">
-                <Button size="sm" variant="outline" onClick={() => window.open(`/products/${selectedProduct?.id}`, '_blank', 'noopener,noreferrer')}>
-                  <ExternalLink /> Open Page
-                </Button>
-                <Button size="sm" onClick={openEdit}>
-                  <Pencil /> Edit
-                </Button>
                 <Button size="sm" variant="secondary" onClick={openStock}>
                   <Package /> Manage Stock
                 </Button>

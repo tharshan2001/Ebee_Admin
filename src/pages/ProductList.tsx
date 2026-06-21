@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { productService, type ProductResponse, type StockMovementResponse } from '../services/productService';
-
+import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
@@ -50,6 +50,11 @@ export default function ProductList() {
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
   const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number }>({ total: 0, active: 0, lowStock: 0 });
+  const [allCategories, setAllCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    categoryService.getAll().then(cats => setAllCategories(cats.map(c => c.name))).catch(() => {});
+  }, [])
 
   const [stockAdjust, setStockAdjust] = useState({
     quantity: '',
@@ -134,9 +139,8 @@ export default function ProductList() {
   }, [mode, selectedProduct])
 
   const categories = useMemo(() => {
-    const cats = new Set(products.map(p => p.category));
-    return ['all', ...Array.from(cats)];
-  }, [products]);
+    return ['all', ...allCategories];
+  }, [allCategories]);
 
   const filteredProducts = useMemo(() => {
     let result = products;

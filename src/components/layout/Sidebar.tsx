@@ -19,7 +19,8 @@ import {
   Receipt,
   Package,
 } from 'lucide-react'
-import { IconCoins, IconSettingsCog, IconJetpack } from '@tabler/icons-react'
+import { IconCoins, IconSettingsCog } from '@tabler/icons-react'
+import { RocketLaunch } from '@nine-thirty-five/material-symbols-react/outlined/700'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -93,7 +94,7 @@ function useFilteredSections() {
     },
     {
       name: 'Tools',
-      icon: IconJetpack,
+      icon: RocketLaunch,
       items: [
         { name: 'Calendar', href: '/calendar', icon: CalendarDays },
         { name: 'Messaging', href: '/messaging', icon: Mails },

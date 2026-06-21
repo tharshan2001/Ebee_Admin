@@ -187,7 +187,7 @@ export default function Sidebar() {
   }, [activeSection])
 
   useEffect(() => {
-    setSelectedSection(null)
+    setSelectedSection(null) // eslint-disable-line react-hooks/set-state-in-effect
   }, [location.pathname])
 
   const staggerContainer = {
@@ -210,27 +210,25 @@ export default function Sidebar() {
 
           {sectionIcons.map((section) => (
             <Tooltip key={section.name}>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={() => {
-                    const entry = flattenedSections.find(s => s.name === section.name)
-                    if (!entry) return
-                    if (entry.items.length === 1 && entry.items[0].href) {
-                      window.location.href = entry.items[0].href
-                      setSelectedSection(null)
-                    } else {
-                      setSelectedSection(prev => prev === section.name ? null : section.name)
-                    }
-                  }}
-                  className={cn(
-                    'w-11 h-11 grid place-items-center rounded-lg transition-colors mb-0.5 ebee-sidebar__icon-btn',
-                    activeSection === section.name
-                      ? 'bg-sidebar-accent text-sidebar-accent-foreground ebee-sidebar__icon-btn--active'
-                      : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                  )}
-                >
-                  <section.icon className="h-5 w-5" />
-                </button>
+              <TooltipTrigger
+                onClick={() => {
+                  const entry = flattenedSections.find(s => s.name === section.name)
+                  if (!entry) return
+                  if (entry.items.length === 1 && entry.items[0].href) {
+                    window.location.href = entry.items[0].href
+                    setSelectedSection(null)
+                  } else {
+                    setSelectedSection(prev => prev === section.name ? null : section.name)
+                  }
+                }}
+                className={cn(
+                  'w-11 h-11 grid place-items-center rounded-lg transition-colors mb-0.5 ebee-sidebar__icon-btn',
+                  activeSection === section.name
+                    ? 'bg-sidebar-accent text-sidebar-accent-foreground ebee-sidebar__icon-btn--active'
+                    : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                )}
+              >
+                <section.icon className="h-5 w-5" />
               </TooltipTrigger>
               <TooltipContent side="right" sideOffset={8}>
                 {section.name}

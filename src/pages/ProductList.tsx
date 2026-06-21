@@ -1,10 +1,10 @@
 import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { productService, type ProductResponse, type StockMovementResponse, type UpdateProductRequest } from '../services/productService';
-import { categoryService, type Category } from '../services/categoryService';
+import { productService, type ProductResponse, type StockMovementResponse } from '../services/productService';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
@@ -14,11 +14,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableCell, TableHead, TableHeader } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, Upload, FileText, AlertCircle, ExternalLink } from 'lucide-react';
+import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, AlertCircle, ExternalLink } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
 import { DiscountDetails } from '../components/DiscountDetails';
@@ -50,22 +49,7 @@ export default function ProductList() {
   const [totalPagesState, setTotalPagesState] = useState(1);
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
-  const [activeCategories, setActiveCategories] = useState<Category[]>([]);
   const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number }>({ total: 0, active: 0, lowStock: 0 });
-
-  const [formData, setFormData] = useState({
-    name: '',
-    itemCode: '',
-    category: '',
-    price: '',
-    costPrice: '',
-    description: '',
-    maxDiscountType: '',
-    maxDiscountValue: '',
-  });
-  const [images, setImages] = useState<File[]>([]);
-  const [urlsToRemove, setUrlsToRemove] = useState<string[]>([]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [stockAdjust, setStockAdjust] = useState({
     quantity: '',
@@ -78,7 +62,7 @@ export default function ProductList() {
 
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
   const [productConfirm, setProductConfirm] = useState<{ action: 'activate' | 'deactivate'; product: ProductResponse } | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+
 
   const pageSize = 10;
 
@@ -180,28 +164,12 @@ export default function ProductList() {
   }
 
   const openCreate = () => {
-    setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '', maxDiscountType: '', maxDiscountValue: '' });
-    setImages([]);
-    categoryService.getAll().then(setActiveCategories).catch(() => {});
-    navigate(`/products?mode=create&${buildListParams()}`)
+    navigate(`/products/new`)
   }
 
   const openEdit = () => {
     if (!selectedProduct) return
-    setFormData({
-      name: selectedProduct.name,
-      itemCode: selectedProduct.itemCode,
-      category: selectedProduct.category,
-      price: selectedProduct.price.toString(),
-      costPrice: selectedProduct.costPrice.toString(),
-      description: selectedProduct.description || '',
-      maxDiscountType: selectedProduct.maxDiscountType || '',
-      maxDiscountValue: selectedProduct.maxDiscountValue != null ? selectedProduct.maxDiscountValue.toString() : '',
-    });
-    setImages([]);
-    setUrlsToRemove([]);
-    categoryService.getAll().then(setActiveCategories).catch(() => {});
-    navigate(`/products?mode=edit&productId=${selectedProduct.id}&${buildListParams()}`)
+    navigate(`/products/${selectedProduct.id}/edit`)
   }
 
   const openStock = () => {
@@ -225,64 +193,6 @@ export default function ProductList() {
   const handleFilterChange = (updates: Record<string, string | undefined>) => {
     updateSearchParams({ ...updates, page: undefined })
   }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submitting) return;
-    setSubmitting(true);
-    try {
-      const baseData: Record<string, unknown> = {
-        name: formData.name.trim(),
-        category: formData.category.trim(),
-        price: parseFloat(formData.price),
-        costPrice: parseFloat(formData.costPrice),
-        description: formData.description.trim(),
-      };
-      // Attach max-discount cap if both type and value are provided.
-      // Empty value clears the cap (admin can clear an existing max discount).
-      if (formData.maxDiscountType && formData.maxDiscountValue) {
-        baseData.maxDiscountType = formData.maxDiscountType;
-        baseData.maxDiscountValue = parseFloat(formData.maxDiscountValue);
-      } else if (mode === 'edit') {
-        // Allow clearing an existing max discount in edit mode by submitting empty
-        baseData.maxDiscountType = null;
-        baseData.maxDiscountValue = null;
-      }
-
-      if (mode === 'edit' && productId) {
-        const updateData: UpdateProductRequest = { ...baseData, itemCode: formData.itemCode.trim() };
-        if (images && images.length > 0) updateData.images = images;
-        if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove;
-        await productService.updateProduct(productId, updateData);
-        toast.success('Product updated');
-      } else {
-        const createData = { ...baseData, itemCode: formData.itemCode.trim() };
-        if (images && images.length > 0) (createData as Record<string, unknown>).images = images;
-        await productService.createProduct(createData);
-        toast.success('Product created');
-      }
-
-      setFormData({ name: '', itemCode: '', category: '', price: '', costPrice: '', description: '', maxDiscountType: '', maxDiscountValue: '' });
-      setImages([]);
-      setUrlsToRemove([]);
-
-      const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
-      const pageData = search
-        ? await productService.getAllProductsPaginated(params)
-        : showActiveOnly
-          ? await productService.getActiveProductsPaginated(params)
-          : await productService.getAllProductsPaginated(params);
-      setProducts(pageData.content);
-      setTotalElements(pageData.totalElements);
-      setTotalPagesState(pageData.totalPages);
-      closeModal()
-    } catch (error) {
-      console.error('[Products] Failed to save product:', error);
-      toast.error('Failed to save product. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleDelete = async (id: string) => {
     try {
@@ -350,9 +260,7 @@ export default function ProductList() {
     }
   };
 
-  const showCreateModal = mode === 'create'
   const showViewDialog = mode === 'view' && !!selectedProduct
-  const showEditModal = mode === 'edit' && !!selectedProduct
   const showStockModal = mode === 'stock' && !!selectedProduct
 
   return (
@@ -428,234 +336,6 @@ export default function ProductList() {
           </motion.div>
         </motion.div>
       </div>
-
-      <Dialog open={showCreateModal || showEditModal} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <div>
-              <DialogTitle className="text-base">{showEditModal ? 'Edit Product' : 'Create Product'}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">{showEditModal ? 'Update product details and images' : 'Fill in the product details below'}</p>
-            </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="px-5 py-3 space-y-2 overflow-y-auto max-h-[60vh]">
-
-            {/* Basic Information */}
-            <section>
-              <div className="flex items-center gap-2 mb-1.5">
-                <Package className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
-              </div>
-              <div className="space-y-1.5">
-                <div>
-                  <Label htmlFor="name" className="text-[11px] text-muted-foreground mb-0.5 block">Name *</Label>
-                  <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-7 text-xs" data-testid="product-name" />
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <div>
-                    <Label htmlFor="itemCode" className="text-[11px] text-muted-foreground mb-0.5 block">Item Code *</Label>
-                    <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={showEditModal} placeholder="e.g., PRD-001" className="h-7 text-xs" data-testid="product-item-code" />
-                  </div>
-                  <div>
-                    <Label htmlFor="category" className="text-[11px] text-muted-foreground mb-0.5 block">Category *</Label>
-                    <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
-                      <SelectTrigger className="h-7 text-xs" data-testid="product-category">
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {activeCategories.map(cat => (
-                          <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <Separator />
-
-            {/* Pricing */}
-            <section>
-              <div className="flex items-center gap-2 mb-1.5">
-                <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Pricing</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <div>
-                  <Label htmlFor="price" className="text-[11px] text-muted-foreground mb-0.5 block">Price (LKR) *</Label>
-                  <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-7 text-xs" data-testid="product-price" />
-                </div>
-                <div>
-                  <Label htmlFor="costPrice" className="text-[11px] text-muted-foreground mb-0.5 block">Cost Price (LKR) *</Label>
-                  <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-7 text-xs" data-testid="product-cost-price" />
-                </div>
-              </div>
-            </section>
-
-            {/* Per-Order Discount Cap */}
-            <section>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Discount Cap</span>
-                <span className="text-[10px] text-muted-foreground/70">(optional)</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <div>
-                  <Label htmlFor="maxDiscountType" className="text-[11px] text-muted-foreground mb-0.5 block">Type</Label>
-                  <Select
-                    value={formData.maxDiscountType || '_none'}
-                    onValueChange={(v) => setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : v, maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue })}
-                  >
-                    <SelectTrigger className="h-7 text-xs" data-testid="product-max-discount-type">
-                      <SelectValue placeholder="No cap" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="_none">No cap</SelectItem>
-                      <SelectItem value="PERCENTAGE">PERCENTAGE</SelectItem>
-                      <SelectItem value="FIXED">FIXED</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="maxDiscountValue" className="text-[11px] text-muted-foreground mb-0.5 block">
-                    Max Value {formData.maxDiscountType === 'PERCENTAGE' ? '(%)' : formData.maxDiscountType === 'FIXED' ? '(LKR)' : ''}
-                  </Label>
-                  <Input
-                    id="maxDiscountValue"
-                    type="number"
-                    step={formData.maxDiscountType === 'PERCENTAGE' ? '1' : '0.01'}
-                    min="0"
-                    max={formData.maxDiscountType === 'PERCENTAGE' ? '100' : undefined}
-                    value={formData.maxDiscountValue}
-                    onChange={(e) => setFormData({ ...formData, maxDiscountValue: e.target.value })}
-                    disabled={!formData.maxDiscountType}
-                    placeholder={formData.maxDiscountType ? 'e.g. 20' : 'select type first'}
-                    className="h-7 text-xs"
-                    data-testid="product-max-discount-value"
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Description */}
-            <section>
-              <div className="flex items-center gap-2 mb-1.5">
-                <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
-              </div>
-              <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={1} placeholder="Product description..." className="text-xs min-h-[28px]" />
-            </section>
-
-            <Separator />
-
-            {/* Images */}
-            <section>
-              <div className="flex items-center gap-2 mb-1.5">
-                <Image className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images</span>
-                <span className="text-[10px] text-muted-foreground/70">(max 10)</span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-1.5">
-                {(() => {
-                  const existingUrls = showEditModal && selectedProduct
-                    ? selectedProduct.imageUrls.filter(url => !urlsToRemove.includes(url))
-                    : []
-                  const existingCount = existingUrls.length
-                  const totalCount = existingCount + images.length
-
-                  const emptySlots = Math.max(4 - totalCount, 0)
-                  return Array.from({ length: totalCount + emptySlots }).map((_, i) => {
-                    const isExisting = i < existingCount
-                    const isNew = !isExisting && i < totalCount
-
-                    if (isExisting) {
-                      return (
-                        <div key={`existing-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted group">
-                          <img src={existingUrls[i]} alt="" className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => setUrlsToRemove([...urlsToRemove, existingUrls[i]])}
-                            className="absolute top-0.5 right-0.5 w-4 h-4 bg-destructive text-white rounded-full text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/80"
-                            title="Remove image"
-                          >
-                            &times;
-                          </button>
-                          <span className="absolute bottom-0.5 left-0.5 bg-black/60 text-[8px] text-white px-1 py-0.5 rounded">Existing</span>
-                        </div>
-                      )
-                    }
-
-                    if (isNew) {
-                      const fileIdx = i - existingCount
-                      const file = images[fileIdx]
-                      return (
-                        <div key={`new-${i}`} className="relative aspect-square rounded overflow-hidden border bg-muted group">
-                          <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))}
-                            className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/60 text-white rounded-full text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
-                          >
-                            &times;
-                          </button>
-                        </div>
-                      )
-                    }
-
-                    return (
-                      <button
-                        type="button"
-                        key={`empty-${i}`}
-                        onClick={() => fileInputRef.current?.click()}
-                        className="aspect-square rounded border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-0.5 hover:border-primary/50 hover:bg-muted/30 transition-colors"
-                      >
-                        <Upload className="h-3.5 w-3.5 text-muted-foreground/40" />
-                        <span className="text-[8px] text-muted-foreground/40">Slot {i + 1}</span>
-                      </button>
-                    )
-                  })
-                })()}
-              </div>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*"
-                onChange={(e) => {
-                  const newFiles = Array.from(e.target.files || [])
-                  const existingUrls = showEditModal && selectedProduct
-                    ? selectedProduct.imageUrls.filter(url => !urlsToRemove.includes(url))
-                    : []
-                  const existingCount = existingUrls.length
-                  const remaining = 10 - existingCount - images.length
-                  if (newFiles.length <= remaining) {
-                    setImages([...images, ...newFiles])
-                  } else {
-                    toast.error(`Maximum 10 images allowed. You can add ${remaining} more.`)
-                  }
-                  e.target.value = ''
-                }}
-                className="hidden"
-              />
-            </section>
-
-          </form>
-
-          <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
-            <Button type="button" variant="ghost" onClick={closeModal}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={submitting} onClick={handleSubmit} data-testid="product-submit">
-              {submitting ? 'Saving...' : showEditModal ? 'Update Product' : 'Create Product'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={showViewDialog} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
@@ -1029,17 +709,7 @@ export default function ProductList() {
                         <Package className="size-3.5" />
                       </Button>
                       <Button variant="ghost" size="icon-sm" onClick={() => {
-                        setFormData({
-                          name: product.name,
-                          itemCode: product.itemCode,
-                          category: product.category,
-                          price: product.price.toString(),
-                          costPrice: product.costPrice.toString(),
-                          description: product.description || '',
-                        });
-                        setImages([]);
-                        categoryService.getAll().then(setActiveCategories).catch(() => {});
-                        navigate(`/products?mode=edit&productId=${product.id}&${buildListParams()}`)
+                        navigate(`/products/${product.id}/edit`)
                       }}>
                         <Pencil className="size-3.5" />
                       </Button>

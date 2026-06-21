@@ -20,6 +20,7 @@ import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import Calendar from './pages/Calendar'
 import ProductList from './pages/ProductList'
+import ProductForm from './pages/ProductForm'
 import ProductDetails from './pages/ProductDetails'
 import Categories from './pages/Categories'
 import Messaging from './pages/Messaging'
@@ -302,6 +303,30 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <ProductList />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/products/new"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <ProductForm />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/products/:productId/edit"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <ProductForm />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

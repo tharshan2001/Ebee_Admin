@@ -13,7 +13,7 @@ export class ProductsPage extends BasePage {
     await this.goto('/products')
     await this.expectHeading(/products/i)
     await this.clickByTestId('add-product-button')
-    await expect(this.page.getByRole('dialog')).toBeVisible()
+    await this.expectHeading(/create product/i)
 
     await this.fillByTestId('product-name', data.name)
     await this.fillByTestId('product-item-code', data.itemCode)
@@ -30,7 +30,6 @@ export class ProductsPage extends BasePage {
       await this.fillByTestId('product-max-discount-value', data.maxDiscount.value)
     }
 
-    await this.page.getByTestId('product-submit').scrollIntoViewIfNeeded()
     await this.clickByTestId('product-submit')
 
     await expect(this.page.getByText(data.name)).toBeVisible()

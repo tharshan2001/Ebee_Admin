@@ -150,12 +150,14 @@ class ProductService {
     return extractContent(data.data);
   }
 
-  async getAllProductsPaginated(params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<ProductResponse>> {
+  async getAllProductsPaginated(params?: { page?: number; size?: number; sort?: string; search?: string; category?: string; stock?: string }): Promise<PageResponse<ProductResponse>> {
     const queryParams = new URLSearchParams();
     if (params?.page !== undefined) queryParams.set('page', String(params.page));
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.search) queryParams.set('search', params.search);
+    if (params?.category) queryParams.set('category', params.category);
+    if (params?.stock) queryParams.set('stock', params.stock);
     const query = queryParams.toString();
     const { data } = await api.get<ApiResponse<PageResponse<ProductResponse> | ProductResponse[]>>(`/products${query ? '?' + query : ''}`);
     return data.data as PageResponse<ProductResponse>;
@@ -167,11 +169,13 @@ class ProductService {
     return extractContent(data.data);
   }
 
-  async getActiveProductsPaginated(params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<ProductResponse>> {
+  async getActiveProductsPaginated(params?: { page?: number; size?: number; sort?: string; category?: string; stock?: string }): Promise<PageResponse<ProductResponse>> {
     const queryParams = new URLSearchParams();
     if (params?.page !== undefined) queryParams.set('page', String(params.page));
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
+    if (params?.category) queryParams.set('category', params.category);
+    if (params?.stock) queryParams.set('stock', params.stock);
     const query = queryParams.toString();
     const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>(`/products/active${query ? '?' + query : ''}`);
     return data.data!;

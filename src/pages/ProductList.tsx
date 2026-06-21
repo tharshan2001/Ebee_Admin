@@ -89,7 +89,9 @@ export default function ProductList() {
     const loadProducts = async () => {
       setLoading(true);
       try {
-        const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
+        const params: Record<string, string | number | undefined> = { page: currentPage - 1, size: pageSize, search: search || undefined };
+        if (categoryFilter !== 'all') params.category = categoryFilter;
+        if (stockFilter !== 'all') params.stock = stockFilter;
         const pageData = search
           ? await productService.getAllProductsPaginated(params)
           : showActiveOnly
@@ -105,7 +107,7 @@ export default function ProductList() {
       }
     };
     loadProducts();
-  }, [showActiveOnly, currentPage, search]);
+  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter]);
 
   useEffect(() => {
     productService.getProductStats()

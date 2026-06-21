@@ -430,7 +430,7 @@ export default function ProductList() {
       </div>
 
       <Dialog open={showCreateModal || showEditModal} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-y-auto max-h-[90vh]" showCloseButton={false}>
+        <DialogContent className="sm:max-w-xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
               <DialogTitle className="text-base">{showEditModal ? 'Edit Product' : 'Create Product'}</DialogTitle>
@@ -441,35 +441,37 @@ export default function ProductList() {
             </Button>
           </div>
 
-          <form onSubmit={handleSubmit} className="px-6 py-4 space-y-3">
+          <form onSubmit={handleSubmit} className="px-5 py-3 space-y-2 overflow-y-auto max-h-[60vh]">
 
             {/* Basic Information */}
             <section>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-1.5">
                 <Package className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1.5">
                 <div>
-                  <Label htmlFor="name" className="text-[11px] text-muted-foreground mb-1 block">Name *</Label>
+                  <Label htmlFor="name" className="text-[11px] text-muted-foreground mb-0.5 block">Name *</Label>
                   <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-7 text-xs" data-testid="product-name" />
                 </div>
-                <div>
-                  <Label htmlFor="itemCode" className="text-[11px] text-muted-foreground mb-1 block">Item Code *</Label>
-                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={showEditModal} placeholder="e.g., PRD-001" className="h-7 text-xs" data-testid="product-item-code" />
-                </div>
-                <div>
-                  <Label htmlFor="category" className="text-[11px] text-muted-foreground mb-1 block">Category *</Label>
-                  <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
-                    <SelectTrigger className="h-7 text-xs" data-testid="product-category">
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeCategories.map(cat => (
-                        <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <Label htmlFor="itemCode" className="text-[11px] text-muted-foreground mb-0.5 block">Item Code *</Label>
+                    <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required disabled={showEditModal} placeholder="e.g., PRD-001" className="h-7 text-xs" data-testid="product-item-code" />
+                  </div>
+                  <div>
+                    <Label htmlFor="category" className="text-[11px] text-muted-foreground mb-0.5 block">Category *</Label>
+                    <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
+                      <SelectTrigger className="h-7 text-xs" data-testid="product-category">
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activeCategories.map(cat => (
+                          <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
             </section>
@@ -478,37 +480,31 @@ export default function ProductList() {
 
             {/* Pricing */}
             <section>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-1.5">
                 <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Pricing</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 <div>
-                  <Label htmlFor="price" className="text-[11px] text-muted-foreground mb-1 block">Price (LKR) *</Label>
+                  <Label htmlFor="price" className="text-[11px] text-muted-foreground mb-0.5 block">Price (LKR) *</Label>
                   <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-7 text-xs" data-testid="product-price" />
                 </div>
                 <div>
-                  <Label htmlFor="costPrice" className="text-[11px] text-muted-foreground mb-1 block">Cost Price (LKR) *</Label>
+                  <Label htmlFor="costPrice" className="text-[11px] text-muted-foreground mb-0.5 block">Cost Price (LKR) *</Label>
                   <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-7 text-xs" data-testid="product-cost-price" />
                 </div>
               </div>
             </section>
 
-            <Separator />
-
             {/* Per-Order Discount Cap */}
             <section>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Per-Order Discount Cap</span>
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Discount Cap</span>
                 <span className="text-[10px] text-muted-foreground/70">(optional)</span>
               </div>
-              <p className="text-[11px] text-muted-foreground mb-2">
-                When set, admin can apply a per-item discount (up to this cap) at order time.
-                Leave empty to disallow per-order discounts.
-              </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 <div>
-                  <Label htmlFor="maxDiscountType" className="text-[11px] text-muted-foreground mb-1 block">Type</Label>
+                  <Label htmlFor="maxDiscountType" className="text-[11px] text-muted-foreground mb-0.5 block">Type</Label>
                   <Select
                     value={formData.maxDiscountType || '_none'}
                     onValueChange={(v) => setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : v, maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue })}
@@ -524,7 +520,7 @@ export default function ProductList() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="maxDiscountValue" className="text-[11px] text-muted-foreground mb-1 block">
+                  <Label htmlFor="maxDiscountValue" className="text-[11px] text-muted-foreground mb-0.5 block">
                     Max Value {formData.maxDiscountType === 'PERCENTAGE' ? '(%)' : formData.maxDiscountType === 'FIXED' ? '(LKR)' : ''}
                   </Label>
                   <Input
@@ -544,11 +540,9 @@ export default function ProductList() {
               </div>
             </section>
 
-            <Separator />
-
             {/* Description */}
             <section>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-1.5">
                 <FileText className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
               </div>
@@ -559,12 +553,13 @@ export default function ProductList() {
 
             {/* Images */}
             <section>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-1.5">
                 <Image className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images (max 10)</span>
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images</span>
+                <span className="text-[10px] text-muted-foreground/70">(max 10)</span>
               </div>
 
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 {(() => {
                   const existingUrls = showEditModal && selectedProduct
                     ? selectedProduct.imageUrls.filter(url => !urlsToRemove.includes(url))
@@ -572,7 +567,8 @@ export default function ProductList() {
                   const existingCount = existingUrls.length
                   const totalCount = existingCount + images.length
 
-                  return Array.from({ length: 10 }).map((_, i) => {
+                  const emptySlots = Math.max(4 - totalCount, 0)
+                  return Array.from({ length: totalCount + emptySlots }).map((_, i) => {
                     const isExisting = i < existingCount
                     const isNew = !isExisting && i < totalCount
 

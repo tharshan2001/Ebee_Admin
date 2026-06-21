@@ -4,7 +4,7 @@ import { staggerContainer, staggerItem } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
 import {
   TrendingUp, ShoppingCart, Cookie, Users, Truck,
-  Activity, BarChart3,
+  Activity, BarChart3, Trophy,
   ChevronLeft, ChevronRight, Receipt, CircleDollarSign, Wallet,
   UserCheck, XCircle, Archive, Download,
 } from 'lucide-react'
@@ -18,7 +18,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import buzzPng from '@/assets/buzz.png'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
-import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type DeliverySummary, type FailureReason, type CommissionByAgent, type DriverPerformance, type CustomerSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary } from '@/services/reportService'
+import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type DeliverySummary, type FailureReason, type CommissionByAgent, type DriverPerformance, type CustomerSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
 import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
 
@@ -121,6 +121,7 @@ export default function Dashboard() {
   const [commissionLiability, setCommissionLiability] = useState<CommissionLiability | null>(null)
   const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
   const [todayOrders, setTodayOrders] = useState<OrderResponse[]>([])
+  const [leaderboard, setLeaderboard] = useState<AgentLeaderboardEntry[]>([])
 
   const EXPORT_CONFIG = {
     topCustomers: {
@@ -290,10 +291,11 @@ export default function Dashboard() {
       reportService.getProfitLoss(period),
       reportService.getCommissionLiability(),
       reportService.getActivityAuditSummary(period),
+      reportService.getLeaderboard(),
       orderService.getAllOrders(),
       prevPromise,
     ]).then((results) => {
-      const [r0, r1, r2, r3, r4, r5, , r7, , r9, , r11, , , , , r16, r17, , , r20, r21, r22, r23, r24, r25, r26, r27, r28] = results
+      const [r0, r1, r2, r3, r4, r5, , r7, , r9, , r11, , , , , r16, r17, , , r20, r21, r22, r23, r24, r25, r26, r27, r28, r29] = results
       if (r0.status === 'fulfilled') setSalesSummary(r0.value)
       if (r1.status === 'fulfilled') setSalesTrend(r1.value)
       if (r2.status === 'fulfilled') setSalesBySource(r2.value)
@@ -317,6 +319,7 @@ export default function Dashboard() {
         setTodayOrders(r27.value.filter((o: OrderResponse) => o.createdAt.startsWith(today)).reverse().slice(0, 10))
       }
       if (r28.status === 'fulfilled') setPrevSalesSummary(r28.value)
+      if (r29.status === 'fulfilled') setLeaderboard(r29.value)
     }).finally(() => setLoading(false))
   }, [period])
 
@@ -679,6 +682,53 @@ export default function Dashboard() {
                               <TableCell className="text-xs font-medium">{c.customerName}</TableCell>
                               <TableCell className="text-xs text-right tabular-nums">{c.orderCount}</TableCell>
                               <TableCell className="text-xs text-right tabular-nums">LKR {fmt(c.totalSpent)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </CardContent>
+                </Card>
+
+              </div>
+
+              {/* ===== Leaderboard + Today's Orders ===== */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Agent Leaderboard */}
+                <Card>
+                  <CardHeader><CardTitle>Top Agents</CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    {leaderboard.length === 0 ? (
+                      <div className="p-6"><EmptyState icon={Trophy} title="No leaderboard data" /></div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-8">#</TableHead>
+                            <TableHead>Agent</TableHead>
+                            <TableHead className="text-right">Orders</TableHead>
+                            <TableHead className="text-right">Revenue</TableHead>
+                            <TableHead className="text-right">Commission</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {leaderboard.map((a) => (
+                            <TableRow key={a.agentId} className={a.currentUser ? 'bg-primary/5' : ''}>
+                              <TableCell className="text-xs">
+                                {a.rank === 1 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
+                                 a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-gray-400" /> :
+                                 a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-amber-700" /> :
+                                 <span className="text-muted-foreground">{a.rank}</span>}
+                              </TableCell>
+                              <TableCell className="text-xs font-medium">
+                                <div className="flex items-center gap-1.5">
+                                  {a.agentName}
+                                  {a.currentUser && <span className="text-[10px] px-1 py-0.5 rounded bg-primary/10 text-primary font-medium">You</span>}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">{a.totalOrders}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalRevenue)}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalCommission)}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>

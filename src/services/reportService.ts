@@ -232,6 +232,19 @@ export interface ActivityAuditSummary {
   period: PeriodRange
 }
 
+export interface AgentLeaderboardEntry {
+  rank: number
+  agentId: string
+  agentCode: string
+  agentName: string
+  district: string
+  totalOrders: number
+  totalRevenue: number
+  totalCommission: number
+  avgOrderValue: number
+  currentUser: boolean
+}
+
 export const reportService = {
   // #1
   getSalesSummary: (period?: string) =>
@@ -367,4 +380,9 @@ export const reportService = {
   getActivityAuditSummary: (period?: string) =>
     api.get<ApiResponse<ActivityAuditSummary>>('/reports/activity/audit-summary', { params: { period } })
       .then(r => r.data.data!),
+
+  // #28
+  getLeaderboard: (metric = 'revenue', limit = 5) =>
+    api.get<ApiResponse<AgentLeaderboardEntry[]>>('/sales/leaderboard', { params: { metric, limit } })
+      .then(r => r.data.data ?? []),
 }

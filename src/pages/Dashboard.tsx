@@ -353,7 +353,7 @@ export default function Dashboard() {
             <>
               <section className="relative flex items-center justify-between pb-6">
                 <div className="flex items-center gap-4">
-                  <div className="border-l-2 border-amber-500/60 pl-4">
+                  <div className="pl-4">
                   <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
                     {(() => {
                       const hour = new Date().getHours()
@@ -363,9 +363,9 @@ export default function Dashboard() {
                       else greeting = 'Good evening'
                       return greeting
                     })()},{' '}
-                    <span className="bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">{user?.firstName || 'there'}</span>!
+                    <span className="bg-gradient-to-r from-yellow-400 to-yellow-500 bg-clip-text text-transparent">{user?.firstName || 'there'}</span>!
                   </h1>
-                  <p className="text-sm text-muted-foreground mt-2">
+                  <p className="text-sm text-muted-foreground mt-1">
                     Here&rsquo;s your business overview for today
                   </p>
                 </div>
@@ -429,15 +429,15 @@ export default function Dashboard() {
                         transition={{
                           duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                         }}
-                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full"
+                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-yellow-500/15 blur-2xl rounded-full"
                       />
                       <img
                         src={buzzPng}
                         alt="Ebee"
                         className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)] relative"
                       />
-                      <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
-                      <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
+                      <div className="absolute inset-0 bg-yellow-300/10 blur-xl rounded-full -z-10 scale-110" />
+                      <div className="absolute inset-2 bg-yellow-300/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
                     </motion.div>
                   </motion.div>
                 </div>
@@ -469,7 +469,7 @@ export default function Dashboard() {
                   icon: Archive, color: 'bg-rose-500',
                 }, {
                   title: 'Commission', value: s ? fmtCompact(s.totalCommission) : 'LKR 0',
-                  icon: Cookie, color: 'bg-amber-500/60',
+                  icon: Cookie, color: 'bg-yellow-400/60',
                   change: s ? pctChange(s.totalCommission, prevSalesSummary?.totalCommission ?? 0) : undefined,
                 }].map((kpi) => (
                   <motion.div key={kpi.title} variants={staggerItem}>
@@ -617,7 +617,7 @@ export default function Dashboard() {
                     <div className="space-y-1 text-xs">
                       <div className="flex justify-between"><span className="text-muted-foreground">Stock Qty</span><span className="tabular-nums font-medium">{inv?.totalStockQty ?? 0}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Stock Value</span><span className="tabular-nums font-medium">{inv ? fmtCompact(inv.totalStockValue) : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Low Stock</span><span className="tabular-nums font-medium text-amber-600">{inv?.lowStockCount ?? 0}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Low Stock</span><span className="tabular-nums font-medium text-yellow-500">{inv?.lowStockCount ?? 0}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Out of Stock</span><span className="tabular-nums font-medium text-destructive">{inv?.outOfStockCount ?? 0}</span></div>
                     </div>
                   </CardContent>
@@ -647,15 +647,15 @@ export default function Dashboard() {
                 <Card>
                   <CardContent className="p-4">
                     <div className="flex items-center gap-2 mb-3">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-100">
-                        <Wallet className="h-3.5 w-3.5 text-amber-600" />
+                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-yellow-100">
+                        <Wallet className="h-3.5 w-3.5 text-yellow-500" />
                       </div>
                       <span className="text-xs font-medium text-foreground">Commission</span>
                     </div>
                     <div className="space-y-1 text-xs">
                       <div className="flex justify-between"><span className="text-muted-foreground">Unpaid</span><span className="tabular-nums font-medium text-foreground">{cl ? `LKR ${fmt(cl.totalUnpaid)}` : '0'}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="tabular-nums font-medium text-emerald-600">{cl ? `LKR ${fmt(cl.approvedAmount)}` : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-amber-600">{cl ? `LKR ${fmt(cl.processingAmount)}` : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-yellow-500">{cl ? `LKR ${fmt(cl.processingAmount)}` : '0'}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Commissions Paid</span><span className="tabular-nums font-medium">{s ? fmtCompact(s.totalCommission) : '0'}</span></div>
                     </div>
                   </CardContent>
@@ -754,7 +754,7 @@ export default function Dashboard() {
                               <TableCell className="text-xs">
                                 {a.rank === 1 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
                                  a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-gray-400" /> :
-                                 a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-amber-700" /> :
+                                 a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
                                  <span className="text-muted-foreground">{a.rank}</span>}
                               </TableCell>
                               <TableCell className="text-xs font-medium">
@@ -1023,7 +1023,7 @@ export default function Dashboard() {
                             <TableCell className="text-xs text-muted-foreground">{item.itemCode}</TableCell>
                             <TableCell className="text-xs text-right tabular-nums text-destructive">{item.currentStock}</TableCell>
                             <TableCell className="text-xs text-right tabular-nums">{item.reorderLevel}</TableCell>
-                            <TableCell className="text-xs text-right tabular-nums font-medium text-amber-600">{item.shortfall}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums font-medium text-yellow-500">{item.shortfall}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>

@@ -352,7 +352,7 @@ export default function Dashboard() {
           ) : (
             <>
               <section className="relative flex items-center justify-between">
-                <div className="bg-white/60 backdrop-blur-sm shadow-sm rounded-xl px-4 py-2.5">
+                <div className="border-l-2 border-amber-500/60 pl-4">
                   <h1 className="text-xl md:text-2xl font-bold tracking-tight">
                     {(() => {
                       const hour = new Date().getHours()
@@ -388,7 +388,7 @@ export default function Dashboard() {
                     opacity: { duration: 0.3 },
                     rotate: { duration: 0.5, ease: easeOut },
                   }}
-                  className="absolute -top-3 right-6 z-20 w-20 h-20"
+                  className="absolute -top-3 right-0 z-20 w-20 h-20"
                 >
                   <motion.div
                     animate={prefersReducedMotion ? {} : {
@@ -497,11 +497,11 @@ export default function Dashboard() {
                 <Card className="lg:col-span-2">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-medium text-foreground">Revenue Trend</h3>
+                      <CardTitle>Revenue Trend</CardTitle>
                       <Tabs value={chartView} onValueChange={setChartView}>
                         <TabsList className="h-7">
-                          <TabsTrigger value="revenue" className="px-2 py-0.5 text-[11px]">Revenue</TabsTrigger>
-                          <TabsTrigger value="orders" className="px-2 py-0.5 text-[11px]">Orders</TabsTrigger>
+                          <TabsTrigger value="revenue" className="px-2 py-0.5 text-xs">Revenue</TabsTrigger>
+                          <TabsTrigger value="orders" className="px-2 py-0.5 text-xs">Orders</TabsTrigger>
                           <TabsTrigger value="profit" className="px-2 py-0.5 text-[11px]">Profit</TabsTrigger>
                         </TabsList>
                       </Tabs>
@@ -547,7 +547,7 @@ export default function Dashboard() {
                 {/* Sales by Source PieChart */}
                 <Card>
                   <CardContent className="p-4">
-                    <h3 className="text-sm font-medium text-foreground mb-4">Sales by Source</h3>
+                    <CardTitle className="mb-4">Sales by Source</CardTitle>
                     <div>
                       <div>
                         {!salesBySource ? (
@@ -664,7 +664,7 @@ export default function Dashboard() {
               {/* Sales by Status BarChart */}
               <Card>
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-foreground mb-4">Sales by Status</h3>
+                  <CardTitle className="mb-4">Sales by Status</CardTitle>
                   <div>
                     {salesByStatus.length === 0 ? (
                       <EmptyState icon={BarChart3} title="No status data" />
@@ -688,48 +688,45 @@ export default function Dashboard() {
               </Card>
 
               {/* ===== Tables Row ===== */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Top Customers */}
-                <Card className="relative group">
-                  <button
-                    onClick={() => handleExportPDF('topCustomers')}
-                    disabled={!topCustomers.length}
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
-                    title="Export PDF"
-                    aria-label="Export Top Customers as PDF"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
-                  <CardHeader><CardTitle>Top Customers</CardTitle></CardHeader>
-                  <CardContent className="p-0">
-                    {topCustomers.length === 0 ? (
-                      <div className="p-6"><EmptyState icon={Users} title="No customer data" /></div>
-                    ) : (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>#</TableHead>
-                            <TableHead>Name</TableHead>
-                            <TableHead className="text-right">Orders</TableHead>
-                            <TableHead className="text-right">Spent</TableHead>
+              {/* Top Customers */}
+              <Card className="relative group">
+                <button
+                  onClick={() => handleExportPDF('topCustomers')}
+                  disabled={!topCustomers.length}
+                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground disabled:hidden"
+                  title="Export PDF"
+                  aria-label="Export Top Customers as PDF"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+                <CardHeader><CardTitle>Top Customers</CardTitle></CardHeader>
+                <CardContent className="p-0">
+                  {topCustomers.length === 0 ? (
+                    <div className="p-6"><EmptyState icon={Users} title="No customer data" /></div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>#</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead className="text-right">Orders</TableHead>
+                          <TableHead className="text-right">Spent</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {topCustomers.map((c) => (
+                          <TableRow key={c.customerId}>
+                            <TableCell className="text-xs text-muted-foreground">{c.rank}</TableCell>
+                            <TableCell className="text-xs font-medium">{c.customerName}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">{c.orderCount}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">LKR {fmt(c.totalSpent)}</TableCell>
                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {topCustomers.map((c) => (
-                            <TableRow key={c.customerId}>
-                              <TableCell className="text-xs text-muted-foreground">{c.rank}</TableCell>
-                              <TableCell className="text-xs font-medium">{c.customerName}</TableCell>
-                              <TableCell className="text-xs text-right tabular-nums">{c.orderCount}</TableCell>
-                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(c.totalSpent)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    )}
-                  </CardContent>
-                </Card>
-
-              </div>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* ===== Leaderboard + Today's Orders ===== */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

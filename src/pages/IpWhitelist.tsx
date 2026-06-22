@@ -142,7 +142,7 @@ export default function IpWhitelist() {
           <div className="flex items-center gap-3">
             <Terminal className="h-4 w-4 text-muted-foreground shrink-0" />
             <p className="text-xs text-muted-foreground flex-1">
-              Click a button to copy a command for finding your device's IP address
+              Click a button to copy a command for finding your device{'’'}s IP address
             </p>
             <Button
               variant="outline"
@@ -293,7 +293,7 @@ export default function IpWhitelist() {
           <AlertDialogHeader>
             <AlertDialogTitle>Remove IP from Whitelist</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove <strong>{removingEntry?.ipAddress}</strong> from <strong>{removingEntry?.userEmail}</strong>'s whitelist?
+              Are you sure you want to remove <strong>{removingEntry?.ipAddress}</strong> from <strong>{removingEntry?.userEmail}</strong>{'’'}s whitelist?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

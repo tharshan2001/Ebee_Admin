@@ -386,10 +386,10 @@ export default function Dashboard() {
                   initial={prefersReducedMotion ? {} : { x: -800, y: -100, opacity: 0, rotate: -15 }}
                   animate={prefersReducedMotion ? {} : { x: 0, y: 0, opacity: 1, rotate: 0 }}
                   transition={{
-                    x: { duration: 1.2, ease: easeOut },
-                    y: { duration: 1.2, ease: easeOut },
-                    opacity: { duration: 0.5 },
-                    rotate: { duration: 1.2, ease: easeOut },
+                    x: { duration: 0.5, ease: easeOut },
+                    y: { duration: 0.5, ease: easeOut },
+                    opacity: { duration: 0.3 },
+                    rotate: { duration: 0.5, ease: easeOut },
                   }}
                   className="absolute -top-3 right-6 z-20 w-20 h-20"
                 >
@@ -399,8 +399,8 @@ export default function Dashboard() {
                       rotate: [0, 1, 0, -1, 0],
                     }}
                     transition={{
-                      y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 1.2 },
-                      rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 1.2 },
+                      y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
+                      rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
                     }}
                     whileHover={{ scale: 1.08, rotate: -3 }}
                     className="relative"
@@ -410,7 +410,7 @@ export default function Dashboard() {
                         y: [0, 8, 0],
                       }}
                       transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 1.2,
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                       }}
                       className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full"
                     />
@@ -420,7 +420,7 @@ export default function Dashboard() {
                         opacity: [1, 0.4, 1],
                       }}
                       transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 1.2,
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                       }}
                       className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full"
                     />
@@ -430,7 +430,7 @@ export default function Dashboard() {
                         opacity: [1, 0.3, 1],
                       }}
                       transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 1.2,
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                       }}
                       className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full"
                     />
@@ -440,7 +440,7 @@ export default function Dashboard() {
                         opacity: [1, 0.2, 1],
                       }}
                       transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 1.2,
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                       }}
                       className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full"
                     />
@@ -781,7 +781,7 @@ export default function Dashboard() {
 
                 {/* Today's Orders */}
                 <Card>
-                  <CardHeader><CardTitle>Today's Orders</CardTitle></CardHeader>
+                  <CardHeader><CardTitle>Today{'’'}s Orders</CardTitle></CardHeader>
                   <CardContent className="p-0">
                     {todayOrders.length === 0 ? (
                       <div className="p-6"><EmptyState icon={ShoppingCart} title="No orders today" /></div>

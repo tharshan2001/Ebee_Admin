@@ -167,7 +167,7 @@ export default function NotificationBell() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
                 <Check className="h-5 w-5 text-primary" />
               </div>
-              <p className="mt-3 text-sm font-medium text-foreground">You're all caught up!</p>
+              <p className="mt-3 text-sm font-medium text-foreground">You{'’'}re all caught up!</p>
               <p className="mt-0.5 text-xs text-muted-foreground">No new notifications</p>
             </div>
           ) : (

@@ -717,7 +717,7 @@ export default function ProductList() {
                           try {
                             const updated = await productService.activateProduct(product.id);
                             setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
-                            toast.success(`"${updated.name}" activated`);
+                            toast.success(`\u201C${updated.name}\u201D activated`);
                           } catch { toast.error('Failed to activate product'); }
                         }} className="text-emerald-600 hover:text-emerald-700">
                           <CheckCircle2 className="size-3.5" />
@@ -818,8 +818,8 @@ export default function ProductList() {
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {productConfirm.action === 'deactivate'
-                  ? `Are you sure you want to deactivate "${productConfirm.product.name}"?`
-                  : `Are you sure you want to activate "${productConfirm.product.name}"?`}
+                  ? `Are you sure you want to deactivate \u201C${productConfirm.product.name}\u201D?`
+                  : `Are you sure you want to activate \u201C${productConfirm.product.name}\u201D?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -835,7 +835,7 @@ export default function ProductList() {
                   }
                   setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
                   setSelectedProduct(updated);
-                  toast.success(`"${updated.name}" ${productConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);
+                  toast.success(`\u201C${updated.name}\u201D ${productConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);
                 } catch {
                   toast.error(`Failed to ${productConfirm.action} product`);
                 } finally {

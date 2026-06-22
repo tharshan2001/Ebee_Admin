@@ -1115,7 +1115,7 @@ export default function Orders() {
                   );
                 })}
                 {orderItems.length === 0 && (
-                  <p className="text-xs text-muted-foreground py-2">Click "Add Product" to add items</p>
+                  <p className="text-xs text-muted-foreground py-2">Click {'\u201C'}Add Product{'\u201D'} to add items</p>
                 )}
               </div>
             </section>

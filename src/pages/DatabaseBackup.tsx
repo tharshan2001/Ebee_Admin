@@ -348,7 +348,7 @@ export default function DatabaseBackup() {
           <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <Database className="h-12 w-12" />
             <EmptyState icon={Database} title="No backups yet" size="sm" />
-            <p className="text-sm">Click "Backup Now" to create your first backup</p>
+            <p className="text-sm">Click {'\u201C'}Backup Now{'\u201D'} to create your first backup</p>
           </div>
         ) : (
           <Card className="border-0 overflow-visible"><CardContent className="p-0">

@@ -351,9 +351,10 @@ export default function Dashboard() {
             </>
           ) : (
             <>
-              <section className="relative flex items-center justify-between">
-                <div className="border-l-2 border-amber-500/60 pl-4">
-                  <h1 className="text-xl md:text-2xl font-bold tracking-tight">
+              <section className="relative flex items-center justify-between pb-6">
+                <div className="flex items-center gap-4">
+                  <div className="border-l-2 border-amber-500/60 pl-4">
+                  <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
                     {(() => {
                       const hour = new Date().getHours()
                       let greeting
@@ -364,9 +365,81 @@ export default function Dashboard() {
                     })()},{' '}
                     <span className="bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">{user?.firstName || 'there'}</span>!
                   </h1>
-                  <p className="text-xs text-muted-foreground mt-1.5">
+                  <p className="text-sm text-muted-foreground mt-2">
                     Here&rsquo;s your business overview for today
                   </p>
+                </div>
+                  <motion.div
+                    initial={prefersReducedMotion ? {} : { x: -800, y: -100, opacity: 0, rotate: -15 }}
+                    animate={prefersReducedMotion ? {} : { x: 0, y: 0, opacity: 1, rotate: 0 }}
+                    transition={{
+                      x: { duration: 0.5, ease: easeOut },
+                      y: { duration: 0.5, ease: easeOut },
+                      opacity: { duration: 0.3 },
+                      rotate: { duration: 0.5, ease: easeOut },
+                    }}
+                    className="w-20 h-20 shrink-0 mt-2 p-2"
+                  >
+                    <motion.div
+                      animate={prefersReducedMotion ? {} : {
+                        y: [0, -8, 0],
+                        rotate: [0, 1, 0, -1, 0],
+                      }}
+                      transition={{
+                        y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
+                        rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
+                      }}
+                      whileHover={{ scale: 1.08, rotate: -3 }}
+                      className="relative"
+                    >
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          y: [0, 8, 0],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
+                        }}
+                        className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full"
+                      />
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          scaleY: [1, 0.7, 1],
+                          opacity: [1, 0.4, 1],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
+                        }}
+                        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full"
+                      />
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          scaleY: [1, 0.6, 1],
+                          opacity: [1, 0.3, 1],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
+                        }}
+                        className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full"
+                      />
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          scaleY: [1, 0.5, 1],
+                          opacity: [1, 0.2, 1],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
+                        }}
+                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full"
+                      />
+                      <img
+                        src={buzzPng}
+                        alt="Ebee"
+                        className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)] relative"
+                      />
+                      <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
+                      <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
+                    </motion.div>
+                  </motion.div>
                 </div>
                 <div className="flex items-center gap-3">
                   <select
@@ -379,77 +452,6 @@ export default function Dashboard() {
                     ))}
                   </select>
                 </div>
-                <motion.div
-                  initial={prefersReducedMotion ? {} : { x: -800, y: -100, opacity: 0, rotate: -15 }}
-                  animate={prefersReducedMotion ? {} : { x: 0, y: 0, opacity: 1, rotate: 0 }}
-                  transition={{
-                    x: { duration: 0.5, ease: easeOut },
-                    y: { duration: 0.5, ease: easeOut },
-                    opacity: { duration: 0.3 },
-                    rotate: { duration: 0.5, ease: easeOut },
-                  }}
-                  className="absolute -top-3 right-0 z-20 w-20 h-20"
-                >
-                  <motion.div
-                    animate={prefersReducedMotion ? {} : {
-                      y: [0, -8, 0],
-                      rotate: [0, 1, 0, -1, 0],
-                    }}
-                    transition={{
-                      y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
-                      rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
-                    }}
-                    whileHover={{ scale: 1.08, rotate: -3 }}
-                    className="relative"
-                  >
-                    <motion.div
-                      animate={prefersReducedMotion ? {} : {
-                        y: [0, 8, 0],
-                      }}
-                      transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-                      }}
-                      className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full"
-                    />
-                    <motion.div
-                      animate={prefersReducedMotion ? {} : {
-                        scaleY: [1, 0.7, 1],
-                        opacity: [1, 0.4, 1],
-                      }}
-                      transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-                      }}
-                      className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full"
-                    />
-                    <motion.div
-                      animate={prefersReducedMotion ? {} : {
-                        scaleY: [1, 0.6, 1],
-                        opacity: [1, 0.3, 1],
-                      }}
-                      transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-                      }}
-                      className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full"
-                    />
-                    <motion.div
-                      animate={prefersReducedMotion ? {} : {
-                        scaleY: [1, 0.5, 1],
-                        opacity: [1, 0.2, 1],
-                      }}
-                      transition={{
-                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-                      }}
-                      className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full"
-                    />
-                    <img
-                      src={buzzPng}
-                      alt="Ebee"
-                      className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)] relative"
-                    />
-                    <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
-                    <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
-                  </motion.div>
-                </motion.div>
               </section>
 
               {/* ===== Headline KPIs ===== */}
@@ -463,9 +465,8 @@ export default function Dashboard() {
                   icon: ShoppingCart, color: 'bg-blue-500/60',
                   change: s ? pctChange(s.totalOrders, prevSalesSummary?.totalOrders ?? 0) : undefined,
                 }, {
-                  title: 'Avg Order Value', value: s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0',
-                  icon: Receipt, color: 'bg-violet-500/60',
-                  change: s ? pctChange(s.averageOrderValue, prevSalesSummary?.averageOrderValue ?? 0) : undefined,
+                  title: 'Stock Value', value: inv ? fmtCompact(inv.totalStockValue) : '0',
+                  icon: Archive, color: 'bg-rose-500',
                 }, {
                   title: 'Commission', value: s ? fmtCompact(s.totalCommission) : 'LKR 0',
                   icon: Cookie, color: 'bg-amber-500/60',
@@ -487,8 +488,8 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <MiniStat title="Customers" value={String(cs?.totalCustomers ?? 0)} icon={Users} color="bg-indigo-500" />
                 <MiniStat title="Repeat Rate" value={cs ? fmtPct(cs.repeatRate) : '0%'} icon={UserCheck} color="bg-teal-500" />
-                <MiniStat title="Cancellation" value={os ? fmtPct(os.cancellationRate) : '0%'} icon={XCircle} color="bg-rose-500" />
-                <MiniStat title="Stock Value" value={inv ? fmtCompact(inv.totalStockValue) : '0'} icon={Archive} color="bg-slate-600" />
+                <MiniStat title="Cancellation" value={os ? fmtPct(os.cancellationRate) : '0%'} icon={XCircle} color="bg-slate-600" />
+                <MiniStat title="Avg Order Value" value={s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0'} icon={Receipt} color="bg-violet-500" />
               </div>
 
               {/* ===== Charts Section ===== */}

@@ -4,7 +4,6 @@ import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { MapPin, Search, X, User, CalendarDays, Phone, Circle, Package, Clock, CheckCircle2, Truck } from 'lucide-react'
-import { IconCubeSend } from '@tabler/icons-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -261,7 +260,7 @@ export default function Delivery() {
                   </div>
                   <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
                     {items.length === 0 ? (
-                      <EmptyState icon={IconCubeSend} title="No deliveries" size="sm" />
+                      <EmptyState icon={Package} title="No deliveries" size="sm" />
                     ) : items.map((d, idx) => (
                       <div
                         key={d.orderId}
@@ -310,7 +309,7 @@ export default function Delivery() {
             <div className="px-6 py-4 space-y-3">
               <section>
                 <div className="flex items-center gap-2 mb-2">
-                  <IconCubeSend className="h-3.5 w-3.5 text-muted-foreground" />
+                  <Package className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Delivery Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">

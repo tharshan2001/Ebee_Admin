@@ -628,7 +628,7 @@ export default function Orders() {
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
                 {filteredOrders.map(order => (
-                  <tr key={order.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
+                  <TableRow key={order.id} className="group">
                     <TableCell>
                       <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
                     </TableCell>
@@ -673,7 +673,7 @@ export default function Orders() {
                         </Button>
                       </div>
                     </TableCell>
-                  </tr>
+                  </TableRow>
                 ))}
               </tbody>
             </Table>
@@ -921,7 +921,7 @@ export default function Orders() {
                     <div className="flex gap-2 items-start">
                       <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center mt-0.5">
                         {selectedProduct && selectedProduct.imageUrls.length > 0 ? (
-                          <img src={selectedProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                          <img src={selectedProduct.imageUrls[0]} alt={selectedProduct.name} className="w-full h-full object-cover" />
                         ) : (
                           <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
                         )}
@@ -973,7 +973,7 @@ export default function Orders() {
                               >
                                 <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
                                   {p.imageUrls.length > 0 ? (
-                                    <img src={p.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                                    <img src={p.imageUrls[0]} alt={p.name} className="w-full h-full object-cover" />
                                   ) : (
                                     <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
                                   )}
@@ -1325,7 +1325,7 @@ export default function Orders() {
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className="w-9 h-9 rounded-md overflow-hidden shrink-0 bg-muted flex items-center justify-center">
                             {viewProduct && viewProduct.imageUrls.length > 0 ? (
-                              <img src={viewProduct.imageUrls[0]} alt="" className="w-full h-full object-cover" />
+                              <img src={viewProduct.imageUrls[0]} alt={viewProduct.name} className="w-full h-full object-cover" />
                             ) : (
                               <Package className="w-4 h-4 text-muted-foreground/40" />
                             )}

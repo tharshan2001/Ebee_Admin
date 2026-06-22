@@ -2,7 +2,6 @@
 @import "@fontsource-variable/inter" layer(fonts);
 @import "@fontsource-variable/geist-mono" layer(fonts);
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -226,6 +225,9 @@
   ::-webkit-scrollbar-thumb:hover {
     background: var(--stone);
   }
+  /* Firefox scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

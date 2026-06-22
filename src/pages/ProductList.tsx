@@ -11,7 +11,7 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableCell, TableHead, TableHeader } from '@/components/ui/table';
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -363,7 +363,7 @@ export default function ProductList() {
                   <div className="grid grid-cols-5 gap-1.5">
                     {selectedProduct.imageUrls.map((url, idx) => (
                       <div key={idx} className="aspect-square rounded overflow-hidden border bg-muted">
-                        <img src={url} alt="" className="w-full h-full object-contain" />
+                        <img src={url} alt={selectedProduct.name} className="w-full h-full object-contain" />
                       </div>
                     ))}
                   </div>
@@ -632,7 +632,7 @@ export default function ProductList() {
         <Card className="border-0 overflow-visible"><CardContent className="p-0">
           <Table>
             <TableHeader>
-              <tr>
+              <TableRow>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Item Code</TableHead>
@@ -641,19 +641,19 @@ export default function ProductList() {
                 <TableHead className="text-right">Stock</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right w-[140px]">Actions</TableHead>
-              </tr>
+              </TableRow>
             </TableHeader>
             <tbody className="[&_tr:last-child]:border-0">
               {loading ? (
-                <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                <TableRow className="text-center text-muted-foreground py-8">
                   <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
-                </tr>
+                </TableRow>
               ) : filteredProducts.length === 0 ? (
-                <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                <TableRow className="text-center text-muted-foreground py-8">
                   <TableCell colSpan={8}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
-                </tr>
+                </TableRow>
               ) : filteredProducts.map((product) => (
-                <tr key={product.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+                <TableRow key={product.id} className="group">
                   <TableCell>
                     <div
                       className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer"
@@ -725,7 +725,7 @@ export default function ProductList() {
                       )}
                     </div>
                   </TableCell>
-                </tr>
+                </TableRow>
               ))}
             </tbody>
           </Table>

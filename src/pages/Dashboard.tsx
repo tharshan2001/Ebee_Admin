@@ -9,7 +9,6 @@ import {
   UserCheck, XCircle, Archive, Download,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { IconMoneybagPlus } from '@tabler/icons-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
@@ -460,7 +459,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {[{
                   title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
-                  icon: IconMoneybagPlus, color: 'bg-emerald-500/60',
+                  icon: Wallet, color: 'bg-emerald-500/60',
                   change: s ? pctChange(s.totalRevenue, prevSalesSummary?.totalRevenue ?? 0) : undefined,
                 }, {
                   title: 'Total Orders', value: s ? String(s.totalOrders) : '0',

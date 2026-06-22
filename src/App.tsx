@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
 import { Loader2 } from 'lucide-react'
@@ -10,30 +10,31 @@ import Sidebar from './components/layout/Sidebar'
 import NotificationBell from './components/layout/NotificationBell'
 import RoleGuard from './components/layout/RoleGuard'
 import { AnimatedPage } from './components/layout/AnimatedPage'
-import Dashboard from './pages/Dashboard'
-import Agents from './pages/Agents'
-import Orders from './pages/Orders'
-import Customers from './pages/Customers'
-import Delivery from './pages/Delivery'
-import Commissions from './pages/Commissions'
-import Reports from './pages/Reports'
-import Settings from './pages/Settings'
-import Calendar from './pages/Calendar'
-import ProductList from './pages/ProductList'
-import ProductForm from './pages/ProductForm'
-import Categories from './pages/Categories'
-import Messaging from './pages/Messaging'
-import Drivers from './pages/Drivers'
-import Expenses from './pages/Expenses'
-import DatabaseBackup from './pages/DatabaseBackup'
-import AgentApplications from './pages/AgentApplications'
-import AdminManagement from './pages/AdminManagement'
-import CommissionConfig from './pages/CommissionConfig'
-import IpWhitelist from './pages/IpWhitelist'
-import Login from './pages/Login'
-import ForgotPassword from './pages/ForgotPassword'
-import VerifyOtp from './pages/VerifyOtp'
-import ResetPassword from './pages/ResetPassword'
+
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Agents = lazy(() => import('./pages/Agents'))
+const Orders = lazy(() => import('./pages/Orders'))
+const Customers = lazy(() => import('./pages/Customers'))
+const Delivery = lazy(() => import('./pages/Delivery'))
+const Commissions = lazy(() => import('./pages/Commissions'))
+const Reports = lazy(() => import('./pages/Reports'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Calendar = lazy(() => import('./pages/Calendar'))
+const ProductList = lazy(() => import('./pages/ProductList'))
+const ProductForm = lazy(() => import('./pages/ProductForm'))
+const Categories = lazy(() => import('./pages/Categories'))
+const Messaging = lazy(() => import('./pages/Messaging'))
+const Drivers = lazy(() => import('./pages/Drivers'))
+const Expenses = lazy(() => import('./pages/Expenses'))
+const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
+const AgentApplications = lazy(() => import('./pages/AgentApplications'))
+const AdminManagement = lazy(() => import('./pages/AdminManagement'))
+const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
+const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
+const Login = lazy(() => import('./pages/Login'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const VerifyOtp = lazy(() => import('./pages/VerifyOtp'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 import './index.css'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -134,6 +135,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   const currentSubtitle = pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
   return (
     <div className="h-screen overflow-hidden">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md focus:outline-none">Skip to content</a>
       <Sidebar />
       <div className="lg:ml-20 h-full flex flex-col min-h-0">
         <header className="h-14 shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm flex items-center px-6 sm:px-8 lg:pl-10">
@@ -145,10 +147,16 @@ function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <NotificationBell />
         </header>
-        <main className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8">
-          <AnimatePresence mode="wait">
-            <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
-          </AnimatePresence>
+        <main id="main-content" className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8">
+          <Suspense fallback={
+            <div className="flex-1 flex items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
+            </div>
+          }>
+            <AnimatePresence mode="wait">
+              <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
+            </AnimatePresence>
+          </Suspense>
         </main>
       </div>
     </div>
@@ -160,7 +168,12 @@ function App() {
     <TooltipProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          <Suspense fallback={
+            <div className="min-h-screen flex items-center justify-center bg-background">
+              <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
+            </div>
+          }>
+            <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/verify-otp" element={<VerifyOtp />} />
@@ -428,6 +441,7 @@ function App() {
               }
             />
           </Routes>
+          </Suspense>
           <Toaster />
         </BrowserRouter>
       </AuthProvider>

@@ -357,11 +357,13 @@ export default function Dashboard() {
                   <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
                     {(() => {
                       const hour = new Date().getHours()
-                      let greeting
-                      if (hour < 12) greeting = 'Good morning'
-                      else if (hour < 17) greeting = 'Good afternoon'
-                      else greeting = 'Good evening'
-                      return greeting
+                      if (hour < 5)  return "Can't sleep?"
+                      if (hour < 8)  return 'Good morning, early bird'
+                      if (hour < 12) return 'Good morning'
+                      if (hour < 14) return 'Good afternoon'
+                      if (hour < 18) return 'Hello again'
+                      if (hour < 22) return 'Good evening'
+                      return 'Welcome back, night owl'
                     })()},{' '}
                     <span className="bg-gradient-to-r from-yellow-400 to-yellow-500 bg-clip-text text-transparent">{user?.firstName || 'there'}</span>!
                   </h1>

@@ -8,7 +8,6 @@ import {
   Handshake,
   Users,
   Navigation,
-  BarChart3,
   CalendarDays,
   Mails,
   Database,
@@ -89,7 +88,6 @@ function useFilteredSections() {
       items: [
         { name: 'Commissions', href: '/commissions', icon: HandCoins },
         { name: 'Expenses', href: '/expenses', icon: Receipt },
-        { name: 'Reports', href: '/reports', icon: BarChart3 },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },

@@ -17,7 +17,6 @@ const Orders = lazy(() => import('./pages/Orders'))
 const Customers = lazy(() => import('./pages/Customers'))
 const Delivery = lazy(() => import('./pages/Delivery'))
 const Commissions = lazy(() => import('./pages/Commissions'))
-const Reports = lazy(() => import('./pages/Reports'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Calendar = lazy(() => import('./pages/Calendar'))
 const ProductList = lazy(() => import('./pages/ProductList'))
@@ -99,7 +98,6 @@ const pageNames: Record<string, string> = {
   '/delivery': 'Delivery',
   '/drivers': 'Drivers',
   '/commissions': 'Commissions',
-  '/reports': 'Reports',
   '/messaging': 'Messaging',
   '/settings': 'Settings',
   '/admin/users': 'Admin Management',
@@ -120,7 +118,6 @@ const pageSubtitles: Record<string, string> = {
   '/delivery': 'Assign and track deliveries',
   '/drivers': 'Manage driver profiles and availability',
   '/commissions': 'Track agent commissions and payouts',
-  '/reports': 'Business analytics and reports',
   '/messaging': 'Send broadcasts to agents and customers',
   '/settings': 'Account and system settings',
   '/admin/users': 'Create and manage admin users',
@@ -267,18 +264,6 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <Expenses />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/reports"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Reports />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

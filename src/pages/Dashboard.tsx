@@ -382,83 +382,81 @@ export default function Dashboard() {
           ) : (
             <>
               <section className="relative">
-                <div className="flex items-center gap-4">
-                  <div className="relative w-20 h-20 shrink-0">
+                <div>
+                  <h1 className="text-lg font-semibold text-foreground">
+                    {(() => {
+                      const hour = new Date().getHours()
+                      let greeting
+                      if (hour < 12) greeting = 'Good morning'
+                      else if (hour < 17) greeting = 'Good afternoon'
+                      else greeting = 'Good evening'
+                      return greeting
+                    })()}, {user?.firstName || 'there'}!
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Here&rsquo;s your business overview for today.
+                  </p>
+                </div>
+                <div className="absolute -top-3 right-6 z-20 w-20 h-20">
+                  <motion.div
+                    animate={prefersReducedMotion ? {} : {
+                      y: [0, -8, 0],
+                      rotate: [0, 1, 0, -1, 0],
+                    }}
+                    transition={{
+                      y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' },
+                      rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' },
+                    }}
+                    whileHover={{ scale: 1.08, rotate: -3 }}
+                    className="relative"
+                  >
                     <motion.div
                       animate={prefersReducedMotion ? {} : {
-                        y: [0, -8, 0],
-                        rotate: [0, 1, 0, -1, 0],
+                        y: [0, 8, 0],
                       }}
                       transition={{
-                        y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' },
-                        rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' },
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
                       }}
-                      whileHover={{ scale: 1.08, rotate: -3 }}
-                      className="relative"
-                    >
-                      <motion.div
-                        animate={prefersReducedMotion ? {} : {
-                          y: [0, 8, 0],
-                        }}
-                        transition={{
-                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
-                        }}
-                        className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full"
-                      />
-                      <motion.div
-                        animate={prefersReducedMotion ? {} : {
-                          scaleY: [1, 0.7, 1],
-                          opacity: [1, 0.4, 1],
-                        }}
-                        transition={{
-                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
-                        }}
-                        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full"
-                      />
-                      <motion.div
-                        animate={prefersReducedMotion ? {} : {
-                          scaleY: [1, 0.6, 1],
-                          opacity: [1, 0.3, 1],
-                        }}
-                        transition={{
-                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
-                        }}
-                        className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full"
-                      />
-                      <motion.div
-                        animate={prefersReducedMotion ? {} : {
-                          scaleY: [1, 0.5, 1],
-                          opacity: [1, 0.2, 1],
-                        }}
-                        transition={{
-                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
-                        }}
-                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full"
-                      />
-                      <img
-                        src={buzzPng}
-                        alt="Ebee"
-                        className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)] relative"
-                      />
-                      <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
-                      <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
-                    </motion.div>
-                  </div>
-                  <div>
-                    <h1 className="text-lg font-semibold text-foreground">
-                      {(() => {
-                        const hour = new Date().getHours()
-                        let greeting
-                        if (hour < 12) greeting = 'Good morning'
-                        else if (hour < 17) greeting = 'Good afternoon'
-                        else greeting = 'Good evening'
-                        return greeting
-                      })()}, {user?.firstName || 'there'}!
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      Here&rsquo;s your business overview for today.
-                    </p>
-                  </div>
+                      className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full"
+                    />
+                    <motion.div
+                      animate={prefersReducedMotion ? {} : {
+                        scaleY: [1, 0.7, 1],
+                        opacity: [1, 0.4, 1],
+                      }}
+                      transition={{
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
+                      }}
+                      className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full"
+                    />
+                    <motion.div
+                      animate={prefersReducedMotion ? {} : {
+                        scaleY: [1, 0.6, 1],
+                        opacity: [1, 0.3, 1],
+                      }}
+                      transition={{
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
+                      }}
+                      className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full"
+                    />
+                    <motion.div
+                      animate={prefersReducedMotion ? {} : {
+                        scaleY: [1, 0.5, 1],
+                        opacity: [1, 0.2, 1],
+                      }}
+                      transition={{
+                        duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
+                      }}
+                      className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full"
+                    />
+                    <img
+                      src={buzzPng}
+                      alt="Ebee"
+                      className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)] relative"
+                    />
+                    <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
+                    <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
+                  </motion.div>
                 </div>
               </section>
 

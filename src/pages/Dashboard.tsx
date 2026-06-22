@@ -352,7 +352,7 @@ export default function Dashboard() {
           ) : (
             <>
               <section className="relative flex items-center justify-between">
-                <div>
+                <div className="bg-white/60 backdrop-blur-sm shadow-sm rounded-xl px-4 py-2.5">
                   <h1 className="text-xl md:text-2xl font-bold tracking-tight">
                     {(() => {
                       const hour = new Date().getHours()
@@ -364,8 +364,7 @@ export default function Dashboard() {
                     })()},{' '}
                     <span className="bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">{user?.firstName || 'there'}</span>!
                   </h1>
-                  <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <p className="text-xs text-muted-foreground mt-1.5">
                     Here&rsquo;s your business overview for today
                   </p>
                 </div>

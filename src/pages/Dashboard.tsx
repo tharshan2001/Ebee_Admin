@@ -337,19 +337,6 @@ export default function Dashboard() {
   return (
     <div className="h-full overflow-hidden">
       <div className="h-full overflow-y-auto pt-2 pb-6 scrollbar-hide">
-        {/* Period Bar */}
-        <div className="flex items-center justify-end pb-2">
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="h-7 rounded-md border border-border bg-transparent px-2 text-xs text-muted-foreground outline-none"
-          >
-            {PERIOD_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </div>
-
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-4">
 
           {loading ? (
@@ -364,7 +351,7 @@ export default function Dashboard() {
             </>
           ) : (
             <>
-              <section className="relative">
+              <section className="relative flex items-center justify-between">
                 <div>
                   <h1 className="text-xl md:text-2xl font-bold tracking-tight">
                     {(() => {
@@ -381,6 +368,17 @@ export default function Dashboard() {
                     <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500" />
                     Here&rsquo;s your business overview for today
                   </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <select
+                    value={period}
+                    onChange={(e) => setPeriod(e.target.value)}
+                    className="h-7 rounded-md border border-border bg-transparent px-2 text-xs text-muted-foreground outline-none"
+                  >
+                    {PERIOD_OPTIONS.map(o => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
                 </div>
                 <motion.div
                   initial={prefersReducedMotion ? {} : { x: -800, y: -100, opacity: 0, rotate: -15 }}

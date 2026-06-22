@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer, staggerItem } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
 import {
@@ -99,6 +99,7 @@ export default function Dashboard() {
   const [period, setPeriod] = useState('this_month')
   const [loading, setLoading] = useState(true)
   const [chartView, setChartView] = useState('revenue')
+  const prefersReducedMotion = useReducedMotion()
 
   // — state bags —
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
@@ -299,18 +300,18 @@ export default function Dashboard() {
       if (r0.status === 'fulfilled') setSalesSummary(r0.value)
       if (r1.status === 'fulfilled') setSalesTrend(r1.value)
       if (r2.status === 'fulfilled') setSalesBySource(r2.value)
-      if (r3.status === 'fulfilled') setSalesByStatus(r3.value)
+      if (r3.status === 'fulfilled') setSalesByStatus(r3.value ?? [])
       if (r4.status === 'fulfilled') setOrderSummary(r4.value)
-      if (r5.status === 'fulfilled') setTopCustomers(r5.value)
+      if (r5.status === 'fulfilled') setTopCustomers(r5.value ?? [])
       if (r7.status === 'fulfilled') setDeliverySummary(r7.value)
-      if (r9.status === 'fulfilled') setFailureReasons(r9.value)
-      if (r11.status === 'fulfilled') setCommissionsByAgent(r11.value)
-      if (r16.status === 'fulfilled') setDriverPerformance(r16.value)
+      if (r9.status === 'fulfilled') setFailureReasons(r9.value ?? [])
+      if (r11.status === 'fulfilled') setCommissionsByAgent(r11.value ?? [])
+      if (r16.status === 'fulfilled') setDriverPerformance(r16.value ?? [])
       if (r17.status === 'fulfilled') setCustomerSummary(r17.value)
-      if (r20.status === 'fulfilled') setTopSellers(r20.value)
-      if (r21.status === 'fulfilled') setProductsByCategory(r21.value)
+      if (r20.status === 'fulfilled') setTopSellers(r20.value ?? [])
+      if (r21.status === 'fulfilled') setProductsByCategory(r21.value ?? [])
       if (r22.status === 'fulfilled') setInventorySummary(r22.value)
-      if (r23.status === 'fulfilled') setLowStockItems(r23.value)
+      if (r23.status === 'fulfilled') setLowStockItems(r23.value ?? [])
       if (r24.status === 'fulfilled') setProfitLoss(r24.value)
       if (r25.status === 'fulfilled') setCommissionLiability(r25.value)
       if (r26.status === 'fulfilled') setActivityAudit(r26.value)
@@ -319,7 +320,7 @@ export default function Dashboard() {
         setTodayOrders(r27.value.filter((o: OrderResponse) => o.createdAt.startsWith(today)).reverse().slice(0, 10))
       }
       if (r28.status === 'fulfilled') setPrevSalesSummary(r28.value)
-      if (r29.status === 'fulfilled') setLeaderboard(r29.value)
+      if (r29.status === 'fulfilled') setLeaderboard(r29.value ?? [])
     }).finally(() => setLoading(false))
   }, [period])
 
@@ -383,17 +384,65 @@ export default function Dashboard() {
               <section className="relative">
                 <div className="flex items-center gap-4">
                   <div className="relative w-20 h-20 shrink-0">
-                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full" />
-                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full" />
-                    <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full" />
-                    <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full" />
-                    <img
-                      src={buzzPng}
-                      alt="Ebee"
-                      className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)]"
-                    />
-                    <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
-                    <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
+                    <motion.div
+                      animate={prefersReducedMotion ? {} : {
+                        y: [0, -8, 0],
+                        rotate: [0, 1, 0, -1, 0],
+                      }}
+                      transition={{
+                        y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' },
+                        rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' },
+                      }}
+                      whileHover={{ scale: 1.08, rotate: -3 }}
+                      className="relative"
+                    >
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          y: [0, 8, 0],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
+                        }}
+                        className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full"
+                      />
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          scaleY: [1, 0.7, 1],
+                          opacity: [1, 0.4, 1],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
+                        }}
+                        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full"
+                      />
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          scaleY: [1, 0.6, 1],
+                          opacity: [1, 0.3, 1],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
+                        }}
+                        className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full"
+                      />
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          scaleY: [1, 0.5, 1],
+                          opacity: [1, 0.2, 1],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse',
+                        }}
+                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-amber-600/15 blur-2xl rounded-full"
+                      />
+                      <img
+                        src={buzzPng}
+                        alt="Ebee"
+                        className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)] relative"
+                      />
+                      <div className="absolute inset-0 bg-amber-400/10 blur-xl rounded-full -z-10 scale-110" />
+                      <div className="absolute inset-2 bg-amber-400/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
+                    </motion.div>
                   </div>
                   <div>
                     <h1 className="text-lg font-semibold text-foreground">

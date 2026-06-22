@@ -1,7 +1,7 @@
 import { type Variants } from 'motion/react'
 
 // Strong custom easing from emilkowalski/skills design engineering.
-const easeOut = [0.23, 1, 0.32, 1] as const
+export const easeOut = [0.23, 1, 0.32, 1] as const
 
 export const fadeInUp: Variants = {
   hidden: { opacity: 0, transform: 'translateY(12px)' },

@@ -336,7 +336,7 @@ export default function Dashboard() {
 
   return (
     <div className="h-full overflow-hidden">
-      <div className="h-full overflow-y-auto pt-2 pb-6 scrollbar-hide">
+      <div className="h-full overflow-y-auto overflow-x-hidden pt-2 pb-6 scrollbar-hide">
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-4">
 
           {loading ? (

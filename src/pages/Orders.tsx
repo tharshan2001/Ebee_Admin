@@ -57,6 +57,7 @@ export default function Orders() {
   const [searchOrder, setSearchOrder] = useState('');
   
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [allProducts, setAllProducts] = useState<ProductResponse[]>([]);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
 
@@ -127,7 +128,10 @@ export default function Orders() {
             setSearchedAgents(results);
           })
           .catch(() => {
-            if (searchId === agentSearchIdRef.current) setSearchedAgents([]);
+            if (searchId === agentSearchIdRef.current) {
+              setSearchedAgents([]);
+              toast.error('Agent search failed');
+            }
           })
           .finally(() => {
             if (searchId === agentSearchIdRef.current) setSearchingAgents(false);
@@ -151,7 +155,10 @@ export default function Orders() {
             setSearchedCustomers(results);
           })
           .catch(() => {
-            if (searchId === customerSearchIdRef.current) setSearchedCustomers([]);
+            if (searchId === customerSearchIdRef.current) {
+              setSearchedCustomers([]);
+              toast.error('Customer search failed');
+            }
           })
           .finally(() => {
             if (searchId === customerSearchIdRef.current) setSearchingCustomers(false);
@@ -179,6 +186,7 @@ export default function Orders() {
             .catch(() => {
               if (batchId === productSearchIdRef.current) {
                 setSearchedProducts(prev => ({ ...prev, [idx]: [] }));
+                toast.error('Product search failed');
               }
             })
             .finally(() => {
@@ -256,7 +264,9 @@ export default function Orders() {
       setOrderAgent(agent);
       setOrderCustomer(customer);
       setAllProducts(productsData);
-    }).catch(() => {}).finally(() => {
+    }).catch(() => {
+      toast.error('Failed to load order details');
+    }).finally(() => {
       if (orderDetailLoadingRef.current === orderId) {
         setOrderDetailLoading(false);
       }
@@ -288,6 +298,7 @@ export default function Orders() {
     try {
       const productsData = await productService.getActiveProducts();
       setProducts(productsData.filter(p => (p.inventory?.availableQuantity || 0) > 0));
+      setOutOfStockCount(productsData.filter(p => (p.inventory?.availableQuantity || 0) === 0).length);
     } catch (err) {
       console.error('Failed to load order form data:', err);
       toast.error('Failed to load order form data. Please try again.');
@@ -380,16 +391,27 @@ export default function Orders() {
       toast.error('Please add at least one product');
       return;
     }
-    if (!isDirect) {
-      if (!currentFormData.agentCode) {
-        toast.error('Please select an agent');
-        return;
-      }
-    }
     const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0);
     if (validItems.length === 0) {
       toast.error('Please add at least one valid product');
       return;
+    }
+
+    // Client-side stock validation
+    for (const item of validItems) {
+      let product = productsByCode[item.productItemCode];
+      if (!product) {
+        for (const results of Object.values(searchedProducts)) {
+          product = results.find(p => p.itemCode === item.productItemCode);
+          if (product) break;
+        }
+      }
+      if (!product) continue;
+      const available = product.inventory?.availableQuantity ?? 0;
+      if (item.quantity > available) {
+        toast.error(`Only ${available} &ldquo;${product.name}&rdquo; in stock`);
+        return;
+      }
     }
 
     // Build request items with optional discount fields
@@ -418,7 +440,7 @@ export default function Orders() {
       };
       await orderService.createOrder(request);
       closeModal();
-      fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
+      await fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
       toast.success('Order created');
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to create order';
@@ -912,6 +934,9 @@ export default function Orders() {
                   <Plus className="h-3.5 w-3.5" /> Add Product
                 </Button>
               </div>
+              {outOfStockCount > 0 && (
+                <p className="text-[11px] text-muted-foreground mb-2">{outOfStockCount} product(s) out of stock</p>
+              )}
               <div ref={productsRef} className="space-y-2">
                 {orderItems.map((item, idx) => {
                   const selectedProduct = item.productItemCode ? productsByCode[item.productItemCode] : undefined;

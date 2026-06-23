@@ -2,25 +2,28 @@ import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  LayoutDashboard,
+  Settings,
+  Category,
+  AccountBalance,
+  Payments,
+  AdminPanelSettings,
+  Lock,
+  Dashboard,
   ShoppingCart,
-  Truck,
+  LocalShipping,
   Handshake,
-  Users,
+  Group,
   Navigation,
-  CalendarDays,
-  Mails,
+  CalendarMonth,
+  Mail,
   Database,
   Shield,
-  ShieldCheck,
   Percent,
-  LogOut,
+  Logout,
   Receipt,
-  Package,
-  Cog,
-  HandCoins,
-  Rocket,
-} from 'lucide-react'
+  PackageTwo,
+  RocketLaunch,
+} from '@nine-thirty-five/material-symbols-react/outlined'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -50,53 +53,53 @@ function useFilteredSections() {
   const allSections: Section[] = [
     {
       name: 'Main',
-      icon: LayoutDashboard,
+      icon: Dashboard,
       items: [
-        { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+        { name: 'Dashboard', href: '/', icon: Dashboard },
       ],
     },
     {
       name: 'Operations',
-      icon: Cog,
+      icon: Settings,
       items: [
         {
           name: 'Products',
-          icon: Package,
+          icon: PackageTwo,
           children: [
-            { name: 'All Products', href: '/products', icon: Package },
-            { name: 'Categories', href: '/categories', icon: Package },
+            { name: 'All Products', href: '/products', icon: PackageTwo },
+            { name: 'Categories', href: '/categories', icon: Category },
           ],
         },
         { name: 'Orders', href: '/orders', icon: ShoppingCart },
-        { name: 'Delivery', href: '/delivery', icon: Truck },
+        { name: 'Delivery', href: '/delivery', icon: LocalShipping },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Accounts',
-      icon: Users,
+      icon: Group,
       items: [
         { name: 'Customers', href: '/customers', icon: Handshake },
-        { name: 'Agents', href: '/agents', icon: Users },
+        { name: 'Agents', href: '/agents', icon: Group },
         { name: 'Drivers', href: '/drivers', icon: Navigation },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Finance',
-      icon: HandCoins,
+      icon: AccountBalance,
       items: [
-        { name: 'Commissions', href: '/commissions', icon: HandCoins },
+        { name: 'Commissions', href: '/commissions', icon: Payments },
         { name: 'Expenses', href: '/expenses', icon: Receipt },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Tools',
-      icon: Rocket,
+      icon: RocketLaunch,
       items: [
-        { name: 'Calendar', href: '/calendar', icon: CalendarDays },
-        { name: 'Messaging', href: '/messaging', icon: Mails },
+        { name: 'Calendar', href: '/calendar', icon: CalendarMonth },
+        { name: 'Messaging', href: '/messaging', icon: Mail },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -105,8 +108,8 @@ function useFilteredSections() {
       icon: Shield,
       items: [
         { name: 'DB Backup', href: '/database-backup', icon: Database },
-        { name: 'Admin Mgmt', href: '/admin/users', icon: Shield, roles: ['SUPER_ADMIN'] },
-        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
+        { name: 'Admin Mgmt', href: '/admin/users', icon: AdminPanelSettings, roles: ['SUPER_ADMIN'] },
+        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: Lock, roles: ['SUPER_ADMIN'] },
         { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
@@ -241,7 +244,7 @@ export default function Sidebar() {
               onClick={handleLogout}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"
             >
-              <LogOut className="h-5 w-5" />
+              <Logout className="h-5 w-5" />
             </button>
           </div>
         </div>

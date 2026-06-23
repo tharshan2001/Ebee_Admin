@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer, staggerItem, easeOut } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
@@ -15,7 +15,8 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
-import buzzPng from '@/assets/buzz.png'
+import buzzWave from '@/assets/buzz-wave.webm'
+import buzzCalm from '@/assets/buzz-calm.webm'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type DeliverySummary, type FailureReason, type CommissionByAgent, type DriverPerformance, type CustomerSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
@@ -99,6 +100,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [chartView, setChartView] = useState('revenue')
   const prefersReducedMotion = useReducedMotion()
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [settling, setSettling] = useState(false)
 
   // — state bags —
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
@@ -380,16 +383,23 @@ export default function Dashboard() {
                       opacity: { duration: 0.3 },
                       rotate: { duration: 0.5, ease: easeOut },
                     }}
-                    className="w-20 h-20 shrink-0 mt-2 p-2"
+                    className="w-28 h-28 shrink-0 mt-2 p-2"
                   >
                     <motion.div
-                      animate={prefersReducedMotion ? {} : {
+                      animate={settling ? {
+                        rotate: [0, -5, 3, -2, 0],
+                      } : prefersReducedMotion ? {} : {
                         y: [0, -8, 0],
                         rotate: [0, 1, 0, -1, 0],
                       }}
-                      transition={{
+                      transition={settling ? {
+                        rotate: { duration: 0.25, ease: 'easeOut' },
+                      } : {
                         y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
                         rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
+                      }}
+                      onAnimationComplete={() => {
+                        if (settling) setSettling(false)
                       }}
                       whileHover={{ scale: 1.08, rotate: -3 }}
                       className="relative"
@@ -401,7 +411,7 @@ export default function Dashboard() {
                         transition={{
                           duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                         }}
-                        className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-black/30 blur-[2px] rounded-full"
+                        className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-20 h-[3px] bg-black/30 blur-[2px] rounded-full"
                       />
                       <motion.div
                         animate={prefersReducedMotion ? {} : {
@@ -411,7 +421,7 @@ export default function Dashboard() {
                         transition={{
                           duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                         }}
-                        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-2 bg-black/20 blur-md rounded-full"
+                        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-16 h-2 bg-black/20 blur-md rounded-full"
                       />
                       <motion.div
                         animate={prefersReducedMotion ? {} : {
@@ -421,7 +431,7 @@ export default function Dashboard() {
                         transition={{
                           duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                         }}
-                        className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-black/10 blur-lg rounded-full"
+                        className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-24 h-3 bg-black/10 blur-lg rounded-full"
                       />
                       <motion.div
                         animate={prefersReducedMotion ? {} : {
@@ -431,12 +441,24 @@ export default function Dashboard() {
                         transition={{
                           duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                         }}
-                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-yellow-500/15 blur-2xl rounded-full"
+                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-28 h-4 bg-yellow-500/15 blur-2xl rounded-full"
                       />
-                      <img
-                        src={buzzPng}
-                        alt="Ebee"
-                        className="w-full h-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.2)] relative"
+                      <video
+                        ref={videoRef}
+                        src={buzzWave}
+                        autoPlay
+                        muted
+                        playsInline
+                        onEnded={() => {
+                          if (videoRef.current && !settling) {
+                            videoRef.current.src = buzzCalm
+                            videoRef.current.loop = true
+                            videoRef.current.play()
+                            setSettling(true)
+                          }
+                        }}
+                        className="w-full h-full object-contain relative"
+                        style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.2))' }}
                       />
                       <div className="absolute inset-0 bg-yellow-300/10 blur-xl rounded-full -z-10 scale-110" />
                       <div className="absolute inset-2 bg-yellow-300/5 blur-2xl rounded-full -z-20 scale-[1.3]" />

@@ -136,6 +136,27 @@ export const orderService = {
     const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/cancel`);
     return response.data.data!;
   },
+
+  downloadInvoice: async (id: string): Promise<Blob> => {
+    const response = await api.get(`/orders/${id}/invoice`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  downloadReceipt: async (id: string): Promise<Blob> => {
+    const response = await api.get(`/orders/${id}/receipt`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  downloadShippingLabel: async (id: string): Promise<Blob> => {
+    const response = await api.get(`/orders/${id}/shipping-label`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };
 
 export default orderService;

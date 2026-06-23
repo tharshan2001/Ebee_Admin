@@ -20,8 +20,9 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2 } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { downloadBlob } from '@/lib/download';
 import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 
@@ -477,6 +478,36 @@ export default function Orders() {
       toast.error(message);
     } finally {
       setOrderConfirm(null);
+    }
+  };
+
+  const handleDownloadInvoice = async (orderId: string) => {
+    try {
+      const blob = await orderService.downloadInvoice(orderId);
+      downloadBlob(blob, `invoice-${orderId}.pdf`);
+      toast.success('Invoice downloaded');
+    } catch {
+      toast.error('Failed to download invoice');
+    }
+  };
+
+  const handleDownloadReceipt = async (orderId: string) => {
+    try {
+      const blob = await orderService.downloadReceipt(orderId);
+      downloadBlob(blob, `receipt-${orderId}.pdf`);
+      toast.success('Receipt downloaded');
+    } catch {
+      toast.error('Failed to download receipt');
+    }
+  };
+
+  const handleDownloadShippingLabel = async (orderId: string) => {
+    try {
+      const blob = await orderService.downloadShippingLabel(orderId);
+      downloadBlob(blob, `shipping-label-${orderId}.pdf`);
+      toast.success('Shipping label downloaded');
+    } catch {
+      toast.error('Failed to download shipping label');
     }
   };
 
@@ -1542,6 +1573,25 @@ export default function Orders() {
                   </Button>
                 )}
 
+                {/* Download buttons */}
+                {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
+                  <span className="text-[11px] text-muted-foreground self-center mx-1 shrink-0">PDF</span>
+                )}
+                {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
+                  <Button size="sm" variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800" onClick={() => handleDownloadInvoice(viewingOrder.id)}>
+                    <FileText className="size-3.5" /> Invoice
+                  </Button>
+                )}
+                {['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
+                  <Button size="sm" variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800" onClick={() => handleDownloadReceipt(viewingOrder.id)}>
+                    <Receipt className="size-3.5" /> Receipt
+                  </Button>
+                )}
+                {['SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
+                  <Button size="sm" variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800" onClick={() => handleDownloadShippingLabel(viewingOrder.id)}>
+                    <Truck className="size-3.5" /> Label
+                  </Button>
+                )}
               </div>
             </div>
           )}

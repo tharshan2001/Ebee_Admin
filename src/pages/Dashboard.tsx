@@ -398,7 +398,7 @@ export default function Dashboard() {
                       if (hour < 14) return 'Good afternoon'
                       if (hour < 18) return 'Hello again'
                       if (hour < 22) return 'Good evening'
-                      return 'Welcome back, night owl'
+                      return 'Hi night owl'
                     })()},{' '}
                     <span className="bg-gradient-to-r from-yellow-400 to-yellow-500 bg-clip-text text-transparent">{user?.firstName || 'there'}</span>!
                   </h1>

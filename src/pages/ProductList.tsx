@@ -17,9 +17,10 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, AlertCircle, ExternalLink } from 'lucide-react';
+import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, AlertCircle, ExternalLink, FileText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
+import { downloadBlob } from '../lib/download';
 import { DiscountDetails } from '../components/DiscountDetails';
 
 const stockAdjustTypes = {
@@ -182,6 +183,16 @@ export default function ProductList() {
   const closeModal = () => {
     navigate(`/products?${buildListParams()}`)
   }
+
+  const handleDownloadLabel = async (productId: string) => {
+    try {
+      const blob = await productService.downloadProductLabel(productId);
+      downloadBlob(blob, `product-label-${productId}.pdf`);
+      toast.success('Product label downloaded');
+    } catch {
+      toast.error('Failed to download product label');
+    }
+  };
 
   const handleSearchChange = (value: string) => {
     updateSearchParams({ search: value || undefined, page: undefined })
@@ -446,6 +457,9 @@ export default function ProductList() {
                 <Button size="sm" variant="secondary" onClick={openStock}>
                   <Package /> Manage Stock
                 </Button>
+                <Button size="sm" variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800" onClick={() => handleDownloadLabel(selectedProduct.id)}>
+                  <FileText /> Label
+                </Button>
                 {selectedProduct.isActive ? (
                   <Button
                     size="sm"
@@ -699,6 +713,9 @@ export default function ProductList() {
                     <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon-sm" onClick={() => viewProduct(product)}>
                         <ExternalLink className="size-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" className="text-blue-600 hover:bg-blue-50" onClick={() => handleDownloadLabel(product.id)} title="Download Product Label">
+                        <FileText className="size-3.5" />
                       </Button>
                       <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/products?mode=stock&productId=${product.id}&${buildListParams()}`)} data-testid="manage-stock-button">
                         <Package className="size-3.5" />

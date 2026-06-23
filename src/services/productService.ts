@@ -353,6 +353,13 @@ class ProductService {
     const { data } = await api.post<ApiResponse<InventoryResponse>>(`/inventory/release?productId=${productId}&quantity=${quantity}`);
     return data.data!;
   }
+
+  async downloadProductLabel(id: string): Promise<Blob> {
+    const { data } = await api.get(`/products/${id}/label`, {
+      responseType: 'blob',
+    });
+    return data;
+  }
 }
 
 export const productService = new ProductService();

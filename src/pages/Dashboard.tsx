@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion, useAnimation } from 'motion/react'
 import { staggerContainer, staggerItem, easeOut } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
 import {
@@ -101,7 +101,39 @@ export default function Dashboard() {
   const [chartView, setChartView] = useState('revenue')
   const prefersReducedMotion = useReducedMotion()
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [settling, setSettling] = useState(false)
+  const floatControls = useAnimation()
+
+  useEffect(() => {
+    if (!prefersReducedMotion) {
+      floatControls.set({ y: 0, rotate: 0 })
+      floatControls.start({
+        y: [0, -8, 0],
+        rotate: [0, 1, 0, -1, 0],
+      }, {
+        duration: 3.5,
+        ease: 'easeInOut',
+        repeat: Infinity,
+        repeatType: 'reverse',
+        delay: 0.5,
+      })
+    }
+  }, [prefersReducedMotion, floatControls])
+
+  const settleAndFloat = async () => {
+    await floatControls.start({
+      rotate: [0, -4, 2, -1, 0],
+      y: [0, -4, 0],
+    }, { duration: 0.2, ease: 'easeOut' })
+    floatControls.start({
+      y: [0, -8, 0],
+      rotate: [0, 1, 0, -1, 0],
+    }, {
+      duration: 3.5,
+      ease: 'easeInOut',
+      repeat: Infinity,
+      repeatType: 'reverse',
+    })
+  }
 
   // — state bags —
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
@@ -386,21 +418,7 @@ export default function Dashboard() {
                     className="w-28 h-28 shrink-0 mt-2 p-2"
                   >
                     <motion.div
-                      animate={settling ? {
-                        rotate: [0, -5, 3, -2, 0],
-                      } : prefersReducedMotion ? {} : {
-                        y: [0, -8, 0],
-                        rotate: [0, 1, 0, -1, 0],
-                      }}
-                      transition={settling ? {
-                        rotate: { duration: 0.25, ease: 'easeOut' },
-                      } : {
-                        y: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
-                        rotate: { duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5 },
-                      }}
-                      onAnimationComplete={() => {
-                        if (settling) setSettling(false)
-                      }}
+                      animate={prefersReducedMotion ? {} : floatControls}
                       whileHover={{ scale: 1.08, rotate: -3 }}
                       className="relative"
                     >
@@ -441,7 +459,16 @@ export default function Dashboard() {
                         transition={{
                           duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
                         }}
-                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-28 h-4 bg-yellow-500/15 blur-2xl rounded-full"
+                        className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-28 h-4 bg-yellow-400/25 blur-2xl rounded-full"
+                      />
+                      <motion.div
+                        animate={prefersReducedMotion ? {} : {
+                          opacity: [0.2, 0.08, 0.2],
+                        }}
+                        transition={{
+                          duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
+                        }}
+                        className="absolute -inset-8 bg-yellow-400/8 blur-3xl rounded-full -z-10"
                       />
                       <video
                         ref={videoRef}
@@ -450,17 +477,17 @@ export default function Dashboard() {
                         muted
                         playsInline
                         onEnded={() => {
-                          if (videoRef.current && !settling) {
+                          if (videoRef.current) {
                             videoRef.current.src = buzzCalm
                             videoRef.current.loop = true
                             videoRef.current.play()
-                            setSettling(true)
+                            settleAndFloat()
                           }
                         }}
                         className="w-full h-full object-contain relative"
                         style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.2))' }}
                       />
-                      <div className="absolute inset-0 bg-yellow-300/10 blur-xl rounded-full -z-10 scale-110" />
+                      <div className="absolute inset-0 bg-yellow-400/12 blur-xl rounded-full -z-15 scale-110" />
                       <div className="absolute inset-2 bg-yellow-300/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
                     </motion.div>
                   </motion.div>

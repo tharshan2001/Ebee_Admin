@@ -15,6 +15,7 @@ test.describe('customer workflow', () => {
       firstName: customerName,
       lastName: 'Test',
       phone: customerPhone,
+      email: `${customerName.toLowerCase().replace(/\s+/g, '.')}@example.com`,
       district: 'Jaffna',
       street: '123 Main St',
       city: 'Jaffna City',

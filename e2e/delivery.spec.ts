@@ -49,6 +49,7 @@ test.describe('delivery workflow', () => {
       firstName: customerName,
       lastName: 'Test',
       phone: customerPhone,
+      email: `e2e.delivery.${Date.now()}@example.com`,
       district: 'Jaffna',
       street: '123 Main St',
       city: 'Jaffna City',

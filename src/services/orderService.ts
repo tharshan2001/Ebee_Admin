@@ -13,9 +13,19 @@ export interface OrderItemRequest {
   discountValue?: number;
 }
 
+export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT';
+export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'REFUNDED';
+
+export interface RecordPaymentRequest {
+  amount: number;
+  paymentMethod: PaymentMethod;
+}
+
 export interface CreateOrderRequest {
   agentCode?: string;
   customerPhoneNumber: string;
+  paymentMethod: PaymentMethod;
+  paidAmount?: number;
   notes?: string;
   items: OrderItemRequest[];
 }
@@ -44,6 +54,11 @@ export interface OrderResponse {
   customerPhone: string | null;
   totalAmount: number;
   status: OrderStatus;
+  paymentMethod: PaymentMethod | null;
+  paymentStatus: PaymentStatus;
+  paidAmount: number;
+  paidAt: string | null;
+  outstandingBalance: number;
   notes: string | null;
   createdById: string;
   createdByName: string;
@@ -129,6 +144,11 @@ export const orderService = {
 
   updateOrderStatus: async (id: string, status: OrderStatus): Promise<OrderResponse> => {
     const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/status?status=${status}`);
+    return response.data.data!;
+  },
+
+  recordPayment: async (id: string, data: RecordPaymentRequest): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/payment`, data);
     return response.data.data!;
   },
 

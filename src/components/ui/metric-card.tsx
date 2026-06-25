@@ -7,12 +7,13 @@ interface MetricCardProps {
   iconColor: string
   label: string
   value: string | number
+  subtitle?: string
   trend?: { value: string; direction: "up" | "down" }
   size?: "default" | "sm"
   className?: string
 }
 
-function MetricCard({ icon: Icon, iconColor, label, value, trend, className, size = "default" }: MetricCardProps) {
+function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, className, size = "default" }: MetricCardProps) {
   return (
     <Card className={className}>
       <CardContent className={cn("flex items-start gap-3", size === "default" ? "p-5" : "p-4")}>
@@ -22,6 +23,9 @@ function MetricCard({ icon: Icon, iconColor, label, value, trend, className, siz
         <div className="min-w-0 flex-1">
           <p className={cn("text-muted-foreground truncate", size === "default" ? "text-sm" : "text-xs")}>{label}</p>
           <p className={cn("font-semibold tracking-tight tabular-nums text-foreground truncate", size === "default" ? "mt-0.5 text-2xl" : "mt-0.5 text-xl")}>{value}</p>
+          {subtitle && (
+            <p className="mt-0.5 text-[10px] text-muted-foreground truncate">{subtitle}</p>
+          )}
           {trend && (
             <p className={cn("mt-0.5 flex items-center gap-1 text-xs", trend.direction === "up" ? "text-emerald-600" : "text-destructive")}>
               <span>{trend.direction === "up" ? "↑" : "↓"}</span>

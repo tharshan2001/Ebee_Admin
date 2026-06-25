@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest } from '../services/orderService';
+import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus, type RecordPaymentRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
 import { productService, computeEffectivePrice, type ProductResponse } from '../services/productService';
@@ -20,11 +20,12 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { downloadBlob } from '@/lib/download';
 import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
+import { useAuthStore } from '@/stores/authStore'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },
@@ -36,6 +37,21 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | 
   { value: 'FAILED', label: 'Failed', variant: 'error' },
   { value: 'RETURNED', label: 'Returned', variant: 'neutral' },
 ];
+
+const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
+  { value: 'PAID', label: 'Paid', variant: 'success' },
+  { value: 'PARTIALLY_PAID', label: 'Partial', variant: 'warning' },
+  { value: 'UNPAID', label: 'Unpaid', variant: 'error' },
+  { value: 'REFUNDED', label: 'Refunded', variant: 'neutral' },
+];
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CASH: 'Cash',
+  COD: 'COD',
+  BANK_TRANSFER: 'Bank Transfer',
+  CREDIT: 'Credit',
+  CARD_PAYMENT: 'Card Payment',
+};
 
 const ITEMS_PER_PAGE = 10
 
@@ -65,6 +81,8 @@ export default function Orders() {
   const [formData, setFormData] = useState({
     agentCode: '',
     customerPhoneNumber: '',
+    paymentMethod: '' as PaymentMethod | '',
+    paidAmount: '',
     notes: '',
   });
   const [isDirectOrder, setIsDirectOrder] = useState(false);
@@ -74,6 +92,13 @@ export default function Orders() {
   const formDataRef = useRef(formData);
   useEffect(() => { formDataRef.current = formData; }, [formData]);
   const [submitting, setSubmitting] = useState(false);
+  const currentUser = useAuthStore(s => s.user);
+  const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+
+  const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
+  const [recordPaymentAmount, setRecordPaymentAmount] = useState('');
+  const [recordPaymentMethod, setRecordPaymentMethod] = useState<PaymentMethod>('CASH');
+  const [recordingPayment, setRecordingPayment] = useState(false);
 
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
@@ -285,7 +310,7 @@ export default function Orders() {
   }
 
   const openCreateModal = async () => {
-    setFormData({ agentCode: '', customerPhoneNumber: '', notes: '' });
+    setFormData({ agentCode: '', customerPhoneNumber: '', paymentMethod: '', paidAmount: '', notes: '' });
     setAgentSearch('');
     setCustomerSearch('');
     setSearchedAgents([]);
@@ -380,6 +405,10 @@ export default function Orders() {
       toast.error('Please select an agent');
       return;
     }
+    if (!currentFormData.paymentMethod) {
+      toast.error('Please select a payment method');
+      return;
+    }
     if (!currentFormData.customerPhoneNumber.trim()) {
       toast.error('Please enter a customer phone number');
       return;
@@ -436,6 +465,8 @@ export default function Orders() {
       const request: CreateOrderRequest = {
         ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
+        paymentMethod: currentFormData.paymentMethod,
+        ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
         notes: currentFormData.notes || undefined,
         items: requestItems,
       };
@@ -508,6 +539,38 @@ export default function Orders() {
       toast.success('Shipping label downloaded');
     } catch {
       toast.error('Failed to download shipping label');
+    }
+  };
+
+  const handleRecordPayment = async () => {
+    if (!viewingOrder) return;
+    const amount = parseFloat(recordPaymentAmount);
+    if (!recordPaymentAmount || amount <= 0) {
+      toast.error('Please enter a valid payment amount');
+      return;
+    }
+    if (amount > viewingOrder.outstandingBalance) {
+      toast.error('Payment amount cannot exceed the outstanding balance');
+      return;
+    }
+    try {
+      setRecordingPayment(true);
+      const data: RecordPaymentRequest = {
+        amount,
+        paymentMethod: recordPaymentMethod,
+      };
+      const updated = await orderService.recordPayment(viewingOrder.id, data);
+      setViewingOrder(updated);
+      setRecordPaymentOpen(false);
+      setRecordPaymentAmount('');
+      setRecordPaymentMethod('CASH');
+      toast.success('Payment recorded successfully');
+      await fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to record payment';
+      toast.error(message);
+    } finally {
+      setRecordingPayment(false);
     }
   };
 
@@ -674,6 +737,7 @@ export default function Orders() {
                   <TableHead>Customer</TableHead>
                   <TableHead className="text-center">Items</TableHead>
                   <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Payment</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead className="text-right w-[60px]">Actions</TableHead>
@@ -708,6 +772,17 @@ export default function Orders() {
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums text-xs">
                       LKR {order.totalAmount.toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={
+                        order.paymentStatus === 'PAID' ? 'success' :
+                        order.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
+                        order.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
+                      } className="text-[11px] px-2 py-0.5 font-normal">
+                        {order.paymentStatus === 'PARTIALLY_PAID'
+                          ? `Partial (LKR ${order.outstandingBalance.toLocaleString()})`
+                          : order.paymentStatus}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant={getStatusVariant(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status)} className="text-[11px] px-2 py-0.5 font-normal">
@@ -949,6 +1024,49 @@ export default function Orders() {
                     )}
                   </div>
                 </div>
+              </div>
+            </section>
+
+            {/* Payment Method */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <Wallet className="h-4 w-4 text-muted-foreground" />
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Payment Method</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Method *</Label>
+                  <Select
+                    value={formData.paymentMethod}
+                    onValueChange={(v) => setFormData({ ...formData, paymentMethod: v as PaymentMethod })}
+                  >
+                    <SelectTrigger className="h-8 text-sm" data-testid="payment-method-select">
+                      <SelectValue placeholder="Select payment method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CASH">Cash</SelectItem>
+                      <SelectItem value="COD">COD</SelectItem>
+                      <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                      <SelectItem value="CREDIT">Credit</SelectItem>
+                      <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {formData.paymentMethod === 'CREDIT' && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Paid Amount (optional)</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={formData.paidAmount}
+                      onChange={(e) => setFormData({ ...formData, paidAmount: e.target.value })}
+                      placeholder="Enter upfront payment"
+                      className="h-8 text-sm"
+                      data-testid="paid-amount-input"
+                    />
+                  </div>
+                )}
               </div>
             </section>
 
@@ -1448,6 +1566,56 @@ export default function Orders() {
                 </div>
               </section>
 
+              {/* Payment Info */}
+              <section>
+                <div className="flex items-center gap-2 mb-3">
+                  <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Payment Info</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Method:</span>
+                    <span className="font-medium text-right" data-testid="payment-method-value">{PAYMENT_METHOD_LABELS[viewingOrder.paymentMethod ?? ''] || viewingOrder.paymentMethod || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Status:</span>
+                    <Badge variant={
+                      viewingOrder.paymentStatus === 'PAID' ? 'success' :
+                      viewingOrder.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
+                      viewingOrder.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
+                    } className="text-[11px] px-2 py-0.5 font-normal" data-testid="payment-status-value">
+                      {viewingOrder.paymentStatus}
+                    </Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Paid Amount:</span>
+                    <span className="font-medium text-right tabular-nums" data-testid="paid-amount-value">
+                      LKR {viewingOrder.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total:</span>
+                    <span className="font-medium text-right tabular-nums">
+                      LKR {viewingOrder.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  {viewingOrder.outstandingBalance > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Outstanding:</span>
+                        <span className="font-medium text-right tabular-nums text-destructive" data-testid="outstanding-balance-value">
+                          LKR {viewingOrder.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  )}
+                  {viewingOrder.paidAt && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Paid At:</span>
+                      <span className="text-right tabular-nums">{new Date(viewingOrder.paidAt).toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              </section>
+
               <Separator />
 
               {/* Agent Info */}
@@ -1592,9 +1760,74 @@ export default function Orders() {
                     <Truck className="size-3.5" /> Label
                   </Button>
                 )}
+                {isAdmin && viewingOrder.paymentStatus !== 'PAID' && viewingOrder.status !== 'CANCELLED' && viewingOrder.status !== 'RETURNED' && (
+                  <Button size="sm" variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 hover:text-indigo-800" data-testid="record-payment-button" onClick={() => { setRecordPaymentOpen(true); setRecordPaymentAmount(''); setRecordPaymentMethod('CASH'); }}>
+                    <Wallet className="size-3.5" /> Record Payment
+                  </Button>
+                )}
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Record Payment Dialog */}
+      <Dialog open={recordPaymentOpen} onOpenChange={(open) => { if (!open) setRecordPaymentOpen(false); }}>
+        <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <div>
+              <DialogTitle className="text-base">Record Payment</DialogTitle>
+              {viewingOrder && (
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Outstanding: LKR {viewingOrder.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              )}
+            </div>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => setRecordPaymentOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="px-6 py-5 space-y-4">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
+              <Select
+                value={recordPaymentMethod}
+                onValueChange={(v) => setRecordPaymentMethod(v as PaymentMethod)}
+              >
+                <SelectTrigger className="h-9 text-sm" data-testid="record-payment-method-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="CASH">Cash</SelectItem>
+                  <SelectItem value="COD">COD</SelectItem>
+                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                  <SelectItem value="CREDIT">Credit</SelectItem>
+                  <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Amount *</Label>
+              <Input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={recordPaymentAmount}
+                onChange={(e) => setRecordPaymentAmount(e.target.value)}
+                placeholder="Enter payment amount"
+                className="h-9 text-sm"
+                data-testid="record-payment-amount-input"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
+            <Button variant="ghost" onClick={() => setRecordPaymentOpen(false)} disabled={recordingPayment}>
+              Cancel
+            </Button>
+            <Button onClick={handleRecordPayment} disabled={recordingPayment} className="min-w-[120px]" data-testid="record-payment-submit">
+              {recordingPayment ? 'Recording…' : 'Record Payment'}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 

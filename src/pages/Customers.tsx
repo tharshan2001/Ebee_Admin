@@ -16,9 +16,10 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
-import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX, ShoppingBag } from 'lucide-react';
+import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX, ShoppingBag, Wallet } from 'lucide-react';
 import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
+import { cn } from '@/lib/utils'
 
 const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
   PENDING: 'warning',
@@ -165,6 +166,14 @@ export default function Customers() {
     if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.phoneNumber.trim()) return;
     if (!/^0\d{9}$/.test(formData.phoneNumber.trim())) {
       toast.error('Phone number must be 10 digits starting with 0');
+      return;
+    }
+    if (!formData.email?.trim()) {
+      toast.error('Email is required');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      toast.error('Invalid email format');
       return;
     }
     if (!formData.address?.street?.trim() || !formData.address?.city?.trim() || !formData.address?.district?.trim() || !formData.address?.postalCode?.trim()) {
@@ -453,6 +462,21 @@ export default function Customers() {
                     <span className="text-muted-foreground">Total Orders:</span>
                     <span className="font-medium text-right">{selectedCustomer.totalOrders}</span>
                   </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Credit Limit:</span>
+                    <span className="font-medium text-right tabular-nums">
+                      LKR {selectedCustomer.creditLimit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Outstanding Balance:</span>
+                    <span className={cn(
+                      'font-medium text-right tabular-nums',
+                      selectedCustomer.outstandingBalance > 0 ? 'text-destructive' : ''
+                    )}>
+                      LKR {selectedCustomer.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
                 </div>
               </section>
 
@@ -507,11 +531,27 @@ export default function Customers() {
                         <div key={order.id} className="flex items-center justify-between py-1.5 px-2 rounded hover:bg-muted/50">
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-mono font-medium truncate">{order.orderNumber}</p>
-                            <p className="text-[11px] text-muted-foreground">LKR {order.totalAmount.toLocaleString()}</p>
+                            <p className="text-[11px] text-muted-foreground">
+                              LKR {order.totalAmount.toLocaleString()}
+                              {order.outstandingBalance > 0 && (
+                                <span className="text-destructive ml-2">
+                                  · Due: LKR {order.outstandingBalance.toLocaleString()}
+                                </span>
+                              )}
+                            </p>
                           </div>
-                          <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-1.5 py-0 font-medium">
-                            {order.status}
-                          </Badge>
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant={
+                              order.paymentStatus === 'PAID' ? 'success' :
+                              order.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
+                              order.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
+                            } className="text-[10px] px-1.5 py-0 font-medium">
+                              {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partial' : order.paymentStatus}
+                            </Badge>
+                            <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-1.5 py-0 font-medium">
+                              {order.status}
+                            </Badge>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -599,13 +639,15 @@ export default function Customers() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Email</Label>
+              <Label className="text-xs text-muted-foreground">Email *</Label>
               <Input
                 type="email"
+                required
                 value={formData.email || ''}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="customer@example.com"
                 className="h-8 text-sm"
+                data-testid="customer-email"
               />
             </div>
 

@@ -209,6 +209,8 @@ export interface LowStockItem {
 
 export interface ProfitLoss {
   totalRevenue: number
+  collectedRevenue: number
+  outstandingRevenue: number
   totalCostPrice: number
   grossProfit: number
   grossMargin: number

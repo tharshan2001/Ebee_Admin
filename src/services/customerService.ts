@@ -39,6 +39,8 @@ export interface CustomerResponse {
   phoneNumber: string;
   email: string | null;
   totalOrders: number;
+  creditLimit: number;
+  outstandingBalance: number;
   address: AddressResponse | null;
   createdAt: string;
   updatedAt: string;

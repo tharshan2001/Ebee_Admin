@@ -22,8 +22,9 @@ import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, 
 import { orderService, type OrderResponse } from '@/services/orderService'
 import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const fmtCompact = (n: number) => {
+const fmt = (n: number | undefined | null) => (n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmtCompact = (n: number | undefined | null) => {
+  n = n ?? 0
   if (n >= 1000000) return `LKR ${(n / 1000000).toFixed(1)}M`
   if (n >= 1000) return `LKR ${(n / 1000).toFixed(1)}K`
   return `LKR ${fmt(n)}`
@@ -351,10 +352,10 @@ export default function Dashboard() {
       if (r26.status === 'fulfilled') setActivityAudit(r26.value)
       if (r27.status === 'fulfilled') {
         const today = new Date().toISOString().split('T')[0]
-        setTodayOrders(r27.value.filter((o: OrderResponse) => o.createdAt.startsWith(today)).reverse().slice(0, 10))
+        setTodayOrders(r27.value.filter((o: OrderResponse) => o.createdAt?.startsWith(today)).reverse().slice(0, 10))
       }
       if (r28.status === 'fulfilled') setPrevSalesSummary(r28.value)
-      if (r29.status === 'fulfilled') setLeaderboard(r29.value ?? [])
+      if (r29.status === 'fulfilled') setLeaderboard(Array.isArray(r29.value) ? r29.value : [])
     }).finally(() => setLoading(false))
   }, [period])
 
@@ -509,6 +510,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {[{
                   title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
+                  subtitle: pl && pl.collectedRevenue != null ? `Collected: ${fmtCompact(pl.collectedRevenue)} | Outstanding: ${fmtCompact(pl.outstandingRevenue)}` : undefined,
                   icon: Wallet, color: 'bg-emerald-500/60',
                   change: s ? pctChange(s.totalRevenue, prevSalesSummary?.totalRevenue ?? 0) : undefined,
                 }, {
@@ -683,14 +685,16 @@ export default function Dashboard() {
                       </div>
                       <span className="text-xs font-medium text-foreground">Profit & Loss</span>
                     </div>
-                    <div className="space-y-1 text-xs">
-                      <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="tabular-nums font-medium text-emerald-600">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalCommissions)}` : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Expenses</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalExpenses)}` : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
-                    </div>
+      <div className="space-y-1 text-xs">
+        <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="tabular-nums font-medium text-emerald-600">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
+        <div className="flex justify-between pl-3"><span className="text-muted-foreground">├ Collected</span><span className="tabular-nums font-medium text-emerald-600">{pl ? fmtCompact(pl.collectedRevenue) : '0'}</span></div>
+        <div className="flex justify-between pl-3"><span className="text-muted-foreground">└ Outstanding</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.outstandingRevenue) : '0'}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalCommissions)}` : '0'}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Expenses</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalExpenses)}` : '0'}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
+      </div>
                   </CardContent>
                 </Card>
 
@@ -707,7 +711,7 @@ export default function Dashboard() {
                       <div className="flex justify-between"><span className="text-muted-foreground">Unpaid</span><span className="tabular-nums font-medium text-foreground">{cl ? `LKR ${fmt(cl.totalUnpaid)}` : '0'}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="tabular-nums font-medium text-emerald-600">{cl ? `LKR ${fmt(cl.approvedAmount)}` : '0'}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-yellow-500">{cl ? `LKR ${fmt(cl.processingAmount)}` : '0'}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Commissions Paid</span><span className="tabular-nums font-medium">{s ? fmtCompact(s.totalCommission) : '0'}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Total Commissions</span><span className="tabular-nums font-medium">{s ? fmtCompact(s.totalCommission) : '0'}</span></div>
                     </div>
                   </CardContent>
                 </Card>

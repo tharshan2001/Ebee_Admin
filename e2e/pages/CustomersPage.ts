@@ -6,6 +6,7 @@ export class CustomersPage extends BasePage {
     firstName: string
     lastName: string
     phone: string
+    email: string
     district: string
     street: string
     city: string
@@ -17,6 +18,7 @@ export class CustomersPage extends BasePage {
 
     await this.fillByTestId('customer-first-name', data.firstName)
     await this.fillByTestId('customer-last-name', data.lastName)
+    await this.fillByTestId('customer-email', data.email)
     await this.fillByTestId('customer-phone', data.phone)
 
     await this.page.getByTestId('customer-district').click()

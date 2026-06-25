@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react'
-import '@/lib/animation'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { useAuthStore } from '@/stores/authStore'
@@ -100,7 +99,6 @@ export default function Expenses() {
   const [actionLoading, setActionLoading] = useState(false)
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
-    console.log('[Expenses] Updating search params:', updates)
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
       for (const [key, value] of Object.entries(updates)) {
@@ -114,14 +112,12 @@ export default function Expenses() {
   // Fetch expenses
   useEffect(() => {
     if (currentTab !== 'expenses') return
-    console.log('[Expenses] Fetching expenses list', { page: expensesPage, isAdmin })
     setExpensesLoading(true) // eslint-disable-line react-hooks/set-state-in-effect
     const fetch = isAdmin
       ? expenseService.getAllExpenses(expensesPage, ITEMS_PER_PAGE)
       : expenseService.getMyExpenses().then(data => ({ content: data, totalPages: 1, totalElements: data.length, number: 0, size: data.length }))
     fetch
       .then(res => {
-        console.log('[Expenses] Expenses fetched', { count: res.content.length, page: res.number, totalPages: res.totalPages })
         setExpenses(res.content)
         setExpensesTotalPages(isAdmin ? res.totalPages : 1)
         setExpensesTotalElements(res.totalElements)
@@ -129,23 +125,20 @@ export default function Expenses() {
       })
       .catch((err) => {
         console.error('[Expenses] Failed to fetch expenses', err)
-        toast.error('Failed to load expenses')
+        toast.error('Could not load expenses.')
       })
       .finally(() => setExpensesLoading(false))
   }, [currentTab, expensesPage, isAdmin])
 
-  // Fetch expense detail
   useEffect(() => {
     if (mode === 'view' && expenseId) {
-      console.log('[Expenses] Fetching expense detail', { expenseId })
       setDetailLoading(true) // eslint-disable-line react-hooks/set-state-in-effect
       expenseService.getExpenseById(expenseId)
         .then((data) => {
-          console.log('[Expenses] Expense detail fetched', { id: data.id, status: data.status })
           setSelectedExpense(data)
         })
         .catch(() => {
-          toast.error('Failed to load expense')
+          toast.error('Could not load expense.')
           updateSearchParams({ mode: undefined, id: undefined })
         })
         .finally(() => setDetailLoading(false))
@@ -167,7 +160,6 @@ export default function Expenses() {
       toast.error('Please fill all required fields')
       return
     }
-    console.log('[Expenses] Creating expense:', { category: createForm.category, amount: createForm.amount, description: createForm.description, dateIncurred: createForm.dateIncurred, hasReceipt: !!receiptFile })
     setCreating(true)
     try {
       const created = await expenseService.createExpense(
@@ -179,12 +171,10 @@ export default function Expenses() {
         },
         receiptFile || undefined,
       )
-      console.log('[Expenses] Expense created successfully:', { id: created.id, status: created.status, category: created.category })
       toast.success('Expense created successfully')
       closeModal()
       if (isAdmin) {
         expenseService.getAllExpenses(0, ITEMS_PER_PAGE).then(res => {
-          console.log('[Expenses] Refreshed expense list:', { count: res.content.length })
           setExpenses(res.content)
           setExpensesPage(0)
           setExpensesTotalPages(res.totalPages)
@@ -196,7 +186,7 @@ export default function Expenses() {
     } catch (err: unknown) {
       console.error('[Expenses] Failed to create expense:', err)
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr?.response?.data?.message || 'Failed to create expense')
+      toast.error(axiosErr?.response?.data?.message || 'Could not create expense.')
     } finally {
       setCreating(false)
     }
@@ -204,18 +194,16 @@ export default function Expenses() {
 
   const handleApprove = async () => {
     if (!selectedExpense) return
-    console.log('[Expenses] Approving expense:', { id: selectedExpense.id, status: selectedExpense.status })
     setActionLoading(true)
     try {
       const updated = await expenseService.approveExpense(selectedExpense.id)
-      console.log('[Expenses] Expense approved:', { id: updated.id })
       setSelectedExpense(updated)
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense approved')
     } catch (err: unknown) {
       console.error('[Expenses] Failed to approve expense:', err)
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr?.response?.data?.message || 'Failed to approve expense')
+      toast.error(axiosErr?.response?.data?.message || 'Could not approve expense.')
     } finally {
       setActionLoading(false)
     }
@@ -223,11 +211,9 @@ export default function Expenses() {
 
   const handleReject = async () => {
     if (!selectedExpense) return
-    console.log('[Expenses] Rejecting expense:', { id: selectedExpense.id, reason: rejectReason })
     setActionLoading(true)
     try {
       const updated = await expenseService.rejectExpense(selectedExpense.id, rejectReason || undefined)
-      console.log('[Expenses] Expense rejected:', { id: updated.id })
       setSelectedExpense(updated)
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense rejected')
@@ -235,7 +221,7 @@ export default function Expenses() {
     } catch (err: unknown) {
       console.error('[Expenses] Failed to reject expense:', err)
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr?.response?.data?.message || 'Failed to reject expense')
+      toast.error(axiosErr?.response?.data?.message || 'Could not reject expense.')
     } finally {
       setActionLoading(false)
     }
@@ -249,7 +235,6 @@ export default function Expenses() {
   })
 
   useEffect(() => {
-    console.log('[Expenses] Filters changed, resetting page', { categoryFilter, statusFilter, searchQuery })
     setExpensesPage(0) // eslint-disable-line react-hooks/set-state-in-effect
   }, [categoryFilter, statusFilter, searchQuery])
 
@@ -511,23 +496,23 @@ export default function Expenses() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Category</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Category</p>
                   <Badge variant="outline" className={cn('mt-1 font-normal', CATEGORY_COLORS[selectedExpense.category])}>
                     {EXPENSE_CATEGORY_LABELS[selectedExpense.category]}
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Status</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Status</p>
                   <Badge variant={getStatusVariant(selectedExpense.status)} className="mt-1 capitalize">
                     {selectedExpense.status.toLowerCase()}
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Amount</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Amount</p>
                   <p className="text-sm font-medium mt-1">{formatCurrency(selectedExpense.amount)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Date Incurred</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Date Incurred</p>
                   <p className="text-sm mt-1">{formatDate(selectedExpense.dateIncurred)}</p>
                 </div>
               </div>
@@ -535,7 +520,7 @@ export default function Expenses() {
               <Separator />
 
               <div>
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Description</p>
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Description</p>
                 <p className="text-sm mt-1">{selectedExpense.description}</p>
               </div>
 
@@ -543,19 +528,19 @@ export default function Expenses() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Submitted By</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Submitted By</p>
                   <p className="text-sm mt-1">{selectedExpense.createdByName}</p>
                   <p className="text-xs text-muted-foreground">{selectedExpense.createdByEmail}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Submitted On</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Submitted On</p>
                   <p className="text-sm mt-1">{formatDate(selectedExpense.createdAt)}</p>
                 </div>
               </div>
 
               {selectedExpense.driverName && (
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Driver</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Driver</p>
                   <p className="text-sm mt-1">{selectedExpense.driverName}</p>
                 </div>
               )}
@@ -563,12 +548,12 @@ export default function Expenses() {
               {selectedExpense.approvedByName && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Approved/Rejected By</p>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Approved/Rejected By</p>
                     <p className="text-sm mt-1">{selectedExpense.approvedByName}</p>
                   </div>
                   {selectedExpense.approvedAt && (
                     <div>
-                      <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Action Date</p>
+                      <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Action Date</p>
                       <p className="text-sm mt-1">{formatDate(selectedExpense.approvedAt)}</p>
                     </div>
                   )}
@@ -577,7 +562,7 @@ export default function Expenses() {
 
               {selectedExpense.rejectionReason && (
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Rejection Reason</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Rejection Reason</p>
                   <p className="text-sm mt-1 text-red-600">{selectedExpense.rejectionReason}</p>
                 </div>
               )}
@@ -586,7 +571,7 @@ export default function Expenses() {
                 <>
                   <Separator />
                   <div>
-                    <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider mb-2">Receipt</p>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-2">Receipt</p>
                     <a
                       href={selectedExpense.receiptUrl}
                       target="_blank"
@@ -604,7 +589,7 @@ export default function Expenses() {
                 <>
                   <Separator />
                   <div className="space-y-3">
-                    <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Actions</p>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Actions</p>
                     <div className="flex gap-2">
                       <Button
                         size="sm"

@@ -19,7 +19,7 @@ function EmptyState({ icon: Icon, title, description, action, className, size = 
         className
       )}
     >
-      <Icon className={cn("text-muted-foreground", size === "default" ? "mb-3 h-10 w-10" : "mb-2 h-8 w-8")} />
+      <Icon className={cn("text-muted-foreground", size === "default" ? "mb-3 h-10 w-10" : "mb-2 h-8 w-8")} aria-hidden="true" />
       <p className={cn("text-foreground", size === "default" ? "text-sm font-medium" : "text-sm")}>{title}</p>
       {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
       {action && <div className="mt-4">{action}</div>}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react'

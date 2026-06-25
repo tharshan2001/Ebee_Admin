@@ -126,7 +126,7 @@ export default function NotificationBell() {
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-foreground">Notifications</span>
             {unreadCount > 0 && (
-              <Badge variant="secondary" className="text-[11px] px-1.5 py-0 h-5">
+              <Badge variant="secondary" className="text-xs px-1.5 py-0 h-5">
                 {unreadCount}
               </Badge>
             )}
@@ -211,7 +211,7 @@ export default function NotificationBell() {
                               </p>
                             </div>
                           </div>
-                          <span className="mt-1.5 block text-[11px] text-muted-foreground">
+                          <span className="mt-1.5 block text-xs text-muted-foreground">
                             {getRelativeTime(alert.createdAt)}
                           </span>
                         </div>

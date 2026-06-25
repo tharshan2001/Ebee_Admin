@@ -52,7 +52,7 @@ export function DiscountDetails({
     return (
       <div className={cn('flex items-baseline gap-2 tabular-nums leading-none', className)}>
         {savings > 0 && (
-          <span className="text-[11px] text-muted-foreground/60 line-through">
+          <span className="text-xs text-muted-foreground/60 line-through">
             {fmt(price)}
           </span>
         )}
@@ -93,7 +93,7 @@ export function DiscountDetails({
               </span>
             </div>
             {savings > 0 && (
-              <p className="text-[11px] text-emerald-700/80 mt-1">
+              <p className="text-xs text-emerald-700/80 mt-1">
                 Customer saves{' '}
                 <span className="font-semibold tabular-nums">LKR {fmt(savings)}</span>{' '}
                 <span className="text-muted-foreground">per unit</span>
@@ -124,7 +124,7 @@ export function DiscountDetails({
                 <Tag className="h-3.5 w-3.5 text-emerald-700" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-medium text-emerald-700">Product Discount</p>
+                <p className="text-xs font-medium text-emerald-700">Product Discount</p>
                 <p className="text-xs text-muted-foreground tabular-nums">
                   LKR {fmt(price)} → LKR {fmt(sellingPrice)}
                 </p>
@@ -143,7 +143,7 @@ export function DiscountDetails({
                 <Shield className="h-3.5 w-3.5 text-amber-700" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-medium text-amber-700">Per-Order Cap</p>
+                <p className="text-xs font-medium text-amber-700">Per-Order Cap</p>
                 <p className="text-xs text-muted-foreground">Admin discount ceiling</p>
               </div>
               <div className="text-right shrink-0">
@@ -155,7 +155,7 @@ export function DiscountDetails({
           )}
 
           {typeMismatch && (
-            <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700">
+            <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
               <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               <p>
                 <span className="font-semibold">Type mismatch:</span> product uses{' '}
@@ -169,7 +169,7 @@ export function DiscountDetails({
       )}
 
       {!hasProductDiscount && !hasMaxDiscount && (
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Minus className="h-3 w-3" />
           <span>No discounts configured for this product.</span>
         </div>

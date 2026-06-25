@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -221,7 +221,7 @@ export default function ProductList() {
       setTotalPagesState(pageData.totalPages);
     } catch (error) {
       console.error('Failed to delete product:', error);
-      toast.error('Failed to delete product');
+      toast.error('Could not delete product.');
     }
   };
 
@@ -369,7 +369,7 @@ export default function ProductList() {
                 <section>
                   <div className="flex items-center gap-2 mb-2">
                     <Image className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images ({selectedProduct.imageUrls.length})</span>
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Images ({selectedProduct.imageUrls.length})</span>
                   </div>
                   <div className="grid grid-cols-5 gap-1.5">
                     {selectedProduct.imageUrls.map((url, idx) => (
@@ -387,21 +387,21 @@ export default function ProductList() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <Package className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Category</p>
+                    <p className="text-xs text-muted-foreground">Category</p>
                     <p className="text-xs font-medium">{selectedProduct.category}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Status</p>
+                    <p className="text-xs text-muted-foreground">Status</p>
                     <Badge variant={selectedProduct.isActive ? 'default' : 'destructive'} className={selectedProduct.isActive ? 'bg-emerald-500/10 text-emerald-600 mt-0.5' : 'mt-0.5'}>
                       {selectedProduct.isActive ? 'active' : 'inactive'}
                     </Badge>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Description</p>
+                    <p className="text-xs text-muted-foreground">Description</p>
                     <p className="text-xs text-foreground">{selectedProduct.description || '—'}</p>
                   </div>
                 </div>
@@ -413,29 +413,29 @@ export default function ProductList() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <TrendingUp className="h-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Pricing &amp; Inventory</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pricing &amp; Inventory</span>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Cost Price</p>
+                    <p className="text-xs text-muted-foreground">Cost Price</p>
                     <p className="text-xs font-medium">LKR {selectedProduct.costPrice}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Stock</p>
+                    <p className="text-xs text-muted-foreground">Stock</p>
                     <p className="text-xs font-medium">{selectedProduct.inventory?.quantity ?? '—'}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Available</p>
+                    <p className="text-xs text-muted-foreground">Available</p>
                     <p className="text-xs font-medium text-emerald-600">{selectedProduct.inventory?.availableQuantity ?? '—'}</p>
                   </div>
                   {selectedProduct.inventory && (
                     <>
                       <div>
-                        <p className="text-[11px] text-muted-foreground">Reserved</p>
+                        <p className="text-xs text-muted-foreground">Reserved</p>
                         <p className="text-xs font-medium text-amber-600">{selectedProduct.inventory.reservedQuantity}</p>
                       </div>
                       <div>
-                        <p className="text-[11px] text-muted-foreground">Low Stock</p>
+                        <p className="text-xs text-muted-foreground">Low Stock</p>
                         <p className={`text-xs font-medium ${selectedProduct.inventory.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
                           {selectedProduct.inventory.isLowStock ? 'Yes' : 'No'}
                         </p>
@@ -506,7 +506,7 @@ export default function ProductList() {
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-foreground">{selectedProduct.inventory?.quantity || 0}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Total</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Total</p>
                   </CardContent>
                 </Card>
                 </motion.div>
@@ -514,7 +514,7 @@ export default function ProductList() {
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-emerald-600">{selectedProduct.inventory?.availableQuantity || 0}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Available</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Available</p>
                   </CardContent>
                 </Card>
                 </motion.div>
@@ -522,7 +522,7 @@ export default function ProductList() {
                 <Card>
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-amber-600">{selectedProduct.inventory?.reservedQuantity || 0}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Reserved</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Reserved</p>
                   </CardContent>
                 </Card>
                 </motion.div>
@@ -532,7 +532,7 @@ export default function ProductList() {
                     <p className={`text-xl font-bold ${selectedProduct.inventory?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
                       {selectedProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
                     </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Status</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Status</p>
                   </CardContent>
                 </Card>
                 </motion.div>
@@ -629,7 +629,7 @@ export default function ProductList() {
                           </div>
                           <div className="text-right text-xs text-muted-foreground shrink-0 ml-3">
                             <p>{movement.createdByName}</p>
-                            <p className="text-[11px]">{new Date(movement.createdAt).toLocaleString()}</p>
+                            <p className="text-xs">{new Date(movement.createdAt).toLocaleString()}</p>
                           </div>
                         </div>
                       )
@@ -735,7 +735,7 @@ export default function ProductList() {
                             const updated = await productService.activateProduct(product.id);
                             setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
                             toast.success(`\u201C${updated.name}\u201D activated`);
-                          } catch { toast.error('Failed to activate product'); }
+                          } catch { toast.error('Could not activate product.'); }
                         }} className="text-emerald-600 hover:text-emerald-700">
                           <CheckCircle2 className="size-3.5" />
                         </Button>

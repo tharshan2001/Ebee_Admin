@@ -21,7 +21,7 @@ const badgeVariants = cva(
         info: "rounded-full bg-blue-50 text-blue-700 border-blue-200",
         neutral: "rounded-full bg-gray-50 text-gray-700 border-gray-200",
         discount: "rounded-full bg-brand-green text-black text-xs font-semibold",
-        required: "rounded-sm bg-destructive text-destructive-foreground text-[11px] font-semibold uppercase tracking-wider",
+        required: "rounded-sm bg-destructive text-destructive-foreground text-xs font-semibold uppercase tracking-wider",
         type: "rounded-sm bg-surface text-muted-foreground font-mono text-xs",
       },
     },

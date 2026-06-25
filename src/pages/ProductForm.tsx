@@ -211,7 +211,7 @@ export default function ProductForm() {
           <section className="bg-card border border-border rounded-lg p-5">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Per-Order Discount Cap</span>
-              <span className="text-[11px] text-muted-foreground/70">(optional)</span>
+              <span className="text-xs text-muted-foreground/70">(optional)</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -265,7 +265,7 @@ export default function ProductForm() {
             <div className="flex items-center gap-2 mb-4">
               <Image className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Images</span>
-              <span className="text-[11px] text-muted-foreground/70">(max 10)</span>
+              <span className="text-xs text-muted-foreground/70">(max 10)</span>
             </div>
 
             <div className="grid grid-cols-5 gap-2">

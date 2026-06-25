@@ -26,7 +26,7 @@ export default function CommissionConfig() {
         setConfig(res)
         setCommissionRate(String(res.commissionRate))
       } catch {
-        toast.error('Failed to load default commission config')
+        toast.error('Could not load default commission config.')
       } finally {
         setLoading(false)
       }
@@ -44,7 +44,7 @@ export default function CommissionConfig() {
       toast.success('Default commission config updated')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update commission config')
+      toast.error(axiosErr.response?.data?.message || 'Could not update commission config.')
     } finally {
       setSaving(false)
     }
@@ -60,7 +60,7 @@ export default function CommissionConfig() {
         <div className="flex items-center gap-3">
           <Percent className="h-6 w-6 text-muted-foreground" />
           <div>
-            <h2 className="text-lg font-semibold">Default Commission Config</h2>
+            <h2 className="text-lg font-semibold font-display">Default Commission Config</h2>
             <p className="text-sm text-muted-foreground">Loading configuration…</p>
           </div>
         </div>
@@ -79,7 +79,7 @@ export default function CommissionConfig() {
             <Percent className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold">Default Commission Config</h2>
+            <h2 className="text-lg font-semibold font-display">Default Commission Config</h2>
             <p className="text-sm text-muted-foreground">
               Global commission rate applied to all agents by default.
             </p>

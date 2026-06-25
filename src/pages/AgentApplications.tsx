@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
@@ -89,7 +89,7 @@ export default function AgentApplications() {
       const data = await agentApplicationService.getAll()
       setApplications(data)
     } catch {
-      toast.error('Failed to load applications')
+      toast.error('Could not load applications.')
     } finally {
       setLoading(false)
     }

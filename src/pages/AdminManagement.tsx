@@ -36,7 +36,7 @@ export default function AdminManagement() {
       const res = await userService.getUsersByRole('ADMIN')
       setAdmins(res)
     } catch {
-      toast.error('Failed to load admin users')
+      toast.error('Could not load admin users.')
     } finally {
       setLoading(false)
     }
@@ -63,7 +63,7 @@ export default function AdminManagement() {
       fetchAdmins()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to create admin')
+      toast.error(axiosErr.response?.data?.message || 'Could not create admin.')
     } finally {
       setCreating(false)
     }
@@ -97,7 +97,7 @@ export default function AdminManagement() {
       fetchAdmins()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update admin')
+      toast.error(axiosErr.response?.data?.message || 'Could not update admin.')
     } finally {
       setCreating(false)
     }
@@ -118,7 +118,7 @@ export default function AdminManagement() {
       fetchAdmins()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update admin status')
+      toast.error(axiosErr.response?.data?.message || 'Could not update admin status.')
     } finally {
       setDeactivating(false)
     }
@@ -190,14 +190,14 @@ export default function AdminManagement() {
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{admin.email}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-[11px] uppercase tracking-wider">
+                        <Badge variant="outline" className="text-xs uppercase tracking-wider">
                           {admin.role}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <Badge
                           variant={admin.status === 'active' ? 'default' : 'secondary'}
-                          className="text-[11px] uppercase tracking-wider"
+                          className="text-xs uppercase tracking-wider"
                         >
                           {admin.status}
                         </Badge>

@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { toast } from '@/lib/toast'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
-import { Upload, Trash2, Globe, Link, ExternalLink, Calendar, Pencil, Activity } from 'lucide-react'
+import { Upload, Trash2, Calendar, Pencil, Activity } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -38,7 +38,7 @@ export default function Settings() {
         setFormPhone(p.phoneNumber || '')
         setLoginAlerts(p.loginAlertsEnabled)
       })
-      .catch(() => toast.error('Failed to load profile'))
+      .catch(() => toast.error('Could not load profile.'))
       .finally(() => setLoading(false))
   }, [])
 
@@ -66,7 +66,7 @@ export default function Settings() {
       setEditMode(false)
       toast.success('Profile updated')
     } catch {
-      toast.error('Failed to update profile')
+      toast.error('Could not update profile.')
     } finally {
       setSaving(false)
     }
@@ -87,7 +87,7 @@ export default function Settings() {
       setProfile((prev) => prev ? { ...prev, profilePictureUrl: result.profilePictureUrl } : prev)
       toast.success('Photo uploaded')
     } catch {
-      toast.error('Failed to upload photo')
+      toast.error('Could not upload photo.')
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -100,7 +100,7 @@ export default function Settings() {
       setProfile((prev) => prev ? { ...prev, profilePictureUrl: null, profilePictureName: null } : prev)
       toast.success('Photo removed')
     } catch {
-      toast.error('Failed to delete photo')
+      toast.error('Could not delete photo.')
     }
   }
 
@@ -112,7 +112,7 @@ export default function Settings() {
       toast.success(enabled ? 'Login alerts enabled' : 'Login alerts disabled')
     } catch {
       setLoginAlerts(!enabled)
-      toast.error('Failed to update settings')
+      toast.error('Could not update settings.')
     }
   }
 
@@ -206,20 +206,6 @@ export default function Settings() {
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
-                </div>
-
-                <hr className="my-4 w-full border-border" />
-
-                <div className="flex items-center gap-2">
-                  <button type="button" className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-surface">
-                    <Globe className="h-4 w-4" />
-                  </button>
-                  <button type="button" className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-surface">
-                    <Link className="h-4 w-4" />
-                  </button>
-                  <button type="button" className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-surface">
-                    <ExternalLink className="h-4 w-4" />
-                  </button>
                 </div>
 
                 <hr className="my-4 w-full border-border" />

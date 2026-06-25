@@ -10,7 +10,7 @@ This document describes the **actual** design system used across the Ebee React 
 - **Page background:** `bg-gray-50`
 - **Card surface:** white (`bg-card`)
 - **Primary accent:** brand green (`bg-primary`, `text-primary`, `text-brand-green-deep`)
-- **Typography:** Geist / Inter variable fonts (`@fontsource-variable/inter`, `@fontsource-variable/geist`)
+- **Typography:** Inter (body) + Geist Mono (code) + Fraunces (display) — `@fontsource-variable/inter`, `@fontsource-variable/geist-mono`, `@fontsource-variable/fraunces`
 - **Base radius:** `--radius: 0.625rem` (rounded-xl cards, rounded-lg buttons)
 
 ---
@@ -70,11 +70,17 @@ Standard page header:
 
 | Role | Classes |
 |------|---------|
-| Page title | `text-lg font-semibold` |
+| Display / hero (greeting) | `font-display text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight` |
+| Page title | `text-lg font-semibold font-display` |
 | Section title | `text-base font-medium` |
 | Description / helper | `text-sm text-muted-foreground` |
 | Table text | `text-sm` |
 | Micro text | `text-xs text-muted-foreground` |
+
+### Fonts
+- **Body:** `Inter` (sans-serif) — clean, readable for data-dense UI.
+- **Display:** `Fraunces` (serif) — characterful, used with restraint on hero + page titles only.
+- **Code / data:** `Geist Mono` (monospace) — compact for tabular figures and code.
 
 Avoid arbitrary sizes like `text-[11px]`; prefer `text-xs`.
 

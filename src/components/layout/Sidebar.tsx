@@ -259,7 +259,7 @@ export default function Sidebar() {
             <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0 ebee-sidebar__profile">
               <div className="min-w-0 flex-1 mr-2">
                 <h2 className="text-sm font-semibold text-foreground truncate ebee-sidebar__user-name">{displayName}</h2>
-                <p className="text-[11px] text-muted-foreground truncate mt-0.5 ebee-sidebar__user-email">{user?.email}</p>
+                <p className="text-xs text-muted-foreground truncate mt-0.5 ebee-sidebar__user-email">{user?.email}</p>
               </div>
               <Avatar className="h-9 w-9 shrink-0 ebee-sidebar__avatar">
                 <AvatarImage src={profile?.profilePictureUrl || undefined} />

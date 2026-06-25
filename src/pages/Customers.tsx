@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
 import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX, ShoppingBag, Wallet } from 'lucide-react';
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { cn } from '@/lib/utils'
 
@@ -439,7 +439,7 @@ export default function Customers() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <User className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Contact Information</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contact Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
@@ -488,7 +488,7 @@ export default function Customers() {
                   <section>
                     <div className="flex items-center gap-2 mb-2">
                       <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
                     </div>
                     <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                       <div className="flex justify-between">
@@ -518,7 +518,7 @@ export default function Customers() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Orders</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Orders</span>
                 </div>
                 {ordersLoading ? (
                   <div className="py-4"><SkeletonTable rows={4} /></div>
@@ -531,7 +531,7 @@ export default function Customers() {
                         <div key={order.id} className="flex items-center justify-between py-1.5 px-2 rounded hover:bg-muted/50">
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-mono font-medium truncate">{order.orderNumber}</p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               LKR {order.totalAmount.toLocaleString()}
                               {order.outstandingBalance > 0 && (
                                 <span className="text-destructive ml-2">
@@ -557,19 +557,19 @@ export default function Customers() {
                     </div>
                     {customerOrders.length > ORDERS_PER_PAGE && (
                       <div className="flex items-center justify-between pt-2">
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Showing {Math.min(ordersPage * ORDERS_PER_PAGE, customerOrders.length)} of {customerOrders.length}
                         </p>
                         <div className="flex gap-1">
                           <Button
-                            variant="outline" size="sm" className="h-6 text-[11px] px-2"
+                            variant="outline" size="sm" className="h-6 text-xs px-2"
                             disabled={ordersPage === 1}
                             onClick={() => setOrdersPage(p => p - 1)}
                           >
                             <ChevronLeft className="h-3 w-3" />
                           </Button>
                           <Button
-                            variant="outline" size="sm" className="h-6 text-[11px] px-2"
+                            variant="outline" size="sm" className="h-6 text-xs px-2"
                             disabled={ordersPage * ORDERS_PER_PAGE >= customerOrders.length}
                             onClick={() => setOrdersPage(p => p + 1)}
                           >
@@ -656,7 +656,7 @@ export default function Customers() {
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">

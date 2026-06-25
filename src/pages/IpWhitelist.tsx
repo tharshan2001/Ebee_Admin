@@ -38,7 +38,7 @@ export default function IpWhitelist() {
       setEntries(entriesRes)
       setConfig(configRes)
     } catch {
-      toast.error('Failed to load IP whitelist entries')
+      toast.error('Could not load IP whitelist entries.')
     } finally {
       setLoading(false)
     }
@@ -82,7 +82,7 @@ export default function IpWhitelist() {
       fetchEntries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to add IP entry')
+      toast.error(axiosErr.response?.data?.message || 'Could not add IP entry.')
     } finally {
       setAdding(false)
     }
@@ -98,7 +98,7 @@ export default function IpWhitelist() {
       fetchEntries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to remove IP entry')
+      toast.error(axiosErr.response?.data?.message || 'Could not remove IP entry.')
     } finally {
       setRemoving(false)
     }
@@ -122,7 +122,7 @@ export default function IpWhitelist() {
                 {config.configured && (
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {config.superAdminIps.map(ip => (
-                      <Badge key={ip} variant="outline" className="text-[11px] font-mono">
+                      <Badge key={ip} variant="outline" className="text-xs font-mono">
                         <Globe className="h-3 w-3 mr-1" />
                         {ip}
                       </Badge>
@@ -219,7 +219,7 @@ export default function IpWhitelist() {
                   <TableRow key={entry.id}>
                     <TableCell className="text-sm font-medium">{entry.userEmail}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="text-[11px] font-mono">
+                      <Badge variant="outline" className="text-xs font-mono">
                         <Globe className="h-3 w-3 mr-1" />
                         {entry.ipAddress}
                       </Badge>

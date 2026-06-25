@@ -65,7 +65,7 @@ export default function Drivers() {
         const data = await driverService.getAllDrivers()
         setDrivers(data)
       } catch {
-        toast.error('Failed to load drivers')
+        toast.error('Could not load drivers.')
       } finally {
         setLoading(false)
       }
@@ -142,7 +142,7 @@ export default function Drivers() {
       closeModal()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to create driver')
+      toast.error(axiosErr.response?.data?.message || 'Could not create driver.')
     } finally {
       setSubmitting(false)
     }
@@ -170,7 +170,7 @@ export default function Drivers() {
       closeModal()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update driver')
+      toast.error(axiosErr.response?.data?.message || 'Could not update driver.')
     } finally {
       setSubmitting(false)
     }
@@ -184,7 +184,7 @@ export default function Drivers() {
       toast.success(`Availability set to ${availability}`)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update availability')
+      toast.error(axiosErr.response?.data?.message || 'Could not update availability.')
     }
   }
 
@@ -354,25 +354,25 @@ export default function Drivers() {
             <section>
               <div className="flex items-center gap-2 mb-2">
                 <User className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">User Account</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">User Account</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label htmlFor="email" className="text-[11px] text-muted-foreground mb-1 block">Email *</Label>
+                  <Label htmlFor="email" className="text-xs text-muted-foreground mb-1 block">Email *</Label>
                   <Input id="email" type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} required placeholder="driver@example.com" className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="phoneNumber" className="text-[11px] text-muted-foreground mb-1 block">Phone Number</Label>
+                  <Label htmlFor="phoneNumber" className="text-xs text-muted-foreground mb-1 block">Phone Number</Label>
                    <Input id="phoneNumber" value={formData.phoneNumber} onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })} placeholder="0712345678" className="h-7 text-xs" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <div>
-                  <Label htmlFor="firstName" className="text-[11px] text-muted-foreground mb-1 block">First Name *</Label>
+                  <Label htmlFor="firstName" className="text-xs text-muted-foreground mb-1 block">First Name *</Label>
                   <Input id="firstName" value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })} required placeholder="Driver" className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="lastName" className="text-[11px] text-muted-foreground mb-1 block">Last Name *</Label>
+                  <Label htmlFor="lastName" className="text-xs text-muted-foreground mb-1 block">Last Name *</Label>
                   <Input id="lastName" value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} required placeholder="One" className="h-7 text-xs" />
                 </div>
               </div>
@@ -381,10 +381,10 @@ export default function Drivers() {
             <section>
               <div className="flex items-center gap-2 mb-2">
                 <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">License</span>
               </div>
               <div>
-                <Label htmlFor="licenseNumber" className="text-[11px] text-muted-foreground mb-1 block">License Number</Label>
+                <Label htmlFor="licenseNumber" className="text-xs text-muted-foreground mb-1 block">License Number</Label>
                 <Input id="licenseNumber" value={formData.licenseNumber} onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })} placeholder="B1234567" className="h-7 text-xs" />
               </div>
             </section>
@@ -414,27 +414,27 @@ export default function Drivers() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <User className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Driver Information</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Driver Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">First Name</p>
+                    <p className="text-xs text-muted-foreground">First Name</p>
                     <p className="text-xs font-medium">{selectedDriver.firstName}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Last Name</p>
+                    <p className="text-xs text-muted-foreground">Last Name</p>
                     <p className="text-xs font-medium">{selectedDriver.lastName}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Email</p>
+                    <p className="text-xs text-muted-foreground">Email</p>
                     <p className="text-xs font-medium">{selectedDriver.email}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Phone</p>
+                    <p className="text-xs text-muted-foreground">Phone</p>
                     <p className="text-xs font-medium">{selectedDriver.userPhone || '—'}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Status</p>
+                    <p className="text-xs text-muted-foreground">Status</p>
                     <Badge variant="outline" className={selectedDriver.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}>
                       {selectedDriver.isActive ? 'Active' : 'Inactive'}
                     </Badge>
@@ -445,10 +445,10 @@ export default function Drivers() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">License</span>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">License Number</p>
+                  <p className="text-xs text-muted-foreground">License Number</p>
                   <p className="text-xs font-medium tabular-nums">{selectedDriver.licenseNumber}</p>
                 </div>
               </section>
@@ -456,7 +456,7 @@ export default function Drivers() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <Truck className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Availability</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Availability</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge variant={AVAILABILITY_CONFIG[selectedDriver.availability]?.variant || 'neutral'} className="gap-1.5">
@@ -465,7 +465,7 @@ export default function Drivers() {
                   </Badge>
                   <div className="flex gap-1">
                     {['AVAILABLE', 'OFFLINE', 'SUSPENDED'].filter(a => a !== selectedDriver.availability).map(av => (
-                      <Button key={av} variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => handleAvailabilityChange(selectedDriver.id, av as DriverResponse['availability'])}>
+                      <Button key={av} variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleAvailabilityChange(selectedDriver.id, av as DriverResponse['availability'])}>
                         Set {AVAILABILITY_CONFIG[av]?.label || av}
                       </Button>
                     ))}
@@ -492,25 +492,25 @@ export default function Drivers() {
             <section>
               <div className="flex items-center gap-2 mb-2">
                 <User className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">User Account</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">User Account</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label htmlFor="edit-email" className="text-[11px] text-muted-foreground mb-1 block">Email</Label>
+                  <Label htmlFor="edit-email" className="text-xs text-muted-foreground mb-1 block">Email</Label>
                   <Input id="edit-email" type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="edit-phoneNumber" className="text-[11px] text-muted-foreground mb-1 block">Phone Number</Label>
+                  <Label htmlFor="edit-phoneNumber" className="text-xs text-muted-foreground mb-1 block">Phone Number</Label>
                   <Input id="edit-phoneNumber" value={editForm.phoneNumber} onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })} className="h-7 text-xs" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <div>
-                  <Label htmlFor="edit-firstName" className="text-[11px] text-muted-foreground mb-1 block">First Name</Label>
+                  <Label htmlFor="edit-firstName" className="text-xs text-muted-foreground mb-1 block">First Name</Label>
                   <Input id="edit-firstName" value={editForm.firstName} onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })} className="h-7 text-xs" />
                 </div>
                 <div>
-                  <Label htmlFor="edit-lastName" className="text-[11px] text-muted-foreground mb-1 block">Last Name</Label>
+                  <Label htmlFor="edit-lastName" className="text-xs text-muted-foreground mb-1 block">Last Name</Label>
                   <Input id="edit-lastName" value={editForm.lastName} onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })} className="h-7 text-xs" />
                 </div>
               </div>
@@ -519,10 +519,10 @@ export default function Drivers() {
             <section>
               <div className="flex items-center gap-2 mb-2">
                 <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">License</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">License</span>
               </div>
               <div>
-                <Label htmlFor="edit-licenseNumber" className="text-[11px] text-muted-foreground mb-1 block">License Number</Label>
+                <Label htmlFor="edit-licenseNumber" className="text-xs text-muted-foreground mb-1 block">License Number</Label>
                 <Input id="edit-licenseNumber" value={editForm.licenseNumber} onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })} className="h-7 text-xs" />
               </div>
             </section>

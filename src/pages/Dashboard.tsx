@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion, useAnimation } from 'motion/react'
 import { staggerContainer, staggerItem, easeOut } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
@@ -6,9 +7,10 @@ import {
   TrendingUp, ShoppingCart, Cookie, Users, Truck,
   Activity, BarChart3, Trophy,
   Receipt, CircleDollarSign, Wallet,
-  UserCheck, XCircle, Archive, Download,
+  UserCheck, XCircle, Archive, Download, Plus,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
@@ -95,6 +97,7 @@ function MiniStat({ title, value, icon: Icon, color }: { title: string; value: s
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate()
   const { user } = useAuth()
 
   const [period, setPeriod] = useState('this_month')
@@ -390,7 +393,7 @@ export default function Dashboard() {
               <section className="relative flex items-center justify-between pb-6">
                 <div className="flex items-center gap-4">
                   <div className="pl-4">
-                  <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
+                  <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight font-display">
                     {(() => {
                       const hour = new Date().getHours()
                       if (hour < 5)  return "Can't sleep?"
@@ -494,6 +497,9 @@ export default function Dashboard() {
                   </motion.div>
                 </div>
                 <div className="flex items-center gap-3">
+                  <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => navigate('/orders/quick')}>
+                    <Plus className="h-3.5 w-3.5" /> Quick Order
+                  </Button>
                   <select
                     value={period}
                     onChange={(e) => setPeriod(e.target.value)}
@@ -556,7 +562,7 @@ export default function Dashboard() {
                         <TabsList className="h-7">
                           <TabsTrigger value="revenue" className="px-2 py-0.5 text-xs">Revenue</TabsTrigger>
                           <TabsTrigger value="orders" className="px-2 py-0.5 text-xs">Orders</TabsTrigger>
-                          <TabsTrigger value="profit" className="px-2 py-0.5 text-[11px]">Profit</TabsTrigger>
+                          <TabsTrigger value="profit" className="px-2 py-0.5 text-xs">Profit</TabsTrigger>
                         </TabsList>
                       </Tabs>
                     </div>

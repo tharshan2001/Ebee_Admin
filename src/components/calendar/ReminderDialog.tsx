@@ -103,7 +103,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
         err && typeof err === 'object' && 'response' in err
           ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined
-      toast.error(msg || 'Failed to save reminder')
+      toast.error(msg || 'Could not save reminder.')
     } finally {
       setSaving(false)
     }
@@ -118,7 +118,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
       onOpenChange(false)
       onSaved()
     } catch {
-      toast.error('Failed to delete reminder')
+      toast.error('Could not delete reminder.')
     } finally {
       setDeleting(false)
     }
@@ -133,7 +133,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
       onOpenChange(false)
       onSaved()
     } catch {
-      toast.error('Failed to complete reminder')
+      toast.error('Could not complete reminder.')
     } finally {
       setSaving(false)
     }

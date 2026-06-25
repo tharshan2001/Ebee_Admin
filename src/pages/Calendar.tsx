@@ -110,7 +110,7 @@ export default function Calendar() {
       const data = await reminderService.getReminders(startDate, endDate)
       setReminders(data)
     } catch {
-      toast.error('Failed to load reminders')
+      toast.error('Could not load reminders.')
     } finally {
       setLoading(false)
     }
@@ -126,7 +126,7 @@ export default function Calendar() {
         const data = await reminderService.getReminders(startDate, endDate)
         if (!cancelled) setReminders(data)
       } catch {
-        if (!cancelled) toast.error('Failed to load reminders')
+        if (!cancelled) toast.error('Could not load reminders.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -185,7 +185,7 @@ export default function Calendar() {
         )
       )
     } catch {
-      toast.error('Failed to complete reminder')
+      toast.error('Could not complete reminder.')
     }
   }
 
@@ -227,7 +227,7 @@ export default function Calendar() {
                   <div
                     key={r.id}
                     className={cn(
-                      'flex items-center gap-1 rounded px-1 py-0.5 text-[11px] leading-tight truncate',
+                      'flex items-center gap-1 rounded px-1 py-0.5 text-xs leading-tight truncate',
                       r.status === 'COMPLETED'
                         ? 'bg-muted text-muted-foreground line-through'
                         : getPriorityBadge(r.priority)
@@ -245,7 +245,7 @@ export default function Calendar() {
                   </div>
                 ))}
                 {dayReminders.length > 3 && (
-                  <span className="text-[11px] text-muted-foreground px-1">
+                  <span className="text-xs text-muted-foreground px-1">
                     +{dayReminders.length - 3} more
                   </span>
                 )}
@@ -423,7 +423,7 @@ export default function Calendar() {
           <Button variant="ghost" size="icon-sm" onClick={() => navigate('prev')}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <h2 className="text-lg font-semibold text-foreground min-w-40 text-center">
+          <h2 className="text-lg font-semibold text-foreground min-w-40 text-center font-display">
             {view === 'day'
               ? format(currentDate, 'EEEE, MMMM d, yyyy')
               : format(currentDate, 'MMMM yyyy')}

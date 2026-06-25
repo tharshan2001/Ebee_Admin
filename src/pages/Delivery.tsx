@@ -72,10 +72,9 @@ export default function Delivery() {
     setLoading(true)
     try {
       const data = await deliveryService.getDeliveries()
-      console.log('[Delivery] deliveries fetched:', data.length)
       setDeliveries(data)
     } catch {
-      toast.error('Failed to load deliveries')
+      toast.error('Could not load deliveries.')
     } finally {
       setLoading(false)
     }
@@ -89,7 +88,7 @@ export default function Delivery() {
         const data = await deliveryService.getDeliveries()
         if (!cancelled) setDeliveries(data)
       } catch {
-        if (!cancelled) toast.error('Failed to load deliveries')
+        if (!cancelled) toast.error('Could not load deliveries.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -101,7 +100,6 @@ export default function Delivery() {
   const districts = useMemo(() => {
     const set = new Set(deliveries.map(d => d.district))
     const arr = Array.from(set).sort()
-    console.log('[Delivery] district options:', arr)
     return arr
   }, [deliveries])
 
@@ -139,7 +137,7 @@ export default function Delivery() {
       setSelectedDriverId('')
       setShowAssignDialog(true)
     } catch {
-      toast.error('Failed to load available drivers')
+      toast.error('Could not load available drivers.')
     }
   }
 
@@ -154,7 +152,7 @@ export default function Delivery() {
       fetchDeliveries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to assign driver')
+      toast.error(axiosErr.response?.data?.message || 'Could not assign driver.')
     } finally {
       setAssigning(false)
     }
@@ -169,7 +167,7 @@ export default function Delivery() {
       fetchDeliveries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update status')
+      toast.error(axiosErr.response?.data?.message || 'Could not update status.')
     }
   }
 
@@ -256,11 +254,11 @@ export default function Delivery() {
                       <span className={cn('h-2 w-2 rounded-full', config.dot)} />
                       <span className="text-xs font-semibold text-foreground">{config.label}</span>
                     </div>
-                    <Badge variant="secondary" className="text-[11px] h-5 px-1.5">{items.length}</Badge>
+                    <Badge variant="secondary" className="text-xs h-5 px-1.5">{items.length}</Badge>
                   </div>
                   <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
                     {items.length === 0 ? (
-                      <EmptyState icon={Package} title="No deliveries" size="sm" />
+                      <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground/50">—</p></div>
                     ) : items.map((d, idx) => (
                       <div
                         key={d.orderId}
@@ -275,7 +273,7 @@ export default function Delivery() {
                         <p className="mt-1 text-xs text-foreground">{d.customerName || '—'}</p>
                         <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
                           <MapPin className="h-2.5 w-2.5" />
-                          {(() => { const val = d.district || '—'; if (idx < 3) console.log('[Delivery] card render district:', d.orderNumber, val); return val })()}
+                          {d.district || '—'}
                         </div>
                         {d.scheduledDate && (
                           <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
@@ -310,40 +308,40 @@ export default function Delivery() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <Package className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Delivery Information</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Delivery Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Status</p>
+                    <p className="text-xs text-muted-foreground">Status</p>
                     <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant}>{STATUS_CONFIG[selectedDelivery.status]?.label}</Badge>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">District</p>
+                    <p className="text-xs text-muted-foreground">District</p>
                     <p className="text-xs font-medium flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3 text-muted-foreground" />
                       {selectedDelivery.district || '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Customer</p>
+                    <p className="text-xs text-muted-foreground">Customer</p>
                     <p className="text-xs font-medium">{selectedDelivery.customerName || '—'}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Phone</p>
+                    <p className="text-xs text-muted-foreground">Phone</p>
                     <p className="text-xs font-medium flex items-center gap-1">
                       <Phone className="h-3 w-3 text-muted-foreground" />
                       {selectedDelivery.customerPhone || '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Driver</p>
+                    <p className="text-xs text-muted-foreground">Driver</p>
                     <p className="text-xs font-medium flex items-center gap-1">
                       <User className="h-3 w-3 text-muted-foreground" />
                       {selectedDelivery.driverName || 'Unassigned'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Scheduled</p>
+                    <p className="text-xs text-muted-foreground">Scheduled</p>
                     <p className="text-xs font-medium flex items-center gap-1">
                       <CalendarDays className="h-3 w-3 text-muted-foreground" />
                       {selectedDelivery.scheduledDate || '—'}
@@ -352,19 +350,19 @@ export default function Delivery() {
                 </div>
                 {selectedDelivery.notes && (
                   <div className="mt-2">
-                    <p className="text-[11px] text-muted-foreground">Notes</p>
+                    <p className="text-xs text-muted-foreground">Notes</p>
                     <p className="text-xs mt-0.5">{selectedDelivery.notes}</p>
                   </div>
                 )}
                 {selectedDelivery.deliveredAt && (
                   <div className="mt-2">
-                    <p className="text-[11px] text-muted-foreground">Delivered At</p>
+                    <p className="text-xs text-muted-foreground">Delivered At</p>
                     <p className="text-xs mt-0.5">{new Date(selectedDelivery.deliveredAt).toLocaleString()}</p>
                   </div>
                 )}
                 {selectedDelivery.deliveryFailureReason && (
                   <div className="mt-2">
-                    <p className="text-[11px] text-muted-foreground">Failure Reason</p>
+                    <p className="text-xs text-muted-foreground">Failure Reason</p>
                     <p className="text-xs mt-0.5 text-destructive">{selectedDelivery.deliveryFailureReason}</p>
                   </div>
                 )}
@@ -377,7 +375,7 @@ export default function Delivery() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <Circle className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Actions</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</span>
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {selectedDelivery.status === 'PENDING' && (
@@ -452,7 +450,7 @@ export default function Delivery() {
               Select a driver for delivery <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span>
             </p>
             <div>
-              <Label className="text-[11px] text-muted-foreground mb-1 block">Drivers</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">Drivers</Label>
                <Select value={selectedDriverId} onValueChange={(v) => setSelectedDriverId(v ?? '')}>
                 <SelectTrigger className="h-8 text-xs min-w-[260px]" data-testid="driver-select">
                   {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}

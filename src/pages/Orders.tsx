@@ -23,7 +23,7 @@ import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components
 import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { downloadBlob } from '@/lib/download';
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -92,6 +92,7 @@ export default function Orders() {
   const formDataRef = useRef(formData);
   useEffect(() => { formDataRef.current = formData; }, [formData]);
   const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const currentUser = useAuthStore(s => s.user);
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
@@ -125,6 +126,9 @@ export default function Orders() {
   const agentSearchIdRef = useRef(0);
   const customerSearchIdRef = useRef(0);
   const productSearchIdRef = useRef(0);
+  const hasUnsavedCreateChanges = useMemo(() => {
+    return !!(agentSearch || customerSearch || formData.paymentMethod || formData.notes || orderItems.some(i => i.productItemCode));
+  }, [agentSearch, customerSearch, formData.paymentMethod, formData.notes, orderItems]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -251,7 +255,7 @@ export default function Orders() {
     } catch (err) {
       if (fetchId !== fetchOrdersIdRef.current) return;
       console.error('Failed to load orders:', err);
-      toast.error('Failed to load orders');
+      toast.error('Could not load orders.');
     } finally {
       if (fetchId === fetchOrdersIdRef.current) {
         setLoading(false);
@@ -291,7 +295,7 @@ export default function Orders() {
       setOrderCustomer(customer);
       setAllProducts(productsData);
     }).catch(() => {
-      toast.error('Failed to load order details');
+      toast.error('Could not load order details.');
     }).finally(() => {
       if (orderDetailLoadingRef.current === orderId) {
         setOrderDetailLoading(false);
@@ -318,6 +322,7 @@ export default function Orders() {
     setSelectedCustomerId(null);
     setIsDirectOrder(false);
     setOrderItems([]);
+    setFieldErrors({});
     setProductSearch([]);
     setActiveProductIndex(null);
     setSearchedProducts({});
@@ -396,35 +401,34 @@ export default function Orders() {
     };
   }, [orderItems, productsByCode]);
 
+  const clearFieldError = (field: string) => {
+    setFieldErrors(prev => ({ ...prev, [field]: '' }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const currentItems = orderItemsRef.current;
     const currentFormData = formDataRef.current;
     const isDirect = isDirectOrder;
+    const errors: Record<string, string> = {};
+
     if (!isDirect && !currentFormData.agentCode) {
-      toast.error('Please select an agent');
-      return;
+      errors.agent = 'Please select an agent';
     }
     if (!currentFormData.paymentMethod) {
-      toast.error('Please select a payment method');
-      return;
+      errors.paymentMethod = 'Please select a payment method';
     }
     if (!currentFormData.customerPhoneNumber.trim()) {
-      toast.error('Please enter a customer phone number');
-      return;
-    }
-    if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
-      toast.error('Phone number must be 10 digits starting with 0');
-      return;
+      errors.customerPhone = 'Please enter a customer phone number';
+    } else if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
+      errors.customerPhone = 'Phone number must be 10 digits starting with 0';
     }
     if (currentItems.length === 0) {
-      toast.error('Please add at least one product');
-      return;
+      errors.products = 'Please add at least one product';
     }
     const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0);
-    if (validItems.length === 0) {
-      toast.error('Please add at least one valid product');
-      return;
+    if (validItems.length === 0 && !errors.products) {
+      errors.products = 'Please add at least one valid product';
     }
 
     // Client-side stock validation
@@ -439,10 +443,17 @@ export default function Orders() {
       if (!product) continue;
       const available = product.inventory?.availableQuantity ?? 0;
       if (item.quantity > available) {
-        toast.error(`Only ${available} &ldquo;${product.name}&rdquo; in stock`);
-        return;
+        errors.products = `Only ${available} &ldquo;${product.name}&rdquo; in stock`;
+        break;
       }
     }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      toast.error('Please fix the errors highlighted below');
+      return;
+    }
+    setFieldErrors({});
 
     // Build request items with optional discount fields
     const requestItems = validItems.map(i => {
@@ -518,7 +529,7 @@ export default function Orders() {
       downloadBlob(blob, `invoice-${orderId}.pdf`);
       toast.success('Invoice downloaded');
     } catch {
-      toast.error('Failed to download invoice');
+      toast.error('Could not download invoice.');
     }
   };
 
@@ -528,7 +539,7 @@ export default function Orders() {
       downloadBlob(blob, `receipt-${orderId}.pdf`);
       toast.success('Receipt downloaded');
     } catch {
-      toast.error('Failed to download receipt');
+      toast.error('Could not download receipt.');
     }
   };
 
@@ -538,7 +549,7 @@ export default function Orders() {
       downloadBlob(blob, `shipping-label-${orderId}.pdf`);
       toast.success('Shipping label downloaded');
     } catch {
-      toast.error('Failed to download shipping label');
+      toast.error('Could not download shipping label.');
     }
   };
 
@@ -751,14 +762,14 @@ export default function Orders() {
                     </TableCell>
                     <TableCell>
                       <span className="text-xs">{order.agentName || 'Direct Order'}</span>
-                      {order.agentCode && <p className="text-[11px] text-muted-foreground">{order.agentCode}</p>}
+                      {order.agentCode && <p className="text-xs text-muted-foreground">{order.agentCode}</p>}
                     </TableCell>
                     <TableCell>
                       {order.customerName ? (
                         <>
                           <span className="text-xs">{order.customerName}</span>
                           {order.customerPhone && (
-                            <p className="text-[11px] text-muted-foreground tabular-nums">{order.customerPhone}</p>
+                            <p className="text-xs text-muted-foreground tabular-nums">{order.customerPhone}</p>
                           )}
                         </>
                       ) : order.customerPhone ? (
@@ -778,14 +789,14 @@ export default function Orders() {
                         order.paymentStatus === 'PAID' ? 'success' :
                         order.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
                         order.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
-                      } className="text-[11px] px-2 py-0.5 font-normal">
+                      } className="text-xs px-2 py-0.5 font-normal">
                         {order.paymentStatus === 'PARTIALLY_PAID'
                           ? `Partial (LKR ${order.outstandingBalance.toLocaleString()})`
                           : order.paymentStatus}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusVariant(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status)} className="text-[11px] px-2 py-0.5 font-normal">
+                      <Badge variant={getStatusVariant(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status)} className="text-xs px-2 py-0.5 font-normal">
                         {order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status}
                       </Badge>
                     </TableCell>
@@ -872,14 +883,14 @@ export default function Orders() {
       )}
 
       {/* Create Order Dialog */}
-      <Dialog open={mode === 'create'} onOpenChange={(open) => { if (!open) closeModal() }}>
+      <Dialog open={mode === 'create'} onOpenChange={(open) => { if (!open) { if (hasUnsavedCreateChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) closeModal(); } else { closeModal(); } } }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
               <DialogTitle className="text-base">Create Order</DialogTitle>
               <p className="text-xs text-muted-foreground mt-0.5">Select an agent, customer, and products</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedCreateChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) closeModal(); } else { closeModal(); } }}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -889,7 +900,7 @@ export default function Orders() {
             <section>
               <div className="flex items-center gap-2 mb-3">
                 <ClipboardList className="h-4 w-4 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Information</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Information</span>
                 <div className="ml-auto flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">Direct Order</span>
                   <button
@@ -917,19 +928,23 @@ export default function Orders() {
                   </div>
                 ) : (
                   <div ref={agentRef}>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Agent *</Label>
+                    <Label htmlFor="agent-search" className="text-xs text-muted-foreground mb-1.5 block">Agent *</Label>
                     <div className="relative">
                       <Input
+                        id="agent-search"
                         value={agentSearch}
-                        onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true); }}
+                        onChange={(e) => { clearFieldError('agent'); setAgentSearch(e.target.value); setShowAgentDropdown(true); }}
                         onFocus={() => setShowAgentDropdown(true)}
                         placeholder="Search by code, name, phone, or email..."
-                        className="h-8 text-sm pr-8"
+                        className={cn("h-8 text-sm pr-8", fieldErrors.agent && 'border-destructive')}
                         data-testid="agent-search-input"
+                        aria-invalid={!!fieldErrors.agent}
+                        aria-describedby={fieldErrors.agent ? 'agent-error' : undefined}
                       />
                       {formData.agentCode && !agentSearch && (
                         <p className="text-xs text-muted-foreground mt-1">Selected: {formData.agentCode}</p>
                       )}
+                      {fieldErrors.agent && <p id="agent-error" className="text-xs text-destructive mt-1" role="alert">{fieldErrors.agent}</p>}
                       {showAgentDropdown && (
                         <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
                           {searchingAgents ? (
@@ -966,12 +981,14 @@ export default function Orders() {
                   </div>
                 )}
                 <div ref={customerRef}>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Customer *</Label>
+                  <Label htmlFor="customer-search" className="text-xs text-muted-foreground mb-1.5 block">Customer *</Label>
                   <div className="relative">
                     <Input
+                      id="customer-search"
                       value={customerSearch}
                       onChange={(e) => {
                         const val = e.target.value;
+                        clearFieldError('customerPhone');
                         setCustomerSearch(val);
                         if (selectedCustomerId) setSelectedCustomerId(null);
                         setFormData({ ...formData, customerPhoneNumber: val });
@@ -979,8 +996,10 @@ export default function Orders() {
                       }}
                       onFocus={() => setShowCustomerDropdown(true)}
                       placeholder="Search by name or phone..."
-                      className="h-8 text-sm pr-8"
+                      className={cn("h-8 text-sm pr-8", fieldErrors.customerPhone && 'border-destructive')}
                       data-testid="customer-search-input"
+                      aria-invalid={!!fieldErrors.customerPhone}
+                      aria-describedby={fieldErrors.customerPhone ? 'customer-error' : undefined}
                     />
                     {selectedCustomerId && !customerSearch && (
                       <p className="text-xs text-muted-foreground mt-1">
@@ -989,6 +1008,7 @@ export default function Orders() {
                         {customers.find(c => c.id === selectedCustomerId)?.phoneNumber})
                       </p>
                     )}
+                    {fieldErrors.customerPhone && <p id="customer-error" className="text-xs text-destructive mt-1" role="alert">{fieldErrors.customerPhone}</p>}
                     {showCustomerDropdown && (
                       <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
                         {searchingCustomers ? (
@@ -1031,16 +1051,16 @@ export default function Orders() {
             <section>
               <div className="flex items-center gap-2 mb-3">
                 <Wallet className="h-4 w-4 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Payment Method</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Method</span>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className={`grid ${formData.paymentMethod === 'CREDIT' ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
                 <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Method *</Label>
+                  <Label htmlFor="payment-method" className="text-xs text-muted-foreground mb-1.5 block">Payment Method *</Label>
                   <Select
                     value={formData.paymentMethod}
-                    onValueChange={(v) => setFormData({ ...formData, paymentMethod: v as PaymentMethod })}
+                    onValueChange={(v) => { clearFieldError('paymentMethod'); setFormData({ ...formData, paymentMethod: v as PaymentMethod }); }}
                   >
-                    <SelectTrigger className="h-8 text-sm" data-testid="payment-method-select">
+                    <SelectTrigger id="payment-method" className={cn("h-8 text-sm", fieldErrors.paymentMethod && 'border-destructive')} data-testid="payment-method-select" aria-invalid={!!fieldErrors.paymentMethod}>
                       <SelectValue placeholder="Select payment method" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1051,6 +1071,7 @@ export default function Orders() {
                       <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
                     </SelectContent>
                   </Select>
+                  {fieldErrors.paymentMethod && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.paymentMethod}</p>}
                 </div>
                 {formData.paymentMethod === 'CREDIT' && (
                   <div>
@@ -1077,15 +1098,16 @@ export default function Orders() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Package className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1" data-testid="add-product-button">
                   <Plus className="h-3.5 w-3.5" /> Add Product
                 </Button>
               </div>
               {outOfStockCount > 0 && (
-                <p className="text-[11px] text-muted-foreground mb-2">{outOfStockCount} product(s) out of stock</p>
+                <p className="text-xs text-muted-foreground mb-2">{outOfStockCount} product(s) out of stock</p>
               )}
+              {fieldErrors.products && <p className="text-xs text-destructive mb-2" role="alert">{fieldErrors.products}</p>}
               <div ref={productsRef} className="space-y-2">
                 {orderItems.map((item, idx) => {
                   const selectedProduct = item.productItemCode ? productsByCode[item.productItemCode] : undefined;
@@ -1172,7 +1194,7 @@ export default function Orders() {
                       <button
                         type="button"
                         onClick={() => handleRemoveItem(idx)}
-                        className="text-destructive hover:text-destructive/80 mt-1.5"
+                        className="text-destructive hover:text-destructive/80 mt-2"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -1279,7 +1301,7 @@ export default function Orders() {
                         )}
 
                         {!hasMaxDiscount && item.applyDiscount && (
-                          <p className="text-[11px] text-amber-700 inline-flex items-center gap-1">
+                          <p className="text-xs text-amber-700 inline-flex items-center gap-1">
                             <TriangleAlert className="h-3 w-3" /> No discount cap is set for this product. The order will be rejected unless a cap is configured.
                           </p>
                         )}
@@ -1300,8 +1322,8 @@ export default function Orders() {
                 <Separator />
                 <section>
                   <div className="flex items-center gap-2 mb-2">
-                    <ShoppingCart className="h-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Summary</span>
+                    <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Summary</span>
                   </div>
                   <div className="rounded-lg border border-border bg-muted/20 px-4 py-3 space-y-1.5 text-xs">
                     <div className="flex justify-between">
@@ -1345,7 +1367,7 @@ export default function Orders() {
             <section>
               <div className="flex items-center gap-2 mb-3">
                 <FileText className="h-4 w-4 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
               </div>
               <Textarea
                 value={formData.notes}
@@ -1371,7 +1393,7 @@ export default function Orders() {
       {/* View Order Dialog */}
       <Dialog open={mode === 'view' && !!viewingOrder} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
               <DialogTitle className="text-base">Order {viewingOrder?.orderNumber}</DialogTitle>
               {viewingOrder && (
@@ -1384,18 +1406,18 @@ export default function Orders() {
           </div>
 
           {viewingOrder && (
-            <div className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
 
               {/* Order Info */}
               <section>
                 <div className="flex items-center gap-2 mb-3">
-                  <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Order Info</span>
+                  <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Info</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
-                    <Badge variant={getStatusVariant(viewingOrder.status)} className="text-[11px] px-2 py-0.5 font-normal">
+                    <Badge variant={getStatusVariant(viewingOrder.status)} className="text-xs px-2 py-0.5 font-normal">
                       {viewingOrder.status}
                     </Badge>
                   </div>
@@ -1451,7 +1473,7 @@ export default function Orders() {
                   {viewingOrder.deliveryStatus === 'FAILED' || viewingOrder.deliveryStatus === 'FAILED_PERMANENT' ? (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Delivery:</span>
-                      <Badge variant="error" className="text-[11px] px-2 py-0.5 font-normal">{viewingOrder.deliveryStatus}</Badge>
+                      <Badge variant="error" className="text-xs px-2 py-0.5 font-normal">{viewingOrder.deliveryStatus}</Badge>
                     </div>
                   ) : null}
                   {viewingOrder.notes && (
@@ -1516,7 +1538,7 @@ export default function Orders() {
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                            <p className="text-xs text-muted-foreground tabular-nums">
                               {item.productItemCode} · qty {item.quantity}
                             </p>
                           </div>
@@ -1530,7 +1552,7 @@ export default function Orders() {
                         />
                       </div>
                       {hasDiscount && (
-                        <div className="mt-2 ml-12 grid grid-cols-3 gap-2 text-[11px]">
+                        <div className="mt-2 ml-12 grid grid-cols-3 gap-2 text-xs">
                           <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-1.5">
                             <p className="text-emerald-700/80 text-[10px] uppercase tracking-wider">Discount</p>
                             <p className="font-semibold text-emerald-700 tabular-nums">
@@ -1569,8 +1591,8 @@ export default function Orders() {
               {/* Payment Info */}
               <section>
                 <div className="flex items-center gap-2 mb-3">
-                  <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Payment Info</span>
+                  <Wallet className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Info</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
@@ -1583,7 +1605,7 @@ export default function Orders() {
                       viewingOrder.paymentStatus === 'PAID' ? 'success' :
                       viewingOrder.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
                       viewingOrder.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
-                    } className="text-[11px] px-2 py-0.5 font-normal" data-testid="payment-status-value">
+                    } className="text-xs px-2 py-0.5 font-normal" data-testid="payment-status-value">
                       {viewingOrder.paymentStatus}
                     </Badge>
                   </div>
@@ -1621,8 +1643,8 @@ export default function Orders() {
               {/* Agent Info */}
               <section>
                 <div className="flex items-center gap-2 mb-3">
-                  <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Agent Info</span>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Agent Info</span>
                 </div>
                 {orderDetailLoading ? (
                   <SkeletonTable rows={3} />
@@ -1658,7 +1680,7 @@ export default function Orders() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Status:</span>
-                      <Badge variant="outline" className={orderAgent.isActive ? 'text-brand-green-deep border-brand-green/30 text-[11px]' : 'text-muted-foreground border-gray-300 text-[11px]'}>
+                      <Badge variant="outline" className={orderAgent.isActive ? 'text-brand-green-deep border-brand-green/30 text-xs' : 'text-muted-foreground border-gray-300 text-xs'}>
                         {orderAgent.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </div>
@@ -1677,8 +1699,8 @@ export default function Orders() {
               {/* Customer Info */}
               <section>
                 <div className="flex items-center gap-2 mb-3">
-                  <User className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Customer Info</span>
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Customer Info</span>
                 </div>
                 {orderDetailLoading ? (
                   <SkeletonTable rows={3} />
@@ -1743,7 +1765,7 @@ export default function Orders() {
 
                 {/* Download buttons */}
                 {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
-                  <span className="text-[11px] text-muted-foreground self-center mx-1 shrink-0">PDF</span>
+                  <span className="text-xs text-muted-foreground self-center mx-1 shrink-0">PDF</span>
                 )}
                 {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
                   <Button size="sm" variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800" onClick={() => handleDownloadInvoice(viewingOrder.id)}>

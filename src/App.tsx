@@ -1,11 +1,12 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { useAuthStore } from './stores/authStore'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import Sidebar from './components/layout/Sidebar'
 import NotificationBell from './components/layout/NotificationBell'
 import RoleGuard from './components/layout/RoleGuard'
@@ -23,6 +24,7 @@ const ProductList = lazy(() => import('./pages/ProductList'))
 const ProductForm = lazy(() => import('./pages/ProductForm'))
 const Categories = lazy(() => import('./pages/Categories'))
 const Messaging = lazy(() => import('./pages/Messaging'))
+const QuickOrder = lazy(() => import('./pages/QuickOrder'))
 const Drivers = lazy(() => import('./pages/Drivers'))
 const Expenses = lazy(() => import('./pages/Expenses'))
 const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
@@ -144,9 +146,10 @@ function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <NotificationBell />
         </header>
-        <main id="main-content" className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8">
+        <main id="main-content" className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8" role="main" aria-label="Page content">
+          <div aria-live="polite" aria-atomic="true" className="sr-only" />
           <Suspense fallback={
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex-1 flex items-center justify-center" role="status" aria-label="Loading page">
               <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
             </div>
           }>
@@ -165,6 +168,8 @@ function App() {
     <TooltipProvider>
       <AuthProvider>
         <BrowserRouter>
+          <ErrorBoundary>
+            <MotionConfig reducedMotion="user">
           <Suspense fallback={
             <div className="min-h-screen flex items-center justify-center bg-background">
               <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
@@ -204,6 +209,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <Orders />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/orders/quick"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <QuickOrder />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
@@ -427,7 +444,9 @@ function App() {
             />
           </Routes>
           </Suspense>
+            </MotionConfig>
           <Toaster />
+        </ErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>

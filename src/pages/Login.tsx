@@ -36,10 +36,8 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('[Login] Submitting login form');
     try {
       await login(email, password);
-      console.log('[Login] Login successful, navigating to /');
       navigate('/');
     } catch (err) {
       console.error('[Login] Login failed:', err);

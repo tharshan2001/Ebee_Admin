@@ -18,7 +18,7 @@ function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, clas
     <Card className={className}>
       <CardContent className={cn("flex items-start gap-3", size === "default" ? "p-5" : "p-4")}>
         <div className={cn("flex shrink-0 items-center justify-center rounded-lg", iconColor, size === "default" ? "h-10 w-10" : "h-8 w-8")}>
-          <Icon className={cn("text-white", size === "default" ? "h-5 w-5" : "h-4 w-4")} />
+          <Icon className={cn("text-white", size === "default" ? "h-5 w-5" : "h-4 w-4")} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <p className={cn("text-muted-foreground truncate", size === "default" ? "text-sm" : "text-xs")}>{label}</p>

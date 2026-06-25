@@ -117,7 +117,7 @@ export default function Messaging() {
       setTotalPages(data.totalPages)
       setTotalElements(data.totalElements)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Failed to load messages')
+      toast.error(err.response?.data?.message || 'Could not load messages.')
     } finally {
       setLoading(false)
     }
@@ -136,7 +136,7 @@ export default function Messaging() {
       setAgents(agentData)
       setCustomers(customerData)
     } catch {
-      toast.error('Failed to load recipients')
+      toast.error('Could not load recipients.')
     } finally {
       setLoadingOptions(false)
     }
@@ -191,7 +191,7 @@ export default function Messaging() {
       loadMessages(0)
       setPage(0)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Failed to send message')
+      toast.error(err.response?.data?.message || 'Could not send message.')
     } finally {
       setSending(false)
     }
@@ -207,7 +207,7 @@ export default function Messaging() {
       const data = await messageService.getDetail(id, 0, RECIPIENTS_PER_PAGE)
       setDetail(data)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Failed to load message')
+      toast.error(err.response?.data?.message || 'Could not load message.')
       setView('list')
     } finally {
       setDetailLoading(false)
@@ -223,7 +223,7 @@ export default function Messaging() {
       const data = await messageService.getDetail(selectedMessageId, newPage, RECIPIENTS_PER_PAGE)
       setDetail(data)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Failed to load recipients')
+      toast.error(err.response?.data?.message || 'Could not load recipients.')
     } finally {
       setDetailLoading(false)
     }
@@ -596,7 +596,7 @@ export default function Messaging() {
                     {(() => { const TI = targetIcons[detail.targetType]; return <TI.icon className={`h-4 w-4 ${TI.text}`} /> })()}
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Target</p>
+                    <p className="text-xs text-muted-foreground">Target</p>
                     <p className="text-sm font-medium">{targetTypeLabels[detail.targetType]}</p>
                   </div>
                 </CardContent>
@@ -609,7 +609,7 @@ export default function Messaging() {
                     <Users className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Recipients</p>
+                    <p className="text-xs text-muted-foreground">Recipients</p>
                     <p className="text-sm font-medium tabular-nums">{detail.totalRecipients}</p>
                   </div>
                 </CardContent>
@@ -622,7 +622,7 @@ export default function Messaging() {
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">SMS Delivered</p>
+                    <p className="text-xs text-muted-foreground">SMS Delivered</p>
                     <p className="text-sm font-medium tabular-nums">{detail.recipients.filter(r => r.sentSms).length} / {detail.recipients.length}</p>
                   </div>
                 </CardContent>
@@ -635,7 +635,7 @@ export default function Messaging() {
                     <CheckCircle2 className="h-4 w-4 text-blue-600" />
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Email Delivered</p>
+                    <p className="text-xs text-muted-foreground">Email Delivered</p>
                     <p className="text-sm font-medium tabular-nums">{detail.recipients.filter(r => r.sentEmail).length} / {detail.recipients.length}</p>
                   </div>
                 </CardContent>
@@ -676,7 +676,7 @@ export default function Messaging() {
                       <tr key={r.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
                         <TableCell className="font-medium">{r.name}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-[11px]">
+                          <Badge variant="outline" className="text-xs">
                             {r.recipientType === 'AGENT' ? 'Agent' : r.recipientType === 'CUSTOMER' ? 'Customer' : 'Manual'}
                           </Badge>
                         </TableCell>

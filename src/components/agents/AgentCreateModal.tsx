@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Upload, X, User, MapPin, CreditCard, FileText } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
@@ -45,6 +45,9 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
   const [bankPassbook, setBankPassbook] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const hasUnsavedChanges = useMemo(() => {
+    return Object.values(formData).some(v => v)
+  }, [formData])
   const nicRef = useRef<HTMLInputElement>(null)
   const passbookRef = useRef<HTMLInputElement>(null)
 
@@ -102,14 +105,14 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
   if (!isOpen) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose() }}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } } }}>
       <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <DialogTitle className="text-base">Create New Agent</DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Fill in the agent details below</p>
           </div>
-          <Button variant="ghost" size="icon" className="size-7" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } }}>
             <X className="h-4 w-4" />
           </Button>
         </div>

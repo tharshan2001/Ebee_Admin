@@ -18,7 +18,7 @@ import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 import AgentEditModal from '../components/agents/AgentEditModal'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
@@ -66,7 +66,7 @@ export default function Agents() {
       setTotalPagesState(res.totalPages)
     } catch (err) {
       setError('Failed to load agents')
-      toast.error('Failed to load agents')
+      toast.error('Could not load agents.')
       console.error(err)
     } finally {
       setLoading(false)
@@ -352,7 +352,7 @@ export default function Agents() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <User className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Personal Information</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Personal Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
@@ -392,7 +392,7 @@ export default function Agents() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Identity &amp; Address</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Identity &amp; Address</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
@@ -426,7 +426,7 @@ export default function Agents() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <Building className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Bank Information</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Bank Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
@@ -460,7 +460,7 @@ export default function Agents() {
               <section>
                 <div className="flex items-center gap-2 mb-2">
                   <Banknote className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Commission Details</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Commission Details</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">

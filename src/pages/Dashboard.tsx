@@ -353,12 +353,12 @@ export default function Dashboard() {
       if (r24.status === 'fulfilled') setProfitLoss(r24.value)
       if (r25.status === 'fulfilled') setCommissionLiability(r25.value)
       if (r26.status === 'fulfilled') setActivityAudit(r26.value)
-      if (r27.status === 'fulfilled') {
+      if (r28.status === 'fulfilled') {
         const today = new Date().toISOString().split('T')[0]
-        setTodayOrders(r27.value.filter((o: OrderResponse) => o.createdAt?.startsWith(today)).reverse().slice(0, 10))
+        setTodayOrders(r28.value.filter((o: OrderResponse) => o.createdAt?.startsWith(today)).reverse().slice(0, 10))
       }
-      if (r28.status === 'fulfilled') setPrevSalesSummary(r28.value)
-      if (r29.status === 'fulfilled') setLeaderboard(Array.isArray(r29.value) ? r29.value : [])
+      if (r29.status === 'fulfilled') setPrevSalesSummary(r29.value)
+      if (r27.status === 'fulfilled') setLeaderboard(Array.isArray(r27.value) ? r27.value : [])
     }).finally(() => setLoading(false))
   }, [period])
 
@@ -543,12 +543,47 @@ export default function Dashboard() {
                 ))}
               </div>
 
-              {/* ===== Secondary Stats Row ===== */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <MiniStat title="Customers" value={String(cs?.totalCustomers ?? 0)} icon={Users} color="bg-indigo-500" />
-                <MiniStat title="Repeat Rate" value={cs ? fmtPct(cs.repeatRate) : '0%'} icon={UserCheck} color="bg-teal-500" />
-                <MiniStat title="Cancellation" value={os ? fmtPct(os.cancellationRate) : '0%'} icon={XCircle} color="bg-slate-600" />
-                <MiniStat title="Avg Order Value" value={s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0'} icon={Receipt} color="bg-violet-500" />
+              {/* ===== Customer Stats + Today's Orders ===== */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Customer Stats */}
+                <Card>
+                  <CardHeader><CardTitle>Customer</CardTitle></CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-4">
+                      <MiniStat title="Customers" value={String(cs?.totalCustomers ?? 0)} icon={Users} color="bg-indigo-500" />
+                      <MiniStat title="Repeat Rate" value={cs ? fmtPct(cs.repeatRate) : '0%'} icon={UserCheck} color="bg-teal-500" />
+                      <MiniStat title="Cancellation" value={os ? fmtPct(os.cancellationRate) : '0%'} icon={XCircle} color="bg-slate-600" />
+                      <MiniStat title="Avg Order Value" value={s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0'} icon={Receipt} color="bg-violet-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Today's Orders */}
+                <Card>
+                  <CardHeader><CardTitle>Today{'’'}s Orders</CardTitle></CardHeader>
+                  <CardContent className="p-0">
+                    {todayOrders.length === 0 ? (
+                      <div className="p-6"><EmptyState icon={ShoppingCart} title="No orders today" /></div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Order #</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {todayOrders.map((o) => (
+                            <TableRow key={o.id}>
+                              <TableCell className="text-xs font-medium">{o.orderNumber}</TableCell>
+                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(o.totalAmount)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </CardContent>
+                </Card>
               </div>
 
               {/* ===== Charts Section ===== */}
@@ -790,78 +825,48 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
 
-              {/* ===== Leaderboard + Today's Orders ===== */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Agent Leaderboard */}
-                <Card>
-                  <CardHeader><CardTitle>Top Agents</CardTitle></CardHeader>
-                  <CardContent className="p-0">
-                    {leaderboard.length === 0 ? (
-                      <div className="p-6"><EmptyState icon={Trophy} title="No leaderboard data" /></div>
-                    ) : (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-8">#</TableHead>
-                            <TableHead>Agent</TableHead>
-                            <TableHead className="text-right">Orders</TableHead>
-                            <TableHead className="text-right">Revenue</TableHead>
-                            <TableHead className="text-right">Commission</TableHead>
+              {/* ===== Agent Leaderboard ===== */}
+              <Card>
+                <CardHeader><CardTitle>Top Agents</CardTitle></CardHeader>
+                <CardContent className="p-0">
+                  {leaderboard.length === 0 ? (
+                    <div className="p-6"><EmptyState icon={Trophy} title="No leaderboard data" /></div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-8">#</TableHead>
+                          <TableHead>Agent</TableHead>
+                          <TableHead className="text-right">Orders</TableHead>
+                          <TableHead className="text-right">Revenue</TableHead>
+                          <TableHead className="text-right">Commission</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {leaderboard.map((a) => (
+                          <TableRow key={a.agentId} className={a.currentUser ? 'bg-primary/5' : ''}>
+                            <TableCell className="text-xs">
+                              {a.rank === 1 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
+                               a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-gray-400" /> :
+                               a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
+                               <span className="text-muted-foreground">{a.rank}</span>}
+                            </TableCell>
+                            <TableCell className="text-xs font-medium">
+                              <div className="flex items-center gap-1.5">
+                                {a.agentName}
+                                {a.currentUser && <span className="text-[10px] px-1 py-0.5 rounded bg-primary/10 text-primary font-medium">You</span>}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">{a.totalOrders}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalRevenue)}</TableCell>
+                            <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalCommission)}</TableCell>
                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {leaderboard.map((a) => (
-                            <TableRow key={a.agentId} className={a.currentUser ? 'bg-primary/5' : ''}>
-                              <TableCell className="text-xs">
-                                {a.rank === 1 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
-                                 a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-gray-400" /> :
-                                 a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
-                                 <span className="text-muted-foreground">{a.rank}</span>}
-                              </TableCell>
-                              <TableCell className="text-xs font-medium">
-                                <div className="flex items-center gap-1.5">
-                                  {a.agentName}
-                                  {a.currentUser && <span className="text-[10px] px-1 py-0.5 rounded bg-primary/10 text-primary font-medium">You</span>}
-                                </div>
-                              </TableCell>
-                              <TableCell className="text-xs text-right tabular-nums">{a.totalOrders}</TableCell>
-                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalRevenue)}</TableCell>
-                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalCommission)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Today's Orders */}
-                <Card>
-                  <CardHeader><CardTitle>Today{'’'}s Orders</CardTitle></CardHeader>
-                  <CardContent className="p-0">
-                    {todayOrders.length === 0 ? (
-                      <div className="p-6"><EmptyState icon={ShoppingCart} title="No orders today" /></div>
-                    ) : (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Order #</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {todayOrders.map((o) => (
-                            <TableRow key={o.id}>
-                              <TableCell className="text-xs font-medium">{o.orderNumber}</TableCell>
-                              <TableCell className="text-xs text-right tabular-nums">LKR {fmt(o.totalAmount)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* ===== Bottom Row ===== */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -36,6 +36,10 @@ export default function QuickOrder() {
   const [orderItems, setOrderItems] = useState<OrderItem[]>([])
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const orderItemsRef = useRef(orderItems)
+  useEffect(() => { orderItemsRef.current = orderItems }, [orderItems])
+  const formDataRef = useRef(formData)
+  useEffect(() => { formDataRef.current = formData }, [formData])
   const productsRef = useRef<HTMLDivElement>(null)
 
   const [products, setProducts] = useState<ProductResponse[]>([])
@@ -174,16 +178,19 @@ export default function QuickOrder() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const currentItems = orderItemsRef.current
+    const currentFormData = formDataRef.current
+    const isDirect = isDirectOrder
     const errors: Record<string, string> = {}
 
-    if (!isDirectOrder && !formData.agentCode) errors.agent = 'Please select an agent'
-    if (!formData.paymentMethod) errors.paymentMethod = 'Please select a payment method'
-    if (!formData.customerPhoneNumber.trim()) {
+    if (!isDirect && !currentFormData.agentCode) errors.agent = 'Please select an agent'
+    if (!currentFormData.paymentMethod) errors.paymentMethod = 'Please select a payment method'
+    if (!currentFormData.customerPhoneNumber.trim()) {
       errors.customerPhone = 'Please enter a customer phone number'
-    } else if (!/^0\d{9}$/.test(formData.customerPhoneNumber.trim())) {
+    } else if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
       errors.customerPhone = 'Phone number must be 10 digits starting with 0'
     }
-    const validItems = orderItems.filter(i => i.productItemCode && i.quantity > 0)
+    const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0)
     if (validItems.length === 0) errors.products = 'Please add at least one product'
 
     for (const item of validItems) {
@@ -206,10 +213,10 @@ export default function QuickOrder() {
     try {
       setSubmitting(true)
       const request: CreateOrderRequest = {
-        ...(isDirect ? {} : { agentCode: formData.agentCode }),
-        customerPhoneNumber: formData.customerPhoneNumber.trim(),
-        paymentMethod: formData.paymentMethod as PaymentMethod,
-        ...(formData.paymentMethod === 'CREDIT' && formData.paidAmount ? { paidAmount: parseFloat(formData.paidAmount) } : {}),
+        ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
+        customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
+        paymentMethod: currentFormData.paymentMethod as PaymentMethod,
+        ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
         items: validItems.map(i => ({ productItemCode: i.productItemCode, quantity: i.quantity })),
       }
       await orderService.createOrder(request)

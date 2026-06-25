@@ -59,6 +59,22 @@ function useFilteredSections() {
       ],
     },
     {
+      name: 'Orders',
+      icon: ShoppingCart,
+      items: [
+        { name: 'Orders', href: '/orders', icon: ShoppingCart },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Delivery',
+      icon: LocalShipping,
+      items: [
+        { name: 'Delivery', href: '/delivery', icon: LocalShipping },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
       name: 'Operations',
       icon: Settings,
       items: [
@@ -70,8 +86,6 @@ function useFilteredSections() {
             { name: 'Categories', href: '/categories', icon: Category },
           ],
         },
-        { name: 'Orders', href: '/orders', icon: ShoppingCart },
-        { name: 'Delivery', href: '/delivery', icon: LocalShipping },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },

@@ -11,21 +11,12 @@ interface MetricCardProps {
   trend?: { value: string; direction: "up" | "down" }
   size?: "default" | "sm"
   className?: string
-  bgDecor?: React.ReactNode
 }
 
-function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, className, size = "default", bgDecor }: MetricCardProps) {
+function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, className, size = "default" }: MetricCardProps) {
   return (
-    <Card className={cn(bgDecor && "relative", className)}>
-      {bgDecor && (
-        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-          {bgDecor}
-        </div>
-      )}
-      {bgDecor && (
-        <div className="absolute inset-0 bg-white/70 z-[1] pointer-events-none" aria-hidden="true" />
-      )}
-      <CardContent className={cn("relative z-10 flex items-start gap-3", size === "default" ? "p-5" : "p-4")}>
+    <Card className={className}>
+      <CardContent className={cn("flex items-start gap-3", size === "default" ? "p-5" : "p-4")}>
         <div className={cn("flex shrink-0 items-center justify-center rounded-lg", iconColor, size === "default" ? "h-10 w-10" : "h-8 w-8")}>
           <Icon className={cn("text-white", size === "default" ? "h-5 w-5" : "h-4 w-4")} aria-hidden="true" />
         </div>

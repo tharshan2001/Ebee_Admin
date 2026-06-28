@@ -514,34 +514,7 @@ export default function Dashboard() {
 
               {/* ===== Headline KPIs ===== */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {(() => {
-                  const palettes = [
-                    { start: '#22c55e', mid: '#4ade80', end: '#15803d' },
-                    { start: '#f59e0b', mid: '#fbbf24', end: '#d97706' },
-                    { start: '#22c55e', mid: '#4ade80', end: '#15803d' },
-                    { start: '#f59e0b', mid: '#fbbf24', end: '#d97706' },
-                  ]
-                  const transforms = ['none', 'scale(1,-1)', 'scale(-1,1)', 'scale(-1,-1)']
-                  const makeDecor = (i: number) => (
-                    <svg viewBox="0 0 400 400" className="w-full h-full" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                      <defs>
-                        <filter id={`hb-${i}`} x="-50%" y="-50%" width="200%" height="200%">
-                          <feGaussianBlur in="SourceGraphic" stdDeviation="8" />
-                        </filter>
-                        <linearGradient id={`sg-${i}`} x1="0%" y1="100%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor={palettes[i].start} stopOpacity="0" />
-                          <stop offset="50%" stopColor={palettes[i].mid} stopOpacity="1" />
-                          <stop offset="100%" stopColor={palettes[i].end} stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      <g transform={transforms[i]} style={{ transformOrigin: '200px 200px' }}>
-                        <path d="M -20,380 Q 200,300 380,-20" fill="none" stroke={`url(#sg-${i})`} strokeWidth="40" filter={`url(#hb-${i})`} strokeLinecap="round" />
-                        <path d="M 50,350 Q 250,250 350,50" fill="none" stroke={`url(#sg-${i})`} strokeWidth="40" filter={`url(#hb-${i})`} strokeLinecap="round" />
-                        <path d="M 120,320 Q 300,200 320,120" fill="none" stroke={`url(#sg-${i})`} strokeWidth="40" filter={`url(#hb-${i})`} strokeLinecap="round" />
-                      </g>
-                    </svg>
-                  )
-                  return [{
+                {[{
                   title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
                   subtitle: pl && pl.collectedRevenue != null ? `Collected: ${fmtCompact(pl.collectedRevenue)} | Outstanding: ${fmtCompact(pl.outstandingRevenue)}` : undefined,
                   icon: Wallet, color: 'bg-emerald-500/60',
@@ -557,7 +530,7 @@ export default function Dashboard() {
                   title: 'Commission', value: s ? fmtCompact(s.totalCommission) : 'LKR 0',
                   icon: Cookie, color: 'bg-yellow-400/60',
                   change: s ? pctChange(s.totalCommission, prevSalesSummary?.totalCommission ?? 0) : undefined,
-                }].map((kpi, i) => (
+                }].map((kpi) => (
                   <motion.div key={kpi.title} variants={staggerItem}>
                     <MetricCard
                       icon={kpi.icon}
@@ -565,11 +538,9 @@ export default function Dashboard() {
                       label={kpi.title}
                       value={kpi.value}
                       trend={kpi.change?.change ? { value: kpi.change.change, direction: kpi.change.trend } : undefined}
-                      bgDecor={makeDecor(i)}
-                      className="min-h-[200px]"
                     />
                   </motion.div>
-                ))})()}
+                ))}
               </div>
 
               {/* ===== Customer Stats + Today's Orders ===== */}

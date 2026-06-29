@@ -194,12 +194,20 @@ export default function Tracking() {
                     onClick={() => handleDriverClick(loc)}
                     className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-accent transition-colors"
                   >
-                    <div
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
-                      style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
-                    >
-                      {getInitials(loc.driverName)}
-                    </div>
+                    {loc.photoUrl ? (
+                      <img
+                        src={loc.photoUrl}
+                        alt={loc.driverName}
+                        className="w-7 h-7 rounded-full object-cover shrink-0"
+                      />
+                    ) : (
+                      <div
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+                        style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
+                      >
+                        {getInitials(loc.driverName)}
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate">{loc.driverName}</p>
                       <p className="text-[11px] text-muted-foreground">
@@ -237,12 +245,20 @@ export default function Tracking() {
                   latitude={loc.latitude}
                 >
                   <MarkerContent>
-                    <div
-                      className="flex items-center justify-center w-9 h-9 rounded-full border-2 border-white shadow-lg text-white text-xs font-bold"
-                      style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
-                    >
-                      {getInitials(loc.driverName)}
-                    </div>
+                    {loc.photoUrl ? (
+                      <img
+                        src={loc.photoUrl}
+                        alt={loc.driverName}
+                        className="w-9 h-9 rounded-full border-2 border-white shadow-lg object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex items-center justify-center w-9 h-9 rounded-full border-2 border-white shadow-lg text-white text-xs font-bold"
+                        style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
+                      >
+                        {getInitials(loc.driverName)}
+                      </div>
+                    )}
                     <MarkerLabel position="bottom">
                       {loc.driverName}
                     </MarkerLabel>

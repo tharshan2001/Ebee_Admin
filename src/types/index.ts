@@ -39,4 +39,5 @@ export interface DriverLocation {
   bearing: number | null;
   speed: number | null;
   recordedAt: string;
+  photoUrl?: string;
 }

@@ -71,6 +71,7 @@ function useFilteredSections() {
       icon: LocalShipping,
       items: [
         { name: 'Delivery', href: '/delivery', icon: LocalShipping },
+        { name: 'Live Tracking', href: '/tracking', icon: Navigation, roles: ['SUPER_ADMIN', 'ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },

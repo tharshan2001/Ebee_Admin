@@ -32,6 +32,7 @@ const AgentApplications = lazy(() => import('./pages/AgentApplications'))
 const AdminManagement = lazy(() => import('./pages/AdminManagement'))
 const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
 const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
+const Tracking = lazy(() => import('./pages/Tracking'))
 const Login = lazy(() => import('./pages/Login'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const VerifyOtp = lazy(() => import('./pages/VerifyOtp'))
@@ -98,6 +99,7 @@ const pageNames: Record<string, string> = {
   '/calendar': 'Calendar',
   '/expenses': 'Expenses',
   '/delivery': 'Delivery',
+  '/tracking': 'Live Tracking',
   '/drivers': 'Drivers',
   '/commissions': 'Commissions',
   '/messaging': 'Messaging',
@@ -118,6 +120,7 @@ const pageSubtitles: Record<string, string> = {
   '/calendar': 'Schedule events and reminders',
   '/expenses': 'Manage expense submissions and approvals',
   '/delivery': 'Assign and track deliveries',
+  '/tracking': 'Live driver locations on map',
   '/drivers': 'Manage driver profiles and availability',
   '/commissions': 'Track agent commissions and payouts',
   '/messaging': 'Send broadcasts to agents and customers',
@@ -245,6 +248,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <Delivery />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tracking"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                      <Tracking />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

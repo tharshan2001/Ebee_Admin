@@ -61,9 +61,9 @@ export const backupService = {
     return response.data.data;
   },
 
-  downloadBackup: async (filename: string): Promise<Blob> => {
+  downloadBackup: async (filename: string, otp: string): Promise<Blob> => {
     console.log(`[backupService] downloading ${filename}...`)
-    const response = await api.get(`/admin/db/backups/${filename}`, {
+    const response = await api.get(`/admin/db/backups/${filename}?otp=${otp}`, {
       responseType: 'blob',
     });
     console.log(`[backupService] downloaded ${filename} (${response.data.size} bytes)`)

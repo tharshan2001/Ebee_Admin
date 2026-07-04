@@ -457,20 +457,37 @@ export default function QuickOrder() {
                                 <button
                                   key={p.id}
                                   type="button"
-                                  className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent', item.productItemCode === p.itemCode && 'bg-accent')}
+                                  className={cn('w-full flex flex-col gap-0.5 px-2.5 py-2 text-xs text-left hover:bg-accent', item.productItemCode === p.itemCode && 'bg-accent')}
                                   onClick={() => {
                                     handleItemChange(idx, 'productItemCode', p.itemCode)
                                     setProductSearch(prev => { const next = [...prev]; next[idx] = `${p.name} (${p.itemCode})`; return next })
                                     setActiveProductIndex(null)
                                   }}
                                 >
-                                  <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                                    {p.imageUrls.length > 0 ? <img src={p.imageUrls[0]} alt={p.name} className="w-full h-full object-cover" /> : <Package className="w-3.5 h-3.5 text-muted-foreground/40" />}
+                                  <div className="flex items-center gap-2 w-full">
+                                    <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                                      {p.imageUrls.length > 0 ? <img src={p.imageUrls[0]} alt={p.name} className="w-full h-full object-cover" /> : <Package className="w-3.5 h-3.5 text-muted-foreground/40" />}
+                                    </div>
+                                    <span className="font-medium truncate">{p.name}</span>
+                                    <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
+                                    <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
+                                    {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
                                   </div>
-                                  <span className="font-medium truncate">{p.name}</span>
-                                  <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
-                                  <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
-                                  {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                                  {p.specifications && p.specifications.length > 0 && (
+                                    <div className="flex gap-2 flex-wrap ml-9">
+                                      {p.specifications
+                                        .sort((a, b) => a.sortOrder - b.sortOrder)
+                                        .slice(0, 3)
+                                        .map((s, i) => (
+                                          <span key={i} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                                            {s.key}: {s.value}
+                                          </span>
+                                        ))}
+                                      {p.specifications.length > 3 && (
+                                        <span className="text-[10px] text-muted-foreground">+{p.specifications.length - 3} more</span>
+                                      )}
+                                    </div>
+                                  )}
                                 </button>
                               ))}
                             </div>
@@ -530,6 +547,21 @@ export default function QuickOrder() {
                               {p.itemCode} &times; {item.quantity}
                               <span className="ml-1.5 tabular-nums">@ LKR {p.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                             </p>
+                            {p.specifications && p.specifications.length > 0 && (
+                              <div className="flex gap-1.5 flex-wrap mt-0.5">
+                                {p.specifications
+                                  .sort((a, b) => a.sortOrder - b.sortOrder)
+                                  .slice(0, 2)
+                                  .map((s, i) => (
+                                    <span key={i} className="text-[10px] text-muted-foreground bg-muted/50 px-1 py-0.5 rounded">
+                                      {s.key}: {s.value}
+                                    </span>
+                                  ))}
+                                {p.specifications.length > 2 && (
+                                  <span className="text-[10px] text-muted-foreground">+{p.specifications.length - 2}</span>
+                                )}
+                              </div>
+                            )}
                             <p className="text-xs font-semibold tabular-nums mt-0.5">LKR {lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                           </div>
                           <button type="button" onClick={() => handleRemoveItem(idx)} className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive mt-1">

@@ -76,7 +76,7 @@ export default function DatabaseBackup() {
 
   // OTP state
   const [showOtpDialog, setShowOtpDialog] = useState(false)
-  const [otpAction, setOtpAction] = useState<{ type: 'backup' | 'restore' | 'upload'; file?: File } | null>(null)
+  const [otpAction, setOtpAction] = useState<{ type: 'backup' | 'restore' | 'upload' | 'download'; file?: File; filename?: string } | null>(null)
   const [otpValue, setOtpValue] = useState('')
   const [otpLoading, setOtpLoading] = useState(false)
 
@@ -130,7 +130,7 @@ export default function DatabaseBackup() {
     return () => { cancelled = true }
   }, [])
 
-  async function sendOtpAndPrompt(action: { type: 'backup' | 'restore' | 'upload'; file?: File }) {
+  async function sendOtpAndPrompt(action: { type: 'backup' | 'restore' | 'upload' | 'download'; file?: File; filename?: string }) {
     try {
       await backupService.sendOtp()
       setOtpAction(action)
@@ -151,21 +151,7 @@ export default function DatabaseBackup() {
   }
 
   async function handleDownload(name: string) {
-    try {
-      const blob = await backupService.downloadBackup(name)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = name
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      await fetchAuditLogs()
-    } catch (err) {
-      const msg = getApiErrorMessage(err)
-      toast.error(msg)
-    }
+    await sendOtpAndPrompt({ type: 'download', filename: name })
   }
 
   function handleRestoreClick(name: string) {
@@ -239,6 +225,20 @@ export default function DatabaseBackup() {
             }
             await Promise.all([fetchBackups(), fetchAuditLogs()])
           }
+          break
+        }
+        case 'download': {
+          if (!otpAction.filename) return
+          const blob = await backupService.downloadBackup(otpAction.filename, otpValue)
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = otpAction.filename
+          document.body.appendChild(a)
+          a.click()
+          document.body.removeChild(a)
+          URL.revokeObjectURL(url)
+          await fetchAuditLogs()
           break
         }
       }

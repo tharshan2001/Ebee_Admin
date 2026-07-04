@@ -1,6 +1,12 @@
 import api from './api';
 import { extractContent, type PageResponse } from '../lib/pageResponse';
 
+export interface ProductSpecification {
+  key: string;
+  value: string;
+  sortOrder: number;
+}
+
 export interface ProductResponse {
   id: string;
   name: string;
@@ -17,6 +23,7 @@ export interface ProductResponse {
   effectivePrice: number | null;
   imageUrls: string[];
   inventory: InventoryResponse | null;
+  specifications: ProductSpecification[];
   createdAt: string;
   updatedAt: string;
 }
@@ -121,6 +128,7 @@ export interface CreateProductRequest {
   maxDiscountType?: string | null;
   maxDiscountValue?: number | null;
   images?: File[];
+  specifications?: ProductSpecification[];
 }
 
 export interface UpdateProductRequest {
@@ -134,6 +142,7 @@ export interface UpdateProductRequest {
   maxDiscountValue?: number | null;
   images?: File[];
   removeImageUrls?: string[];
+  specifications?: ProductSpecification[];
 }
 
 export interface StockAdjustRequest {
@@ -222,6 +231,10 @@ class ProductService {
       formData.append('maxDiscountValue', String(request.maxDiscountValue));
     }
 
+    if (request.specifications && request.specifications.length > 0) {
+      formData.append('specifications', JSON.stringify(request.specifications));
+    }
+
     if (request.images && request.images.length > 0) {
       request.images.forEach((image) => {
         formData.append('images', image);
@@ -258,6 +271,10 @@ class ProductService {
     }
     if (request.maxDiscountValue !== undefined && request.maxDiscountValue !== null) {
       formData.append('maxDiscountValue', String(request.maxDiscountValue));
+    }
+
+    if (request.specifications && request.specifications.length > 0) {
+      formData.append('specifications', JSON.stringify(request.specifications));
     }
 
     if (request.images && request.images.length > 0) {

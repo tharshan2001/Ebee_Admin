@@ -6,6 +6,7 @@ import { toast } from '@/lib/toast';
 import { productService, type ProductResponse, type StockMovementResponse } from '../services/productService';
 import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
+import ProductDetailsModal from '@/components/ProductDetailsModal';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
@@ -349,141 +350,16 @@ export default function ProductList() {
         </motion.div>
       </div>
 
-      <Dialog open={showViewDialog} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <div>
-              <DialogTitle className="text-base">{selectedProduct?.name}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">Item Code: {selectedProduct?.itemCode}</p>
-            </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-
-          {selectedProduct && (
-            <div className="px-6 py-4 space-y-3">
-
-              {/* Images */}
-              {selectedProduct.imageUrls.length > 0 && (
-                <section>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Image className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Images ({selectedProduct.imageUrls.length})</span>
-                  </div>
-                  <div className="grid grid-cols-5 gap-1.5">
-                    {selectedProduct.imageUrls.map((url, idx) => (
-                      <div key={idx} className="aspect-square rounded overflow-hidden border bg-muted">
-                        <img src={url} alt={selectedProduct.name} className="w-full h-full object-contain" />
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              <Separator />
-
-              {/* Basic Information */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <Package className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Category</p>
-                    <p className="text-xs font-medium">{selectedProduct.category}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Status</p>
-                    <Badge variant={selectedProduct.isActive ? 'default' : 'destructive'} className={selectedProduct.isActive ? 'bg-emerald-500/10 text-emerald-600 mt-0.5' : 'mt-0.5'}>
-                      {selectedProduct.isActive ? 'active' : 'inactive'}
-                    </Badge>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Description</p>
-                    <p className="text-xs text-foreground">{selectedProduct.description || '—'}</p>
-                  </div>
-                </div>
-              </section>
-
-              <Separator />
-
-              {/* Pricing & Inventory */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="h-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pricing &amp; Inventory</span>
-                </div>
-                <div className="grid grid-cols-4 gap-2">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Cost Price</p>
-                    <p className="text-xs font-medium">LKR {selectedProduct.costPrice}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Stock</p>
-                    <p className="text-xs font-medium">{selectedProduct.inventory?.quantity ?? '—'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Available</p>
-                    <p className="text-xs font-medium text-emerald-600">{selectedProduct.inventory?.availableQuantity ?? '—'}</p>
-                  </div>
-                  {selectedProduct.inventory && (
-                    <>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Reserved</p>
-                        <p className="text-xs font-medium text-amber-600">{selectedProduct.inventory.reservedQuantity}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Low Stock</p>
-                        <p className={`text-xs font-medium ${selectedProduct.inventory.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
-                          {selectedProduct.inventory.isLowStock ? 'Yes' : 'No'}
-                        </p>
-                      </div>
-                    </>
-                  )}
-                </div>
-                <Separator className="my-3" />
-                <DiscountDetails
-                  price={selectedProduct.price}
-                  discountType={selectedProduct.discountType}
-                  discountValue={selectedProduct.discountValue}
-                  maxDiscountType={selectedProduct.maxDiscountType}
-                  maxDiscountValue={selectedProduct.maxDiscountValue}
-                />
-              </section>
-
-              <div className="flex gap-2 pt-1">
-                <Button size="sm" variant="secondary" onClick={openStock}>
-                  <Package /> Manage Stock
-                </Button>
-                <Button size="sm" variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800" onClick={() => handleDownloadLabel(selectedProduct.id)}>
-                  <FileText /> Label
-                </Button>
-                {selectedProduct.isActive ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                    onClick={() => setProductConfirm({ action: 'deactivate', product: selectedProduct })}
-                  >
-                    Deactivate
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
-                    onClick={() => setProductConfirm({ action: 'activate', product: selectedProduct })}
-                  >
-                    Activate
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {selectedProduct && (
+        <ProductDetailsModal
+          product={selectedProduct}
+          isOpen={showViewDialog}
+          onClose={closeModal}
+          onToggleActive={() => setProductConfirm({ action: selectedProduct.isActive ? 'deactivate' : 'activate', product: selectedProduct })}
+          onPrintLabel={() => handleDownloadLabel(selectedProduct.id)}
+          onManageStock={openStock}
+        />
+      )}
 
       <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl">

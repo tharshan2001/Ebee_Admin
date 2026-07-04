@@ -34,11 +34,8 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
       setSaving(true)
       setError(null)
 
-      const updated = await agentService.updateAgent(agent.id, {
-        agentCode: agent.agentCode,
-        commissionType,
-        commissionRate: commissionType === 'PERFORMANCE' ? parseFloat(commissionRate) : agent.commissionRate,
-      })
+      const rate = commissionType === 'PERFORMANCE' ? parseFloat(commissionRate) : agent.commissionRate
+      const updated = await agentService.updateCommissionRate(agent.id, rate, commissionType)
       toast.success(`${updated.agentCode} commission updated`)
       onUpdate(updated)
     } catch (err: unknown) {

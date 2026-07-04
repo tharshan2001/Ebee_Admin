@@ -157,6 +157,11 @@ export const orderService = {
     return response.data.data!;
   },
 
+  returnOrder: async (id: string): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/return`);
+    return response.data.data!;
+  },
+
   downloadInvoice: async (id: string): Promise<Blob> => {
     const response = await api.get(`/orders/${id}/invoice`, {
       responseType: 'blob',

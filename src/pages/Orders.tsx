@@ -76,7 +76,7 @@ export default function Orders() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [allProducts, setAllProducts] = useState<ProductResponse[]>([]);
-  const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
+  const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel' | 'return'; orderId: string; status?: OrderStatus } | null>(null);
 
   const [formData, setFormData] = useState({
     agentCode: '',
@@ -501,6 +501,10 @@ export default function Orders() {
     setOrderConfirm({ action: 'cancel', orderId });
   };
 
+  const handleReturnOrder = (orderId: string) => {
+    setOrderConfirm({ action: 'return', orderId });
+  };
+
   const handleOrderConfirm = async () => {
     if (!orderConfirm) return;
     try {
@@ -510,10 +514,15 @@ export default function Orders() {
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success(`Order status updated to ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
-        await orderService.cancelOrder(orderConfirm.orderId);
-        setViewingOrder(prev => prev ? { ...prev, status: 'CANCELLED' as OrderStatus } : null);
+        const updated = await orderService.cancelOrder(orderConfirm.orderId);
+        setViewingOrder(updated);
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success('Order cancelled');
+      } else if (orderConfirm.action === 'return') {
+        const updated = await orderService.returnOrder(orderConfirm.orderId);
+        setViewingOrder(updated);
+        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
+        toast.success('Order returned');
       }
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
@@ -1064,11 +1073,11 @@ export default function Orders() {
                       <SelectValue placeholder="Select payment method" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="CASH">Cash</SelectItem>
-                      <SelectItem value="COD">COD</SelectItem>
-                      <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-                      <SelectItem value="CREDIT">Credit</SelectItem>
-                      <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                  <SelectItem value="CASH">Cash</SelectItem>
+                  <SelectItem value="COD">COD</SelectItem>
+                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                  <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                  <SelectItem value="CREDIT">Credit</SelectItem>
                     </SelectContent>
                   </Select>
                   {fieldErrors.paymentMethod && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.paymentMethod}</p>}
@@ -1154,7 +1163,7 @@ export default function Orders() {
                                 key={p.id}
                                 type="button"
                                 className={cn(
-                                  'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
+                                  'w-full flex flex-col gap-0.5 px-2.5 py-2 text-xs text-left hover:bg-accent',
                                   item.productItemCode === p.itemCode && 'bg-accent'
                                 )}
                                 onClick={() => {
@@ -1167,17 +1176,34 @@ export default function Orders() {
                                   setActiveProductIndex(null);
                                 }}
                               >
-                                <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                                  {p.imageUrls.length > 0 ? (
-                                    <img src={p.imageUrls[0]} alt={p.name} className="w-full h-full object-cover" />
-                                  ) : (
-                                    <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
-                                  )}
+                                <div className="flex items-center gap-2 w-full">
+                                  <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                                    {p.imageUrls.length > 0 ? (
+                                      <img src={p.imageUrls[0]} alt={p.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                      <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                    )}
+                                  </div>
+                                  <span className="font-medium truncate">{p.name}</span>
+                                  <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
+                                  <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
+                                  {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
                                 </div>
-                                <span className="font-medium truncate">{p.name}</span>
-                                <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
-                                <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
-                                {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                                {p.specifications && p.specifications.length > 0 && (
+                                  <div className="flex gap-2 flex-wrap ml-9">
+                                    {p.specifications
+                                      .sort((a, b) => a.sortOrder - b.sortOrder)
+                                      .slice(0, 3)
+                                      .map((s, i) => (
+                                        <span key={i} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                                          {s.key}: {s.value}
+                                        </span>
+                                      ))}
+                                    {p.specifications.length > 3 && (
+                                      <span className="text-[10px] text-muted-foreground">+{p.specifications.length - 3} more</span>
+                                    )}
+                                  </div>
+                                )}
                               </button>
                             ))}
                           </div>
@@ -1541,6 +1567,21 @@ export default function Orders() {
                             <p className="text-xs text-muted-foreground tabular-nums">
                               {item.productItemCode} · qty {item.quantity}
                             </p>
+                            {viewProduct?.specifications && viewProduct.specifications.length > 0 && (
+                              <div className="flex gap-1.5 flex-wrap mt-1">
+                                {viewProduct.specifications
+                                  .sort((a, b) => a.sortOrder - b.sortOrder)
+                                  .slice(0, 3)
+                                  .map((s, i) => (
+                                    <span key={i} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                                      {s.key}: {s.value}
+                                    </span>
+                                  ))}
+                                {viewProduct.specifications.length > 3 && (
+                                  <span className="text-[10px] text-muted-foreground">+{viewProduct.specifications.length - 3}</span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                         <DiscountDetails
@@ -1763,6 +1804,12 @@ export default function Orders() {
                   </Button>
                 )}
 
+                {isAdmin && viewingOrder.status === 'DELIVERED' && (
+                  <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleReturnOrder(viewingOrder.id)} data-testid="order-return-button">
+                    Return
+                  </Button>
+                )}
+
                 {/* Download buttons */}
                 {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
                   <span className="text-xs text-muted-foreground self-center mx-1 shrink-0">PDF</span>
@@ -1823,7 +1870,7 @@ export default function Orders() {
                   <SelectItem value="CASH">Cash</SelectItem>
                   <SelectItem value="COD">COD</SelectItem>
                   <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-                  <SelectItem value="CREDIT">Credit</SelectItem>
+
                   <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
                 </SelectContent>
               </Select>
@@ -1858,18 +1905,22 @@ export default function Orders() {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm Status Change'}
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' :
+                 orderConfirm.action === 'return' ? 'Return Order' : 'Confirm Status Change'}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {orderConfirm.action === 'cancel'
                   ? 'Are you sure you want to cancel this order?'
+                  : orderConfirm.action === 'return'
+                  ? 'Are you sure you want to return this order? A refund will be processed.'
                   : `Change order status to ${orderConfirm.status}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} data-testid="order-confirm-status">
-                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
+              <AlertDialogAction variant={orderConfirm.action === 'cancel' || orderConfirm.action === 'return' ? 'destructive' : 'default'} onClick={handleOrderConfirm} data-testid="order-confirm-status">
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' :
+                 orderConfirm.action === 'return' ? 'Return Order' : 'Confirm'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

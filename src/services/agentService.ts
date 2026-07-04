@@ -170,10 +170,10 @@ export const agentService = {
     return response.data.data!;
   },
 
-  updateCommissionRate: async (id: string, commissionRate: number): Promise<AgentResponse> => {
-    const response = await api.patch<ApiResponse<AgentResponse>>(`/agents/${id}/commission-rate`, null, {
-      params: { commissionRate },
-    });
+  updateCommissionRate: async (id: string, commissionRate: number, commissionType?: string): Promise<AgentResponse> => {
+    const params: Record<string, string | number> = { commissionRate };
+    if (commissionType) params.commissionType = commissionType;
+    const response = await api.patch<ApiResponse<AgentResponse>>(`/agents/${id}/commission-rate`, null, { params });
     return response.data.data!;
   },
 

@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { productService, type ProductResponse, type UpdateProductRequest } from '../services/productService'
+import { productService, type ProductResponse, type UpdateProductRequest, type ProductSpecification } from '../services/productService'
 import { categoryService, type Category } from '../services/categoryService'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Package, TrendingUp, FileText, Image, Upload, ArrowLeft } from 'lucide-react'
+import { Package, TrendingUp, FileText, Image, Upload, ArrowLeft, Plus, X, GripVertical } from 'lucide-react'
 
 export default function ProductForm() {
   const navigate = useNavigate()
@@ -33,6 +33,7 @@ export default function ProductForm() {
   })
   const [images, setImages] = useState<File[]>([])
   const [urlsToRemove, setUrlsToRemove] = useState<string[]>([])
+  const [specifications, setSpecifications] = useState<ProductSpecification[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -55,6 +56,7 @@ export default function ProductForm() {
         maxDiscountType: prod.maxDiscountType || '',
         maxDiscountValue: prod.maxDiscountValue != null ? prod.maxDiscountValue.toString() : '',
       })
+      setSpecifications(prod.specifications || [])
     }).catch(() => {
       if (!cancelled) toast.error('Product not found')
       navigate('/products', { replace: true })
@@ -88,10 +90,11 @@ export default function ProductForm() {
         const updateData: UpdateProductRequest = { ...baseData, itemCode: formData.itemCode.trim() }
         if (images.length > 0) updateData.images = images
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
+        if (specifications.length > 0) updateData.specifications = specifications
         await productService.updateProduct(productId, updateData)
         toast.success('Product updated')
       } else {
-        const createData = { ...baseData, itemCode: formData.itemCode.trim() }
+        const createData = { ...baseData, itemCode: formData.itemCode.trim(), specifications }
         if (images.length > 0) (createData as Record<string, unknown>).images = images
         await productService.createProduct(createData)
         toast.success('Product created')
@@ -329,6 +332,63 @@ export default function ProductForm() {
               onChange={handleFileChange}
               className="hidden"
             />
+          </section>
+
+          {/* Specifications */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <FileText className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Specifications</span>
+              <span className="text-xs text-muted-foreground/70">(optional key-value pairs)</span>
+            </div>
+
+            <div className="space-y-2">
+              {specifications.map((spec, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <GripVertical className="h-4 w-4 text-muted-foreground/30 shrink-0" />
+                  <Input
+                    value={spec.key}
+                    onChange={(e) => {
+                      const updated = [...specifications]
+                      updated[index] = { ...updated[index], key: e.target.value }
+                      setSpecifications(updated)
+                    }}
+                    placeholder="Key"
+                    className="h-8 text-sm flex-1"
+                  />
+                  <Input
+                    value={spec.value}
+                    onChange={(e) => {
+                      const updated = [...specifications]
+                      updated[index] = { ...updated[index], value: e.target.value }
+                      setSpecifications(updated)
+                    }}
+                    placeholder="Value"
+                    className="h-8 text-sm flex-1"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 shrink-0 text-destructive hover:text-destructive"
+                    onClick={() => setSpecifications(specifications.filter((_, i) => i !== index))}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3 gap-1"
+              onClick={() => setSpecifications([...specifications, { key: '', value: '', sortOrder: specifications.length }])}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Specification
+            </Button>
           </section>
         </form>
       </div>

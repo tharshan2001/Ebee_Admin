@@ -33,6 +33,10 @@ const AdminManagement = lazy(() => import('./pages/AdminManagement'))
 const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
 const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
 const Tracking = lazy(() => import('./pages/Tracking'))
+const Suppliers = lazy(() => import('./pages/Suppliers'))
+const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'))
+const PurchaseOrderNew = lazy(() => import('./pages/PurchaseOrderNew'))
+const PurchaseOrderDetail = lazy(() => import('./pages/PurchaseOrderDetail'))
 const Login = lazy(() => import('./pages/Login'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const VerifyOtp = lazy(() => import('./pages/VerifyOtp'))
@@ -108,6 +112,9 @@ const pageNames: Record<string, string> = {
   '/admin/ip-whitelist': 'IP Whitelist',
   '/admin/commission-config': 'Commission Config',
   '/database-backup': 'Database Backup',
+  '/suppliers': 'Suppliers',
+  '/purchase-orders': 'Purchase Orders',
+  '/purchase-orders/new': 'New Purchase Order',
 }
 
 const pageSubtitles: Record<string, string> = {
@@ -129,6 +136,9 @@ const pageSubtitles: Record<string, string> = {
   '/admin/ip-whitelist': 'Manage IP whitelist for admin access',
   '/admin/commission-config': 'Configure default commission rate',
   '/database-backup': 'Back up and restore your database',
+  '/suppliers': 'Manage suppliers and vendor information',
+  '/purchase-orders': 'Create and manage purchase orders',
+  '/purchase-orders/new': 'Create a new purchase order',
 }
 
 function AppLayout({ children }: { children: React.ReactNode }) {
@@ -368,6 +378,54 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <Categories />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/suppliers"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <Suppliers />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/purchase-orders"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <PurchaseOrders />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/purchase-orders/new"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <PurchaseOrderNew />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/purchase-orders/:id"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <PurchaseOrderDetail />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

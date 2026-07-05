@@ -3,27 +3,30 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Settings,
-  Category,
-  AccountBalance,
-  Payments,
-  AdminPanelSettings,
+  Tags,
+  Landmark,
+  CreditCard,
+  UserCog,
   Lock,
-  Dashboard,
+  LayoutDashboard,
   ShoppingCart,
-  LocalShipping,
+  Truck,
   Handshake,
-  Group,
+  Users,
   Navigation,
-  CalendarMonth,
+  Calendar,
   Mail,
   Database,
   Shield,
   Percent,
-  Logout,
+  LogOut,
   Receipt,
-  PackageTwo,
-  RocketLaunch,
-} from '@nine-thirty-five/material-symbols-react/outlined'
+  Package,
+  Rocket,
+  Store,
+  FileText,
+  Factory,
+} from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -53,9 +56,9 @@ function useFilteredSections() {
   const allSections: Section[] = [
     {
       name: 'Main',
-      icon: Dashboard,
+      icon: LayoutDashboard,
       items: [
-        { name: 'Dashboard', href: '/', icon: Dashboard },
+        { name: 'Dashboard', href: '/', icon: LayoutDashboard },
       ],
     },
     {
@@ -68,9 +71,9 @@ function useFilteredSections() {
     },
     {
       name: 'Delivery',
-      icon: LocalShipping,
+      icon: Truck,
       items: [
-        { name: 'Delivery', href: '/delivery', icon: LocalShipping },
+        { name: 'Delivery', href: '/delivery', icon: Truck },
         { name: 'Live Tracking', href: '/tracking', icon: Navigation, roles: ['SUPER_ADMIN', 'ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
@@ -81,10 +84,10 @@ function useFilteredSections() {
       items: [
         {
           name: 'Products',
-          icon: PackageTwo,
+          icon: Package,
           children: [
-            { name: 'All Products', href: '/products', icon: PackageTwo },
-            { name: 'Categories', href: '/categories', icon: Category },
+            { name: 'All Products', href: '/products', icon: Package },
+            { name: 'Categories', href: '/categories', icon: Tags },
           ],
         },
       ],
@@ -92,28 +95,37 @@ function useFilteredSections() {
     },
     {
       name: 'Accounts',
-      icon: Group,
+      icon: Users,
       items: [
         { name: 'Customers', href: '/customers', icon: Handshake },
-        { name: 'Agents', href: '/agents', icon: Group },
+        { name: 'Suppliers', href: '/suppliers', icon: Store },
+        { name: 'Agents', href: '/agents', icon: Users },
         { name: 'Drivers', href: '/drivers', icon: Navigation },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
-      name: 'Finance',
-      icon: AccountBalance,
+      name: 'Purchasing',
+      icon: Factory,
       items: [
-        { name: 'Commissions', href: '/commissions', icon: Payments },
+        { name: 'Purchase Orders', href: '/purchase-orders', icon: FileText },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Finance',
+      icon: Landmark,
+      items: [
+        { name: 'Commissions', href: '/commissions', icon: CreditCard },
         { name: 'Expenses', href: '/expenses', icon: Receipt },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
       name: 'Tools',
-      icon: RocketLaunch,
+      icon: Rocket,
       items: [
-        { name: 'Calendar', href: '/calendar', icon: CalendarMonth },
+        { name: 'Calendar', href: '/calendar', icon: Calendar },
         { name: 'Messaging', href: '/messaging', icon: Mail },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
@@ -123,7 +135,7 @@ function useFilteredSections() {
       icon: Shield,
       items: [
         { name: 'DB Backup', href: '/database-backup', icon: Database },
-        { name: 'Admin Mgmt', href: '/admin/users', icon: AdminPanelSettings, roles: ['SUPER_ADMIN'] },
+        { name: 'Admin Mgmt', href: '/admin/users', icon: UserCog, roles: ['SUPER_ADMIN'] },
         { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: Lock, roles: ['SUPER_ADMIN'] },
         { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
       ],
@@ -259,7 +271,7 @@ export default function Sidebar() {
               onClick={handleLogout}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"
             >
-              <Logout className="h-5 w-5" />
+              <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>

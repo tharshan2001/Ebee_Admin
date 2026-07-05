@@ -4,6 +4,7 @@ import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus, type RecordPaymentRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
+import { reportService, type OrderSummary } from '../services/reportService';
 import { productService, computeEffectivePrice, type ProductResponse } from '../services/productService';
 import { DiscountDetails } from '../components/DiscountDetails';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -20,7 +23,8 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet } from 'lucide-react';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet, Filter, Play, CircleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { downloadBlob } from '@/lib/download';
 import { motion, useReducedMotion } from 'motion/react'
@@ -73,6 +77,7 @@ export default function Orders() {
   const [periodFilter, setPeriodFilter] = useState('');
   const [searchOrder, setSearchOrder] = useState('');
   
+  const [aggregateStats, setAggregateStats] = useState<OrderSummary | null>(null);
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [allProducts, setAllProducts] = useState<ProductResponse[]>([]);
@@ -93,6 +98,7 @@ export default function Orders() {
   useEffect(() => { formDataRef.current = formData; }, [formData]);
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [showNotes, setShowNotes] = useState(!!formData.notes);
   const currentUser = useAuthStore(s => s.user);
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
@@ -268,6 +274,14 @@ export default function Orders() {
   }, [pageParam, statusParam, sortParam, fetchOrders])
 
   useEffect(() => {
+    let cancelled = false;
+    reportService.getOrderSummary(periodFilter || undefined).then(r => {
+      if (!cancelled) setAggregateStats(r.data);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [statusParam, periodFilter]);
+
+  useEffect(() => {
     if (!orderIdParam) return;
     let cancelled = false;
     orderService.getOrderById(orderIdParam)
@@ -280,23 +294,22 @@ export default function Orders() {
     if (!viewingOrder) return;
     const orderId = viewingOrder.id;
     orderDetailLoadingRef.current = orderId;
+    setOrderAgent(null);
+    setOrderCustomer(null);
+    setAllProducts([]);
     Promise.resolve().then(() => {
       if (orderDetailLoadingRef.current === orderId) {
         setOrderDetailLoading(true);
       }
     });
-    Promise.all([
-      viewingOrder.agentId ? agentService.getAgentById(viewingOrder.agentId) : Promise.resolve(null),
-      viewingOrder.customerId ? customerService.getCustomerById(viewingOrder.customerId) : Promise.resolve(null),
-      productService.getActiveProducts(),
-    ]).then(([agent, customer, productsData]) => {
-      if (orderDetailLoadingRef.current !== orderId) return;
-      setOrderAgent(agent);
-      setOrderCustomer(customer);
-      setAllProducts(productsData);
-    }).catch(() => {
-      toast.error('Could not load order details.');
-    }).finally(() => {
+    const loadAgent = viewingOrder.agentId
+      ? agentService.getAgentById(viewingOrder.agentId).then(a => { if (orderDetailLoadingRef.current === orderId) setOrderAgent(a); }).catch(() => {})
+      : Promise.resolve();
+    const loadCustomer = viewingOrder.customerId
+      ? customerService.getCustomerById(viewingOrder.customerId).then(c => { if (orderDetailLoadingRef.current === orderId) setOrderCustomer(c); }).catch(() => {})
+      : Promise.resolve();
+    productService.getActiveProducts().then(p => { if (orderDetailLoadingRef.current === orderId) setAllProducts(p); }).catch(() => {});
+    Promise.all([loadAgent, loadCustomer]).finally(() => {
       if (orderDetailLoadingRef.current === orderId) {
         setOrderDetailLoading(false);
       }
@@ -323,6 +336,7 @@ export default function Orders() {
     setIsDirectOrder(false);
     setOrderItems([]);
     setFieldErrors({});
+    setShowNotes(false);
     setProductSearch([]);
     setActiveProductIndex(null);
     setSearchedProducts({});
@@ -618,8 +632,6 @@ export default function Orders() {
         '3m': 90 * 24 * 60 * 60 * 1000,
         '6m': 180 * 24 * 60 * 60 * 1000,
         '12m': 365 * 24 * 60 * 60 * 1000,
-        '3y': 3 * 365 * 24 * 60 * 60 * 1000,
-        '5y': 5 * 365 * 24 * 60 * 60 * 1000,
       }[periodFilter] || 0
       if (created < now - ms) return false;
     }
@@ -643,18 +655,16 @@ export default function Orders() {
   }
 
   const orderStats = [
-    { label: 'Total', count: totalElements, icon: ClipboardList, color: 'text-blue-600', bg: 'bg-blue-500/60' },
-    { label: 'Pending', count: orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/60' },
-    { label: 'Processing', count: orders.filter(o => o.status === 'PROCESSING').length, icon: Truck, color: 'text-purple-600', bg: 'bg-purple-600/60' },
-    { label: 'Delivered', count: orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-600/60' },
-    { label: 'Failed', count: orders.filter(o => o.deliveryStatus === 'FAILED' || o.deliveryStatus === 'FAILED_PERMANENT').length, icon: TriangleAlert, color: 'text-red-600', bg: 'bg-red-600/60' },
-    { label: 'Cancelled', count: orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length, icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/60' },
+    { label: 'Total', count: aggregateStats?.totalOrders ?? totalElements, icon: ClipboardList, color: 'text-blue-600', bg: 'bg-blue-500/60' },
+    { label: 'Pending', count: aggregateStats?.pendingCount ?? orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/60' },
+    { label: 'Delivered', count: aggregateStats?.deliveredCount ?? orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-500/60' },
+    { label: 'Cancelled', count: (aggregateStats ? aggregateStats.cancelledCount + aggregateStats.returnedCount : orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length), icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/60' },
   ]
 
   if (loading) return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
       </div>
       <SkeletonTable rows={10} />
     </div>
@@ -695,46 +705,58 @@ export default function Orders() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={searchParams.get('sort') || 'desc'} onValueChange={(v) => {
-            const value = v ?? 'desc';
-            setSortOrder(value as 'asc' | 'desc');
-            setSearchParams(prev => {
-              const next = new URLSearchParams(prev);
-              if (value !== 'desc') next.set('sort', value);
-              else next.delete('sort');
-              next.set('page', '1');
-              return next;
-            }, { replace: true });
-          }}>
-            <SelectTrigger className="w-[130px] h-8 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="desc">Newest First</SelectItem>
-              <SelectItem value="asc">Oldest First</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v ?? '')}>
-            <SelectTrigger className="w-[130px] h-8 text-xs">
-              <SelectValue placeholder="All Time" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">All Time</SelectItem>
-              <SelectItem value="1m">1 Month</SelectItem>
-              <SelectItem value="3m">3 Months</SelectItem>
-              <SelectItem value="6m">6 Months</SelectItem>
-              <SelectItem value="12m">12 Months</SelectItem>
-              <SelectItem value="3y">3 Years</SelectItem>
-              <SelectItem value="5y">5 Years</SelectItem>
-            </SelectContent>
-          </Select>
+          <Popover>
+              <PopoverTrigger render={<Button variant="outline" size="sm" className="h-8 gap-1.5"><Filter className="h-3.5 w-3.5" />Filters</Button>} />
+              <PopoverContent align="end" className="w-56 p-3 space-y-3">
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-1.5">Sort By</p>
+                <Select value={searchParams.get('sort') || 'desc'} onValueChange={(v) => {
+                  const value = v ?? 'desc';
+                  setSortOrder(value as 'asc' | 'desc');
+                  setSearchParams(prev => {
+                    const next = new URLSearchParams(prev);
+                    if (value !== 'desc') next.set('sort', value);
+                    else next.delete('sort');
+                    next.set('page', '1');
+                    return next;
+                  }, { replace: true });
+                }}>
+                  <SelectTrigger className="w-full h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="desc">Newest First</SelectItem>
+                    <SelectItem value="asc">Oldest First</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-1.5">Period</p>
+                <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v ?? '')}>
+                  <SelectTrigger className="w-full h-8 text-xs">
+                    <SelectValue placeholder="All Time" />
+                  </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All Time</SelectItem>
+                      <SelectItem value="1m">1 Month</SelectItem>
+                      <SelectItem value="3m">3 Months</SelectItem>
+                      <SelectItem value="6m">6 Months</SelectItem>
+                      <SelectItem value="12m">12 Months</SelectItem>
+                    </SelectContent>
+                </Select>
+              </div>
+            </PopoverContent>
+          </Popover>
+          {(searchParams.get('sort') && searchParams.get('sort') !== 'desc') || periodFilter ? (
+            <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
+          ) : null}
           <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
             <Plus className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>
 
         {/* Stats */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           {orderStats.map(s => (
             <motion.div key={s.label}>
               <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} size="sm" />
@@ -746,68 +768,70 @@ export default function Orders() {
       {/* Order list */}
       <div className="flex-1 overflow-y-auto min-h-0">
         {filteredOrders.length === 0 ? (
-          <EmptyState icon={ShoppingCart} title="No orders found" />
+          (searchOrder || periodFilter || searchParams.get('status'))
+            ? <EmptyState icon={Search} title="No orders match your filter" description="Try adjusting your search or filter criteria" />
+            : <EmptyState icon={ShoppingCart} title="No orders yet" description="Create your first order to get started" />
         ) : (
           <Card className="border-0 overflow-visible"><CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Order #</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead className="text-center">Items</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Payment</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right w-[60px]">Actions</TableHead>
+                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
+                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
+                  <TableHead className="text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
+                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
+                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                  <TableHead className="text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
                 {filteredOrders.map(order => (
                   <TableRow key={order.id} className="group">
                     <TableCell>
-                      <span className="font-mono text-xs font-medium tabular-nums">{order.orderNumber}</span>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-xs">{order.agentName || 'Direct Order'}</span>
-                      {order.agentCode && <p className="text-xs text-muted-foreground">{order.agentCode}</p>}
+                      <span className="font-mono text-sm font-medium tabular-nums">{order.orderNumber}</span>
                     </TableCell>
                     <TableCell>
                       {order.customerName ? (
                         <>
-                          <span className="text-xs">{order.customerName}</span>
+                          <span className="text-sm font-medium">{order.customerName}</span>
                           {order.customerPhone && (
                             <p className="text-xs text-muted-foreground tabular-nums">{order.customerPhone}</p>
                           )}
                         </>
                       ) : order.customerPhone ? (
-                        <span className="text-xs tabular-nums">{order.customerPhone}</span>
+                        <span className="text-sm font-medium tabular-nums">{order.customerPhone}</span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-sm text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
-                      <span className="text-xs">{order.items.length}</span>
-                    </TableCell>
-                    <TableCell className="text-right font-medium tabular-nums text-xs">
+                    <TableCell className="text-right font-medium tabular-nums text-sm">
                       LKR {order.totalAmount.toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={
-                        order.paymentStatus === 'PAID' ? 'success' :
-                        order.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
-                        order.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
-                      } className="text-xs px-2 py-0.5 font-normal">
-                        {order.paymentStatus === 'PARTIALLY_PAID'
-                          ? `Partial (LKR ${order.outstandingBalance.toLocaleString()})`
-                          : order.paymentStatus}
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
+                          {order.paymentStatus}
+                        </Badge>
+                        {order.paymentStatus === 'PARTIALLY_PAID' && order.outstandingBalance > 0 && (
+                          <span className="text-xs text-muted-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString()} due</span>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusVariant(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status)} className="text-xs px-2 py-0.5 font-normal">
-                        {order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT' ? order.deliveryStatus : order.status}
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant={getStatusVariant(order.status)} className="text-xs px-2 py-0.5 font-normal">
+                          {order.status}
+                        </Badge>
+                        {(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT') && (
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <CircleAlert className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                            </TooltipTrigger>
+                            <TooltipContent>Delivery {order.deliveryStatus === 'FAILED_PERMANENT' ? 'permanently failed' : 'failed'}</TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <span className="text-xs tabular-nums">
@@ -815,10 +839,45 @@ export default function Orders() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'view'); next.set('orderId', order.id); return next }) }} data-testid="view-order-button">
-                          <ExternalLink className="size-3.5" />
-                        </Button>
+                      <div className="flex items-center justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
+                        {order.status === 'PENDING' && (
+                          <>
+                            <div className="flex flex-col items-center gap-0.5">
+                              <Button size="icon-sm" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'CONFIRMED') }} data-testid="row-confirm-button">
+                                <Check className="size-3.5" />
+                              </Button>
+                              <span className="text-[9px] text-muted-foreground">Confirm</span>
+                            </div>
+                            <div className="flex flex-col items-center gap-0.5">
+                              <Button size="icon-sm" variant="destructive" onClick={() => { setViewingOrder(order); handleCancelOrder(order.id) }} data-testid="row-cancel-button">
+                                <X className="size-3.5" />
+                              </Button>
+                              <span className="text-[9px] text-muted-foreground">Cancel</span>
+                            </div>
+                          </>
+                        )}
+                        {order.status === 'CONFIRMED' && (
+                          <div className="flex flex-col items-center gap-0.5">
+                            <Button size="icon-sm" variant="outline" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'PROCESSING') }} data-testid="row-process-button">
+                              <Play className="size-3.5" />
+                            </Button>
+                            <span className="text-[9px] text-muted-foreground">Process</span>
+                          </div>
+                        )}
+                        {order.status === 'PROCESSING' && (
+                          <div className="flex flex-col items-center gap-0.5">
+                            <Button size="icon-sm" variant="outline" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'SHIPPED') }} data-testid="row-ship-button">
+                              <Truck className="size-3.5" />
+                            </Button>
+                            <span className="text-[9px] text-muted-foreground">Ship</span>
+                          </div>
+                        )}
+                        <div className="flex flex-col items-center gap-0.5">
+                          <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'view'); next.set('orderId', order.id); return next }) }} data-testid="view-order-button">
+                            <ExternalLink className="size-3.5" />
+                          </Button>
+                          <span className="text-[9px] text-muted-foreground">View</span>
+                        </div>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -1391,17 +1450,20 @@ export default function Orders() {
 
             {/* Notes */}
             <section>
-              <div className="flex items-center gap-2 mb-3">
+              <button type="button" onClick={() => setShowNotes(!showNotes)} className="flex items-center gap-2 w-full text-left">
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
-              </div>
-              <Textarea
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                rows={2}
-                placeholder="Optional notes..."
-                className="text-sm"
-              />
+                {!showNotes && <span className="text-xs text-muted-foreground ml-auto">+ Add note</span>}
+              </button>
+              {showNotes && (
+                <Textarea
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  rows={2}
+                  placeholder="Optional notes..."
+                  className="text-sm mt-3"
+                />
+              )}
             </section>
 
             <div className="flex items-center justify-end gap-3 border-t border-border -mx-6 -mb-5 mt-5 px-6 py-4">
@@ -1621,6 +1683,22 @@ export default function Orders() {
                               LKR {itemSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </p>
                           </div>
+                          {item.costPrice != null && (
+                            <>
+                              <div className="rounded-md bg-orange-500/10 border border-orange-500/20 px-2 py-1.5">
+                                <p className="text-orange-700/80 text-[10px] uppercase tracking-wider">Cost</p>
+                                <p className="font-medium tabular-nums text-orange-700">
+                                  LKR {item.costPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </p>
+                              </div>
+                              <div className="rounded-md bg-blue-500/10 border border-blue-500/20 px-2 py-1.5">
+                                <p className="text-blue-700/80 text-[10px] uppercase tracking-wider">Margin</p>
+                                <p className="font-semibold tabular-nums text-blue-700">
+                                  LKR {(item.subtotal - item.costPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </p>
+                              </div>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1642,11 +1720,12 @@ export default function Orders() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
-                    <Badge variant={
-                      viewingOrder.paymentStatus === 'PAID' ? 'success' :
-                      viewingOrder.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
-                      viewingOrder.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
-                    } className="text-xs px-2 py-0.5 font-normal" data-testid="payment-status-value">
+                    <Badge variant="outline" className={cn(
+                      "text-xs px-2 py-0.5 font-normal",
+                      viewingOrder.paymentStatus === 'PAID' && 'border-emerald-200 text-emerald-700',
+                      viewingOrder.paymentStatus === 'PARTIALLY_PAID' && 'border-amber-200 text-amber-700',
+                      viewingOrder.paymentStatus === 'UNPAID' && 'border-red-200 text-red-700',
+                    )} data-testid="payment-status-value">
                       {viewingOrder.paymentStatus}
                     </Badge>
                   </div>
@@ -1682,12 +1761,14 @@ export default function Orders() {
               <Separator />
 
               {/* Agent Info */}
-              <section>
-                <div className="flex items-center gap-2 mb-3">
+              <details className="group">
+                <summary className="flex items-center gap-2 mb-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Agent Info</span>
-                </div>
-                {orderDetailLoading ? (
+                  {orderAgent && <span className="text-xs text-muted-foreground ml-auto">{orderAgent.fullName}</span>}
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
+                </summary>
+                {orderDetailLoading && !orderAgent && viewingOrder.agentId ? (
                   <SkeletonTable rows={3} />
                 ) : orderAgent ? (
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -1733,17 +1814,19 @@ export default function Orders() {
                 ) : (
                   <p className="text-xs text-muted-foreground">{viewingOrder.agentName}</p>
                 )}
-              </section>
+              </details>
 
               <Separator />
 
               {/* Customer Info */}
-              <section>
-                <div className="flex items-center gap-2 mb-3">
+              <details className="group">
+                <summary className="flex items-center gap-2 mb-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
                   <User className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Customer Info</span>
-                </div>
-                {orderDetailLoading ? (
+                  {orderCustomer && <span className="text-xs text-muted-foreground ml-auto">{orderCustomer.firstName} {orderCustomer.lastName}</span>}
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
+                </summary>
+                {orderDetailLoading && !orderCustomer && viewingOrder.customerId ? (
                   <SkeletonTable rows={3} />
                 ) : orderCustomer ? (
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -1777,7 +1860,7 @@ export default function Orders() {
                       : 'No customer associated'}
                   </p>
                 )}
-              </section>
+              </details>
 
               <Separator />
 
@@ -1794,12 +1877,12 @@ export default function Orders() {
                   </>
                 )}
                 {viewingOrder.status === 'CONFIRMED' && (
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')} data-testid="order-processing-button">
+                  <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')} data-testid="order-processing-button">
                     Start Processing
                   </Button>
                 )}
                 {viewingOrder.status === 'PROCESSING' && (
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')} data-testid="order-ship-button">
+                  <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')} data-testid="order-ship-button">
                     Mark Shipped
                   </Button>
                 )}
@@ -1810,24 +1893,30 @@ export default function Orders() {
                   </Button>
                 )}
 
-                {/* Download buttons */}
+                {/* Documents dropdown */}
                 {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
-                  <span className="text-xs text-muted-foreground self-center mx-1 shrink-0">PDF</span>
-                )}
-                {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
-                  <Button size="sm" variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:text-blue-800" onClick={() => handleDownloadInvoice(viewingOrder.id)}>
-                    <FileText className="size-3.5" /> Invoice
-                  </Button>
-                )}
-                {['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
-                  <Button size="sm" variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800" onClick={() => handleDownloadReceipt(viewingOrder.id)}>
-                    <Receipt className="size-3.5" /> Receipt
-                  </Button>
-                )}
-                {['SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
-                  <Button size="sm" variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 hover:text-amber-800" onClick={() => handleDownloadShippingLabel(viewingOrder.id)}>
-                    <Truck className="size-3.5" /> Label
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline">
+                        <FileText className="size-3.5" /> Documents
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => handleDownloadInvoice(viewingOrder.id)}>
+                        <FileText className="size-3.5" /> Invoice
+                      </DropdownMenuItem>
+                      {['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
+                        <DropdownMenuItem onClick={() => handleDownloadReceipt(viewingOrder.id)}>
+                          <Receipt className="size-3.5" /> Receipt
+                        </DropdownMenuItem>
+                      )}
+                      {['SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
+                        <DropdownMenuItem onClick={() => handleDownloadShippingLabel(viewingOrder.id)}>
+                          <Truck className="size-3.5" /> Label
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
                 {isAdmin && viewingOrder.paymentStatus !== 'PAID' && viewingOrder.status !== 'CANCELLED' && viewingOrder.status !== 'RETURNED' && (
                   <Button size="sm" variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 hover:text-indigo-800" data-testid="record-payment-button" onClick={() => { setRecordPaymentOpen(true); setRecordPaymentAmount(''); setRecordPaymentMethod('CASH'); }}>
@@ -1884,9 +1973,23 @@ export default function Orders() {
                 value={recordPaymentAmount}
                 onChange={(e) => setRecordPaymentAmount(e.target.value)}
                 placeholder="Enter payment amount"
-                className="h-9 text-sm"
+                className={cn("h-9 text-sm", recordPaymentAmount && (() => {
+                  const amt = parseFloat(recordPaymentAmount);
+                  return amt > 0 && viewingOrder && amt > viewingOrder.outstandingBalance ? 'border-destructive' : '';
+                })())}
                 data-testid="record-payment-amount-input"
               />
+              {(() => {
+                const amt = parseFloat(recordPaymentAmount);
+                if (recordPaymentAmount && amt > 0 && viewingOrder && amt > viewingOrder.outstandingBalance) {
+                  return (
+                    <p className="text-xs text-destructive mt-1">
+                      Amount exceeds outstanding balance of LKR {viewingOrder.outstandingBalance.toLocaleString()}
+                    </p>
+                  );
+                }
+                return null;
+              })()}
             </div>
           </div>
           <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">

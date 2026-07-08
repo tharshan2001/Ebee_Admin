@@ -76,7 +76,7 @@ class PurchaseOrderService {
   }
 
   async transitionStatus(id: string, newStatus: PurchaseOrderStatus): Promise<PurchaseOrderResponse> {
-    const { data } = await api.put<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/status`, { status: newStatus });
+    const { data } = await api.patch<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/status`, { status: newStatus });
     return data.data!;
   }
 

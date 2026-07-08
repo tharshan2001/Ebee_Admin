@@ -1,0 +1,96 @@
+import api from './api';
+import { toPageResponse, type PageResponse } from '../lib/pageResponse';
+
+export type PurchaseOrderStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'RECEIVED' | 'CANCELLED';
+
+export interface PurchaseOrderAttachmentResponse {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize: number;
+  contentType: string;
+  uploadedById: string;
+  uploadedByName: string;
+  uploadedAt: string;
+}
+
+export interface PurchaseOrderItemResponse {
+  id: string;
+  productId: string;
+  productName: string;
+  productItemCode: string;
+  quantity: number;
+  unitPrice: number;
+  sellingPrice: number | null;
+  subtotal: number;
+}
+
+export interface PurchaseOrderResponse {
+  id: string;
+  poNumber: string;
+  supplierId: string;
+  supplierName: string;
+  status: PurchaseOrderStatus;
+  notes: string | null;
+  totalAmount: number;
+  createdById: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+  items: PurchaseOrderItemResponse[];
+  attachments: PurchaseOrderAttachmentResponse[];
+}
+
+export interface CreatePurchaseOrderRequest {
+  supplierId: string;
+  notes?: string;
+  items: { productId: string; quantity: number; unitPrice: number; sellingPrice?: number }[];
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+}
+
+class PurchaseOrderService {
+  async getAllPurchaseOrders(params?: { page?: number; size?: number; search?: string; status?: string }): Promise<PageResponse<PurchaseOrderResponse>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.search) queryParams.set('search', params.search);
+    if (params?.status) queryParams.set('status', params.status);
+    const query = queryParams.toString();
+    const { data } = await api.get<ApiResponse<PageResponse<PurchaseOrderResponse> | PurchaseOrderResponse[]>>(`/purchase-orders${query ? '?' + query : ''}`);
+    return toPageResponse(data.data);
+  }
+
+  async getPurchaseOrderById(id: string): Promise<PurchaseOrderResponse> {
+    const { data } = await api.get<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}`);
+    return data.data!;
+  }
+
+  async createPurchaseOrder(request: CreatePurchaseOrderRequest): Promise<PurchaseOrderResponse> {
+    const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>('/purchase-orders', request);
+    return data.data!;
+  }
+
+  async transitionStatus(id: string, newStatus: PurchaseOrderStatus): Promise<PurchaseOrderResponse> {
+    const { data } = await api.put<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/status`, { status: newStatus });
+    return data.data!;
+  }
+
+  async uploadAttachment(id: string, file: File): Promise<PurchaseOrderAttachmentResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await api.post<ApiResponse<PurchaseOrderAttachmentResponse>>(`/purchase-orders/${id}/attachments`, formData);
+    return data.data!;
+  }
+
+  async deleteAttachment(id: string, attachmentId: string): Promise<void> {
+    await api.delete<ApiResponse<void>>(`/purchase-orders/${id}/attachments/${attachmentId}`);
+  }
+}
+
+export const purchaseOrderService = new PurchaseOrderService();
+export default purchaseOrderService;

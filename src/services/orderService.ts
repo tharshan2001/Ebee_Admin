@@ -41,6 +41,7 @@ export interface OrderItemResponse {
   subtotal: number;
   discountType: 'PERCENTAGE' | 'FIXED' | null;
   discountValue: number | null;
+  costPrice: number | null;
 }
 
 export interface OrderResponse {

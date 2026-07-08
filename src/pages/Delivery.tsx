@@ -266,21 +266,15 @@ export default function Delivery() {
                         className="rounded-lg border border-border p-2.5 hover:border-foreground/30 cursor-pointer transition-colors bg-card"
                         onClick={() => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
                       >
-                        {d.driverName && (
-                          <p className="text-[10px] text-muted-foreground mb-0.5">{d.driverName}</p>
-                        )}
-                        <p className="text-xs tabular-nums font-medium text-foreground">{d.orderNumber}</p>
-                        <p className="mt-1 text-xs text-foreground">{d.customerName || '—'}</p>
-                        <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
-                          <MapPin className="h-2.5 w-2.5" />
-                          {d.district || '—'}
+                        <p className="text-xs font-medium text-foreground truncate">{d.customerName || '—'}</p>
+                        <p className="text-[10px] tabular-nums text-muted-foreground font-mono mt-0.5">{d.orderNumber}</p>
+                        <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground truncate">
+                          {d.driverName && <span>{d.driverName}</span>}
+                          {d.driverName && (d.district || d.scheduledDate) && <span className="text-muted-foreground/40">·</span>}
+                          {d.district && <span>{d.district}</span>}
+                          {d.district && d.scheduledDate && <span className="text-muted-foreground/40">·</span>}
+                          {d.scheduledDate && <span>{d.scheduledDate}</span>}
                         </div>
-                        {d.scheduledDate && (
-                          <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-                            <CalendarDays className="h-2.5 w-2.5" />
-                            {d.scheduledDate}
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -314,6 +308,9 @@ export default function Delivery() {
                   <div>
                     <p className="text-xs text-muted-foreground">Status</p>
                     <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant}>{STATUS_CONFIG[selectedDelivery.status]?.label}</Badge>
+                    {selectedDelivery.deliveryFailureReason && (
+                      <p className="text-xs text-destructive mt-1">{selectedDelivery.deliveryFailureReason}</p>
+                    )}
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">District</p>
@@ -360,13 +357,6 @@ export default function Delivery() {
                     <p className="text-xs mt-0.5">{new Date(selectedDelivery.deliveredAt).toLocaleString()}</p>
                   </div>
                 )}
-                {selectedDelivery.deliveryFailureReason && (
-                  <div className="mt-2">
-                    <p className="text-xs text-muted-foreground">Failure Reason</p>
-                    <p className="text-xs mt-0.5 text-destructive">{selectedDelivery.deliveryFailureReason}</p>
-                  </div>
-                )}
-
               </section>
 
               <Separator />

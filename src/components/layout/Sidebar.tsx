@@ -26,6 +26,7 @@ import {
   Store,
   FileText,
   Factory,
+  Boxes,
 } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '../../lib/utils'
@@ -79,8 +80,8 @@ function useFilteredSections() {
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
-      name: 'Operations',
-      icon: Settings,
+      name: 'Products',
+      icon: Boxes,
       items: [
         {
           name: 'Products',

@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { useAuthStore } from './stores/authStore'
+import api from './services/api'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import ErrorBoundary from '@/components/ErrorBoundary'
@@ -59,25 +60,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const w = window as unknown as Record<string, unknown>
-    const token = w.__AUTH_TOKEN__ as string;
-    fetch('/api/users/me', {
-      headers: { Authorization: `Bearer ${token}` },
-    }).then((res) => {
-      if (!res.ok) {
-        w.__AUTH_TOKEN__ = null;
-        w.__AUTH_ROLE__ = null;
-        localStorage.removeItem('auth-storage');
-        useAuthStore.setState({ user: null, token: null, isAuthenticated: false, error: null });
-      } else {
-        sessionStorage.setItem('av', '1');
-      }
+    api.get('/users/me').then(() => {
+      sessionStorage.setItem('av', '1');
       setVerifying(false);
     }).catch(() => {
-      w.__AUTH_TOKEN__ = null;
-      w.__AUTH_ROLE__ = null;
-      localStorage.removeItem('auth-storage');
-      useAuthStore.setState({ user: null, token: null, isAuthenticated: false, error: null });
       setVerifying(false);
     });
   }, [isAuthenticated]);

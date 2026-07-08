@@ -1,0 +1,274 @@
+import { useState, useEffect } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { toast } from '@/lib/toast'
+import { ArrowLeft, Loader2, Upload, Trash2, ExternalLink } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus } from '../services/purchaseOrderService'
+
+const STATUS_VARIANTS: Record<PurchaseOrderStatus, 'neutral' | 'warning' | 'info' | 'success' | 'error'> = {
+  DRAFT: 'neutral',
+  PENDING: 'warning',
+  APPROVED: 'info',
+  RECEIVED: 'success',
+  CANCELLED: 'error',
+}
+
+const NEXT_TRANSITIONS: Record<PurchaseOrderStatus, { status: PurchaseOrderStatus; label: string }[]> = {
+  DRAFT: [{ status: 'PENDING', label: 'Submit' }],
+  PENDING: [{ status: 'APPROVED', label: 'Approve' }, { status: 'CANCELLED', label: 'Cancel' }],
+  APPROVED: [{ status: 'RECEIVED', label: 'Receive' }, { status: 'CANCELLED', label: 'Cancel' }],
+  RECEIVED: [],
+  CANCELLED: [],
+}
+
+export default function PurchaseOrderDetail() {
+  const navigate = useNavigate()
+  const { id } = useParams<{ id: string }>()
+  const [order, setOrder] = useState<PurchaseOrderResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [transitioning, setTransitioning] = useState<string | null>(null)
+  const [uploadingFile, setUploadingFile] = useState(false)
+  const [deletingAttachment, setDeletingAttachment] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!id) return
+    setLoading(true)
+    purchaseOrderService.getPurchaseOrderById(id)
+      .then(setOrder)
+      .catch(() => {
+        toast.error('Failed to load purchase order')
+        navigate('/purchase-orders', { replace: true })
+      })
+      .finally(() => setLoading(false))
+  }, [id, navigate])
+
+  const handleTransition = async (newStatus: PurchaseOrderStatus) => {
+    if (!order) return
+    setTransitioning(newStatus)
+    try {
+      const updated = await purchaseOrderService.transitionStatus(order.id, newStatus)
+      setOrder(updated)
+      toast.success(`Purchase order ${newStatus.toLowerCase()}`)
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to update status')
+    } finally {
+      setTransitioning(null)
+    }
+  }
+
+  const handleUploadAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !order) return
+    setUploadingFile(true)
+    try {
+      const attachment = await purchaseOrderService.uploadAttachment(order.id, file)
+      setOrder(prev => prev ? {
+        ...prev,
+        attachments: [...prev.attachments, attachment],
+      } : prev)
+      toast.success('Attachment uploaded')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to upload attachment')
+    } finally {
+      setUploadingFile(false)
+      e.target.value = ''
+    }
+  }
+
+  const handleDeleteAttachment = async (attachmentId: string) => {
+    if (!order) return
+    setDeletingAttachment(attachmentId)
+    try {
+      await purchaseOrderService.deleteAttachment(order.id, attachmentId)
+      setOrder(prev => prev ? {
+        ...prev,
+        attachments: prev.attachments.filter(a => a.id !== attachmentId),
+      } : prev)
+      toast.success('Attachment deleted')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to delete attachment')
+    } finally {
+      setDeletingAttachment(null)
+    }
+  }
+
+  const totalFormatted = (amount: number | null | undefined) =>
+    amount != null
+      ? `LKR ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : 'LKR 0.00'
+
+  if (loading) {
+    return (
+      <div className="h-full flex flex-col">
+        <div className="flex items-center gap-3 mb-4 shrink-0">
+          <Skeleton className="size-8 rounded-lg" />
+          <div><Skeleton className="h-6 w-48" /><Skeleton className="h-3 w-32 mt-1" /></div>
+        </div>
+        <div className="flex-1 space-y-4"><Skeleton className="h-32 w-full rounded-lg" /><Skeleton className="h-48 w-full rounded-lg" /></div>
+      </div>
+    )
+  }
+
+  if (!order) return null
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="flex items-center gap-3 mb-4 shrink-0">
+        <Button variant="ghost" size="icon" className="size-8" onClick={() => navigate('/purchase-orders')}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold text-foreground font-mono truncate">{order.poNumber}</h1>
+            <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-2 py-0.5 shrink-0">{order.status}</Badge>
+          </div>
+          <p className="text-xs text-muted-foreground mt-0.5">{order.supplierName}</p>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
+        <div className="space-y-4 pb-4">
+          {/* Info & Actions */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              <div><span className="text-muted-foreground">Supplier:</span> <span className="font-medium ml-1">{order.supplierName}</span></div>
+              <div><span className="text-muted-foreground">Created by:</span> <span className="font-medium ml-1">{order.createdByName}</span></div>
+              <div><span className="text-muted-foreground">Created at:</span> <span className="font-medium ml-1">{new Date(order.createdAt).toLocaleString()}</span></div>
+              <div><span className="text-muted-foreground">Updated at:</span> <span className="font-medium ml-1">{new Date(order.updatedAt).toLocaleString()}</span></div>
+            </div>
+            {order.notes && (
+              <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border/50">
+                <span className="text-muted-foreground/70">Notes:</span> {order.notes}
+              </p>
+            )}
+            {NEXT_TRANSITIONS[order.status].length > 0 && (
+              <div className="flex gap-2 mt-4 pt-4 border-t border-border/50 flex-wrap">
+                {NEXT_TRANSITIONS[order.status].map(action => (
+                  <Button
+                    key={action.status}
+                    size="sm"
+                    variant={action.status === 'CANCELLED' ? 'destructive' : 'default'}
+                    className="rounded-lg"
+                    onClick={() => handleTransition(action.status)}
+                    disabled={transitioning === action.status}
+                  >
+                    {transitioning === action.status ? 'Processing...' : action.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Items */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Items</h4>
+            <div className="border border-border/50 rounded-lg overflow-hidden">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border/50 bg-muted/30 text-xs text-muted-foreground">
+                    <th className="text-left px-3 py-2 font-medium">Product</th>
+                    <th className="text-right px-3 py-2 font-medium w-16">Qty</th>
+                    <th className="text-right px-3 py-2 font-medium w-28">Unit Cost</th>
+                    <th className="text-right px-3 py-2 font-medium w-28">Sell Price</th>
+                    <th className="text-right px-3 py-2 font-medium w-28">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.items.map(item => (
+                    <tr key={item.id} className="border-b border-border/50 last:border-0">
+                      <td className="px-3 py-2">
+                        <span className="font-medium">{item.productName}</span>
+                        <span className="text-muted-foreground ml-1">({item.productItemCode})</span>
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{item.quantity}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{totalFormatted(item.unitPrice)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{totalFormatted(item.sellingPrice)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-medium">{totalFormatted(item.subtotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border/50 bg-muted/20">
+                    <td colSpan={4} className="px-3 py-2 text-right font-medium text-sm">Total</td>
+                    <td className="px-3 py-2 text-right tabular-nums font-bold">{totalFormatted(order.totalAmount)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+
+          {/* Attachments */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Attachments</h4>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs gap-1 relative"
+                disabled={uploadingFile}
+              >
+                <input
+                  type="file"
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                  onChange={handleUploadAttachment}
+                  disabled={uploadingFile}
+                />
+                {uploadingFile ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Upload className="h-3 w-3" />
+                )}
+                Upload
+              </Button>
+            </div>
+            {order.attachments.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No attachments</p>
+            ) : (
+              <div className="space-y-1">
+                {order.attachments.map(att => (
+                  <div key={att.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <a
+                        href={att.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-foreground hover:text-primary truncate flex items-center gap-1.5"
+                      >
+                        <span className="truncate">{att.fileName}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+                      </a>
+                      <span className="text-[10px] text-muted-foreground shrink-0">
+                        ({(att.fileSize / 1024).toFixed(1)} KB)
+                      </span>
+                      <span className="text-[10px] text-muted-foreground shrink-0">
+                        by {att.uploadedByName}
+                      </span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="size-6 rounded-lg text-muted-foreground hover:text-destructive shrink-0 ml-2"
+                      onClick={() => handleDeleteAttachment(att.id)}
+                      disabled={deletingAttachment === att.id}
+                    >
+                      {deletingAttachment === att.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3 w-3" />
+                      )}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}

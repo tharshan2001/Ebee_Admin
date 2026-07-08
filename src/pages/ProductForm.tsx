@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Package, TrendingUp, FileText, Image, Upload, ArrowLeft, Plus, X, GripVertical } from 'lucide-react'
+import { Package, FileText, Image, Upload, ArrowLeft, Plus, X, GripVertical } from 'lucide-react'
 
 export default function ProductForm() {
   const navigate = useNavigate()
@@ -25,8 +25,6 @@ export default function ProductForm() {
     name: '',
     itemCode: '',
     category: '',
-    price: '',
-    costPrice: '',
     description: '',
     maxDiscountType: '',
     maxDiscountValue: '',
@@ -50,8 +48,6 @@ export default function ProductForm() {
         name: prod.name,
         itemCode: prod.itemCode,
         category: prod.category,
-        price: prod.price.toString(),
-        costPrice: prod.costPrice.toString(),
         description: prod.description || '',
         maxDiscountType: prod.maxDiscountType || '',
         maxDiscountValue: prod.maxDiscountValue != null ? prod.maxDiscountValue.toString() : '',
@@ -74,8 +70,6 @@ export default function ProductForm() {
       const baseData: Record<string, unknown> = {
         name: formData.name.trim(),
         category: formData.category.trim(),
-        price: parseFloat(formData.price),
-        costPrice: parseFloat(formData.costPrice),
         description: formData.description.trim(),
       }
       if (formData.maxDiscountType && formData.maxDiscountValue) {
@@ -188,24 +182,6 @@ export default function ProductForm() {
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Pricing */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pricing</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="price" className="text-sm text-foreground mb-1.5 block">Price (LKR) *</Label>
-                <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required placeholder="0.00" className="h-9 text-sm" data-testid="product-price" />
-              </div>
-              <div>
-                <Label htmlFor="costPrice" className="text-sm text-foreground mb-1.5 block">Cost Price (LKR) *</Label>
-                <Input id="costPrice" type="number" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} required placeholder="0.00" className="h-9 text-sm" data-testid="product-cost-price" />
               </div>
             </div>
           </section>

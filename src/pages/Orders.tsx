@@ -24,7 +24,7 @@ import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet, Filter, Play, CircleAlert } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet, Filter, Play, CircleAlert, Hash } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { downloadBlob } from '@/lib/download';
 import { motion, useReducedMotion } from 'motion/react'
@@ -789,7 +789,7 @@ export default function Orders() {
                 {filteredOrders.map(order => (
                   <TableRow key={order.id} className="group">
                     <TableCell>
-                      <span className="font-mono text-sm font-medium tabular-nums">{order.orderNumber}</span>
+                      <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
                     </TableCell>
                     <TableCell>
                       {order.customerName ? (

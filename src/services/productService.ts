@@ -81,6 +81,7 @@ export interface InventoryResponse {
   reservedQuantity: number;
   availableQuantity: number;
   reorderLevel: number | null;
+  averageCost: number;
   isLowStock: boolean;
   createdAt: string;
   updatedAt: string;
@@ -94,7 +95,7 @@ export interface StockMovementResponse {
   quantityChange: number;
   quantityBefore: number;
   quantityAfter: number;
-  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE';
+  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'PURCHASE';
   notes: string | null;
   createdById: string;
   createdByName: string;
@@ -148,7 +149,7 @@ export interface UpdateProductRequest {
 export interface StockAdjustRequest {
   productId: string;
   quantityChange: number;
-  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE';
+  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'PURCHASE';
   notes?: string;
 }
 

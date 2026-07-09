@@ -49,13 +49,21 @@ const REASON_MAP: Record<number, string> = {
   403: 'forbidden',
 };
 
+function isLoggedIn(): boolean {
+  return !!(window as unknown as Record<string, unknown>).__AUTH_TOKEN__;
+}
+
 let lastRateLimitToastAt = 0;
 
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
     if (!error.response) {
-      window.location.href = '/login?reason=network_error';
+      if (isLoggedIn()) {
+        toast.error('No connection. Please check your network.');
+      } else {
+        window.location.href = '/login?reason=network_error';
+      }
     } else if (error.response.status === 429) {
       const now = Date.now();
       if (now - lastRateLimitToastAt > 5000) {
@@ -65,6 +73,10 @@ api.interceptors.response.use(
     } else if (error.response.status === 403) {
       const data = error.response.data as { message?: string };
       if (data?.message?.includes('IP is not whitelisted')) {
+        if (isLoggedIn()) {
+          toast.error('Access denied. Your IP is not whitelisted.');
+          return Promise.reject(error);
+        }
         const w = window as unknown as Record<string, unknown>
         w.__AUTH_TOKEN__ = null;
         w.__AUTH_ROLE__ = null;
@@ -76,6 +88,10 @@ api.interceptors.response.use(
       }
       const role = (window as unknown as Record<string, unknown>).__AUTH_ROLE__ as string;
       if (role === 'SUPER_ADMIN') {
+        return Promise.reject(error);
+      }
+      if (isLoggedIn()) {
+        toast.error('Access denied.');
         return Promise.reject(error);
       }
       window.location.href = '/login?reason=forbidden';
@@ -96,6 +112,10 @@ api.interceptors.response.use(
             }
           } catch (refreshError) {
             processQueue(refreshError, null);
+            if (isLoggedIn()) {
+              toast.error('Session expired. Please refresh the page.');
+              return Promise.reject(refreshError);
+            }
             const w = window as unknown as Record<string, unknown>;
             w.__AUTH_TOKEN__ = null;
             w.__AUTH_ROLE__ = null;
@@ -118,10 +138,16 @@ api.interceptors.response.use(
           });
         }
       }
+      if (isLoggedIn()) {
+        return Promise.reject(error);
+      }
       if (!window.location.pathname.startsWith('/login')) {
         window.location.href = '/login?reason=session_expired';
       }
     } else {
+      if (isLoggedIn()) {
+        return Promise.reject(error);
+      }
       const reason = REASON_MAP[error.response.status];
       if (reason) {
         window.location.href = `/login?reason=${reason}`;

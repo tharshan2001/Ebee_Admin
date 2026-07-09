@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Plus, X, Check, Loader2, Package, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { supplierService, type SupplierResponse } from '../services/supplierService'
 import { productService, type ProductResponse } from '../services/productService'
-import { purchaseOrderService, type CreatePurchaseOrderRequest } from '../services/purchaseOrderService'
+import { purchaseOrderService, type CreatePurchaseOrderRequest, type PurchaseOrderResponse } from '../services/purchaseOrderService'
 
 interface LineItem {
   productId: string
@@ -18,26 +18,50 @@ interface LineItem {
 
 export default function PurchaseOrderNew() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const editOrder = (location.state as { purchaseOrder?: PurchaseOrderResponse })?.purchaseOrder
+  const isEditing = !!editOrder
 
-  const [supplierId, setSupplierId] = useState('')
+  const [supplierId, setSupplierId] = useState(editOrder?.supplierId || '')
   const [supplierSearch, setSupplierSearch] = useState('')
   const [supplierSearchResults, setSupplierSearchResults] = useState<SupplierResponse[]>([])
   const [searchingSuppliers, setSearchingSuppliers] = useState(false)
   const [showSupplierDropdown, setShowSupplierDropdown] = useState(false)
-  const [selectedSupplierName, setSelectedSupplierName] = useState('')
+  const [selectedSupplierName, setSelectedSupplierName] = useState(editOrder?.supplierName || '')
   const supplierSearchIdRef = useRef(0)
   const supplierRef = useRef<HTMLDivElement>(null)
 
-  const [poNotes, setPoNotes] = useState('')
-  const [lineItems, setLineItems] = useState<LineItem[]>([])
+  const [poNotes, setPoNotes] = useState(editOrder?.notes || '')
+  const [lineItems, setLineItems] = useState<LineItem[]>(() =>
+    editOrder
+      ? editOrder.items.map(i => ({
+          productId: i.productId,
+          productName: i.productName,
+          productItemCode: i.productItemCode,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+        }))
+      : []
+  )
   const [submitting, setSubmitting] = useState(false)
 
-  const [productSearch, setProductSearch] = useState<string[]>([])
+  const [productSearch, setProductSearch] = useState<string[]>(() =>
+    editOrder
+      ? editOrder.items.map(i => `${i.productName} (${i.productItemCode})`)
+      : []
+  )
   const [activeProductIndex, setActiveProductIndex] = useState<number | null>(null)
   const [searchingProducts, setSearchingProducts] = useState<Record<number, boolean>>({})
   const [searchedProducts, setSearchedProducts] = useState<Record<number, ProductResponse[]>>({})
   const productSearchIdRef = useRef(0)
   const productsRef = useRef<HTMLDivElement>(null)
+
+  // Load supplier name if editing
+  useEffect(() => {
+    if (editOrder) {
+      setSupplierSearch(editOrder.supplierName)
+    }
+  }, [editOrder])
 
   // Debounced supplier search
   useEffect(() => {
@@ -119,7 +143,7 @@ export default function PurchaseOrderNew() {
         productName: product.name,
         productItemCode: product.itemCode,
         quantity: next[idx].quantity || 1,
-        unitPrice: 0,
+        unitPrice: next[idx].unitPrice || 0,
       }
       return next
     })
@@ -156,12 +180,17 @@ export default function PurchaseOrderNew() {
           unitPrice: i.unitPrice,
         })),
       }
-      await purchaseOrderService.createPurchaseOrder(request)
-      toast.success('Purchase order created')
+      if (isEditing && editOrder) {
+        await purchaseOrderService.updatePurchaseOrder(editOrder.id, request)
+        toast.success('Purchase order updated')
+      } else {
+        await purchaseOrderService.createPurchaseOrder(request)
+        toast.success('Purchase order created')
+      }
       navigate('/purchase-orders', { replace: true })
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to create purchase order')
+      toast.error(axiosErr.response?.data?.message || (isEditing ? 'Failed to update purchase order' : 'Failed to create purchase order'))
     } finally {
       setSubmitting(false)
     }
@@ -179,8 +208,8 @@ export default function PurchaseOrderNew() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Create Purchase Order</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Search and select a supplier, then add line items</p>
+          <h1 className="text-xl font-semibold text-foreground">{isEditing ? 'Edit Purchase Order' : 'Create Purchase Order'}</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">{isEditing ? `Updating ${editOrder?.poNumber}` : 'Search and select a supplier, then add line items'}</p>
         </div>
       </div>
 
@@ -352,7 +381,7 @@ export default function PurchaseOrderNew() {
       <div className="flex items-center justify-end gap-3 pt-3 pb-2 border-t border-border shrink-0">
         <Button type="button" variant="ghost" onClick={() => navigate(-1)}>Cancel</Button>
         <Button type="submit" disabled={submitting} form="po-create-form">
-          {submitting ? 'Creating...' : 'Create PO'}
+          {submitting ? 'Saving...' : isEditing ? 'Update PO' : 'Create PO'}
         </Button>
       </div>
     </div>

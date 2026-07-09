@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { ArrowLeft, Loader2, Upload, Trash2, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Loader2, Upload, Trash2, ExternalLink, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -126,6 +126,16 @@ export default function PurchaseOrderDetail() {
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-semibold text-foreground font-mono truncate">{order.poNumber}</h1>
             <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-2 py-0.5 shrink-0">{order.status}</Badge>
+            {(order.status === 'DRAFT' || order.status === 'PENDING') && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs gap-1 ml-auto"
+                onClick={() => navigate('/purchase-orders/new', { state: { purchaseOrder: order } })}
+              >
+                <Pencil className="h-3 w-3" /> Edit
+              </Button>
+            )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">{order.supplierName}</p>
         </div>

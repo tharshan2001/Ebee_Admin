@@ -80,6 +80,11 @@ class PurchaseOrderService {
     return data.data!;
   }
 
+  async updatePurchaseOrder(id: string, request: CreatePurchaseOrderRequest): Promise<PurchaseOrderResponse> {
+    const { data } = await api.put<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}`, request);
+    return data.data!;
+  }
+
   async uploadAttachment(id: string, file: File): Promise<PurchaseOrderAttachmentResponse> {
     const formData = new FormData();
     formData.append('file', file);

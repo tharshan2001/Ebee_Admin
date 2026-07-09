@@ -2,32 +2,32 @@ import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  Settings,
   Tags,
   Landmark,
   CreditCard,
   UserCog,
-  Lock,
-  LayoutDashboard,
   ShoppingCart,
   Truck,
   Handshake,
-  Users,
-  Navigation,
   Calendar,
   Mail,
   Database,
   Shield,
   Percent,
-  LogOut,
   Receipt,
   Package,
   Rocket,
   Store,
-  FileText,
   Factory,
   Boxes,
 } from 'lucide-react'
+import { LayoutDashboard } from '@/components/animate-ui/icons/layout-dashboard'
+import { Users } from '@/components/animate-ui/icons/users'
+import { Lock } from '@/components/animate-ui/icons/lock'
+import { LogOut } from '@/components/animate-ui/icons/log-out'
+import { Compass } from '@/components/animate-ui/icons/compass'
+import { AnimateIcon } from '@/components/animate-ui/icons/icon'
+import { PurchaseOrderIcon } from './PurchaseOrderIcon'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -57,9 +57,9 @@ function useFilteredSections() {
   const allSections: Section[] = [
     {
       name: 'Main',
-      icon: LayoutDashboard,
+      icon: (props) => <AnimateIcon animateOnHover><LayoutDashboard {...props} /></AnimateIcon>,
       items: [
-        { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+        { name: 'Dashboard', href: '/', icon: (props) => <AnimateIcon animateOnHover><LayoutDashboard {...props} /></AnimateIcon> },
       ],
     },
     {
@@ -75,7 +75,7 @@ function useFilteredSections() {
       icon: Truck,
       items: [
         { name: 'Delivery', href: '/delivery', icon: Truck },
-        { name: 'Live Tracking', href: '/tracking', icon: Navigation, roles: ['SUPER_ADMIN', 'ADMIN'] },
+        { name: 'Live Tracking', href: '/tracking', icon: (props) => <AnimateIcon animateOnHover><Compass {...props} /></AnimateIcon>, roles: ['SUPER_ADMIN', 'ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -96,12 +96,12 @@ function useFilteredSections() {
     },
     {
       name: 'Accounts',
-      icon: Users,
+      icon: (props) => <AnimateIcon animateOnHover><Users {...props} /></AnimateIcon>,
       items: [
         { name: 'Customers', href: '/customers', icon: Handshake },
         { name: 'Suppliers', href: '/suppliers', icon: Store },
-        { name: 'Agents', href: '/agents', icon: Users },
-        { name: 'Drivers', href: '/drivers', icon: Navigation },
+        { name: 'Agents', href: '/agents', icon: (props) => <AnimateIcon animateOnHover><Users {...props} /></AnimateIcon> },
+        { name: 'Drivers', href: '/drivers', icon: (props) => <AnimateIcon animateOnHover><Compass {...props} /></AnimateIcon> },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -109,7 +109,7 @@ function useFilteredSections() {
       name: 'Purchasing',
       icon: Factory,
       items: [
-        { name: 'Purchase Orders', href: '/purchase-orders', icon: FileText },
+        { name: 'Purchase Orders', href: '/purchase-orders', icon: PurchaseOrderIcon },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -137,7 +137,7 @@ function useFilteredSections() {
       items: [
         { name: 'DB Backup', href: '/database-backup', icon: Database },
         { name: 'Admin Mgmt', href: '/admin/users', icon: UserCog, roles: ['SUPER_ADMIN'] },
-        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: Lock, roles: ['SUPER_ADMIN'] },
+        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: (props) => <AnimateIcon animateOnHover><Lock {...props} /></AnimateIcon>, roles: ['SUPER_ADMIN'] },
         { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
@@ -272,7 +272,7 @@ export default function Sidebar() {
               onClick={handleLogout}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"
             >
-              <LogOut className="h-5 w-5" />
+              <AnimateIcon animateOnHover><LogOut className="h-5 w-5" /></AnimateIcon>
             </button>
           </div>
         </div>

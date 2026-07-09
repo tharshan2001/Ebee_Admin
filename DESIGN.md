@@ -10,7 +10,7 @@ This document describes the **actual** design system used across the Ebee React 
 - **Page background:** `bg-gray-50`
 - **Card surface:** white (`bg-card`)
 - **Primary accent:** brand green (`bg-primary`, `text-primary`, `text-brand-green-deep`)
-- **Typography:** Inter (body) + Geist Mono (code) + Fraunces (display) — `@fontsource-variable/inter`, `@fontsource-variable/geist-mono`, `@fontsource-variable/fraunces`
+- **Typography:** Outfit (body) + Geist Mono (code) — `@fontsource-variable/outfit`, `@fontsource-variable/geist-mono`
 - **Base radius:** `--radius: 0.625rem` (rounded-xl cards, rounded-lg buttons)
 
 ---
@@ -71,18 +71,26 @@ Standard page header:
 | Role | Classes |
 |------|---------|
 | Display / hero (greeting) | `font-display text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight` |
-| Page title | `text-lg font-semibold font-display` |
+| Page title | `text-3xl font-medium` |
+| Subtitle / description | `text-lg font-normal text-muted-foreground` |
 | Section title | `text-base font-medium` |
 | Description / helper | `text-sm text-muted-foreground` |
 | Table text | `text-sm` |
 | Micro text | `text-xs text-muted-foreground` |
 
 ### Fonts
-- **Body:** `Inter` (sans-serif) — clean, readable for data-dense UI.
-- **Display:** `Fraunces` (serif) — characterful, used with restraint on hero + page titles only.
+- **Body:** `Outfit` (variable sans-serif, weights 100–900) — clean modern sans, inspired by animate-ui.
 - **Code / data:** `Geist Mono` (monospace) — compact for tabular figures and code.
+- **Display:** `Outfit` (same as body) — no separate display font; weight/letter-spacing handle hierarchy.
 
-Avoid arbitrary sizes like `text-[11px]`; prefer `text-xs`.
+### Prose / rich text
+Rich text sections use the `prose` class from `@tailwindcss/typography` plugin:
+
+```tsx
+<div className="prose prose-sm max-w-none">
+```
+
+Avoid arbitrary font sizes like `text-[11px]`; prefer `text-xs`.
 
 ---
 

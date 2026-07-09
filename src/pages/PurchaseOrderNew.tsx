@@ -14,7 +14,6 @@ interface LineItem {
   productItemCode: string
   quantity: number
   unitPrice: number
-  sellingPrice: number
 }
 
 export default function PurchaseOrderNew() {
@@ -98,7 +97,7 @@ export default function PurchaseOrderNew() {
   }
 
   const handleAddLine = () => {
-    setLineItems(prev => [...prev, { productId: '', productName: '', productItemCode: '', quantity: 1, unitCost: 0 }])
+    setLineItems(prev => [...prev, { productId: '', productName: '', productItemCode: '', quantity: 1, unitPrice: 0 }])
     setProductSearch(prev => [...prev, ''])
   }
 
@@ -121,7 +120,6 @@ export default function PurchaseOrderNew() {
         productItemCode: product.itemCode,
         quantity: next[idx].quantity || 1,
         unitPrice: 0,
-        sellingPrice: 0,
       }
       return next
     })
@@ -133,7 +131,7 @@ export default function PurchaseOrderNew() {
     setActiveProductIndex(null)
   }
 
-  const handleLineChange = (idx: number, field: 'quantity' | 'unitPrice' | 'sellingPrice', value: number) => {
+  const handleLineChange = (idx: number, field: 'quantity' | 'unitPrice', value: number) => {
     setLineItems(prev => {
       const next = [...prev]
       next[idx] = { ...next[idx], [field]: value }
@@ -156,7 +154,6 @@ export default function PurchaseOrderNew() {
           productId: i.productId,
           quantity: i.quantity,
           unitPrice: i.unitPrice,
-          ...(i.sellingPrice > 0 && { sellingPrice: i.sellingPrice }),
         })),
       }
       await purchaseOrderService.createPurchaseOrder(request)
@@ -325,17 +322,6 @@ export default function PurchaseOrderNew() {
                       onChange={e => handleLineChange(idx, 'unitPrice', parseFloat(e.target.value) || 0)}
                       className="h-9 text-sm"
                       placeholder="Cost"
-                    />
-                  </div>
-                  <div className="w-24 shrink-0">
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={item.sellingPrice}
-                      onChange={e => handleLineChange(idx, 'sellingPrice', parseFloat(e.target.value) || 0)}
-                      className="h-9 text-sm"
-                      placeholder="Sell price"
                     />
                   </div>
                   <div className="text-sm text-muted-foreground pt-2 w-24 text-right tabular-nums shrink-0">

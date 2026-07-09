@@ -24,7 +24,7 @@ import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet, Filter, Play, CircleAlert, Hash } from 'lucide-react';
+import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet, Filter, Play, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { downloadBlob } from '@/lib/download';
 import { motion, useReducedMotion } from 'motion/react'
@@ -58,6 +58,17 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 };
 
 const ITEMS_PER_PAGE = 10
+
+const FULFILLMENT_STYLES: Record<OrderStatus, { icon: React.ComponentType<{ className?: string }>; bg: string; text: string; label: string }> = {
+  PENDING:      { icon: Clock,          bg: '#FAEEDA', text: '#633806', label: 'Pending' },
+  CONFIRMED:    { icon: Check,          bg: '#E0F2F1', text: '#004D40', label: 'Confirmed' },
+  PROCESSING:   { icon: Play,           bg: '#F0EDFA', text: '#4A2C8A', label: 'Processing' },
+  SHIPPED:      { icon: Truck,          bg: '#E6F1FB', text: '#0C447C', label: 'Shipped' },
+  DELIVERED:    { icon: CheckCircle,    bg: '#EAF3DE', text: '#27500A', label: 'Delivered' },
+  CANCELLED:    { icon: XCircle,        bg: '#FCEBEB', text: '#791F1F', label: 'Cancelled' },
+  RETURNED:     { icon: Undo2,          bg: '#FCEBEB', text: '#791F1F', label: 'Returned' },
+  FAILED:       { icon: TriangleAlert,  bg: '#FCEBEB', text: '#791F1F', label: 'Failed' },
+};
 
 export default function Orders() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -820,9 +831,12 @@ export default function Orders() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
-                        <Badge variant={getStatusVariant(order.status)} className="text-xs px-2 py-0.5 font-normal">
-                          {order.status}
-                        </Badge>
+                        {(() => { const s = FULFILLMENT_STYLES[order.status]; const Icon = s.icon; return (
+                          <span className="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
+                            <Icon className="h-3.5 w-3.5" />
+                            {s.label}
+                          </span>
+                        ); })()}
                         {(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT') && (
                           <Tooltip>
                             <TooltipTrigger>
@@ -1505,9 +1519,12 @@ export default function Orders() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
-                    <Badge variant={getStatusVariant(viewingOrder.status)} className="text-xs px-2 py-0.5 font-normal">
-                      {viewingOrder.status}
-                    </Badge>
+                    {(() => { const s = FULFILLMENT_STYLES[viewingOrder.status]; const Icon = s.icon; return (
+                      <span className="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
+                        <Icon className="h-3.5 w-3.5" />
+                        {s.label}
+                      </span>
+                    ); })()}
                   </div>
                   {(() => {
                     const totalOriginal = viewingOrder.items.reduce((sum, item) => {

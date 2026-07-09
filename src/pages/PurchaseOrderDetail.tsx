@@ -174,7 +174,6 @@ export default function PurchaseOrderDetail() {
                     <th className="text-left px-3 py-2 font-medium">Product</th>
                     <th className="text-right px-3 py-2 font-medium w-16">Qty</th>
                     <th className="text-right px-3 py-2 font-medium w-28">Unit Cost</th>
-                    <th className="text-right px-3 py-2 font-medium w-28">Sell Price</th>
                     <th className="text-right px-3 py-2 font-medium w-28">Subtotal</th>
                   </tr>
                 </thead>
@@ -187,14 +186,13 @@ export default function PurchaseOrderDetail() {
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{item.quantity}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{totalFormatted(item.unitPrice)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{totalFormatted(item.sellingPrice)}</td>
                       <td className="px-3 py-2 text-right tabular-nums font-medium">{totalFormatted(item.subtotal)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-border/50 bg-muted/20">
-                    <td colSpan={4} className="px-3 py-2 text-right font-medium text-sm">Total</td>
+                    <td colSpan={3} className="px-3 py-2 text-right font-medium text-sm">Total</td>
                     <td className="px-3 py-2 text-right tabular-nums font-bold">{totalFormatted(order.totalAmount)}</td>
                   </tr>
                 </tfoot>

@@ -3,7 +3,7 @@ import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { productService, type ProductResponse, type StockMovementResponse } from '../services/productService';
+import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse } from '../services/productService';
 import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import ProductDetailsModal from '@/components/ProductDetailsModal';
@@ -65,6 +65,7 @@ export default function ProductList() {
   });
   const [stockAdjusting, setStockAdjusting] = useState(false);
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
+  const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([]);
   const [stockLoading, setStockLoading] = useState(false);
 
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
@@ -135,9 +136,22 @@ export default function ProductList() {
     Promise.resolve().then(() => {
       if (!cancelled) setStockLoading(true);
     });
-    productService.getStockHistory(selectedProduct.id)
-      .then(data => { if (!cancelled) setStockHistory(data); })
-      .catch(() => { if (!cancelled) setStockHistory([]); })
+    Promise.all([
+      productService.getStockHistory(selectedProduct.id),
+      productService.getInventoryLayers(selectedProduct.id)
+    ])
+      .then(([history, layers]) => {
+        if (!cancelled) {
+          setStockHistory(history);
+          setStockLayers(layers);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStockHistory([]);
+          setStockLayers([]);
+        }
+      })
       .finally(() => { if (!cancelled) setStockLoading(false); });
     return () => { cancelled = true; };
   }, [mode, selectedProduct])
@@ -383,6 +397,14 @@ export default function ProductList() {
                   <CardContent className="p-2.5 text-center">
                     <p className="text-xl font-bold text-foreground">{selectedProduct.inventory?.quantity || 0}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">Total</p>
+                    {selectedProduct.inventory?.averageCost != null && selectedProduct.inventory.averageCost > 0 && (
+                      <>
+                        <p className="text-[11px] text-muted-foreground/70 mt-1">@ LKR {selectedProduct.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        <p className="text-xs font-medium text-muted-foreground mt-0.5">
+                          LKR {(selectedProduct.inventory.averageCost * (selectedProduct.inventory.quantity || 0)).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
                 </motion.div>
@@ -467,6 +489,49 @@ export default function ProductList() {
                     />
                   </div>
                 </div>
+              </div>
+
+              <div className="border-t pt-3 mt-3">
+                <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
+                  <Package className="w-3.5 h-3.5 text-muted-foreground" />
+                  Cost Layers (FIFO)
+                </h3>
+                {stockLayers.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No cost layers yet</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-muted-foreground border-b">
+                          <th className="text-left py-1 px-2 font-medium">#</th>
+                          <th className="text-right py-1 px-2 font-medium">Qty</th>
+                          <th className="text-right py-1 px-2 font-medium">Remaining</th>
+                          <th className="text-right py-1 px-2 font-medium">Unit Cost</th>
+                          <th className="text-right py-1 px-2 font-medium">Total</th>
+                          <th className="text-right py-1 px-2 font-medium">Received</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stockLayers.map((layer, i) => (
+                          <tr key={layer.id} className="border-b border-muted/50 hover:bg-muted/30">
+                            <td className="py-1.5 px-2 text-muted-foreground">{i + 1}</td>
+                            <td className="text-right py-1.5 px-2 tabular-nums">{layer.quantity}</td>
+                            <td className="text-right py-1.5 px-2 tabular-nums font-medium">{layer.remainingQuantity}</td>
+                            <td className="text-right py-1.5 px-2 tabular-nums">
+                              LKR {layer.unitCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="text-right py-1.5 px-2 tabular-nums">
+                              LKR {(layer.unitCost * layer.remainingQuantity).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="text-right py-1.5 px-2 tabular-nums text-muted-foreground">
+                              {new Date(layer.receivedAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
               <div className="border-t pt-3 mt-3 flex flex-col min-h-0 flex-1">

@@ -87,6 +87,15 @@ export interface InventoryResponse {
   updatedAt: string;
 }
 
+export interface InventoryLayerResponse {
+  id: string;
+  inventoryId: string;
+  quantity: number;
+  remainingQuantity: number;
+  unitCost: number;
+  receivedAt: string;
+}
+
 export interface StockMovementResponse {
   id: string;
   productId: string;
@@ -355,6 +364,11 @@ class ProductService {
   async adjustStock(request: StockAdjustRequest): Promise<InventoryResponse> {
     const { data } = await api.post<ApiResponse<InventoryResponse>>('/inventory/adjust', request);
     return data.data!;
+  }
+
+  async getInventoryLayers(productId: string): Promise<InventoryLayerResponse[]> {
+    const { data } = await api.get<ApiResponse<InventoryLayerResponse[]>>(`/inventory/product/${productId}/layers`);
+    return data.data ?? [];
   }
 
   async getStockHistory(productId: string): Promise<StockMovementResponse[]> {

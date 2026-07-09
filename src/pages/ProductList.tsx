@@ -528,6 +528,7 @@ export default function ProductList() {
                 <TableHead>Item Code</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">Avg Cost</TableHead>
                 <TableHead className="text-right">Stock</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right w-[140px]">Actions</TableHead>
@@ -536,11 +537,11 @@ export default function ProductList() {
             <tbody className="[&_tr:last-child]:border-0">
               {loading ? (
                 <TableRow className="text-center text-muted-foreground py-8">
-                  <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
+                  <TableCell colSpan={9}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
                 </TableRow>
               ) : filteredProducts.length === 0 ? (
                 <TableRow className="text-center text-muted-foreground py-8">
-                  <TableCell colSpan={8}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
+                  <TableCell colSpan={9}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
                 </TableRow>
               ) : filteredProducts.map((product) => (
                 <TableRow key={product.id} className="group">
@@ -570,6 +571,11 @@ export default function ProductList() {
                   <TableCell>{product.category}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {product.inventory?.averageCost != null
+                      ? 'LKR ' + product.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                      : '—'}
                   </TableCell>
                   <TableCell className="text-right">
                     <span className={product.inventory?.isLowStock ? 'text-destructive font-medium' : ''}>

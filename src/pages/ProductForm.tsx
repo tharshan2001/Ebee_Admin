@@ -25,6 +25,7 @@ export default function ProductForm() {
     name: '',
     itemCode: '',
     category: '',
+    price: '',
     description: '',
     maxDiscountType: '',
     maxDiscountValue: '',
@@ -48,6 +49,7 @@ export default function ProductForm() {
         name: prod.name,
         itemCode: prod.itemCode,
         category: prod.category,
+        price: prod.price > 0 ? prod.price.toString() : '',
         description: prod.description || '',
         maxDiscountType: prod.maxDiscountType || '',
         maxDiscountValue: prod.maxDiscountValue != null ? prod.maxDiscountValue.toString() : '',
@@ -67,30 +69,30 @@ export default function ProductForm() {
     if (submitting) return
     setSubmitting(true)
     try {
-      const baseData: Record<string, unknown> = {
-        name: formData.name.trim(),
-        category: formData.category.trim(),
-        description: formData.description.trim(),
-      }
-      if (formData.maxDiscountType && formData.maxDiscountValue) {
-        baseData.maxDiscountType = formData.maxDiscountType
-        baseData.maxDiscountValue = parseFloat(formData.maxDiscountValue)
-      } else if (isEdit) {
-        baseData.maxDiscountType = null
-        baseData.maxDiscountValue = null
-      }
+      const name = formData.name.trim()
+      const itemCode = formData.itemCode.trim()
+      const category = formData.category.trim()
+      const description = formData.description.trim()
+      const price = formData.price ? parseFloat(formData.price) : undefined
+      const maxDiscountType = formData.maxDiscountType || null
+      const maxDiscountValue = formData.maxDiscountValue ? parseFloat(formData.maxDiscountValue) : null
 
       if (isEdit && productId) {
-        const updateData: UpdateProductRequest = { ...baseData, itemCode: formData.itemCode.trim() }
+        const updateData: UpdateProductRequest = {
+          name, itemCode, category, description, price,
+          maxDiscountType: maxDiscountType || null,
+          maxDiscountValue: maxDiscountValue,
+        }
         if (images.length > 0) updateData.images = images
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
         if (specifications.length > 0) updateData.specifications = specifications
         await productService.updateProduct(productId, updateData)
         toast.success('Product updated')
       } else {
-        const createData = { ...baseData, itemCode: formData.itemCode.trim(), specifications }
-        if (images.length > 0) (createData as Record<string, unknown>).images = images
-        await productService.createProduct(createData)
+        await productService.createProduct({
+          name, itemCode, category, description, price,
+          specifications,
+        })
         toast.success('Product created')
       }
 
@@ -182,6 +184,24 @@ export default function ProductForm() {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div>
+                <Label htmlFor="price" className="text-sm text-foreground mb-1.5 block">Selling Price (LKR)</Label>
+                <Input
+                  id="price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={formData.price}
+                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                  placeholder="Set selling price"
+                  className="h-9 text-sm max-w-[200px]"
+                />
+                {isEdit && selectedProduct?.inventory?.averageCost != null && selectedProduct.inventory.averageCost > 0 && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Avg cost (WAC): LKR {selectedProduct.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                )}
               </div>
             </div>
           </section>

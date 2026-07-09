@@ -129,7 +129,7 @@ export default function ProductDetailsModal({ product, isOpen, onClose, onToggle
             {/* Inventory */}
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Inventory Status</h3>
-              <div className="grid grid-cols-3 gap-4 bg-muted p-4 rounded-xl border border-border">
+              <div className="grid grid-cols-4 gap-4 bg-muted p-4 rounded-xl border border-border">
                 <div>
                   <span className="block text-xs font-medium text-muted-foreground">Stock</span>
                   <span className="mt-1 block text-lg font-bold text-foreground tabular-nums">
@@ -146,6 +146,14 @@ export default function ProductDetailsModal({ product, isOpen, onClose, onToggle
                   <span className="block text-xs font-medium text-muted-foreground">Reserved</span>
                   <span className="mt-1 block text-lg font-bold text-muted-foreground/60 tabular-nums">
                     {product.inventory?.reservedQuantity ?? '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-xs font-medium text-muted-foreground">Avg Cost (WAC)</span>
+                  <span className="mt-1 block text-lg font-bold text-orange-600 tabular-nums">
+                    {product.inventory?.averageCost != null
+                      ? 'LKR ' + product.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                      : '—'}
                   </span>
                 </div>
               </div>

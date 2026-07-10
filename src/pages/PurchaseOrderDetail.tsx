@@ -250,9 +250,11 @@ export default function PurchaseOrderDetail() {
                         <span className="truncate">{att.fileName}</span>
                         <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
                       </a>
-                      <span className="text-[10px] text-muted-foreground shrink-0">
-                        ({(att.fileSize / 1024).toFixed(1)} KB)
-                      </span>
+                      {att.fileSize != null && (
+                        <span className="text-[10px] text-muted-foreground shrink-0">
+                          ({(att.fileSize / 1024).toFixed(1)} KB)
+                        </span>
+                      )}
                       <span className="text-[10px] text-muted-foreground shrink-0">
                         by {att.uploadedByName}
                       </span>

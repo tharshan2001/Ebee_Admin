@@ -7,7 +7,7 @@ export interface PurchaseOrderAttachmentResponse {
   id: string;
   fileName: string;
   fileUrl: string;
-  fileSize: number;
+  fileSize: number | null;
   contentType: string;
   uploadedById: string;
   uploadedByName: string;

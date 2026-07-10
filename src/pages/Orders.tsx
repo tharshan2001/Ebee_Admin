@@ -9,7 +9,6 @@ import { productService, computeEffectivePrice, type ProductResponse } from '../
 import { DiscountDetails } from '../components/DiscountDetails';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -783,10 +782,10 @@ export default function Orders() {
             ? <EmptyState icon={Search} title="No orders match your filter" description="Try adjusting your search or filter criteria" />
             : <EmptyState icon={ShoppingCart} title="No orders yet" description="Create your first order to get started" />
         ) : (
-          <Card className="border-0 overflow-visible"><CardContent className="p-0">
+          <div className="overflow-hidden rounded-xl border border-border/50">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-muted/30">
                   <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
                   <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
                   <TableHead className="text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
@@ -799,10 +798,10 @@ export default function Orders() {
               <tbody className="[&_tr:last-child]:border-0">
                 {filteredOrders.map(order => (
                   <TableRow key={order.id} className="group">
-                    <TableCell>
+                    <TableCell className="px-6 py-4">
                       <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-6 py-4">
                       {order.customerName ? (
                         <>
                           <span className="text-sm font-medium">{order.customerName}</span>
@@ -816,10 +815,10 @@ export default function Orders() {
                         <span className="text-sm text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-medium tabular-nums text-sm">
+                    <TableCell className="px-6 py-4 text-right font-medium tabular-nums text-sm">
                       LKR {order.totalAmount.toLocaleString()}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
                         <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
                           {order.paymentStatus}
@@ -829,7 +828,7 @@ export default function Orders() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
                         {(() => { const s = FULFILLMENT_STYLES[order.status]; const Icon = s.icon; return (
                           <span className="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
@@ -847,12 +846,12 @@ export default function Orders() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-6 py-4">
                       <span className="text-xs tabular-nums">
                         {new Date(order.createdAt).toLocaleDateString()}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
                         {order.status === 'PENDING' && (
                           <>
@@ -898,7 +897,7 @@ export default function Orders() {
                 ))}
               </tbody>
             </Table>
-          </CardContent></Card>
+          </div>
         )}
       </div>
 

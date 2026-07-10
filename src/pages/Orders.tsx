@@ -69,6 +69,17 @@ const FULFILLMENT_STYLES: Record<OrderStatus, { icon: React.ComponentType<{ clas
   FAILED:       { icon: TriangleAlert,  bg: '#FCEBEB', text: '#791F1F', label: 'Failed' },
 };
 
+const FULFILLMENT_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
+  PENDING: 'warning',
+  CONFIRMED: 'info',
+  PROCESSING: 'info',
+  SHIPPED: 'info',
+  DELIVERED: 'success',
+  CANCELLED: 'error',
+  RETURNED: 'neutral',
+  FAILED: 'error',
+};
+
 export default function Orders() {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get('mode');
@@ -786,13 +797,13 @@ export default function Orders() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
-                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
-                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
-                  <TableHead className="text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
-                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
-                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
-                  <TableHead className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead className="text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
+                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
+                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
+                  <TableHead className="px-6 bg-transparent text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
+                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
+                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                  <TableHead className="px-6 bg-transparent text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
@@ -831,10 +842,10 @@ export default function Orders() {
                     <TableCell className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
                         {(() => { const s = FULFILLMENT_STYLES[order.status]; const Icon = s.icon; return (
-                          <span className="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
-                            <Icon className="h-3.5 w-3.5" />
+                          <Badge variant={FULFILLMENT_BADGE_VARIANT[order.status]} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
+                            <Icon className="h-3 w-3" />
                             {s.label}
-                          </span>
+                          </Badge>
                         ); })()}
                         {(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT') && (
                           <Tooltip>
@@ -1519,10 +1530,10 @@ export default function Orders() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
                     {(() => { const s = FULFILLMENT_STYLES[viewingOrder.status]; const Icon = s.icon; return (
-                      <span className="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
-                        <Icon className="h-3.5 w-3.5" />
+                      <Badge variant={FULFILLMENT_BADGE_VARIANT[viewingOrder.status]} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
+                        <Icon className="h-3 w-3" />
                         {s.label}
-                      </span>
+                      </Badge>
                     ); })()}
                   </div>
                   {(() => {

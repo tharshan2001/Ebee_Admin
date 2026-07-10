@@ -205,7 +205,7 @@ export default function Delivery() {
               </button>
             )}
           </div>
-          <Select value={districtFilter} onValueChange={setDistrictFilter}>
+          <Select value={districtFilter} onValueChange={(v) => setDistrictFilter(v ?? '')}>
             <SelectTrigger className="w-[150px] h-8 text-xs">
               <SelectValue placeholder="All Districts" />
             </SelectTrigger>

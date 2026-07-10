@@ -30,6 +30,7 @@ const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "in
   DELIVERED: 'success',
   CANCELLED: 'error',
   RETURNED: 'neutral',
+  FAILED: 'error',
 };
 
 const ITEMS_PER_PAGE = 10;
@@ -151,7 +152,7 @@ export default function Customers() {
           lastName: customer.lastName,
           phoneNumber: customer.phoneNumber,
           email: customer.email || '',
-          address: customer.address ? { ...customer.address } : { street: '', city: '', district: '', postalCode: '' },
+          address: customer.address ? { ...customer.address, street: customer.address.street ?? '', city: customer.address.city ?? '', district: customer.address.district ?? '', postalCode: customer.address.postalCode ?? '' } : { street: '', city: '', district: '', postalCode: '' },
         })
       }
     }).catch(() => {
@@ -682,7 +683,7 @@ export default function Customers() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">District *</Label>
-                  <Select value={formData.address?.district || ''} onValueChange={(value) => setFormData({ ...formData, address: { ...formData.address!, district: value } })}>
+                  <Select value={formData.address?.district || ''} onValueChange={(value) => setFormData({ ...formData, address: { ...formData.address!, district: value ?? '' } })}>
                     <SelectTrigger className="h-8 text-sm" data-testid="customer-district">
                       <SelectValue placeholder="Select District" />
                     </SelectTrigger>

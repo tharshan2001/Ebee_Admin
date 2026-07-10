@@ -20,12 +20,12 @@ export interface UserUpdateRequest {
 
 function mapUser(raw: Record<string, unknown>): UserResponse {
   return {
-    id: raw.id,
-    name: `${raw.firstName || ''} ${raw.lastName || ''}`.trim() || raw.name || '',
-    email: raw.email,
-    role: raw.role,
-    status: raw.status?.toLowerCase() ?? '',
-    createdAt: raw.createdAt,
+    id: String(raw.id ?? ''),
+    name: `${raw.firstName || ''} ${raw.lastName || ''}`.trim() || String(raw.name ?? ''),
+    email: String(raw.email ?? ''),
+    role: raw.role as Role,
+    status: String(raw.status ?? '').toLowerCase(),
+    createdAt: String(raw.createdAt ?? ''),
   }
 }
 

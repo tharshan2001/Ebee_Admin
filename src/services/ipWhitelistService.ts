@@ -21,12 +21,12 @@ export interface IpWhitelistConfig {
 
 function mapEntry(raw: Record<string, unknown>): IpWhitelistEntry {
   return {
-    id: raw.id,
-    userId: raw.userId,
-    userEmail: raw.userEmail,
-    ipAddress: raw.ipAddress,
-    createdByEmail: raw.createdByEmail,
-    createdAt: raw.createdAt,
+    id: String(raw.id ?? ''),
+    userId: String(raw.userId ?? ''),
+    userEmail: String(raw.userEmail ?? ''),
+    ipAddress: String(raw.ipAddress ?? ''),
+    createdByEmail: raw.createdByEmail != null ? String(raw.createdByEmail) : null,
+    createdAt: String(raw.createdAt ?? ''),
   }
 }
 

@@ -304,7 +304,7 @@ export default function ProductList() {
               className="pl-8 h-8 text-sm"
             />
           </div>
-          <Select value={categoryFilter} onValueChange={(v) => handleFilterChange({ category: v === 'all' ? undefined : v })}>
+          <Select value={categoryFilter} onValueChange={(v) => handleFilterChange({ category: v === 'all' ? undefined : (v ?? undefined) })}>
             <SelectTrigger className="w-[130px] h-8 text-xs">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
@@ -314,7 +314,7 @@ export default function ProductList() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={stockFilter} onValueChange={(v) => handleFilterChange({ stock: v === 'all' ? undefined : v })}>
+          <Select value={stockFilter} onValueChange={(v) => handleFilterChange({ stock: v === 'all' ? undefined : (v ?? undefined) })}>
             <SelectTrigger className="w-[120px] h-8 text-xs">
               <SelectValue placeholder="Stock" />
             </SelectTrigger>

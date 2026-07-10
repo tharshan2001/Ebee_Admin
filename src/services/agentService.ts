@@ -1,5 +1,5 @@
 import api from './api';
-import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
+import { extractContent, toPageResponse } from '../lib/pageResponse';
 
 export interface AgentRequest {
   email: string;
@@ -93,7 +93,7 @@ export const agentService = {
     if (bankPassbook) formData.append('bankPassbookDocument', bankPassbook);
 
     const response = await api.post<ApiResponse<AgentResponse>>('/agents', formData);
-    const raw = response.data.data as Record<string, unknown>;
+    const raw = response.data.data as unknown as Record<string, unknown>;
     return {
       ...raw,
       id: raw.agentId,

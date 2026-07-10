@@ -158,7 +158,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label htmlFor="district" className="text-xs text-muted-foreground mb-1.5 block">District *</Label>
-                <Select value={formData.district} onValueChange={(value) => setFormData(prev => ({ ...prev, district: value }))}>
+                <Select value={formData.district} onValueChange={(value) => setFormData(prev => ({ ...prev, district: value ?? '' }))}>
                   <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Select District" />
                   </SelectTrigger>

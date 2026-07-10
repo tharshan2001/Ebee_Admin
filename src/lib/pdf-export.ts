@@ -15,9 +15,9 @@ export function exportTableToPDF(
 ): void {
   const doc = new jsPDF()
 
-  const primaryColor = [5, 150, 105] as const
-  const headerColor = [5, 150, 105] as const
-  const altRowColor = [240, 253, 244] as const
+  const primaryColor = [5, 150, 105] as [number, number, number]
+  const headerColor = [5, 150, 105] as [number, number, number]
+  const altRowColor = [240, 253, 244] as [number, number, number]
 
   doc.setFontSize(14)
   doc.setTextColor(...primaryColor)
@@ -27,8 +27,8 @@ export function exportTableToPDF(
   doc.setTextColor(100, 116, 139)
   doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 30)
 
-  const tableData = data.map(row =>
-    columns.map(col => col.formatter ? col.formatter(row[col.dataKey]) : row[col.dataKey])
+  const tableData: string[][] = data.map((row) =>
+    columns.map(col => col.formatter ? col.formatter((row as Record<string, unknown>)[col.dataKey]) : String((row as Record<string, unknown>)[col.dataKey] ?? ''))
   )
 
   const headers = columns.map(c => c.header)

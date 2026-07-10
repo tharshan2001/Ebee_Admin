@@ -194,11 +194,12 @@ export default function Sidebar() {
     icon: section.icon,
   }))
 
+  const flattenedItems = (item: NavItem): { name: string; href: string; icon: React.ComponentType<{ className?: string }> }[] =>
+    item.children ? item.children : [{ name: item.name, href: item.href ?? '', icon: item.icon }]
+
   const flattenedSections = sections.map(section => ({
     ...section,
-    items: section.items.flatMap(item =>
-      item.children ? item.children : [item]
-    ),
+    items: section.items.flatMap(item => flattenedItems(item)),
   }))
 
   const activeSection = sections.find(s =>
@@ -231,7 +232,7 @@ export default function Sidebar() {
 
   const staggerItem = {
     hidden: { opacity: 0, x: -12 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+    visible: { opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' as const } },
     exit: { opacity: 0, x: -12, transition: { duration: 0.12 } },
   }
 
@@ -329,7 +330,7 @@ export default function Sidebar() {
                       <motion.p variants={staggerItem} className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 ebee-sidebar__section-label">
                         {section.name}
                       </motion.p>
-                      {section.items.map((item) => (
+                      {section.items.map((item: NavItem) => (
                         <motion.div key={item.name} variants={staggerItem}>
                           <NavLink
                             to={item.href!}

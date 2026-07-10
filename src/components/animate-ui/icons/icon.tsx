@@ -74,8 +74,9 @@ type DefaultIconProps<T = string> = {
 type AnimateIconProps<T = string> = WithAsChild<
   HTMLMotionProps<'span'> &
     DefaultIconProps<T> & {
-      children: React.ReactNode;
+      children?: React.ReactNode;
       asChild?: boolean;
+      render?: React.ReactElement;
     }
 >;
 

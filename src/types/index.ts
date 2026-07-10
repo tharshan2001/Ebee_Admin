@@ -23,11 +23,68 @@ export interface Lead {
 
 export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'AGENT' | 'DRIVER';
 
+export interface UserProfileResponse {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  status: string;
+  createdAt: string;
+}
+
 export interface UserResponse {
   id: string;
   name: string;
   email: string;
   role: Role;
+  status: string;
+  createdAt: string;
+}
+
+export interface AgentApplicationResponse {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  createdAt: string;
+}
+
+export interface AgentApplicationRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  itemCode: string;
+  price: number;
+  category: string;
+  description: string | null;
+  isActive: boolean;
+  imageUrls: string[];
+  inventory: {
+    id: string;
+    productId: string;
+    quantity: number;
+    reservedQuantity: number;
+    availableQuantity: number;
+    reorderLevel: number | null;
+    averageCost: number;
+    isLowStock: boolean;
+  } | null;
+}
+
+export interface ProductRequest {
+  name: string;
+  itemCode: string;
+  category?: string;
+  price?: number;
+  costPrice?: number;
+  description?: string;
 }
 
 export interface DriverLocation {

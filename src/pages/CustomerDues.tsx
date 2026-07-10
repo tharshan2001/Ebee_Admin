@@ -13,13 +13,14 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { MetricCard } from '@/components/ui/metric-card'
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { toast } from 'sonner'
+import type { AxiosError } from 'axios'
 import { customerService, type CustomerResponse, type CustomerPaymentResponse } from '../services/customerService'
 import { orderService, type OrderResponse } from '../services/orderService'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const pageTransition = {
   initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
 }
 
 const staggerContainer = {
@@ -180,8 +181,8 @@ export default function CustomerDues() {
       toast.success('Credit limit updated')
       setShowLimit(false)
       loadCustomers()
-    } catch (e) {
-      toast.error(e?.response?.data?.message || 'Failed to update credit limit')
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update credit limit')
     } finally {
       setSavingLimit(false)
     }

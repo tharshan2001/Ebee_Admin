@@ -173,7 +173,7 @@ export default function ProductForm() {
                 </div>
                 <div>
                   <Label htmlFor="category" className="text-sm text-foreground mb-1.5 block">Category *</Label>
-                  <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
+                  <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v ?? '' })}>
                     <SelectTrigger className="h-9 text-sm" data-testid="product-category">
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
@@ -217,7 +217,7 @@ export default function ProductForm() {
                 <Label htmlFor="maxDiscountType" className="text-sm text-foreground mb-1.5 block">Type</Label>
                 <Select
                   value={formData.maxDiscountType || '_none'}
-                  onValueChange={(v) => setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : v, maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue })}
+                  onValueChange={(v) => setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : (v ?? ''), maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue })}
                 >
                   <SelectTrigger className="h-9 text-sm" data-testid="product-max-discount-type">
                     <SelectValue placeholder="No cap" />

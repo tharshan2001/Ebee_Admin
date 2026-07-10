@@ -192,8 +192,8 @@ export default function Reports() {
                         tickLine={false}
                       />
                       <Tooltip
-                        formatter={(value: number) => [`LKR ${fmt(value)}`, 'Revenue']}
-                        labelFormatter={(label: string) => fmtDate(label)}
+                        formatter={(value) => [`LKR ${fmt(Number(value))}`, 'Revenue']}
+                        labelFormatter={(label) => fmtDate(String(label))}
                         contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }}
                       />
                       <Area

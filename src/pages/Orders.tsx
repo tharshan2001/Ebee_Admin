@@ -298,7 +298,7 @@ export default function Orders() {
   useEffect(() => {
     let cancelled = false;
     reportService.getOrderSummary(periodFilter || undefined).then(r => {
-      if (!cancelled) setAggregateStats(r.data);
+      if (!cancelled) setAggregateStats(r);
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [statusParam, periodFilter]);
@@ -469,7 +469,7 @@ export default function Orders() {
 
     // Client-side stock validation
     for (const item of validItems) {
-      let product = productsByCode[item.productItemCode];
+        let product: ProductResponse | undefined = productsByCode[item.productItemCode];
       if (!product) {
         for (const results of Object.values(searchedProducts)) {
           product = results.find(p => p.itemCode === item.productItemCode);
@@ -512,7 +512,7 @@ export default function Orders() {
       const request: CreateOrderRequest = {
         ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
-        paymentMethod: currentFormData.paymentMethod,
+        paymentMethod: currentFormData.paymentMethod as PaymentMethod,
         ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
         notes: currentFormData.notes || undefined,
         items: requestItems,
@@ -1678,7 +1678,7 @@ export default function Orders() {
                           compact
                           price={originalSubtotal}
                           discountType={effectiveDiscountType}
-                          discountValue={effectiveDiscountType === 'FIXED' ? effectiveDiscountValue * item.quantity : effectiveDiscountValue}
+                           discountValue={effectiveDiscountType === 'FIXED' ? effectiveDiscountValue! * item.quantity : effectiveDiscountValue}
                           className="justify-end"
                         />
                       </div>
@@ -1924,7 +1924,7 @@ export default function Orders() {
                 {/* Documents dropdown */}
                 {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+                    <DropdownMenuTrigger>
                       <Button size="sm" variant="outline">
                         <FileText className="size-3.5" /> Documents
                       </Button>

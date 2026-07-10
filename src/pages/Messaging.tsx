@@ -118,7 +118,7 @@ export default function Messaging() {
       setTotalPages(data.totalPages)
       setTotalElements(data.totalElements)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Could not load messages.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not load messages.')
     } finally {
       setLoading(false)
     }
@@ -192,7 +192,7 @@ export default function Messaging() {
       loadMessages(0)
       setPage(0)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Could not send message.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not send message.')
     } finally {
       setSending(false)
     }
@@ -208,7 +208,7 @@ export default function Messaging() {
       const data = await messageService.getDetail(id, 0, RECIPIENTS_PER_PAGE)
       setDetail(data)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Could not load message.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not load message.')
       setView('list')
     } finally {
       setDetailLoading(false)
@@ -224,7 +224,7 @@ export default function Messaging() {
       const data = await messageService.getDetail(selectedMessageId, newPage, RECIPIENTS_PER_PAGE)
       setDetail(data)
     } catch (err: unknown) {
-      toast.error(err.response?.data?.message || 'Could not load recipients.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not load recipients.')
     } finally {
       setDetailLoading(false)
     }
@@ -431,12 +431,13 @@ export default function Messaging() {
                     ) : filteredOptions.length === 0 ? (
                       <p className="text-xs text-muted-foreground p-3">No matches found</p>
                     ) : (
-                      filteredOptions.map((item: Record<string, unknown>) => {
-                        const id = item.id
+                      filteredOptions.map((item) => {
+                        const i = item as { id?: string; fullName?: string; agentCode?: string; firstName?: string; lastName?: string; phoneNumber?: string }
+                        const id = i.id ?? ''
                         const label = targetType === 'SELECTED_AGENTS'
-                          ? `${item.fullName} (${item.agentCode})`
-                          : `${item.firstName} ${item.lastName}`
-                        const phone = item.phoneNumber || ''
+                          ? `${i.fullName} (${i.agentCode})`
+                          : `${i.firstName} ${i.lastName}`
+                        const phone = i.phoneNumber || ''
                         const isSelected = selectedRecipientIds.includes(id)
                         return (
                           <label

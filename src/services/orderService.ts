@@ -1,5 +1,5 @@
 import api from './api';
-import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
+import { extractContent, toPageResponse } from '../lib/pageResponse';
 
 export interface OrderItemRequest {
   productItemCode: string;

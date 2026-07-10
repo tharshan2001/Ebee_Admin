@@ -1,5 +1,5 @@
 import api from './api';
-import { extractContent, type PageResponse } from '../lib/pageResponse';
+import { extractContent } from '../lib/pageResponse';
 
 export interface ProductSpecification {
   key: string;

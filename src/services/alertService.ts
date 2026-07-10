@@ -38,6 +38,10 @@ interface PaginatedData<T> {
   totalPages: number;
   number: number;
   size: number;
+  pageNumber: number;
+  pageSize: number;
+  first: boolean;
+  last: boolean;
 }
 
 interface UnreadCountData {

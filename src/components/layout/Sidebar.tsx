@@ -237,7 +237,8 @@ export default function Sidebar() {
 
   return (
     <aside className={cn('fixed inset-y-0 left-0 z-50 transition-all duration-[400ms] ebee-sidebar', selectedSection ? 'w-[300px]' : 'w-[80px]')}>
-      <div className="relative h-full bg-sidebar border-r border-sidebar-border/50 rounded-tr-lg ebee-sidebar__container">
+      <div className="relative h-full bg-sidebar border-r border-brand-green/20 rounded-tr-lg ebee-sidebar__container">
+        <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-transparent via-black/15 to-transparent backdrop-blur-[2px] pointer-events-none z-20" />
         {/* Left column - icon bar always visible */}
         <div className="absolute left-0 top-0 bottom-0 w-[80px] z-10 flex flex-col items-center bg-sidebar ebee-sidebar__icons">
           <img src="/logo.png" alt="Ebee" className="w-9 my-5 ebee-sidebar__logo" />

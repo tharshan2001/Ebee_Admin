@@ -49,7 +49,6 @@ export default function Dashboard() {
                 salesSummary={salesSummary}
                 prevSalesSummary={prevSalesSummary}
                 inventorySummary={inventorySummary}
-                profitLoss={profitLoss}
               />
 
               <DashboardCustomerRow

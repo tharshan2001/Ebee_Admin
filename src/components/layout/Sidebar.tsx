@@ -29,7 +29,7 @@ import { LogOut } from '@/components/animate-ui/icons/log-out'
 import { Compass } from '@/components/animate-ui/icons/compass'
 import { AnimateIcon } from '@/components/animate-ui/icons/icon'
 import { PurchaseOrderIcon } from './PurchaseOrderIcon'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/animate-ui/components/animate/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -241,6 +241,7 @@ export default function Sidebar() {
         <div className="absolute left-0 top-0 bottom-0 w-[80px] z-10 flex flex-col items-center bg-sidebar ebee-sidebar__icons">
           <img src="/logo.png" alt="Ebee" className="w-9 my-5 ebee-sidebar__logo" />
 
+          <TooltipProvider>
           {sectionIcons.map((section) => (
             <Tooltip key={section.name}>
               <TooltipTrigger
@@ -336,7 +337,8 @@ export default function Sidebar() {
                             {item.name}
                           </NavLink>
                         </motion.div>
-                      ))}
+          ))}
+          </TooltipProvider>
                     </motion.div>
                   )
                 })() : (

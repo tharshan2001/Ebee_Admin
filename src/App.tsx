@@ -29,6 +29,7 @@ const QuickOrder = lazy(() => import('./pages/QuickOrder'))
 const Drivers = lazy(() => import('./pages/Drivers'))
 const Expenses = lazy(() => import('./pages/Expenses'))
 const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
+const CustomerDues = lazy(() => import('./pages/CustomerDues'))
 const AgentApplications = lazy(() => import('./pages/AgentApplications'))
 const AdminManagement = lazy(() => import('./pages/AdminManagement'))
 const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
@@ -101,6 +102,7 @@ const pageNames: Record<string, string> = {
   '/suppliers': 'Suppliers',
   '/purchase-orders': 'Purchase Orders',
   '/purchase-orders/new': 'New Purchase Order',
+  '/customer-dues': 'Customer Dues',
 }
 
 const pageSubtitles: Record<string, string> = {
@@ -125,6 +127,7 @@ const pageSubtitles: Record<string, string> = {
   '/suppliers': 'Manage suppliers and vendor information',
   '/purchase-orders': 'Create and manage purchase orders',
   '/purchase-orders/new': 'Create a new purchase order',
+  '/customer-dues': 'Customers with outstanding balances',
 }
 
 function AppLayout({ children }: { children: React.ReactNode }) {
@@ -436,6 +439,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <Drivers />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/customer-dues"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                      <CustomerDues />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

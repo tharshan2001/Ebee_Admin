@@ -111,6 +111,29 @@ export const customerService = {
     const response = await api.get<ApiResponse<PageResponse<CustomerResponse> | CustomerResponse[]>>(`/customers${query ? '?' + query : ''}`);
     return toPageResponse(response.data.data);
   },
+
+  withDues: async (): Promise<CustomerResponse[]> => {
+    const response = await api.get<ApiResponse<CustomerResponse[]>>('/customers/with-dues');
+    return response.data.data ?? [];
+  },
+
+  recordCustomerPayment: async (customerId: string, amount: number): Promise<CustomerPaymentResponse> => {
+    const response = await api.post<ApiResponse<CustomerPaymentResponse>>(`/customers/${customerId}/payment`, { amount });
+    return response.data.data!;
+  },
+
+  updateCreditLimit: async (customerId: string, creditLimit: number): Promise<CustomerResponse> => {
+    const response = await api.patch<ApiResponse<CustomerResponse>>(`/customers/${customerId}/credit-limit`, { creditLimit });
+    return response.data.data!;
+  },
 };
+
+export interface CustomerPaymentResponse {
+  customerId: string;
+  customerName: string;
+  amountPaid: number;
+  ordersSettled: number;
+  customerRemainingBalance: number;
+}
 
 export default customerService;

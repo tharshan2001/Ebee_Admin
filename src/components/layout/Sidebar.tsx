@@ -5,6 +5,7 @@ import {
   Tags,
   Landmark,
   CreditCard,
+  Wallet,
   UserCog,
   ShoppingCart,
   Truck,
@@ -119,6 +120,7 @@ function useFilteredSections() {
       items: [
         { name: 'Commissions', href: '/commissions', icon: CreditCard },
         { name: 'Expenses', href: '/expenses', icon: Receipt },
+        { name: 'Customer Dues', href: '/customer-dues', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },

@@ -97,7 +97,7 @@ api.interceptors.response.use(
       window.location.href = '/login?reason=forbidden';
     } else if (error.response.status === 401) {
       const originalRequest = error.config;
-      if (originalRequest && originalRequest.url !== '/auth/refresh') {
+      if (originalRequest && originalRequest.url !== '/auth/refresh' && originalRequest.url !== '/auth/login') {
         if (!isRefreshing) {
           isRefreshing = true;
           try {

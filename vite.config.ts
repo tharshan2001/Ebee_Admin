@@ -20,7 +20,7 @@ export default defineConfig({
         name: 'Ebee.lk',
         short_name: 'Ebee',
         description: 'Ebee Admin Panel',
-        theme_color: '#863bff',
+        theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'fullscreen',
         icons: [

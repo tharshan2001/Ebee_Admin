@@ -14,7 +14,7 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { toast } from 'sonner'
 import { customerService, type CustomerResponse, type CustomerPaymentResponse } from '../services/customerService'
 import { orderService, type OrderResponse } from '../services/orderService'
-import { formatCurrency } from '../lib/utils'
+const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const pageTransition = {
   initial: { opacity: 0, y: 12 },

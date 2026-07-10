@@ -46,6 +46,10 @@ export default function CustomerDues() {
   const [paymentResult, setPaymentResult] = useState<CustomerPaymentResponse | null>(null)
   const [creditLimit, setCreditLimit] = useState('')
   const [savingLimit, setSavingLimit] = useState(false)
+  const [payingOrder, setPayingOrder] = useState<OrderResponse | null>(null)
+  const [showSinglePayment, setShowSinglePayment] = useState(false)
+  const [singleAmount, setSingleAmount] = useState('')
+  const [singleSaving, setSingleSaving] = useState(false)
 
   useEffect(() => {
     loadCustomers()
@@ -125,6 +129,35 @@ export default function CustomerDues() {
       toast.error('Failed to record payment')
     } finally {
       setPaymentSaving(false)
+    }
+  }
+
+  const handlePayOrder = async () => {
+    if (!payingOrder) return
+    const amount = Number.parseFloat(singleAmount)
+    if (!amount || amount <= 0) {
+      toast.error('Enter a valid payment amount')
+      return
+    }
+    if (amount > payingOrder.outstandingBalance) {
+      toast.error('Amount exceeds order outstanding balance')
+      return
+    }
+    setSingleSaving(true)
+    try {
+      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: 'CASH' })
+      toast.success(`Payment of ${formatCurrency(amount)} recorded for ${payingOrder.orderNumber}`)
+      setShowSinglePayment(false)
+      setPayingOrder(null)
+      if (selectedCustomer) {
+        const data = await orderService.getOrdersByCustomerId(selectedCustomer.id, 'UNPAID,PARTIALLY_PAID')
+        setOrders(data)
+      }
+      loadCustomers()
+    } catch {
+      toast.error('Failed to record payment')
+    } finally {
+      setSingleSaving(false)
     }
   }
 
@@ -249,9 +282,18 @@ export default function CustomerDues() {
                     <p className="text-sm font-medium">{order.orderNumber}</p>
                     <p className="text-xs text-muted-foreground">{formatCurrency(order.outstandingBalance)} outstanding</p>
                   </div>
-                  <Badge variant={order.paymentStatus === 'UNPAID' ? 'destructive' : 'warning'}>
-                    {order.paymentStatus}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={order.paymentStatus === 'UNPAID' ? 'destructive' : 'warning'}>
+                      {order.paymentStatus}
+                    </Badge>
+                    <Button size="sm" variant="outline" onClick={() => {
+                      setPayingOrder(order)
+                      setSingleAmount(String(order.outstandingBalance))
+                      setShowSinglePayment(true)
+                    }}>
+                      Pay
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -326,6 +368,43 @@ export default function CustomerDues() {
               </DialogFooter>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Per-Order Payment Dialog */}
+      <Dialog open={showSinglePayment} onOpenChange={(open) => {
+        if (!open) setPayingOrder(null)
+        setShowSinglePayment(open)
+      }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Pay Order</DialogTitle>
+            <DialogDescription>
+              {payingOrder?.orderNumber} — Due: {formatCurrency(payingOrder?.outstandingBalance ?? 0)}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="singleAmount">Payment Amount</Label>
+              <Input
+                id="singleAmount"
+                type="number"
+                step="0.01"
+                min="0.01"
+                max={payingOrder?.outstandingBalance}
+                value={singleAmount}
+                onChange={e => setSingleAmount(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSinglePayment(false)}>Cancel</Button>
+            <Button onClick={handlePayOrder} disabled={singleSaving}>
+              {singleSaving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              Pay
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

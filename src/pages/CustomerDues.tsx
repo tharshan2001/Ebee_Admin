@@ -89,7 +89,12 @@ export default function CustomerDues() {
     setOrdersLoading(true)
     try {
       const data = await orderService.getOrdersByCustomerId(customer.id, 'UNPAID,PARTIALLY_PAID')
-      setOrders(data)
+      if (data.length === 0 && customer.outstandingBalance > 0) {
+        const all = await orderService.getOrdersByCustomerId(customer.id)
+        setOrders(all)
+      } else {
+        setOrders(data)
+      }
     } catch {
       toast.error('Failed to load orders')
     } finally {
@@ -263,7 +268,7 @@ export default function CustomerDues() {
       <Dialog open={showOrders} onOpenChange={setShowOrders}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Unpaid Orders — {selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
+            <DialogTitle>Orders — {selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
             <DialogDescription>
               Outstanding: {formatCurrency(selectedCustomer?.outstandingBalance ?? 0)}
             </DialogDescription>
@@ -273,7 +278,7 @@ export default function CustomerDues() {
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : orders.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No unpaid orders</p>
+            <p className="text-sm text-muted-foreground text-center py-4">No orders found</p>
           ) : (
             <div className="max-h-80 overflow-y-auto space-y-2">
               {orders.map(order => (

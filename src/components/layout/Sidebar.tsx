@@ -242,7 +242,10 @@ export default function Sidebar() {
         <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-transparent via-black/15 to-transparent backdrop-blur-[2px] pointer-events-none z-20" />
         {/* Left column - icon bar always visible */}
         <div className="absolute left-0 top-0 bottom-0 w-[80px] z-10 flex flex-col items-center bg-sidebar ebee-sidebar__icons">
-          <img src="/logo.png" alt="Ebee" className="w-9 my-5 ebee-sidebar__logo" />
+          <picture>
+            <source srcSet="/logo.webp" type="image/webp" />
+            <img src="/logo.png" alt="Ebee" width="36" height="30" className="w-9 my-5 ebee-sidebar__logo" />
+          </picture>
 
           <TooltipProvider>
           {sectionIcons.map((section) => (
@@ -283,6 +286,7 @@ export default function Sidebar() {
           <div className="mt-auto mb-5 flex flex-col items-center gap-1 ebee-sidebar__footer">
             <motion.button
               onClick={handleLogout}
+              aria-label="Logout"
               whileHover={{ scale: 1.1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 15 }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"

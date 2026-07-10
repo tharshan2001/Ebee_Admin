@@ -180,6 +180,7 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
         <select
           value={period}
           onChange={(e) => onPeriodChange(e.target.value)}
+          aria-label="Select period"
           className="h-7 rounded-md border border-border bg-transparent px-2 text-xs text-muted-foreground outline-none"
         >
           {PERIOD_OPTIONS.map(o => (

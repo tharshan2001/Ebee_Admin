@@ -243,7 +243,7 @@ export default function Sidebar() {
 
           <TooltipProvider>
           {sectionIcons.map((section) => (
-            <Tooltip key={section.name}>
+            <Tooltip key={section.name} side="right" sideOffset={8}>
               <TooltipTrigger
                 onClick={() => {
                   const entry = flattenedSections.find(s => s.name === section.name)
@@ -264,11 +264,12 @@ export default function Sidebar() {
               >
                 <section.icon className="h-5 w-5" />
               </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8}>
+              <TooltipContent>
                 {section.name}
               </TooltipContent>
             </Tooltip>
           ))}
+          </TooltipProvider>
 
           <div className="mt-auto mb-5 flex flex-col items-center gap-1 ebee-sidebar__footer">
             <button
@@ -338,7 +339,6 @@ export default function Sidebar() {
                           </NavLink>
                         </motion.div>
           ))}
-          </TooltipProvider>
                     </motion.div>
                   )
                 })() : (

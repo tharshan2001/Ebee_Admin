@@ -23,6 +23,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -281,13 +282,13 @@ export default function Messaging() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <motion.div>
-            <MetricCard icon={Send} iconColor="bg-blue-500/60 text-blue-600" label="Total Sent" value={totalElements} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={MessageSquare} iconColor="bg-brand-green/60 text-brand-green-deep" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={Send} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Sent" value={totalElements} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={MessageSquare} gradient="from-green-400 to-green-600" />} variant="squircle" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
           </motion.div>
         </motion.div>
 

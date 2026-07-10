@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableHeader, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
@@ -289,13 +290,13 @@ export default function Commissions() {
 
            <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <motion.div>
-              <MetricCard icon={Users} iconColor="bg-blue-600/60 text-blue-600" label="Total Agents" value={agents.length} />
+              <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={agents.length} />
             </motion.div>
             <motion.div>
-              <MetricCard icon={UserCheck} iconColor="bg-emerald-600/60 text-emerald-600" label="Active Agents" value={totalActive} />
+              <MetricCard icon={() => <KpiSquircleIcon icon={UserCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active Agents" value={totalActive} />
             </motion.div>
             <motion.div>
-              <MetricCard icon={DollarSign} iconColor="bg-amber-600/60 text-amber-600" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+              <MetricCard icon={() => <KpiSquircleIcon icon={DollarSign} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
             </motion.div>
           </motion.div>
         </div>
@@ -426,16 +427,16 @@ export default function Commissions() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <motion.div>
-            <MetricCard icon={Clock} iconColor="bg-blue-600/60 text-blue-600" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={ShieldCheck} iconColor="bg-amber-600/60 text-amber-600" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={Wallet} iconColor="bg-purple-600/60 text-purple-600" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={CheckCheck} iconColor="bg-emerald-600/60 text-emerald-600" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={Clock} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={ShieldCheck} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={Wallet} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
         </motion.div>
       </div>

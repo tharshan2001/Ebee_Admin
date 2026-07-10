@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -220,13 +221,13 @@ export default function AgentApplications() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div>
-            <MetricCard icon={FileText} iconColor="bg-blue-500/60 text-blue-600" label="Total Applications" value={applications.length} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={Users} iconColor="bg-amber-500/60 text-amber-600" label="Pending Review" value={applications.length} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={UserPlus} iconColor="bg-blue-500/60 text-blue-600" label="Conversion Rate" value="—" />
+            <MetricCard icon={() => <KpiSquircleIcon icon={FileText} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Applications" value={applications.length} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending Review" value={applications.length} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserPlus} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Conversion Rate" value="—" />
           </motion.div>
         </motion.div>
       </div>

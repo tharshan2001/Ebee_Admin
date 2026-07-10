@@ -6,6 +6,7 @@ import { orderService, type OrderResponse, type OrderStatus } from '../services/
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -298,13 +299,13 @@ export default function Customers() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div>
-            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Total Customers" value={customers.length} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/60 text-emerald-600" label="With Orders" value={totalWithOrders} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={UserX} iconColor="bg-destructive/60 text-destructive" label="No Orders" value={totalNoOrders} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Customers" value={customers.length} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="With Orders" value={totalWithOrders} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserX} gradient="from-red-400 to-red-600" />} variant="squircle" label="No Orders" value={totalNoOrders} />
           </motion.div>
         </motion.div>
       </div>

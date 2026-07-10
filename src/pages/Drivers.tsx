@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -203,10 +204,10 @@ export default function Drivers() {
   const paginatedDrivers = filteredDrivers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
   const stats = [
-    { label: 'Total Drivers', count: drivers.length, icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/60' },
-    { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: CheckCircle, color: 'text-emerald-600', bg: 'bg-emerald-600/60' },
-    { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-600/60' },
-    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: UserX, color: 'text-orange-600', bg: 'bg-orange-500/60' },
+    { label: 'Total Drivers', count: drivers.length, icon: () => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" /> },
+    { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: () => <KpiSquircleIcon icon={CheckCircle} gradient="from-emerald-400 to-emerald-600" /> },
+    { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: () => <KpiSquircleIcon icon={Truck} gradient="from-blue-400 to-blue-600" /> },
+    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: () => <KpiSquircleIcon icon={UserX} gradient="from-orange-400 to-orange-600" /> },
   ]
 
   const showCreateModal = mode === 'create'
@@ -235,7 +236,7 @@ export default function Drivers() {
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           {stats.map(s => (
             <motion.div key={s.label}>
-              <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} />
+              <MetricCard icon={s.icon} variant="squircle" label={s.label} value={s.count} />
             </motion.div>
           ))}
         </motion.div>

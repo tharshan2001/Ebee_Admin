@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { SkeletonStat } from '@/components/ui/skeleton'
 import { MetricCard } from '@/components/ui/metric-card'
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { commissionConfigService, type CommissionConfigResponse } from '../services'
 
 const PRESETS = [5, 10, 15, 20]
@@ -92,8 +93,8 @@ export default function CommissionConfig() {
       </div>
 
       <MetricCard
-        icon={Percent}
-        iconColor="bg-primary"
+        icon={() => <KpiSquircleIcon icon={Percent} gradient="from-blue-400 to-blue-600" />}
+        variant="squircle"
         label="Current default rate"
         value={`${config?.commissionRate ?? 0}%`}
         trend={hasChanges ? { value: 'unsaved changes', direction: 'up' } : undefined}

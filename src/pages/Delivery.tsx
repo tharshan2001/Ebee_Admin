@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { Label } from '@/components/ui/label'
@@ -220,16 +221,16 @@ export default function Delivery() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <motion.div variants={staggerItem}>
-            <MetricCard icon={Package} iconColor="bg-blue-500/60 text-blue-600" label="Total" value={deliveries.length} />
-          </motion.div>
-          <motion.div variants={staggerItem}>
-            <MetricCard icon={Clock} iconColor="bg-amber-500/60 text-amber-600" label="Pending" value={pendingCount} />
-          </motion.div>
-           <motion.div variants={staggerItem}>
-              <MetricCard icon={Truck} iconColor="bg-red-500/60 text-red-600" label="In Transit" value={inTransitCount} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={Package} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total" value={deliveries.length} />
            </motion.div>
-          <motion.div variants={staggerItem}>
-            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-600/60 text-emerald-600" label="Delivered Today" value={deliveredToday} />
+           <motion.div variants={staggerItem}>
+            <MetricCard icon={() => <KpiSquircleIcon icon={Clock} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending" value={pendingCount} />
+           </motion.div>
+            <motion.div variants={staggerItem}>
+              <MetricCard icon={() => <KpiSquircleIcon icon={Truck} gradient="from-red-400 to-red-600" />} variant="squircle" label="In Transit" value={inTransitCount} />
+            </motion.div>
+           <motion.div variants={staggerItem}>
+            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCircle2} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Delivered Today" value={deliveredToday} />
           </motion.div>
         </motion.div>
       </div>

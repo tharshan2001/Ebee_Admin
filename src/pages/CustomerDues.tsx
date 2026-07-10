@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MetricCard } from '@/components/ui/metric-card'
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { toast } from 'sonner'
 import { customerService, type CustomerResponse, type CustomerPaymentResponse } from '../services/customerService'
 import { orderService, type OrderResponse } from '../services/orderService'
@@ -190,13 +191,13 @@ export default function CustomerDues() {
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
       <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <motion.div variants={staggerItem}>
-          <MetricCard icon={Wallet} iconColor="bg-amber-500/60 text-amber-600" label="Total Outstanding" value={formatCurrency(totalOutstanding)} />
-        </motion.div>
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={CreditCard} iconColor="bg-blue-500/60 text-blue-600" label="Customers with Dues" value={String(customers.length)} />
-        </motion.div>
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={Receipt} iconColor="bg-purple-500/60 text-purple-600" label="Average Due" value={formatCurrency(avgDue)} />
+          <MetricCard icon={() => <KpiSquircleIcon icon={Wallet} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Outstanding" value={formatCurrency(totalOutstanding)} />
+         </motion.div>
+         <motion.div variants={staggerItem}>
+          <MetricCard icon={() => <KpiSquircleIcon icon={CreditCard} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Customers with Dues" value={String(customers.length)} />
+         </motion.div>
+         <motion.div variants={staggerItem}>
+          <MetricCard icon={() => <KpiSquircleIcon icon={Receipt} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Average Due" value={formatCurrency(avgDue)} />
         </motion.div>
       </motion.div>
 

@@ -10,6 +10,7 @@ import { DiscountDetails } from '../components/DiscountDetails';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { MetricCard } from '@/components/ui/metric-card';
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
@@ -676,10 +677,10 @@ export default function Orders() {
   }
 
   const orderStats = [
-    { label: 'Total', count: aggregateStats?.totalOrders ?? totalElements, icon: ClipboardList, color: 'text-blue-600', bg: 'bg-blue-500/60' },
-    { label: 'Pending', count: aggregateStats?.pendingCount ?? orders.filter(o => o.status === 'PENDING').length, icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-600/60' },
-    { label: 'Delivered', count: aggregateStats?.deliveredCount ?? orders.filter(o => o.status === 'DELIVERED').length, icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-500/60' },
-    { label: 'Cancelled', count: (aggregateStats ? aggregateStats.cancelledCount + aggregateStats.returnedCount : orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length), icon: ClipboardX, color: 'text-destructive', bg: 'bg-destructive/60' },
+    { label: 'Total', count: aggregateStats?.totalOrders ?? totalElements, icon: () => <KpiSquircleIcon icon={ClipboardList} gradient="from-blue-400 to-blue-600" size="sm" /> },
+    { label: 'Pending', count: aggregateStats?.pendingCount ?? orders.filter(o => o.status === 'PENDING').length, icon: () => <KpiSquircleIcon icon={Clock} gradient="from-yellow-400 to-amber-500" size="sm" /> },
+    { label: 'Delivered', count: aggregateStats?.deliveredCount ?? orders.filter(o => o.status === 'DELIVERED').length, icon: () => <KpiSquircleIcon icon={ClipboardCheck} gradient="from-emerald-400 to-emerald-600" size="sm" /> },
+    { label: 'Cancelled', count: (aggregateStats ? aggregateStats.cancelledCount + aggregateStats.returnedCount : orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length), icon: () => <KpiSquircleIcon icon={ClipboardX} gradient="from-red-400 to-red-600" size="sm" /> },
   ]
 
   if (loading) return (
@@ -780,7 +781,7 @@ export default function Orders() {
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           {orderStats.map(s => (
             <motion.div key={s.label}>
-              <MetricCard icon={s.icon} iconColor={`${s.bg} ${s.color}`} label={s.label} value={s.count} size="sm" />
+              <MetricCard icon={s.icon} variant="squircle" label={s.label} value={s.count} size="sm" />
             </motion.div>
           ))}
         </motion.div>

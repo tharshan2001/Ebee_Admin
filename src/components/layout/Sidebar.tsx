@@ -21,14 +21,15 @@ import {
   Store,
   Factory,
   Boxes,
+  LayoutDashboard,
+  Users,
+  UserCheck,
+  MapPin,
+  Navigation,
+  ShieldCheck,
+  LogOut,
+  ClipboardList,
 } from 'lucide-react'
-import { LayoutDashboard } from '@/components/animate-ui/icons/layout-dashboard'
-import { Users } from '@/components/animate-ui/icons/users'
-import { Lock } from '@/components/animate-ui/icons/lock'
-import { LogOut } from '@/components/animate-ui/icons/log-out'
-import { Compass } from '@/components/animate-ui/icons/compass'
-import { AnimateIcon } from '@/components/animate-ui/icons/icon'
-import { PurchaseOrderIcon } from './PurchaseOrderIcon'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/animate-ui/components/animate/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -58,9 +59,9 @@ function useFilteredSections() {
   const allSections: Section[] = [
     {
       name: 'Main',
-      icon: (props) => <AnimateIcon animateOnHover><LayoutDashboard {...props} /></AnimateIcon>,
+      icon: LayoutDashboard,
       items: [
-        { name: 'Dashboard', href: '/', icon: (props) => <AnimateIcon animateOnHover><LayoutDashboard {...props} /></AnimateIcon> },
+        { name: 'Dashboard', href: '/', icon: LayoutDashboard },
       ],
     },
     {
@@ -76,7 +77,7 @@ function useFilteredSections() {
       icon: Truck,
       items: [
         { name: 'Delivery', href: '/delivery', icon: Truck },
-        { name: 'Live Tracking', href: '/tracking', icon: (props) => <AnimateIcon animateOnHover><Compass {...props} /></AnimateIcon>, roles: ['SUPER_ADMIN', 'ADMIN'] },
+        { name: 'Live Tracking', href: '/tracking', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -97,12 +98,12 @@ function useFilteredSections() {
     },
     {
       name: 'Accounts',
-      icon: (props) => <AnimateIcon animateOnHover><Users {...props} /></AnimateIcon>,
+      icon: Users,
       items: [
         { name: 'Customers', href: '/customers', icon: Handshake },
         { name: 'Suppliers', href: '/suppliers', icon: Store },
-        { name: 'Agents', href: '/agents', icon: (props) => <AnimateIcon animateOnHover><Users {...props} /></AnimateIcon> },
-        { name: 'Drivers', href: '/drivers', icon: (props) => <AnimateIcon animateOnHover><Compass {...props} /></AnimateIcon> },
+        { name: 'Agents', href: '/agents', icon: UserCheck },
+        { name: 'Drivers', href: '/drivers', icon: Navigation },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -110,7 +111,7 @@ function useFilteredSections() {
       name: 'Purchasing',
       icon: Factory,
       items: [
-        { name: 'Purchase Orders', href: '/purchase-orders', icon: PurchaseOrderIcon },
+        { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -139,7 +140,7 @@ function useFilteredSections() {
       items: [
         { name: 'DB Backup', href: '/database-backup', icon: Database },
         { name: 'Admin Mgmt', href: '/admin/users', icon: UserCog, roles: ['SUPER_ADMIN'] },
-        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: (props) => <AnimateIcon animateOnHover><Lock {...props} /></AnimateIcon>, roles: ['SUPER_ADMIN'] },
+        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
         { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
@@ -262,7 +263,13 @@ export default function Sidebar() {
                     : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )}
               >
-                <section.icon className="h-5 w-5" />
+                <motion.span
+                  whileHover={{ scale: 1.15 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+                  className="inline-flex"
+                >
+                  <section.icon className="h-5 w-5" />
+                </motion.span>
               </TooltipTrigger>
               <TooltipContent>
                 {section.name}
@@ -272,12 +279,14 @@ export default function Sidebar() {
           </TooltipProvider>
 
           <div className="mt-auto mb-5 flex flex-col items-center gap-1 ebee-sidebar__footer">
-            <button
+            <motion.button
               onClick={handleLogout}
+              whileHover={{ scale: 1.1 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 15 }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"
             >
-              <AnimateIcon animateOnHover><LogOut className="h-5 w-5" /></AnimateIcon>
-            </button>
+              <LogOut className="h-5 w-5" />
+            </motion.button>
           </div>
         </div>
 

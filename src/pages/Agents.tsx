@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader , TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -200,13 +201,13 @@ export default function Agents() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div>
-            <MetricCard icon={Users} iconColor="bg-blue-500/60 text-blue-600" label="Total Agents" value={totalElements} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={UserCheck} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={totalActive} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={UserX} iconColor="bg-destructive/60 text-destructive" label="Suspended" value={totalSuspended} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={totalElements} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active" value={totalActive} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserX} gradient="from-red-400 to-red-600" />} variant="squircle" label="Suspended" value={totalSuspended} />
           </motion.div>
         </motion.div>
       </div>

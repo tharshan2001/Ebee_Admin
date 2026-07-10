@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import ProductDetailsModal from '@/components/ProductDetailsModal';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -353,13 +354,13 @@ export default function ProductList() {
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <motion.div>
-            <MetricCard icon={Package} iconColor="bg-blue-500/60 text-blue-600" label="Total Products" value={productStats.total} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={CheckCircle2} iconColor="bg-emerald-500/60 text-emerald-600" label="Active" value={productStats.active} />
-          </motion.div>
-          <motion.div>
-            <MetricCard icon={AlertCircle} iconColor="bg-destructive/60 text-destructive" label="Low Stock" value={productStats.lowStock} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={Package} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Products" value={productStats.total} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCircle2} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active" value={productStats.active} />
+           </motion.div>
+           <motion.div>
+            <MetricCard icon={() => <KpiSquircleIcon icon={AlertCircle} gradient="from-red-400 to-red-600" />} variant="squircle" label="Low Stock" value={productStats.lowStock} />
           </motion.div>
         </motion.div>
       </div>

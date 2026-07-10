@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
+import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -139,8 +140,8 @@ export default function Reports() {
           : kpis.map((kpi, idx) => (
               <BlurFade key={kpi.name} delay={idx * 0.05}>
                 <MetricCard
-                  icon={kpi.icon}
-                  iconColor="bg-blue-500/60 text-blue-600"
+                  icon={() => <KpiSquircleIcon icon={kpi.icon} gradient="from-blue-400 to-blue-600" />}
+                  variant="squircle"
                   label={kpi.name}
                   value={kpi.isCurrency ? `${kpi.prefix}${fmt(kpi.value as number)}` : `${kpi.value}`}
                   trend={kpi.change ? { value: kpi.change, direction: kpi.trend } : undefined}

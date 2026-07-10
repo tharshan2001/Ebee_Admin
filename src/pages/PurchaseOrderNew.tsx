@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { supplierService, type SupplierResponse } from '../services/supplierService'
 import { productService, type ProductResponse } from '../services/productService'
-import { purchaseOrderService, type CreatePurchaseOrderRequest, type PurchaseOrderResponse } from '../services/purchaseOrderService'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { purchaseOrderService, type CreatePurchaseOrderRequest, type PurchaseOrderResponse, type PurchasePaymentMethod } from '../services/purchaseOrderService'
 
 interface LineItem {
   productId: string
@@ -32,6 +33,8 @@ export default function PurchaseOrderNew() {
   const supplierRef = useRef<HTMLDivElement>(null)
 
   const [poNotes, setPoNotes] = useState(editOrder?.notes || '')
+  const [paymentMethod, setPaymentMethod] = useState<PurchasePaymentMethod | ''>(editOrder?.paymentMethod || '')
+  const [paidAmount, setPaidAmount] = useState(editOrder?.paidAmount ?? 0)
   const [lineItems, setLineItems] = useState<LineItem[]>(() =>
     editOrder
       ? editOrder.items.map(i => ({
@@ -174,6 +177,8 @@ export default function PurchaseOrderNew() {
       const request: CreatePurchaseOrderRequest = {
         supplierId,
         notes: poNotes || undefined,
+        paymentMethod: paymentMethod || undefined,
+        paidAmount: paidAmount > 0 ? paidAmount : undefined,
         items: validItems.map(i => ({
           productId: i.productId,
           quantity: i.quantity,
@@ -279,6 +284,43 @@ export default function PurchaseOrderNew() {
               className="h-9 text-sm"
               placeholder="Optional notes..."
             />
+          </section>
+
+          {/* Payment */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment</span>
+              <span className="text-xs text-muted-foreground/70">(optional)</span>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">Payment Method</label>
+                <Select value={paymentMethod || 'none'} onValueChange={v => setPaymentMethod(v === 'none' ? '' : v as PurchasePaymentMethod)}>
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Select method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">—</SelectItem>
+                    <SelectItem value="CASH">Cash</SelectItem>
+                    <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                    <SelectItem value="CREDIT">Credit</SelectItem>
+                    <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">Paid Amount</label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={paidAmount}
+                  onChange={e => setPaidAmount(parseFloat(e.target.value) || 0)}
+                  className="h-9 text-sm"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
           </section>
 
           {/* Items */}

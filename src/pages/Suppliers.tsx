@@ -53,6 +53,11 @@ export default function Suppliers() {
     updateSearchParams({ page: page > 1 ? String(page) : undefined })
   }
 
+  const totalFormatted = (amount: number | null | undefined) =>
+    amount != null
+      ? `LKR ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : 'LKR 0.00'
+
   const loadSuppliers = useCallback(async () => {
     setLoading(true)
     try {
@@ -173,17 +178,18 @@ export default function Suppliers() {
                   <TableHead className="font-medium">Phone</TableHead>
                   <TableHead className="font-medium">Email</TableHead>
                   <TableHead className="w-[80px] font-medium text-center">Status</TableHead>
+                  <TableHead className="w-[130px] font-medium text-right">Outstanding</TableHead>
                   <TableHead className="text-right w-[100px] font-medium">Actions</TableHead>
                 </tr>
               </TableHeader>
               <TableBody className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={7}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
+                    <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
                   </tr>
                 ) : suppliers.length === 0 ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={7}>
+                    <TableCell colSpan={8}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
                         <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
                           <Handshake className="h-7 w-7 text-muted-foreground/50" />
@@ -205,6 +211,9 @@ export default function Suppliers() {
                         <Badge variant={supplier.active ? 'success' : 'neutral'} className={supplier.active ? '' : 'opacity-60'}>
                           {supplier.active ? 'Active' : 'Inactive'}
                         </Badge>
+                      </TableCell>
+                      <TableCell className={`text-sm text-right tabular-nums font-medium ${(supplier.outstandingBalance ?? 0) > 0 ? 'text-destructive' : ''}`}>
+                        {totalFormatted(supplier.outstandingBalance)}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-0.5">

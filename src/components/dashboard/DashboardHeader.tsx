@@ -5,7 +5,6 @@ import { easeOut } from '@/lib/animation'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
-import buzzWave from '@/assets/buzz-wave.webm'
 import buzzCalm from '@/assets/buzz-calm.webm'
 
 const PERIOD_OPTIONS = [
@@ -153,10 +152,11 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
             />
             <video
               ref={videoRef}
-              src={buzzWave}
+              src="/buzz-wave.webm"
               autoPlay
               muted
               playsInline
+              preload="auto"
               onEnded={() => {
                 if (videoRef.current) {
                   videoRef.current.src = buzzCalm

@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/component
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
-import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus } from '../services/purchaseOrderService'
+import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus, type PurchasePaymentStatus } from '../services/purchaseOrderService'
 
 const PAGE_SIZE = 10
 const STATUS_OPTIONS: { value: string; label: string }[] = [
@@ -28,6 +28,12 @@ const STATUS_VARIANTS: Record<PurchaseOrderStatus, 'neutral' | 'warning' | 'info
   APPROVED: 'info',
   RECEIVED: 'success',
   CANCELLED: 'error',
+}
+
+const PAYMENT_STATUS_VARIANTS: Record<PurchasePaymentStatus, 'success' | 'warning' | 'error'> = {
+  PAID: 'success',
+  PARTIALLY_PAID: 'warning',
+  UNPAID: 'error',
 }
 
 export default function PurchaseOrders() {
@@ -132,6 +138,7 @@ export default function PurchaseOrders() {
                   <TableHead className="font-medium">PO Number</TableHead>
                   <TableHead className="font-medium">Supplier</TableHead>
                   <TableHead className="w-[90px] font-medium">Status</TableHead>
+                  <TableHead className="w-[90px] font-medium">Payment</TableHead>
                   <TableHead className="w-[50px] font-medium text-center">Items</TableHead>
                   <TableHead className="w-[130px] font-medium text-right">Total</TableHead>
                   <TableHead className="w-[90px] font-medium">Created</TableHead>
@@ -141,11 +148,11 @@ export default function PurchaseOrders() {
               <TableBody className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
+                    <TableCell colSpan={9}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
                   </tr>
                 ) : orders.length === 0 ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={8}>
+                    <TableCell colSpan={9}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
                         <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
                           <Receipt className="h-7 w-7 text-muted-foreground/50" />
@@ -165,6 +172,15 @@ export default function PurchaseOrders() {
                         <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-2 py-0.5">
                           {order.status}
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {order.paymentStatus ? (
+                          <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]} className="text-[10px] px-2 py-0.5">
+                            {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partial' : order.paymentStatus.charAt(0) + order.paymentStatus.slice(1).toLowerCase()}
+                          </Badge>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-sm text-center tabular-nums text-muted-foreground">{order.items?.length || 0}</TableCell>
                       <TableCell className="text-sm text-right tabular-nums font-medium">{totalFormatted(order.totalAmount)}</TableCell>

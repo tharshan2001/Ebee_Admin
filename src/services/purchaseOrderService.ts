@@ -3,6 +3,10 @@ import { toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export type PurchaseOrderStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'RECEIVED' | 'CANCELLED';
 
+export type PurchasePaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT';
+
+export type PurchasePaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
+
 export interface PurchaseOrderAttachmentResponse {
   id: string;
   fileName: string;
@@ -31,6 +35,11 @@ export interface PurchaseOrderResponse {
   supplierId: string;
   supplierName: string;
   status: PurchaseOrderStatus;
+  paymentMethod: PurchasePaymentMethod | null;
+  paymentStatus: PurchasePaymentStatus | null;
+  paidAmount: number | null;
+  outstandingBalance: number | null;
+  paidAt: string | null;
   notes: string | null;
   totalAmount: number;
   createdById: string;
@@ -41,9 +50,16 @@ export interface PurchaseOrderResponse {
   attachments: PurchaseOrderAttachmentResponse[];
 }
 
+export interface RecordPaymentRequest {
+  amount: number;
+  paymentMethod: PurchasePaymentMethod;
+}
+
 export interface CreatePurchaseOrderRequest {
   supplierId: string;
   notes?: string;
+  paymentMethod?: PurchasePaymentMethod;
+  paidAmount?: number;
   items: { productId: string; quantity: number; unitPrice: number; sellingPrice?: number }[];
 }
 
@@ -94,6 +110,11 @@ class PurchaseOrderService {
 
   async deleteAttachment(id: string, attachmentId: string): Promise<void> {
     await api.delete<ApiResponse<void>>(`/purchase-orders/${id}/attachments/${attachmentId}`);
+  }
+
+  async recordPayment(id: string, request: RecordPaymentRequest): Promise<PurchaseOrderResponse> {
+    const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/payments`, request);
+    return data.data!;
   }
 }
 

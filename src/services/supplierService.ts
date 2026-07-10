@@ -9,6 +9,7 @@ export interface SupplierResponse {
   email: string | null;
   address: string | null;
   active: boolean;
+  outstandingBalance: number | null;
   createdAt: string;
   updatedAt: string;
 }

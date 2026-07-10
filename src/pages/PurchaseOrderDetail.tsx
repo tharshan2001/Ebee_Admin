@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { ArrowLeft, Loader2, Upload, Trash2, ExternalLink, Pencil } from 'lucide-react'
+import { ArrowLeft, Loader2, Upload, Trash2, ExternalLink, Pencil, DollarSign } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus } from '../services/purchaseOrderService'
+import { Input } from '@/components/ui/input'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus, type PurchasePaymentStatus, type PurchasePaymentMethod } from '../services/purchaseOrderService'
 
 const STATUS_VARIANTS: Record<PurchaseOrderStatus, 'neutral' | 'warning' | 'info' | 'success' | 'error'> = {
   DRAFT: 'neutral',
@@ -23,6 +26,12 @@ const NEXT_TRANSITIONS: Record<PurchaseOrderStatus, { status: PurchaseOrderStatu
   CANCELLED: [],
 }
 
+const PAYMENT_STATUS_VARIANTS: Record<PurchasePaymentStatus, 'success' | 'warning' | 'error'> = {
+  PAID: 'success',
+  PARTIALLY_PAID: 'warning',
+  UNPAID: 'error',
+}
+
 export default function PurchaseOrderDetail() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
@@ -31,6 +40,10 @@ export default function PurchaseOrderDetail() {
   const [transitioning, setTransitioning] = useState<string | null>(null)
   const [uploadingFile, setUploadingFile] = useState(false)
   const [deletingAttachment, setDeletingAttachment] = useState<string | null>(null)
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
+  const [paymentAmount, setPaymentAmount] = useState(0)
+  const [paymentMethod, setPaymentMethod] = useState<PurchasePaymentMethod>('CASH')
+  const [recordingPayment, setRecordingPayment] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -94,6 +107,31 @@ export default function PurchaseOrderDetail() {
       toast.error(axiosErr.response?.data?.message || 'Failed to delete attachment')
     } finally {
       setDeletingAttachment(null)
+    }
+  }
+
+  const openPaymentDialog = () => {
+    setPaymentAmount(order?.outstandingBalance ?? 0)
+    setPaymentMethod('CASH')
+    setPaymentDialogOpen(true)
+  }
+
+  const handleRecordPayment = async () => {
+    if (!order || paymentAmount <= 0) return
+    setRecordingPayment(true)
+    try {
+      const updated = await purchaseOrderService.recordPayment(order.id, {
+        amount: paymentAmount,
+        paymentMethod,
+      })
+      setOrder(updated)
+      setPaymentDialogOpen(false)
+      toast.success('Payment recorded')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to record payment')
+    } finally {
+      setRecordingPayment(false)
     }
   }
 
@@ -172,6 +210,50 @@ export default function PurchaseOrderDetail() {
                 ))}
               </div>
             )}
+          </section>
+
+          {/* Payment */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment</h4>
+              </div>
+              {order.paymentStatus && (order.paymentStatus === 'UNPAID' || order.paymentStatus === 'PARTIALLY_PAID') && (
+                <Button variant="default" size="sm" className="h-7 text-xs gap-1" onClick={openPaymentDialog}>
+                  <DollarSign className="h-3 w-3" /> Record Payment
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              <div>
+                <span className="text-muted-foreground">Status:</span>
+                <span className="ml-1">
+                  {order.paymentStatus ? (
+                    <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]} className="text-[10px] px-2 py-0.5">
+                      {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus.charAt(0) + order.paymentStatus.slice(1).toLowerCase()}
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Method:</span>
+                <span className="font-medium ml-1">
+                  {order.paymentMethod
+                    ? order.paymentMethod === 'BANK_TRANSFER' ? 'Bank Transfer'
+                      : order.paymentMethod === 'CARD_PAYMENT' ? 'Card Payment'
+                      : order.paymentMethod.charAt(0) + order.paymentMethod.slice(1).toLowerCase()
+                    : '—'}
+                </span>
+              </div>
+              <div><span className="text-muted-foreground">Paid Amount:</span> <span className="font-medium ml-1">{totalFormatted(order.paidAmount)}</span></div>
+              <div><span className="text-muted-foreground">Outstanding:</span> <span className={`font-medium ml-1 ${(order.outstandingBalance ?? 0) > 0 ? 'text-destructive' : ''}`}>{totalFormatted(order.outstandingBalance)}</span></div>
+              {order.paidAt && (
+                <div className="col-span-2"><span className="text-muted-foreground">Paid at:</span> <span className="font-medium ml-1">{new Date(order.paidAt).toLocaleString()}</span></div>
+              )}
+            </div>
           </section>
 
           {/* Items */}
@@ -279,6 +361,51 @@ export default function PurchaseOrderDetail() {
           </section>
         </div>
       </div>
+
+      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Record Payment</DialogTitle>
+            <DialogDescription>
+              Record a payment for <strong>{order.poNumber}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <label className="text-xs font-medium text-foreground mb-1.5 block">Amount *</label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={paymentAmount}
+                onChange={e => setPaymentAmount(parseFloat(e.target.value) || 0)}
+                className="h-9 text-sm"
+                placeholder="0.00"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-foreground mb-1.5 block">Payment Method *</label>
+              <Select value={paymentMethod} onValueChange={v => setPaymentMethod(v as PurchasePaymentMethod)}>
+                <SelectTrigger className="h-9 text-sm">
+                  <SelectValue placeholder="Select method" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="CASH">Cash</SelectItem>
+                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                  <SelectItem value="CREDIT">Credit</SelectItem>
+                  <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-lg" onClick={() => setPaymentDialogOpen(false)}>Cancel</Button>
+            <Button className="rounded-lg" onClick={handleRecordPayment} disabled={recordingPayment || paymentAmount <= 0}>
+              {recordingPayment ? 'Recording...' : 'Record Payment'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

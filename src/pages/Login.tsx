@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,24 +17,28 @@ const REASON_MESSAGES: Record<string, string> = {
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [reasonDismissed, setReasonDismissed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { login, isLoading, error, clearError } = useAuth();
   const navigate = useNavigate();
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlReason = urlParams.get('reason');
-  const reasonMessage = !reasonDismissed && urlReason && REASON_MESSAGES[urlReason] ? REASON_MESSAGES[urlReason] : null;
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reason = params.get('reason');
-    if (reason && REASON_MESSAGES[reason]) {
+    if (reason) {
+      const msg = REASON_MESSAGES[reason];
+      if (msg) toast.warning(msg);
       params.delete('reason');
       const newUrl = params.toString() ? `?${params.toString()}` : window.location.pathname;
       window.history.replaceState(null, '', newUrl);
     }
   }, []);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+      clearError();
+    }
+  }, [error, clearError]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,19 +62,6 @@ export default function Login() {
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 rounded-b-xl">
               <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
               <p className="mt-3 text-sm text-muted-foreground">Signing in...</p>
-            </div>
-          )}
-
-          {reasonMessage && (
-            <div className="mb-4 flex items-center justify-between bg-amber-50 text-amber-800 border border-amber-200 p-3 rounded-md text-sm">
-              <span>{reasonMessage}</span>
-              <button onClick={() => setReasonDismissed(true)} className="ml-2 text-amber-800 hover:text-amber-600 font-bold">×</button>
-            </div>
-          )}
-          {error && (
-            <div className="mb-4 flex items-center justify-between bg-destructive/10 text-destructive p-3 rounded-md text-sm">
-              <span>{error}</span>
-              <button onClick={clearError} className="ml-2 text-destructive hover:text-destructive/80 font-bold">×</button>
             </div>
           )}
 

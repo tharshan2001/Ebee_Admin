@@ -519,10 +519,12 @@ export default function Dashboard() {
                   subtitle: pl && pl.collectedRevenue != null ? `Collected: ${fmtCompact(pl.collectedRevenue)} | Outstanding: ${fmtCompact(pl.outstandingRevenue)}` : undefined,
                   icon: Wallet, color: 'bg-emerald-500/60',
                   change: s ? pctChange(s.totalRevenue, prevSalesSummary?.totalRevenue ?? 0) : undefined,
+                  action: { label: 'View Report', onClick: () => navigate('/reports') },
                 }, {
                   title: 'Total Orders', value: s ? String(s.totalOrders) : '0',
                   icon: ShoppingCart, color: 'bg-blue-500/60',
                   change: s ? pctChange(s.totalOrders, prevSalesSummary?.totalOrders ?? 0) : undefined,
+                  action: { label: 'View Orders', onClick: () => navigate('/orders') },
                 }, {
                   title: 'Stock Value', value: inv ? fmtCompact(inv.totalStockValue) : '0',
                   icon: Archive, color: 'bg-rose-500',
@@ -530,14 +532,18 @@ export default function Dashboard() {
                   title: 'Commission', value: s ? fmtCompact(s.totalCommission) : 'LKR 0',
                   icon: Cookie, color: 'bg-yellow-400/60',
                   change: s ? pctChange(s.totalCommission, prevSalesSummary?.totalCommission ?? 0) : undefined,
+                  action: { label: 'View Commissions', onClick: () => navigate('/commissions') },
                 }].map((kpi) => (
                   <motion.div key={kpi.title} variants={staggerItem}>
                     <MetricCard
+                      variant="elevated"
                       icon={kpi.icon}
                       iconColor={kpi.color}
                       label={kpi.title}
                       value={kpi.value}
+                      subtitle={kpi.subtitle}
                       trend={kpi.change?.change ? { value: kpi.change.change, direction: kpi.change.trend } : undefined}
+                      action={kpi.action}
                     />
                   </motion.div>
                 ))}

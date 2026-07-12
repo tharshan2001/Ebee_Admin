@@ -75,6 +75,7 @@ export interface Product {
     reorderLevel: number | null;
     averageCost: number;
     isLowStock: boolean;
+    warehouseLocation?: string;
   } | null;
 }
 

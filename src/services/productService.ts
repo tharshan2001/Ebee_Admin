@@ -83,6 +83,7 @@ export interface InventoryResponse {
   reorderLevel: number | null;
   averageCost: number;
   isLowStock: boolean;
+  warehouseLocation?: string;
   createdAt: string;
   updatedAt: string;
 }

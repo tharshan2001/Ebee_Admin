@@ -6,7 +6,7 @@ import { toast } from '@/lib/toast';
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse } from '../services/productService';
 import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
-import ProductDetailsModal from '@/components/ProductDetailsModal';
+import ProductDetailView from './ProductDetailView';
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
@@ -365,16 +365,16 @@ export default function ProductList() {
         </motion.div>
       </div>
 
-      {selectedProduct && (
-        <ProductDetailsModal
-          product={selectedProduct}
-          isOpen={showViewDialog}
-          onClose={closeModal}
-          onToggleActive={() => setProductConfirm({ action: selectedProduct.isActive ? 'deactivate' : 'activate', product: selectedProduct })}
-          onPrintLabel={() => handleDownloadLabel(selectedProduct.id)}
-          onManageStock={openStock}
-        />
-      )}
+      <Dialog open={showViewDialog} onOpenChange={(open) => { if (!open) closeModal() }}>
+        <DialogContent className="sm:max-w-6xl p-0" showCloseButton={false}>
+          {selectedProduct && (
+            <ProductDetailView
+              product={selectedProduct}
+              onClose={closeModal}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-3xl">

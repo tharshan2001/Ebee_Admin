@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useTourStep } from '@/hooks/useTourStep'
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse } from '../services/productService';
@@ -37,6 +38,7 @@ const stockAdjustTypes = {
 } as const
 
 export default function ProductList() {
+  useTourStep('/products')
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
 
@@ -295,7 +297,7 @@ export default function ProductList() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
-        <div className="flex items-center gap-3">
+        <div data-tour="products-search" className="flex items-center gap-3">
           <div className="relative flex-1 max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
@@ -598,7 +600,7 @@ export default function ProductList() {
                 <TableHead className="text-right">Avg Cost</TableHead>
                 <TableHead className="text-right">Stock</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right w-[140px]">Actions</TableHead>
+                <TableHead data-tour="products-actions" className="text-right w-[140px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <tbody className="[&_tr:last-child]:border-0">

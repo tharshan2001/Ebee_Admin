@@ -22,6 +22,7 @@ import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, Pho
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { cn } from '@/lib/utils'
+import { useTourStep } from '@/hooks/useTourStep'
 
 const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
   PENDING: 'warning',
@@ -48,6 +49,7 @@ const DISTRICTS = [
 ]
 
 export default function Customers() {
+  useTourStep('/customers')
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
 
@@ -277,7 +279,7 @@ export default function Customers() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
-          <div className="relative max-w-xs">
+          <div data-tour="customers-search" className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
@@ -307,7 +309,7 @@ export default function Customers() {
             <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="With Orders" value={totalWithOrders} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserX} gradient="from-red-400 to-red-600" />} variant="squircle" label="No Orders" value={totalNoOrders} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserXIcon} gradient="from-red-400 to-red-600" />} variant="squircle" label="No Orders" value={totalNoOrders} />
           </motion.div>
         </motion.div>
       </div>
@@ -365,7 +367,7 @@ export default function Customers() {
                       <TableCell className="tabular-nums text-foreground">
                         {customer.totalOrders}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-tour="customers-actions">
                         <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/customers?mode=view&customerId=${customer.id}&${buildListParams()}`)}>
                           <ExternalLinkIcon className="size-3.5" />
                         </Button>

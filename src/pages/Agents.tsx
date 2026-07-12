@@ -208,7 +208,7 @@ export default function Agents() {
             <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active" value={totalActive} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserX} gradient="from-red-400 to-red-600" />} variant="squircle" label="Suspended" value={totalSuspended} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserXIcon} gradient="from-red-400 to-red-600" />} variant="squircle" label="Suspended" value={totalSuspended} />
           </motion.div>
         </motion.div>
       </div>

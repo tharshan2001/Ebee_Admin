@@ -241,13 +241,9 @@ export default function Sidebar() {
                     : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )}
               >
-                <motion.span
-                  whileHover={{ scale: 1.15 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 15 }}
-                  className="inline-flex"
-                >
+                <span className="inline-flex">
                   <section.icon className="h-5 w-5" />
-                </motion.span>
+                </span>
               </TooltipTrigger>
               <TooltipContent>
                 {section.name}
@@ -257,15 +253,13 @@ export default function Sidebar() {
           </TooltipProvider>
 
           <div className="mt-auto mb-5 flex flex-col items-center gap-1 ebee-sidebar__footer">
-            <motion.button
+            <button
               onClick={handleLogout}
               aria-label="Logout"
-              whileHover={{ scale: 1.1 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 15 }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ebee-sidebar__logout-btn"
             >
               <LogOut className="h-5 w-5" />
-            </motion.button>
+            </button>
           </div>
         </div>
 

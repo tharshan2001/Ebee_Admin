@@ -99,7 +99,6 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
         >
           <motion.div
             animate={prefersReducedMotion ? {} : floatControls}
-            whileHover={{ scale: 1.08, rotate: -3 }}
             className="relative"
           >
             <motion.div

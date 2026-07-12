@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 const rainbowButtonVariants = cva(
   cn(
-    "relative cursor-pointer group transition-transform duration-160 animate-rainbow active:scale-[0.97]",
+    "relative cursor-pointer group transition-transform duration-160 animate-rainbow",
     "inline-flex items-center justify-center gap-2 shrink-0",
     "rounded-sm outline-none focus-visible:ring-[3px] aria-invalid:border-destructive",
     "text-sm font-medium whitespace-nowrap",

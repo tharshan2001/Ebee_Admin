@@ -43,7 +43,7 @@ export const ShimmerButton = React.forwardRef<
         }
         className={cn(
           "group relative z-0 flex cursor-pointer items-center justify-center overflow-hidden [border-radius:var(--radius)] border border-white/10 px-6 py-3 whitespace-nowrap text-white [background:var(--bg)]",
-          "transform-gpu transition-transform duration-300 ease-[var(--ease-out)] active:scale-[0.97]",
+          "transform-gpu transition-transform duration-300 ease-[var(--ease-out)]",
           className
         )}
         ref={ref}

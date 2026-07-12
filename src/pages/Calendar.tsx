@@ -230,7 +230,7 @@ export default function Calendar() {
                     ) : (
                       <button
                         onClick={(e) => handleQuickComplete(e, r.id)}
-                        className={cn('h-1.5 w-1.5 shrink-0 rounded-full hover:scale-150 transition-transform', r.priority === 'HIGH' ? 'bg-destructive' : r.priority === 'MEDIUM' ? 'bg-brand-yellow-deep' : 'bg-steel')}
+                        className={cn('h-1.5 w-1.5 shrink-0 rounded-full', r.priority === 'HIGH' ? 'bg-destructive' : r.priority === 'MEDIUM' ? 'bg-brand-yellow-deep' : 'bg-steel')}
                       />
                     )}
                     <span className="truncate">{r.title}</span>
@@ -291,7 +291,7 @@ export default function Calendar() {
                   ) : (
                     <button
                       onClick={(e) => handleQuickComplete(e, r.id)}
-                      className={cn('h-2 w-2 shrink-0 rounded-full hover:scale-150 transition-transform', r.priority === 'HIGH' ? 'bg-destructive' : r.priority === 'MEDIUM' ? 'bg-brand-yellow-deep' : 'bg-steel')}
+                      className={cn('h-2 w-2 shrink-0 rounded-full', r.priority === 'HIGH' ? 'bg-destructive' : r.priority === 'MEDIUM' ? 'bg-brand-yellow-deep' : 'bg-steel')}
                     />
                   )}
                   <Clock className="h-3 w-3 shrink-0 text-muted-foreground" />

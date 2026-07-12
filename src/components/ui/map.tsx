@@ -16,7 +16,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { X, Minus, Plus, Locate, Maximize, Loader2 } from "lucide-react";
+import { Locate, Maximize, Loader2 } from 'lucide-react'
+import { XIcon, MinusIcon, PlusIcon } from '@animateicons/react/lucide';
 
 import { cn } from "@/lib/utils";
 
@@ -602,7 +603,7 @@ function PopupCloseButton({ onClick }: { onClick: () => void }) {
       aria-label="Close popup"
       className="focus-visible:ring-ring hover:bg-muted text-foreground absolute top-1 right-1 z-10 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
     >
-      <X className="size-3.5" />
+      <XIcon className="size-3.5" />
     </button>
   );
 }
@@ -912,10 +913,10 @@ function MapControls({
       {showZoom && (
         <ControlGroup>
           <ControlButton onClick={handleZoomIn} label="Zoom in">
-            <Plus className="size-4" />
+            <PlusIcon className="size-4" />
           </ControlButton>
           <ControlButton onClick={handleZoomOut} label="Zoom out">
-            <Minus className="size-4" />
+            <MinusIcon className="size-4" />
           </ControlButton>
         </ControlGroup>
       )}

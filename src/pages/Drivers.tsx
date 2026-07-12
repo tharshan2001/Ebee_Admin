@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Truck, Search, ChevronLeft, ChevronRight, Plus, ExternalLink, X, User, IdCard, CheckCircle, Pencil, Navigation, Users, UserX } from 'lucide-react'
+import { Truck, IdCard, CheckCircle, Pencil, Navigation } from 'lucide-react'
+import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, ExternalLinkIcon, XIcon, UserIcon, UsersIcon, UserXIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -204,7 +205,7 @@ export default function Drivers() {
   const paginatedDrivers = filteredDrivers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
   const stats = [
-    { label: 'Total Drivers', count: drivers.length, icon: () => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" /> },
+    { label: 'Total Drivers', count: drivers.length, icon: () => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" /> },
     { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: () => <KpiSquircleIcon icon={CheckCircle} gradient="from-emerald-400 to-emerald-600" /> },
     { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: () => <KpiSquircleIcon icon={Truck} gradient="from-blue-400 to-blue-600" /> },
     { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: () => <KpiSquircleIcon icon={UserX} gradient="from-orange-400 to-orange-600" /> },
@@ -219,7 +220,7 @@ export default function Drivers() {
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search drivers..."
@@ -229,7 +230,7 @@ export default function Drivers() {
             />
           </div>
           <Button onClick={openCreate} size="sm" className="gap-1.5 h-8 ml-auto">
-            <Plus className="h-3.5 w-3.5" /> Add Driver
+            <PlusIcon className="h-3.5 w-3.5" /> Add Driver
           </Button>
         </div>
 
@@ -290,7 +291,7 @@ export default function Drivers() {
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
                           <Button variant="ghost" size="icon-sm" onClick={() => viewDriver(driver)}>
-                            <ExternalLink className="size-3.5" />
+                            <ExternalLinkIcon className="size-3.5" />
                           </Button>
                         </div>
                       </TableCell>
@@ -311,7 +312,7 @@ export default function Drivers() {
           </p>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" onClick={() => setPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="h-8">
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {(() => {
               const pages: (number | string)[] = []
@@ -337,7 +338,7 @@ export default function Drivers() {
               )
             })()}
             <Button variant="outline" size="sm" onClick={() => setPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="h-8">
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>
@@ -348,13 +349,13 @@ export default function Drivers() {
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle className="text-base">Create Driver</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
           <form onSubmit={handleCreate} className="px-6 py-4 space-y-3">
             <section>
               <div className="flex items-center gap-2 mb-2">
-                <User className="h-3.5 w-3.5 text-muted-foreground" />
+                <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">User Account</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -407,14 +408,14 @@ export default function Drivers() {
               <p className="text-xs text-muted-foreground mt-0.5">{selectedDriver?.email}</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
           {selectedDriver && (
             <div className="px-6 py-4 space-y-3">
               <section>
                 <div className="flex items-center gap-2 mb-2">
-                  <User className="h-3.5 w-3.5 text-muted-foreground" />
+                  <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Driver Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -486,13 +487,13 @@ export default function Drivers() {
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle className="text-base">Edit Driver</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
           <form onSubmit={handleUpdate} className="px-6 py-4 space-y-3">
             <section>
               <div className="flex items-center gap-2 mb-2">
-                <User className="h-3.5 w-3.5 text-muted-foreground" />
+                <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">User Account</span>
               </div>
               <div className="grid grid-cols-2 gap-2">

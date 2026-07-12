@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Package, FileText, Image, Upload, ArrowLeft, Plus, X, GripVertical } from 'lucide-react'
+import { Package, FileText, Image, ArrowLeft, GripVertical } from 'lucide-react'
+import { UploadIcon, PlusIcon, XIcon } from '@animateicons/react/lucide'
 
 export default function ProductForm() {
   const navigate = useNavigate()
@@ -313,7 +314,7 @@ export default function ProductForm() {
                     onClick={() => fileInputRef.current?.click()}
                     className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-muted/30 transition-colors"
                   >
-                    <Upload className="h-4 w-4 text-muted-foreground/40" />
+                    <UploadIcon className="h-4 w-4 text-muted-foreground/40" />
                     <span className="text-[9px] text-muted-foreground/40">Slot {i + 1}</span>
                   </button>
                 )
@@ -369,7 +370,7 @@ export default function ProductForm() {
                     className="size-7 shrink-0 text-destructive hover:text-destructive"
                     onClick={() => setSpecifications(specifications.filter((_, i) => i !== index))}
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <XIcon className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               ))}
@@ -382,7 +383,7 @@ export default function ProductForm() {
               className="mt-3 gap-1"
               onClick={() => setSpecifications([...specifications, { key: '', value: '', sortOrder: specifications.length }])}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <PlusIcon className="h-3.5 w-3.5" />
               Add Specification
             </Button>
           </section>

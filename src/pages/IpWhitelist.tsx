@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from '@/lib/toast'
-import { Plus, Search, Trash2, ShieldCheck, Globe, Monitor, Terminal } from 'lucide-react'
+import { Monitor } from 'lucide-react'
+import { PlusIcon, SearchIcon, Trash2Icon, ShieldCheckIcon, GlobeIcon, TerminalIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -111,7 +112,7 @@ export default function IpWhitelist() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <ShieldCheckIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">Super Admin IP Whitelist</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -123,7 +124,7 @@ export default function IpWhitelist() {
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {config.superAdminIps.map(ip => (
                       <Badge key={ip} variant="outline" className="text-xs font-mono">
-                        <Globe className="h-3 w-3 mr-1" />
+                        <GlobeIcon className="h-3 w-3 mr-1" />
                         {ip}
                       </Badge>
                     ))}
@@ -140,7 +141,7 @@ export default function IpWhitelist() {
       <Card className="bg-muted/30">
         <CardContent className="p-3">
           <div className="flex items-center gap-3">
-            <Terminal className="h-4 w-4 text-muted-foreground shrink-0" />
+            <TerminalIcon className="h-4 w-4 text-muted-foreground shrink-0" />
             <p className="text-xs text-muted-foreground flex-1">
               Click a button to copy a command for finding your device{'’'}s IP address
             </p>
@@ -165,7 +166,7 @@ export default function IpWhitelist() {
                 toast.success('Windows command copied')
               }}
             >
-              <Terminal className="h-3.5 w-3.5" />
+              <TerminalIcon className="h-3.5 w-3.5" />
               Windows
             </Button>
           </div>
@@ -174,7 +175,7 @@ export default function IpWhitelist() {
 
       <div className="flex items-center justify-between gap-4">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by email or IP..."
             value={search}
@@ -183,7 +184,7 @@ export default function IpWhitelist() {
           />
         </div>
         <Button onClick={() => setShowAddDialog(true)} className="gap-2">
-          <Plus className="h-4 w-4" />
+          <PlusIcon className="h-4 w-4" />
           Add IP
         </Button>
       </div>
@@ -194,7 +195,7 @@ export default function IpWhitelist() {
             <SkeletonTable rows={5} />
           ) : filtered.length === 0 ? (
             <EmptyState
-              icon={ShieldCheck}
+              icon={ShieldCheckIcon}
               title="No IP whitelist entries"
               description={search ? 'Try a different search term' : 'Add an IP address to whitelist an admin'}
               action={
@@ -220,7 +221,7 @@ export default function IpWhitelist() {
                     <TableCell className="text-sm font-medium">{entry.userEmail}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-xs font-mono">
-                        <Globe className="h-3 w-3 mr-1" />
+                        <GlobeIcon className="h-3 w-3 mr-1" />
                         {entry.ipAddress}
                       </Badge>
                     </TableCell>
@@ -234,7 +235,7 @@ export default function IpWhitelist() {
                         size="icon-sm"
                         onClick={() => setRemovingEntry(entry)}
                       >
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <Trash2Icon className="h-4 w-4 text-destructive" />
                       </Button>
                     </TableCell>
                   </TableRow>

@@ -3,23 +3,8 @@ import { staggerContainer } from '../lib/animation'
 import { useState, useEffect } from 'react'
 import { toast } from '@/lib/toast'
 import { formatDistanceToNow } from 'date-fns'
-import {
-  MessageSquare,
-  Send,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  CheckCircle2,
-  XCircle,
-  Plus,
-  Trash2,
-  Users,
-  UserCheck,
-  Phone,
-  Clock,
-  Mail,
-} from 'lucide-react'
+import { MessageSquare, ArrowLeft, CheckCircle2, XCircle, Clock } from 'lucide-react'
+import { SendIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon, PlusIcon, Trash2Icon, UsersIcon, UserCheckIcon, PhoneIcon, MailIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
@@ -68,12 +53,12 @@ const targetTypeLabels: Record<TargetType, string> = {
   MANUAL_ENTRY: 'Manual Entry',
 }
 
-const targetIcons: Record<TargetType, { icon: typeof Users; label: string; bg: string; text: string }> = {
-  ALL_AGENTS: { icon: Users, label: 'All Agents', bg: 'bg-emerald-500/10', text: 'text-emerald-600' },
-  ALL_CUSTOMERS: { icon: Users, label: 'All Customers', bg: 'bg-blue-500/10', text: 'text-blue-600' },
-  SELECTED_AGENTS: { icon: UserCheck, label: 'Selected Agents', bg: 'bg-purple-500/10', text: 'text-purple-600' },
-  SELECTED_CUSTOMERS: { icon: UserCheck, label: 'Selected Customers', bg: 'bg-indigo-500/10', text: 'text-indigo-600' },
-  MANUAL_ENTRY: { icon: Phone, label: 'Manual Entry', bg: 'bg-amber-500/10', text: 'text-amber-600' },
+const targetIcons: Record<TargetType, { icon: typeof UsersIcon; label: string; bg: string; text: string }> = {
+  ALL_AGENTS: { icon: UsersIcon, label: 'All Agents', bg: 'bg-emerald-500/10', text: 'text-emerald-600' },
+  ALL_CUSTOMERS: { icon: UsersIcon, label: 'All Customers', bg: 'bg-blue-500/10', text: 'text-blue-600' },
+  SELECTED_AGENTS: { icon: UserCheckIcon, label: 'Selected Agents', bg: 'bg-purple-500/10', text: 'text-purple-600' },
+  SELECTED_CUSTOMERS: { icon: UserCheckIcon, label: 'Selected Customers', bg: 'bg-indigo-500/10', text: 'text-indigo-600' },
+  MANUAL_ENTRY: { icon: PhoneIcon, label: 'Manual Entry', bg: 'bg-amber-500/10', text: 'text-amber-600' },
 }
 
 export default function Messaging() {
@@ -275,7 +260,7 @@ export default function Messaging() {
       <div className="flex flex-col h-full overflow-hidden gap-4">
         <div className="shrink-0 flex items-center justify-end">
           <Button size="sm" className="gap-1.5 h-8" onClick={openNewMessage}>
-            <Send className="h-3.5 w-3.5" /> New Message
+            <SendIcon className="h-3.5 w-3.5" /> New Message
           </Button>
         </div>
 
@@ -285,7 +270,7 @@ export default function Messaging() {
             <MetricCard icon={() => <KpiSquircleIcon icon={Send} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Sent" value={totalElements} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
            </motion.div>
            <motion.div>
             <MetricCard icon={() => <KpiSquircleIcon icon={MessageSquare} gradient="from-green-400 to-green-600" />} variant="squircle" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
@@ -314,7 +299,7 @@ export default function Messaging() {
                     <TableCell colSpan={5}>
                       <div className="flex flex-col items-center justify-center py-8 text-center">
                         <MessageSquare className="h-8 w-8 text-muted-foreground/40 mb-2" />
-                        <EmptyState icon={Mail} title="No messages sent yet" size="sm" />
+                        <EmptyState icon={MailIcon} title="No messages sent yet" size="sm" />
                         <Button variant="outline" size="sm" className="mt-3" onClick={openNewMessage}>
                           Send your first message
                         </Button>
@@ -342,7 +327,7 @@ export default function Messaging() {
                       <TableCell className="text-right">
                         <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
                           <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); viewDetail(msg.id) }}>
-                            <ChevronRight className="size-3.5" />
+                            <ChevronRightIcon className="size-3.5" />
                           </Button>
                         </div>
                       </TableCell>
@@ -364,7 +349,7 @@ export default function Messaging() {
             {totalPages > 1 && (
               <div className="flex items-center gap-1">
                 <Button variant="outline" size="sm" onClick={() => { const p = page - 1; setPage(p); loadMessages(p) }} disabled={page === 0} className="h-8">
-                  <ChevronLeft className="size-4" /> Previous
+                  <ChevronLeftIcon className="size-4" /> Previous
                 </Button>
                 {getPageNumbers().map((p, i) =>
                   typeof p === 'string' ? (
@@ -376,7 +361,7 @@ export default function Messaging() {
                   )
                 )}
                 <Button variant="outline" size="sm" onClick={() => { const p = page + 1; setPage(p); loadMessages(p) }} disabled={page >= totalPages - 1} className="h-8">
-                  Next <ChevronRight className="size-4" />
+                  Next <ChevronRightIcon className="size-4" />
                 </Button>
               </div>
             )}
@@ -417,7 +402,7 @@ export default function Messaging() {
                     )}
                   </Label>
                   <div className="relative">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                     <Input
                       value={recipientSearch}
                       onChange={(e) => setRecipientSearch(e.target.value)}
@@ -516,7 +501,7 @@ export default function Messaging() {
                           className="mt-1 size-7 shrink-0 text-muted-foreground hover:text-destructive"
                           onClick={() => setManualRecipients(prev => prev.filter((_, j) => j !== i))}
                         >
-                          <Trash2 className="size-3.5" />
+                          <Trash2Icon className="size-3.5" />
                         </Button>
                       </div>
                     ))}
@@ -527,7 +512,7 @@ export default function Messaging() {
                     className="gap-1.5 w-full"
                     onClick={() => setManualRecipients(prev => [...prev, { phoneNumber: '', name: '', email: '' }])}
                   >
-                    <Plus className="h-3.5 w-3.5" /> Add Recipient
+                    <PlusIcon className="h-3.5 w-3.5" /> Add Recipient
                   </Button>
                 </div>
               )}
@@ -558,7 +543,7 @@ export default function Messaging() {
                   Cancel
                 </Button>
                 <Button size="sm" className="gap-1.5" onClick={handleSend} disabled={sending || !subject.trim() || !body.trim()}>
-                  <Send className="h-3.5 w-3.5" />
+                  <SendIcon className="h-3.5 w-3.5" />
                   {sending ? 'Sending...' : 'Send Message'}
                 </Button>
               </div>
@@ -608,7 +593,7 @@ export default function Messaging() {
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-surface p-1.5">
-                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <UsersIcon className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Recipients</p>
@@ -671,7 +656,7 @@ export default function Messaging() {
                 <tbody className="[&_tr:last-child]:border-0">
                   {detail.recipients.length === 0 ? (
                     <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell colSpan={5}><EmptyState icon={Users} title="No recipients found" size="sm" /></TableCell>
+                      <TableCell colSpan={5}><EmptyState icon={UsersIcon} title="No recipients found" size="sm" /></TableCell>
                     </tr>
                   ) : (
                     detail.recipients.map((r) => (
@@ -717,7 +702,7 @@ export default function Messaging() {
               </p>
               <div className="flex items-center gap-1">
                 <Button variant="outline" size="sm" onClick={() => loadMoreRecipients(detailPage - 1)} disabled={detailPage === 0} className="h-8">
-                  <ChevronLeft className="size-4" /> Previous
+                  <ChevronLeftIcon className="size-4" /> Previous
                 </Button>
                 {Array.from({ length: totalRecipientPages }).map((_, i) => (
                   <Button key={i} variant={i === detailPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => loadMoreRecipients(i)}>
@@ -725,7 +710,7 @@ export default function Messaging() {
                   </Button>
                 ))}
                 <Button variant="outline" size="sm" onClick={() => loadMoreRecipients(detailPage + 1)} disabled={detailPage >= totalRecipientPages - 1} className="h-8">
-                  Next <ChevronRight className="size-4" />
+                  Next <ChevronRightIcon className="size-4" />
                 </Button>
               </div>
             </div>

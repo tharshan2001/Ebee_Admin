@@ -4,7 +4,7 @@ import { motion, useReducedMotion, useAnimation } from 'motion/react'
 import { easeOut } from '@/lib/animation'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@animateicons/react/lucide'
 import buzzCalm from '@/assets/buzz-calm.webm'
 
 const PERIOD_OPTIONS = [
@@ -175,7 +175,7 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
       </div>
       <div className="flex items-center gap-3">
         <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => navigate('/orders/quick')}>
-          <Plus className="h-3.5 w-3.5" /> Quick Order
+          <PlusIcon className="h-3.5 w-3.5" /> Quick Order
         </Button>
         <select
           value={period}

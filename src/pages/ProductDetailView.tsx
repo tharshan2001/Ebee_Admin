@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
-import { X } from 'lucide-react'
+import { XIcon } from '@animateicons/react/lucide'
 
 const currency = (n: number) =>
   n.toLocaleString('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
@@ -40,7 +40,7 @@ export default function ProductDetailView({ product, onClose }: ProductDetailVie
             </Badge>
             {onClose && (
               <Button variant="ghost" size="icon" className="size-6" onClick={onClose}>
-                <X className="h-3.5 w-3.5" />
+                <XIcon className="h-3.5 w-3.5" />
               </Button>
             )}
           </div>

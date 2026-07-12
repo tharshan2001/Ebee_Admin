@@ -19,7 +19,8 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { Pencil, Trash2, Search, Package, TrendingUp, History, Plus, CheckCircle2, ChevronLeft, ChevronRight, X, Image, AlertCircle, ExternalLink, FileText } from 'lucide-react';
+import { Pencil, Package, History, CheckCircle2, Image, AlertCircle, FileText } from 'lucide-react'
+import { Trash2Icon, SearchIcon, TrendingUpIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, XIcon, ExternalLinkIcon } from '@animateicons/react/lucide';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
 import { downloadBlob } from '../lib/download';
@@ -296,7 +297,7 @@ export default function ProductList() {
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               placeholder="Search products..."
               value={search}
@@ -346,7 +347,7 @@ export default function ProductList() {
           </button>
           <div className="ml-auto">
             <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
-              <Plus className="h-3.5 w-3.5" />
+              <PlusIcon className="h-3.5 w-3.5" />
               Add Product
             </Button>
           </div>
@@ -474,7 +475,7 @@ export default function ProductList() {
                     {stockAdjusting ? (
                       <span className="flex items-center gap-1"><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Apply</span>
                     ) : (
-                      <><Plus className="h-4 w-4" /> Apply</>
+                      <><PlusIcon className="h-4 w-4" /> Apply</>
                     )}
                   </Button>
                 </div>
@@ -660,7 +661,7 @@ export default function ProductList() {
                   <TableCell>
                     <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon-sm" onClick={() => viewProduct(product)}>
-                        <ExternalLink className="size-3.5" />
+                        <ExternalLinkIcon className="size-3.5" />
                       </Button>
                       <Button variant="ghost" size="icon-sm" className="text-blue-600 hover:bg-blue-50" onClick={() => handleDownloadLabel(product.id)} title="Download Product Label">
                         <FileText className="size-3.5" />
@@ -675,7 +676,7 @@ export default function ProductList() {
                       </Button>
                       {product.isActive ? (
                         <Button variant="ghost" size="icon-sm" onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
-                          <Trash2 className="size-3.5" />
+                          <Trash2Icon className="size-3.5" />
                         </Button>
                       ) : (
                         <Button variant="ghost" size="icon-sm" onClick={async () => {
@@ -710,7 +711,7 @@ export default function ProductList() {
               disabled={currentPage === 1}
               className="h-8"
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {(() => {
               const pages: (number | string)[] = [];
@@ -748,7 +749,7 @@ export default function ProductList() {
               disabled={currentPage === totalPages}
               className="h-8"
             >
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>

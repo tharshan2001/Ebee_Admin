@@ -17,7 +17,8 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
-import { Search, Plus, ChevronLeft, ChevronRight, Users, Phone, Mail, ExternalLink, X, User, MapPin, Pencil, ShoppingCart, UserCheck, UserX, ShoppingBag, Wallet } from 'lucide-react';
+import { Pencil } from 'lucide-react'
+import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon, WalletIcon } from '@animateicons/react/lucide';
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { cn } from '@/lib/utils'
@@ -277,7 +278,7 @@ export default function Customers() {
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search by name, phone, or email..."
@@ -292,7 +293,7 @@ export default function Customers() {
             className="ml-auto"
             data-testid="add-customer-button"
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             Add Customer
           </Button>
         </div>
@@ -300,10 +301,10 @@ export default function Customers() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Customers" value={customers.length} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Customers" value={customers.length} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="With Orders" value={totalWithOrders} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="With Orders" value={totalWithOrders} />
            </motion.div>
            <motion.div>
             <MetricCard icon={() => <KpiSquircleIcon icon={UserX} gradient="from-red-400 to-red-600" />} variant="squircle" label="No Orders" value={totalNoOrders} />
@@ -328,7 +329,7 @@ export default function Customers() {
               <tbody className="[&_tr:last-child]:border-0">
                 {paginatedCustomers.length === 0 ? (
                   <tr>
-                    <TableCell colSpan={5} className="h-32 text-center"><EmptyState icon={Users} title="No customers found" size="sm" className="py-0" /></TableCell>
+                    <TableCell colSpan={5} className="h-32 text-center"><EmptyState icon={UsersIcon} title="No customers found" size="sm" className="py-0" /></TableCell>
                   </tr>
                 ) : (
                   paginatedCustomers.map((customer) => (
@@ -347,14 +348,14 @@ export default function Customers() {
                       </TableCell>
                       <TableCell>
                         <span className="inline-flex items-center gap-1">
-                          <Phone className="w-3 h-3 text-muted-foreground" />
+                          <PhoneIcon className="w-3 h-3 text-muted-foreground" />
                           {customer.phoneNumber}
                         </span>
                       </TableCell>
                       <TableCell>
                         {customer.email ? (
                           <span className="inline-flex items-center gap-1">
-                            <Mail className="w-3 h-3 text-muted-foreground" />
+                            <MailIcon className="w-3 h-3 text-muted-foreground" />
                             {customer.email}
                           </span>
                         ) : (
@@ -366,7 +367,7 @@ export default function Customers() {
                       </TableCell>
                       <TableCell>
                         <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/customers?mode=view&customerId=${customer.id}&${buildListParams()}`)}>
-                          <ExternalLink className="size-3.5" />
+                          <ExternalLinkIcon className="size-3.5" />
                         </Button>
                       </TableCell>
                     </tr>
@@ -392,7 +393,7 @@ export default function Customers() {
               disabled={currentPage === 1}
               onClick={() => updateSearchParams({ page: String(Math.max(1, currentPage - 1)) })}
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {getPageNumbers().map((page, i) =>
               typeof page === 'string' ? (
@@ -416,7 +417,7 @@ export default function Customers() {
               disabled={currentPage === totalPages}
               onClick={() => updateSearchParams({ page: String(Math.min(totalPages, currentPage + 1)) })}
             >
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>
@@ -431,7 +432,7 @@ export default function Customers() {
               <p className="text-xs text-muted-foreground mt-0.5">{selectedCustomer?.phoneNumber}</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
 
@@ -440,7 +441,7 @@ export default function Customers() {
               {/* Contact Information */}
               <section>
                 <div className="flex items-center gap-2 mb-2">
-                  <User className="h-3.5 w-3.5 text-muted-foreground" />
+                  <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contact Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -489,7 +490,7 @@ export default function Customers() {
                   {/* Address */}
                   <section>
                     <div className="flex items-center gap-2 mb-2">
-                      <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
+                      <MapPinIcon className="h-3.5 w-3.5 text-muted-foreground" />
                       <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
                     </div>
                     <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -519,13 +520,13 @@ export default function Customers() {
               {/* Orders */}
               <section>
                 <div className="flex items-center gap-2 mb-2">
-                  <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground" />
+                  <ShoppingCartIcon className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Orders</span>
                 </div>
                 {ordersLoading ? (
                   <div className="py-4"><SkeletonTable rows={4} /></div>
                 ) : customerOrders.length === 0 ? (
-                  <EmptyState icon={ShoppingBag} title="No orders yet" size="sm" className="py-2" />
+                  <EmptyState icon={ShoppingBagIcon} title="No orders yet" size="sm" className="py-2" />
                 ) : (
                   <>
                     <div className="space-y-1.5">
@@ -568,14 +569,14 @@ export default function Customers() {
                             disabled={ordersPage === 1}
                             onClick={() => setOrdersPage(p => p - 1)}
                           >
-                            <ChevronLeft className="h-3 w-3" />
+                            <ChevronLeftIcon className="h-3 w-3" />
                           </Button>
                           <Button
                             variant="outline" size="sm" className="h-6 text-xs px-2"
                             disabled={ordersPage * ORDERS_PER_PAGE >= customerOrders.length}
                             onClick={() => setOrdersPage(p => p + 1)}
                           >
-                            <ChevronRight className="h-3 w-3" />
+                            <ChevronRightIcon className="h-3 w-3" />
                           </Button>
                         </div>
                       </div>
@@ -600,7 +601,7 @@ export default function Customers() {
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle className="text-base">{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
 
@@ -657,7 +658,7 @@ export default function Customers() {
 
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
+                <MapPinIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
               </div>
               <div className="grid grid-cols-2 gap-3">

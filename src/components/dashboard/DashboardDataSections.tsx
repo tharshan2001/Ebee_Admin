@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react'
+import { DownloadIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
@@ -62,7 +62,7 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
             title="Export PDF"
             aria-label="Export Driver Performance as PDF"
           >
-            <Download className="h-3.5 w-3.5" />
+            <DownloadIcon className="h-3.5 w-3.5" />
           </button>
           <CardHeader><CardTitle>Driver Performance</CardTitle></CardHeader>
           <CardContent className="p-0">
@@ -101,7 +101,7 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
               title="Export PDF"
               aria-label="Export Top Sellers as PDF"
             >
-              <Download className="h-3.5 w-3.5" />
+              <DownloadIcon className="h-3.5 w-3.5" />
             </button>
             <CardHeader><CardTitle>Top Sellers</CardTitle></CardHeader>
             <CardContent className="p-0">
@@ -135,7 +135,7 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
               title="Export PDF"
               aria-label="Export Products by Category as PDF"
             >
-              <Download className="h-3.5 w-3.5" />
+              <DownloadIcon className="h-3.5 w-3.5" />
             </button>
             <CardHeader><CardTitle>Products by Category</CardTitle></CardHeader>
             <CardContent className="p-0">
@@ -172,7 +172,7 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
             title="Export PDF"
             aria-label="Export Low Stock Items as PDF"
           >
-            <Download className="h-3.5 w-3.5" />
+            <DownloadIcon className="h-3.5 w-3.5" />
           </button>
           <CardHeader><CardTitle>Low Stock Items</CardTitle></CardHeader>
           <CardContent className="p-0">

@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { toast } from '@/lib/toast'
-import { Database, HardDrive, Clock, Plus, Upload, Download, RotateCcw, TriangleAlert, Loader2, ScrollText, ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react'
+import { Database, HardDrive, Clock, RotateCcw, Loader2, ScrollText, CircuitBoard } from 'lucide-react'
+import { PlusIcon, UploadIcon, DownloadIcon, TriangleAlertIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -281,7 +282,7 @@ export default function DatabaseBackup() {
             {uploading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
-              <Upload className="mr-2 h-4 w-4" />
+              <UploadIcon className="mr-2 h-4 w-4" />
             )}
             Upload
           </Button>
@@ -289,7 +290,7 @@ export default function DatabaseBackup() {
             {creating ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
-              <Plus className="mr-2 h-4 w-4" />
+              <PlusIcon className="mr-2 h-4 w-4" />
             )}
             Backup Now
           </Button>
@@ -380,7 +381,7 @@ export default function DatabaseBackup() {
                           className="h-7 text-xs"
                           onClick={() => handleDownload(backup.name)}
                         >
-                          <Download className="mr-1 h-3.5 w-3.5" />
+                          <DownloadIcon className="mr-1 h-3.5 w-3.5" />
                           Download
                         </Button>
                         <Button
@@ -411,7 +412,7 @@ export default function DatabaseBackup() {
           </p>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" onClick={() => setBackupPage(backupPage - 1)} disabled={backupPage === 0} className="h-8">
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {Array.from({ length: totalBackupPages }).map((_, i) => (
               <Button key={i} variant={i === backupPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setBackupPage(i)}>
@@ -419,7 +420,7 @@ export default function DatabaseBackup() {
               </Button>
             ))}
             <Button variant="outline" size="sm" onClick={() => setBackupPage(backupPage + 1)} disabled={backupPage >= totalBackupPages - 1} className="h-8">
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>
@@ -474,17 +475,17 @@ export default function DatabaseBackup() {
                   <div className="mt-0.5 shrink-0">
                     {ACTION_ICON_MAP[log.action] === 'create' && (
                       <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-600">
-                        <Plus className="h-3.5 w-3.5" />
+                        <PlusIcon className="h-3.5 w-3.5" />
                       </div>
                     )}
                     {ACTION_ICON_MAP[log.action] === 'upload' && (
                       <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                        <Upload className="h-3.5 w-3.5" />
+                        <UploadIcon className="h-3.5 w-3.5" />
                       </div>
                     )}
                     {ACTION_ICON_MAP[log.action] === 'download' && (
                       <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-                        <Download className="h-3.5 w-3.5" />
+                        <DownloadIcon className="h-3.5 w-3.5" />
                       </div>
                     )}
                     {ACTION_ICON_MAP[log.action] === 'restore' && (
@@ -494,7 +495,7 @@ export default function DatabaseBackup() {
                     )}
                     {ACTION_ICON_MAP[log.action] === 'error' && (
                       <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600">
-                        <TriangleAlert className="h-3.5 w-3.5" />
+                        <TriangleAlertIcon className="h-3.5 w-3.5" />
                       </div>
                     )}
                   </div>
@@ -536,7 +537,7 @@ export default function DatabaseBackup() {
             <>
               <DialogHeader>
                 <div className="flex items-center gap-2 text-amber-600">
-                  <TriangleAlert className="h-5 w-5" />
+                  <TriangleAlertIcon className="h-5 w-5" />
                   <DialogTitle>Restore Backup</DialogTitle>
                 </div>
                 <DialogDescription className="pt-2">

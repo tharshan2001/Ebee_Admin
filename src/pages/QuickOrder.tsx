@@ -13,10 +13,8 @@ import { Separator } from '@/components/ui/separator'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import {
-  ArrowLeft, Plus, X, Package, Wallet, User, Users,
-  Loader2, Check, ShoppingCart, TrendingDown,
-} from 'lucide-react'
+import { ArrowLeft, Package, Loader2 } from 'lucide-react'
+import { PlusIcon, XIcon, WalletIcon, UserIcon, UsersIcon, CheckIcon, ShoppingCartIcon, TrendingDownIcon } from '@animateicons/react/lucide'
 
 interface OrderItem {
   productItemCode: string
@@ -286,7 +284,7 @@ export default function QuickOrder() {
                   {searchingAgents ? (
                     <div className="p-4 flex items-center justify-center"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
                   ) : searchedAgents.length === 0 && agentSearch.trim() ? (
-                    <EmptyState icon={Users} title="No agents found" size="sm" />
+                    <EmptyState icon={UsersIcon} title="No agents found" size="sm" />
                   ) : searchedAgents.length === 0 && !agentSearch.trim() ? (
                     <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search agents...</p>
                   ) : searchedAgents.map(a => (
@@ -316,7 +314,7 @@ export default function QuickOrder() {
               {/* Customer */}
               <section className="bg-card border border-border rounded-lg p-5">
                 <div className="flex items-center gap-2 mb-4">
-                  <User className="h-4 w-4 text-muted-foreground" />
+                  <UserIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Customer</span>
                 </div>
                 <div ref={customerRef}>
@@ -346,7 +344,7 @@ export default function QuickOrder() {
                             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                           </div>
                         ) : searchedCustomers.length === 0 && customerSearch.trim() ? (
-                          <EmptyState icon={User} title="No customers found" size="sm" />
+                          <EmptyState icon={UserIcon} title="No customers found" size="sm" />
                         ) : searchedCustomers.length === 0 && !customerSearch.trim() ? (
                           <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search customers...</p>
                         ) : searchedCustomers.map(c => (
@@ -366,7 +364,7 @@ export default function QuickOrder() {
                           >
                             <span className="font-medium">{c.firstName} {c.lastName}</span>
                             <span className="text-muted-foreground">- {c.phoneNumber}</span>
-                            {selectedCustomerId === c.id && <Check className="h-3 w-3 ml-auto text-primary" />}
+                            {selectedCustomerId === c.id && <CheckIcon className="h-3 w-3 ml-auto text-primary" />}
                           </button>
                         ))}
                       </div>
@@ -378,7 +376,7 @@ export default function QuickOrder() {
               {/* Payment Method */}
               <section className="bg-card border border-border rounded-lg p-5">
                 <div className="flex items-center gap-2 mb-4">
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
+                  <WalletIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Method</span>
                 </div>
                 <div className="space-y-3">
@@ -418,7 +416,7 @@ export default function QuickOrder() {
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
-                    <Plus className="h-3.5 w-3.5" /> Add Product
+                    <PlusIcon className="h-3.5 w-3.5" /> Add Product
                   </Button>
                 </div>
                 {fieldErrors.products && <p className="text-xs text-destructive mb-3" role="alert">{fieldErrors.products}</p>}
@@ -471,7 +469,7 @@ export default function QuickOrder() {
                                     <span className="font-medium truncate">{p.name}</span>
                                     <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
                                     <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
-                                    {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                                    {item.productItemCode === p.itemCode && <CheckIcon className="h-3 w-3 ml-1 text-primary shrink-0" />}
                                   </div>
                                   {p.specifications && p.specifications.length > 0 && (
                                     <div className="flex gap-2 flex-wrap ml-9">
@@ -494,7 +492,7 @@ export default function QuickOrder() {
                           )}
                         </div>
                         <Input type="number" min="1" value={item.quantity} onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)} className="w-20 h-9 text-sm" />
-                        <button type="button" onClick={() => handleRemoveItem(idx)} className="text-destructive hover:text-destructive/80 mt-2.5"><X className="w-4 h-4" /></button>
+                        <button type="button" onClick={() => handleRemoveItem(idx)} className="text-destructive hover:text-destructive/80 mt-2.5"><XIcon className="w-4 h-4" /></button>
                       </div>
                     )
                   })}
@@ -509,7 +507,7 @@ export default function QuickOrder() {
             <div className="w-full lg:w-80 shrink-0">
               <div className="bg-card border border-border rounded-lg h-full flex flex-col">
                 <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
-                  <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                  <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cart</span>
                   {validItems.length > 0 && (
                     <Badge className="ml-auto text-xs">{validItems.length} item{validItems.length !== 1 && 's'}</Badge>
@@ -565,7 +563,7 @@ export default function QuickOrder() {
                             <p className="text-xs font-semibold tabular-nums mt-0.5">LKR {lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                           </div>
                           <button type="button" onClick={() => handleRemoveItem(idx)} className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive mt-1">
-                            <X className="h-3.5 w-3.5" />
+                            <XIcon className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       )

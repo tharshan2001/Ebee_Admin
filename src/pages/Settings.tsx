@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { toast } from '@/lib/toast'
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
-import { Upload, Trash2, Calendar, Pencil, Activity } from 'lucide-react'
+import { Calendar, Pencil } from 'lucide-react'
+import { UploadIcon, Trash2Icon, ActivityIcon } from '@animateicons/react/lucide'
 import { cn } from '../lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -193,7 +194,7 @@ export default function Settings() {
                     className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-surface hover:text-foreground"
                     title="Upload photo"
                   >
-                    <Upload className="h-4 w-4" />
+                    <UploadIcon className="h-4 w-4" />
                   </button>
                   {profile?.profilePictureUrl && (
                     <button
@@ -203,7 +204,7 @@ export default function Settings() {
                       className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border text-destructive hover:bg-destructive/10"
                       title="Remove photo"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2Icon className="h-4 w-4" />
                     </button>
                   )}
                 </div>
@@ -340,7 +341,7 @@ export default function Settings() {
                 <CardContent>
                   <p className="mb-4 text-sm text-muted-foreground">View all actions performed by your account across the system.</p>
                   <Button variant="outline" size="sm" onClick={() => setShowAuditDialog(true)}>
-                    <Activity className="mr-2 h-4 w-4" />
+                    <ActivityIcon className="mr-2 h-4 w-4" />
                     View Audit Trail
                   </Button>
                 </CardContent>

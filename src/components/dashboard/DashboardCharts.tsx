@@ -1,4 +1,5 @@
-import { TrendingUp, BarChart3 } from 'lucide-react'
+import { BarChart3 } from 'lucide-react'
+import { TrendingUpIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -44,7 +45,7 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
             </div>
             <div>
               {trendData.length === 0 ? (
-                <EmptyState icon={TrendingUp} title="No trend data" />
+                <EmptyState icon={TrendingUpIcon} title="No trend data" />
               ) : (
                 <ResponsiveContainer width="100%" height={256}>
                   <AreaChart data={trendData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>

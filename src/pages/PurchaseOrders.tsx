@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, Search, ChevronLeft, ChevronRight, Receipt, ExternalLink } from 'lucide-react'
+import { Receipt } from 'lucide-react'
+import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -100,7 +101,7 @@ export default function PurchaseOrders() {
       <div className="shrink-0 pb-5 space-y-4">
         <div className="flex items-end gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               placeholder="Search orders..."
               className="pl-8 h-8 text-sm"
@@ -122,7 +123,7 @@ export default function PurchaseOrders() {
             </SelectContent>
           </Select>
           <Button onClick={() => navigate('/purchase-orders/new')} className="h-9 gap-1.5 rounded-xl px-5 ml-auto">
-            <Plus className="h-3.5 w-3.5" />
+            <PlusIcon className="h-3.5 w-3.5" />
             Create PO
           </Button>
         </div>
@@ -194,7 +195,7 @@ export default function PurchaseOrders() {
                           className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
                           onClick={(e) => { e.stopPropagation(); navigate(`/purchase-orders/${order.id}`) }}
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          <ExternalLinkIcon className="h-3.5 w-3.5" />
                         </Button>
                       </TableCell>
                     </tr>
@@ -219,7 +220,7 @@ export default function PurchaseOrders() {
               disabled={currentPage === 1}
               className="h-8 rounded-lg border-border/50"
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {(() => {
               const pages: (number | string)[] = []
@@ -257,7 +258,7 @@ export default function PurchaseOrders() {
               disabled={currentPage === totalPages}
               className="h-8 rounded-lg border-border/50"
             >
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>

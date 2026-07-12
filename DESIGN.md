@@ -136,20 +136,46 @@ Default content card:
 
 ### Tables
 
-Use raw `<tr>` with the standard row style:
+Use the shadcn/ui `Table` components wrapped in a rounded border container. Reference the **Orders page** style as canonical:
 
 ```tsx
-<tr className="border-b border-hairline-soft transition-colors duration-150 ease-[var(--ease-out)] hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
+<div className="overflow-hidden rounded-xl border border-border/50">
+  <Table>
+    <TableHeader>
+      <TableRow className="bg-muted/30">
+        <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          Column
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody className="[&_tr:last-child]:border-0">
+      <TableRow className="group">
+        <TableCell className="px-6 py-4 text-sm">Value</TableCell>
+        <TableCell className="px-6 py-4 text-right tabular-nums">123</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</div>
 ```
+
+Pattern summary:
+| Element | Classes |
+|---------|---------|
+| Table wrapper | `overflow-hidden rounded-xl border border-border/50` |
+| TableHeader row | `bg-muted/30` |
+| TableHead | `px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground` |
+| TableBody | `[&_tr:last-child]:border-0` |
+| TableRow (body) | `group` (base row handles borders: `border-b border-hairline-soft hover:bg-gray-50`) |
+| TableCell | `px-6 py-4` + alignment + `tabular-nums` for numeric values |
 
 For empty states inside tables:
 
 ```tsx
-<tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors duration-150 ease-[var(--ease-out)] hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-  <TableCell colSpan={N}>
+<TableRow>
+  <TableCell colSpan={N} className="px-6 py-8 text-center text-sm text-muted-foreground">
     <EmptyState icon={Icon} title="No items found" size="sm" />
   </TableCell>
-</tr>
+</TableRow>
 ```
 
 ### Badges
@@ -300,7 +326,7 @@ When generating new pages:
 1. **Layout:** "Use `flex flex-col h-full overflow-hidden` wrapper for list pages."
 2. **Header:** "Page title `text-lg font-semibold`, description `text-sm text-muted-foreground`."
 3. **Cards:** "White card, `CardContent className="p-4"`."
-4. **Tables:** "Raw `<tr>` with `border-b border-hairline-soft transition-colors duration-150 ease-[var(--ease-out)] hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50`."
+4. **Tables:** "Use shadcn/ui `Table` with `overflow-hidden rounded-xl border border-border/50` wrapper, `bg-muted/30` header row, `text-[10px] uppercase tracking-wider` header cells, `px-6 py-4` body cells, `[&_tr:last-child]:border-0` on tbody — see Orders page for reference."
 5. **Buttons:** "Primary actions use `size="sm" className="h-8 gap-1.5"`."
 6. **Badges:** "Status badges use `variant="outline"` + semantic color classes."
 7. **Loading:** "Use `SkeletonStat`, `SkeletonCard`, or `SkeletonTable` from `@/components/ui/skeleton`."

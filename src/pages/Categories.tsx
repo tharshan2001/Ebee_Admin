@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast';
-import { Plus, Pencil, Trash2, Check, X, Tags, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Pencil, Tags } from 'lucide-react'
+import { PlusIcon, Trash2Icon, CheckIcon, XIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -169,7 +170,7 @@ export default function Categories() {
 
         <div className="flex items-end gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               placeholder="Search categories..."
               className="pl-8 h-8 text-sm"
@@ -196,7 +197,7 @@ export default function Categories() {
               {creating ? (
                 <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (
-                <Plus className="h-3.5 w-3.5" />
+                <PlusIcon className="h-3.5 w-3.5" />
               )}
               Create
             </Button>
@@ -261,7 +262,7 @@ export default function Categories() {
                                 {savingId === cat.id ? (
                                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
                                 ) : (
-                                  <Check className="h-3.5 w-3.5" />
+                                  <CheckIcon className="h-3.5 w-3.5" />
                                 )}
                               </Button>
                               <Button
@@ -271,7 +272,7 @@ export default function Categories() {
                                 onClick={cancelEditing}
                                 className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
                               >
-                                <X className="h-3.5 w-3.5" />
+                                <XIcon className="h-3.5 w-3.5" />
                               </Button>
                             </div>
                             {editDuplicate && (
@@ -300,7 +301,7 @@ export default function Categories() {
                                 onClick={() => setDeleteTarget(cat)}
                                 className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2Icon className="h-3.5 w-3.5" />
                               </Button>
                             </>
                           )}
@@ -328,7 +329,7 @@ export default function Categories() {
               disabled={currentPage === 1}
               className="h-8 rounded-lg border-border/50"
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {(() => {
               const pages: (number | string)[] = [];
@@ -366,7 +367,7 @@ export default function Categories() {
               disabled={currentPage === totalPages}
               className="h-8 rounded-lg border-border/50"
             >
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>

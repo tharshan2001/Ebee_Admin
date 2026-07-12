@@ -3,21 +3,8 @@ import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import {
-  ArrowLeft,
-  FileText,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Trash2,
-  UserPlus,
-  X,
-  Mail,
-  Phone,
-  Clock,
-  ExternalLink,
-  Users,
-} from 'lucide-react'
+import { ArrowLeft, FileText, Clock } from 'lucide-react'
+import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, UserPlusIcon, XIcon, MailIcon, PhoneIcon, ExternalLinkIcon, UsersIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -204,7 +191,7 @@ export default function AgentApplications() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search by name, email, or phone..."
               className="w-full pl-8 h-8 text-sm"
@@ -214,7 +201,7 @@ export default function AgentApplications() {
           </div>
           {search && (
             <Button variant="ghost" size="sm" onClick={() => updateSearchParams({ search: undefined, page: '1' })}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           )}
         </div>
@@ -224,7 +211,7 @@ export default function AgentApplications() {
             <MetricCard icon={() => <KpiSquircleIcon icon={FileText} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Applications" value={applications.length} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending Review" value={applications.length} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending Review" value={applications.length} />
            </motion.div>
            <motion.div>
             <MetricCard icon={() => <KpiSquircleIcon icon={UserPlus} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Conversion Rate" value="—" />
@@ -267,10 +254,10 @@ export default function AgentApplications() {
                       <TableCell>
                         <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
                           <Button variant="ghost" size="icon-sm" onClick={() => handleViewDetail(app)}>
-                            <ExternalLink className="size-3.5" />
+                            <ExternalLinkIcon className="size-3.5" />
                           </Button>
                           <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(app)}>
-                            <Trash2 className="size-3.5 text-destructive" />
+                            <Trash2Icon className="size-3.5 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>
@@ -291,7 +278,7 @@ export default function AgentApplications() {
           </p>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" className="h-8" disabled={currentPage === 1} onClick={() => setPage(Math.max(1, currentPage - 1))}>
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {getPageNumbers().map((page, i) =>
               typeof page === 'string' ? (
@@ -303,7 +290,7 @@ export default function AgentApplications() {
               )
             )}
             <Button variant="outline" size="sm" className="h-8" disabled={currentPage === totalPages} onClick={() => setPage(Math.min(totalPages, currentPage + 1))}>
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>
@@ -325,13 +312,13 @@ export default function AgentApplications() {
 
                   <span className="text-muted-foreground">Email</span>
                   <span className="font-medium flex items-center gap-2">
-                    <Mail className="h-3.5 w-3.5 text-muted-foreground" />
+                    <MailIcon className="h-3.5 w-3.5 text-muted-foreground" />
                     {selectedApp.email}
                   </span>
 
                   <span className="text-muted-foreground">Phone</span>
                   <span className="font-medium flex items-center gap-2">
-                    <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                    <PhoneIcon className="h-3.5 w-3.5 text-muted-foreground" />
                     {selectedApp.phoneNumber}
                   </span>
 
@@ -349,7 +336,7 @@ export default function AgentApplications() {
                   Create an agent account with their details pre-filled. The application will be auto-deleted after creation.
                 </p>
                 <Button className="w-full" onClick={handleCreateFromApp}>
-                  <UserPlus className="h-4 w-4 mr-2" />
+                  <UserPlusIcon className="h-4 w-4 mr-2" />
                   Create Agent from Application
                 </Button>
               </div>
@@ -362,7 +349,7 @@ export default function AgentApplications() {
                   size="sm"
                   onClick={() => { closeModal(); setDeleteTarget(selectedApp) }}
                 >
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Trash2Icon className="h-4 w-4 mr-2" />
                   Delete Application
                 </Button>
               </div>

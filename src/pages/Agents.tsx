@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, Search, ChevronLeft, ChevronRight, Users, UserCheck, UserX, ExternalLink, X, User, MapPin, Building, Banknote, Pencil, KeyRound, FileText } from 'lucide-react'
+import { Building, Banknote, Pencil, FileText } from 'lucide-react'
+import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, KeyRoundIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -173,7 +174,7 @@ export default function Agents() {
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search by code, phone, or NIC..."
@@ -193,7 +194,7 @@ export default function Agents() {
             onClick={openCreate}
             className="ml-auto"
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             Add Agent
           </Button>
         </div>
@@ -201,10 +202,10 @@ export default function Agents() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={totalElements} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={totalElements} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active" value={totalActive} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active" value={totalActive} />
            </motion.div>
            <motion.div>
             <MetricCard icon={() => <KpiSquircleIcon icon={UserX} gradient="from-red-400 to-red-600" />} variant="squircle" label="Suspended" value={totalSuspended} />
@@ -231,7 +232,7 @@ export default function Agents() {
               <tbody className="[&_tr:last-child]:border-0">
                 {agents.length === 0 ? (
                 <tr>
-                    <TableCell colSpan={7} className="h-32 text-center"><EmptyState icon={Users} title="No agents found" size="sm" className="py-0" /></TableCell>
+                    <TableCell colSpan={7} className="h-32 text-center"><EmptyState icon={UsersIcon} title="No agents found" size="sm" className="py-0" /></TableCell>
                   </tr>
                 ) : (
                   agents.map((agent) => (
@@ -276,7 +277,7 @@ export default function Agents() {
                       </TableCell>
                       <TableCell>
                         <Button variant="ghost" size="icon-sm" onClick={() => viewAgent(agent)}>
-                          <ExternalLink className="size-3.5" />
+                          <ExternalLinkIcon className="size-3.5" />
                         </Button>
                       </TableCell>
                     </tr>
@@ -304,7 +305,7 @@ export default function Agents() {
                 disabled={currentPage === 1}
                 onClick={() => setAgentPage(Math.max(1, currentPage - 1))}
               >
-                <ChevronLeft className="size-4" /> Previous
+                <ChevronLeftIcon className="size-4" /> Previous
               </Button>
               {getPageNumbers().map((page, i) =>
                 typeof page === 'string' ? (
@@ -328,7 +329,7 @@ export default function Agents() {
                 disabled={currentPage >= totalPagesState}
                 onClick={() => setAgentPage(Math.min(totalPagesState, currentPage + 1))}
               >
-                Next <ChevronRight className="size-4" />
+                Next <ChevronRightIcon className="size-4" />
               </Button>
             </div>
           </div>
@@ -343,7 +344,7 @@ export default function Agents() {
               <p className="text-xs text-muted-foreground mt-0.5">Code: {selectedAgent?.agentCode}</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
 
@@ -352,7 +353,7 @@ export default function Agents() {
               {/* Personal Information */}
               <section>
                 <div className="flex items-center gap-2 mb-2">
-                  <User className="h-3.5 w-3.5 text-muted-foreground" />
+                  <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Personal Information</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -392,7 +393,7 @@ export default function Agents() {
               {/* Identity & Address */}
               <section>
                 <div className="flex items-center gap-2 mb-2">
-                  <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
+                  <MapPinIcon className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Identity &amp; Address</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -508,7 +509,7 @@ export default function Agents() {
                   className="text-amber-600 border-amber-600/30 hover:bg-amber-500/10"
                   onClick={() => setAgentConfirm({ action: 'reset-password', agent: selectedAgent })}
                 >
-                  <KeyRound className="h-3.5 w-3.5" /> Reset Password
+                  <KeyRoundIcon className="h-3.5 w-3.5" /> Reset Password
                 </Button>
                 {selectedAgent.isActive ? (
                   <Button

@@ -19,11 +19,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
-import {
-  Receipt, Plus, Search, ChevronLeft, ChevronRight, X,
-  Loader2, FileText,
-  CheckCircle2, XCircle, ExternalLink, Upload,
-} from 'lucide-react'
+import { Receipt, Loader2, FileText, CheckCircle2, XCircle } from 'lucide-react'
+import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, XIcon, ExternalLinkIcon, UploadIcon } from '@animateicons/react/lucide'
 import { cn } from '@/lib/utils'
 import {
   expenseService,
@@ -244,7 +241,7 @@ export default function Expenses() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-xs">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -276,7 +273,7 @@ export default function Expenses() {
             </Select>
             <div className="ml-auto">
               <Button size="sm" className="h-8 gap-1.5" onClick={() => updateSearchParams({ tab: 'expenses', mode: 'create' })}>
-                <Plus className="h-4 w-4" />
+                <PlusIcon className="h-4 w-4" />
                 New Expense
               </Button>
             </div>
@@ -361,7 +358,7 @@ export default function Expenses() {
                   disabled={expensesPage === 0}
                   onClick={() => setExpensesPage(p => p - 1)}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeftIcon className="h-4 w-4" />
                 </Button>
                 {Array.from({ length: expensesTotalPages }, (_, i) => (
                   <Button
@@ -379,7 +376,7 @@ export default function Expenses() {
                   disabled={expensesPage >= expensesTotalPages - 1}
                   onClick={() => setExpensesPage(p => p + 1)}
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRightIcon className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -451,7 +448,7 @@ export default function Expenses() {
                   className="h-8 text-xs gap-1.5"
                   onClick={() => document.getElementById('receipt-upload')?.click()}
                 >
-                  <Upload className="h-3.5 w-3.5" />
+                  <UploadIcon className="h-3.5 w-3.5" />
                   {receiptFile ? 'Change File' : 'Upload Receipt'}
                 </Button>
                 <input
@@ -465,7 +462,7 @@ export default function Expenses() {
                   <>
                     <span className="text-xs text-muted-foreground truncate max-w-[150px]">{receiptFile.name}</span>
                     <button type="button" onClick={() => setReceiptFile(null)} className="text-muted-foreground hover:text-foreground">
-                      <X className="h-3.5 w-3.5" />
+                      <XIcon className="h-3.5 w-3.5" />
                     </button>
                   </>
                 )}
@@ -578,7 +575,7 @@ export default function Expenses() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 hover:underline"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLinkIcon className="h-3.5 w-3.5" />
                       View Receipt
                     </a>
                   </div>

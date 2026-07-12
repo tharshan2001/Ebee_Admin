@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { toast } from '@/lib/toast'
-import { Percent, Save, Loader2, Check, Calendar, Tag, FileText, Activity, Info } from 'lucide-react'
+import { Percent, Save, Loader2, Calendar, Tag, FileText } from 'lucide-react'
+import { CheckIcon, ActivityIcon, InfoIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -87,7 +88,7 @@ export default function CommissionConfig() {
           </div>
         </div>
         <Badge variant="success" className="gap-1">
-          <Check className="h-3 w-3" />
+          <CheckIcon className="h-3 w-3" />
           Active
         </Badge>
       </div>
@@ -150,7 +151,7 @@ export default function CommissionConfig() {
                 Example: a 10% rate means an agent earns Rs. 100 on a Rs. 1,000 order.
               </p>
               <div className="mt-3 flex items-start gap-2 rounded-md bg-amber-50 p-2.5 text-amber-800 border border-amber-200">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <p className="text-xs leading-relaxed">
                   Saving a new rate will recalculate calculated and approved commissions that use the default config. Paid or processing commissions are not affected.
                 </p>
@@ -189,7 +190,7 @@ export default function CommissionConfig() {
                 </div>
               </div>
               <div className="flex items-start gap-3 rounded-lg border p-3">
-                <Activity className="mt-0.5 h-4 w-4 text-muted-foreground" />
+                <ActivityIcon className="mt-0.5 h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-xs text-muted-foreground">Status</p>
                   <p className="text-sm font-medium">{config?.isActive ? 'Active' : 'Inactive'}</p>

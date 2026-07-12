@@ -1,4 +1,5 @@
-import { TrendingDown, Tag, Shield, AlertCircle, Minus } from 'lucide-react';
+import { Tag, Shield, AlertCircle } from 'lucide-react'
+import { TrendingDownIcon, MinusIcon } from '@animateicons/react/lucide';
 import { computeEffectivePrice, formatDiscount } from '../services/productService';
 import { cn } from '../lib/utils';
 
@@ -66,7 +67,7 @@ export function DiscountDetails({
         </span>
         {savings > 0 && (
           <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 rounded px-1.5 py-0.5">
-            <TrendingDown className="h-2.5 w-2.5" /> {savingsPercent.toFixed(0)}%
+            <TrendingDownIcon className="h-2.5 w-2.5" /> {savingsPercent.toFixed(0)}%
           </span>
         )}
       </div>
@@ -103,7 +104,7 @@ export function DiscountDetails({
           {savings > 0 && (
             <div className="shrink-0 flex flex-col items-end">
               <div className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-500/15 border border-emerald-500/30 rounded-full px-2.5 py-1">
-                <TrendingDown className="h-3 w-3" />
+                <TrendingDownIcon className="h-3 w-3" />
                 {savingsPercent.toFixed(0)}% off
               </div>
             </div>
@@ -170,7 +171,7 @@ export function DiscountDetails({
 
       {!hasProductDiscount && !hasMaxDiscount && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Minus className="h-3 w-3" />
+          <MinusIcon className="h-3 w-3" />
           <span>No discounts configured for this product.</span>
         </div>
       )}

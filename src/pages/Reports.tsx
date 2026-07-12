@@ -1,15 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
-import {
-  ShoppingCart,
-  Banknote,
-  TrendingUp,
-  BarChart3,
-  Users,
-  Wallet,
-  CalendarClock,
-} from 'lucide-react';
+import { Banknote, BarChart3, CalendarClock } from 'lucide-react'
+import { ShoppingCartIcon, TrendingUpIcon, UsersIcon, WalletIcon } from '@animateicons/react/lucide';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
@@ -92,7 +85,7 @@ export default function Reports() {
     {
       name: 'Total Orders',
       value: dashboard.summary.totalOrders,
-      icon: ShoppingCart,
+      icon: ShoppingCartIcon,
       prefix: '',
       isCurrency: false,
       ...pctChange(dashboard.summary.totalOrders, dashboard.previousPeriod.totalOrders),
@@ -100,7 +93,7 @@ export default function Reports() {
     {
       name: 'Commission Locked',
       value: dashboard.summary.totalCommission,
-      icon: Wallet,
+      icon: WalletIcon,
       prefix: 'LKR ',
       isCurrency: true,
       ...pctChange(dashboard.summary.totalCommission, dashboard.previousPeriod.totalCommission),
@@ -163,7 +156,7 @@ export default function Reports() {
                 ) : trend.length === 0 ? (
                   <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-border bg-surface">
                     <div className="text-center">
-                      <TrendingUp className="mx-auto h-10 w-10 text-ink" />
+                      <TrendingUpIcon className="mx-auto h-10 w-10 text-ink" />
                       <EmptyState icon={BarChart3} title="No sales data for this period" size="sm" />
                     </div>
                   </div>
@@ -229,7 +222,7 @@ export default function Reports() {
                     </div>
                   ))
                 ) : topAgents.length === 0 ? (
-                  <EmptyState icon={Users} title="No agent sales data" size="sm" />
+                  <EmptyState icon={UsersIcon} title="No agent sales data" size="sm" />
                 ) : (
                   topAgents.map((agent, idx) => (
                     <div key={agent.agentId} className="flex items-center justify-between border-b border-hairline-soft pb-4 last:border-0 last:pb-0">
@@ -284,7 +277,7 @@ export default function Reports() {
                     <tbody className="[&_tr:last-child]:border-0">
                       {orders.length === 0 ? (
                         <tr>
-                          <TableCell colSpan={5}><EmptyState icon={ShoppingCart} title="No orders found" size="sm" /></TableCell>
+                          <TableCell colSpan={5}><EmptyState icon={ShoppingCartIcon} title="No orders found" size="sm" /></TableCell>
                         </tr>
                       ) : (
                         orders.map((order) => {

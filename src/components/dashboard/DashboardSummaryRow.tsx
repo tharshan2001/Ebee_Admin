@@ -1,4 +1,5 @@
-import { Truck, Archive, CircleDollarSign, Wallet } from 'lucide-react'
+import { Truck, Archive, CircleDollarSign } from 'lucide-react'
+import { WalletIcon } from '@animateicons/react/lucide'
 import { Card, CardContent } from '@/components/ui/card'
 import { fmt, fmtCompact, fmtPct } from './dashboard-utils'
 import type { DeliverySummary, InventorySummary, ProfitLoss, CommissionLiability, SalesSummary } from '@/services/reportService'
@@ -73,7 +74,7 @@ export default function DashboardSummaryRow({ deliverySummary: ds, inventorySumm
         <CardContent className="p-4">
           <div className="flex items-center gap-2 mb-3">
             <div className="flex h-7 w-7 items-center justify-center rounded-md bg-yellow-100">
-              <Wallet className="h-3.5 w-3.5 text-yellow-500" />
+              <WalletIcon className="h-3.5 w-3.5 text-yellow-500" />
             </div>
             <span className="text-xs font-medium text-foreground">Commission</span>
           </div>

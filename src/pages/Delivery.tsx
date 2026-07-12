@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
-import { MapPin, Search, X, User, CalendarDays, Phone, Circle, Package, Clock, CheckCircle2, Truck } from 'lucide-react'
+import { CalendarDays, Circle, Package, Clock, CheckCircle2, Truck } from 'lucide-react'
+import { MapPinIcon, SearchIcon, XIcon, UserIcon, PhoneIcon } from '@animateicons/react/lucide'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -189,10 +190,10 @@ export default function Delivery() {
             size="sm" className="h-8 text-xs gap-1.5"
             onClick={() => setUnassignedOnly(!unassignedOnly)}
           >
-            <User className="h-3.5 w-3.5" /> {unassignedOnly ? 'Unassigned' : 'All Deliveries'}
+            <UserIcon className="h-3.5 w-3.5" /> {unassignedOnly ? 'Unassigned' : 'All Deliveries'}
           </Button>
           <div className="relative flex-1 max-w-[240px]">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search orders, customers..."
               value={searchQuery}
@@ -201,7 +202,7 @@ export default function Delivery() {
             />
             {searchQuery && (
               <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                <X className="h-3.5 w-3.5" />
+                <XIcon className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
@@ -295,7 +296,7 @@ export default function Delivery() {
               <p className="text-xs text-muted-foreground mt-0.5">Delivery Detail</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
           {selectedDelivery && (
@@ -316,7 +317,7 @@ export default function Delivery() {
                   <div>
                     <p className="text-xs text-muted-foreground">District</p>
                     <p className="text-xs font-medium flex items-center gap-1 mt-0.5">
-                      <MapPin className="h-3 w-3 text-muted-foreground" />
+                      <MapPinIcon className="h-3 w-3 text-muted-foreground" />
                       {selectedDelivery.district || '—'}
                     </p>
                   </div>
@@ -327,14 +328,14 @@ export default function Delivery() {
                   <div>
                     <p className="text-xs text-muted-foreground">Phone</p>
                     <p className="text-xs font-medium flex items-center gap-1">
-                      <Phone className="h-3 w-3 text-muted-foreground" />
+                      <PhoneIcon className="h-3 w-3 text-muted-foreground" />
                       {selectedDelivery.customerPhone || '—'}
                     </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Driver</p>
                     <p className="text-xs font-medium flex items-center gap-1">
-                      <User className="h-3 w-3 text-muted-foreground" />
+                      <UserIcon className="h-3 w-3 text-muted-foreground" />
                       {selectedDelivery.driverName || 'Unassigned'}
                     </p>
                   </div>
@@ -371,7 +372,7 @@ export default function Delivery() {
                 <div className="flex gap-2 flex-wrap">
                   {selectedDelivery.status === 'PENDING' && (
                     <Button size="sm" onClick={openAssignDriver} data-testid="assign-driver-button">
-                      <User className="h-3.5 w-3.5 mr-1" /> Assign Driver
+                      <UserIcon className="h-3.5 w-3.5 mr-1" /> Assign Driver
                     </Button>
                   )}
                   {selectedDelivery.status === 'ASSIGNED' && (
@@ -433,7 +434,7 @@ export default function Delivery() {
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle className="text-base">Assign Driver</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowAssignDialog(false)}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
           <div className="px-6 py-4 space-y-3">
@@ -473,7 +474,7 @@ export default function Delivery() {
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle className="text-base">Mark as Failed</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowFailureDialog(false)}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
           <div className="px-6 py-4 space-y-3">

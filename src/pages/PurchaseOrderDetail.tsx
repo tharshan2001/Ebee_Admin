@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { ArrowLeft, Loader2, Upload, Trash2, ExternalLink, Pencil, DollarSign } from 'lucide-react'
+import { ArrowLeft, Loader2, Pencil } from 'lucide-react'
+import { UploadIcon, Trash2Icon, ExternalLinkIcon, DollarSignIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -216,12 +217,12 @@ export default function PurchaseOrderDetail() {
           <section className="bg-card border border-border rounded-lg p-5">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <DollarSignIcon className="h-4 w-4 text-muted-foreground" />
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment</h4>
               </div>
               {order.paymentStatus && (order.paymentStatus === 'UNPAID' || order.paymentStatus === 'PARTIALLY_PAID') && (
                 <Button variant="default" size="sm" className="h-7 text-xs gap-1" onClick={openPaymentDialog}>
-                  <DollarSign className="h-3 w-3" /> Record Payment
+                  <DollarSignIcon className="h-3 w-3" /> Record Payment
                 </Button>
               )}
             </div>
@@ -311,7 +312,7 @@ export default function PurchaseOrderDetail() {
                 {uploadingFile ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
                 ) : (
-                  <Upload className="h-3 w-3" />
+                  <UploadIcon className="h-3 w-3" />
                 )}
                 Upload
               </Button>
@@ -330,7 +331,7 @@ export default function PurchaseOrderDetail() {
                         className="text-sm text-foreground hover:text-primary truncate flex items-center gap-1.5"
                       >
                         <span className="truncate">{att.fileName}</span>
-                        <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+                        <ExternalLinkIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
                       </a>
                       {att.fileSize != null && (
                         <span className="text-[10px] text-muted-foreground shrink-0">
@@ -351,7 +352,7 @@ export default function PurchaseOrderDetail() {
                       {deletingAttachment === att.id ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2Icon className="h-3 w-3" />
                       )}
                     </Button>
                   </div>

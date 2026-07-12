@@ -19,16 +19,8 @@ import {
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { EmptyState } from '@/components/ui/empty-state'
-import {
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Clock,
-  CalendarDays,
-  CheckCircle2,
-  Circle,
-  AlertCircle,
-} from 'lucide-react'
+import { Clock, CalendarDays, CheckCircle2, Circle, AlertCircle } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -335,7 +327,7 @@ export default function Calendar() {
               className="mt-3"
               onClick={() => handleNewReminder(format(currentDate, 'yyyy-MM-dd'))}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <PlusIcon className="h-3.5 w-3.5" />
               Add Reminder
             </Button>
           </div>
@@ -421,7 +413,7 @@ export default function Calendar() {
       <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon-sm" onClick={() => navigate('prev')}>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeftIcon className="h-4 w-4" />
           </Button>
           <h2 className="text-lg font-semibold text-foreground min-w-40 text-center font-display">
             {view === 'day'
@@ -429,7 +421,7 @@ export default function Calendar() {
               : format(currentDate, 'MMMM yyyy')}
           </h2>
           <Button variant="ghost" size="icon-sm" onClick={() => navigate('next')}>
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRightIcon className="h-4 w-4" />
           </Button>
           <Button variant="outline" size="sm" onClick={() => updateParams({ date: todayStr() })}>
             Today
@@ -440,10 +432,10 @@ export default function Calendar() {
           {view === 'day' && (
             <div className="flex items-center gap-1 mr-2">
               <Button variant="ghost" size="icon-xs" onClick={() => navigateDay('prev')}>
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <ChevronLeftIcon className="h-3.5 w-3.5" />
               </Button>
               <Button variant="ghost" size="icon-xs" onClick={() => navigateDay('next')}>
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRightIcon className="h-3.5 w-3.5" />
               </Button>
             </div>
           )}
@@ -462,7 +454,7 @@ export default function Calendar() {
             ))}
           </div>
           <Button variant="accent" size="sm" onClick={() => handleNewReminder()}>
-            <Plus className="h-3.5 w-3.5" />
+            <PlusIcon className="h-3.5 w-3.5" />
             New
           </Button>
         </div>

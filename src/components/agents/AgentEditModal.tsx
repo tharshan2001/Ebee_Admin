@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
-import { Upload, X, User, MapPin, FileText, CreditCard } from 'lucide-react'
+import { FileText } from 'lucide-react'
+import { UploadIcon, XIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { toast } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -95,7 +96,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
             <p className="text-xs text-muted-foreground mt-0.5">{agent.fullName} &middot; {agent.agentCode}</p>
           </div>
           <Button variant="ghost" size="icon" className="size-7" onClick={onClose}>
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </Button>
         </div>
 
@@ -110,7 +111,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
           {/* Personal Information (read-only) */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <User className="h-4 w-4 text-muted-foreground" />
+              <UserIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Personal Information</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -134,7 +135,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
           {/* Location & Contact */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <MapPinIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Location & Contact</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -179,7 +180,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
                 <Label className="text-xs text-muted-foreground mb-1.5 block">NIC Document</Label>
                 <input ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
                 <Button type="button" variant="outline" className="h-8 w-full text-xs gap-1.5" onClick={() => nicRef.current?.click()}>
-                  <Upload className="h-3.5 w-3.5" />
+                  <UploadIcon className="h-3.5 w-3.5" />
                   {nicDocument ? nicDocument.name.substring(0, 16) + (nicDocument.name.length > 16 ? '…' : '') : agent.nicDocumentName || 'Upload'}
                 </Button>
               </div>
@@ -191,7 +192,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
           {/* Bank Details */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
+              <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Bank Details</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -211,7 +212,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
             <div className="mt-3">
               <input ref={passbookRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setBankPassbook(e.target.files?.[0] || null)} className="hidden" />
               <Button type="button" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => passbookRef.current?.click()}>
-                <Upload className="h-3.5 w-3.5" />
+                <UploadIcon className="h-3.5 w-3.5" />
                 {bankPassbook ? bankPassbook.name.substring(0, 30) + (bankPassbook.name.length > 30 ? '…' : '') : agent.bankPassbookDocumentName || 'Upload Passbook Document'}
               </Button>
             </div>

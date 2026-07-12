@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'motion/react'
-import { Search, Wallet, CreditCard, Receipt, ArrowUpRight, X, Loader2 } from 'lucide-react'
+import { Receipt, ArrowUpRight, Loader2 } from 'lucide-react'
+import { SearchIcon, WalletIcon, CreditCardIcon, XIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -192,10 +193,10 @@ export default function CustomerDues() {
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
       <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={Wallet} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Outstanding" value={formatCurrency(totalOutstanding)} />
+          <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Outstanding" value={formatCurrency(totalOutstanding)} />
          </motion.div>
          <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={CreditCard} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Customers with Dues" value={String(customers.length)} />
+          <MetricCard icon={() => <KpiSquircleIcon icon={CreditCardIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Customers with Dues" value={String(customers.length)} />
          </motion.div>
          <motion.div variants={staggerItem}>
           <MetricCard icon={() => <KpiSquircleIcon icon={Receipt} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Average Due" value={formatCurrency(avgDue)} />
@@ -205,7 +206,7 @@ export default function CustomerDues() {
       <Card>
         <CardContent className="p-4 sm:p-6 space-y-4">
           <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search by name or phone..."
               value={search}
@@ -217,7 +218,7 @@ export default function CustomerDues() {
           {loading ? (
             <SkeletonTable rows={5} />
           ) : filtered.length === 0 ? (
-            <EmptyState icon={Wallet} title="No dues" description={search ? 'No customers match your search' : 'All customers are paid up'} />
+            <EmptyState icon={WalletIcon} title="No dues" description={search ? 'No customers match your search' : 'All customers are paid up'} />
           ) : (
             <div className="overflow-x-auto">
               <Table>

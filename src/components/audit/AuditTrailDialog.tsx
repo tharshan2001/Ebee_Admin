@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Activity, LogIn, LogOut, Plus, RotateCcw, Ban, XCircle, Truck, Coins, RefreshCw, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { LogIn, LogOut, RotateCcw, Ban, XCircle, Truck, Coins, RefreshCw, Loader2 } from 'lucide-react'
+import { ActivityIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { auditLogService, type AuditLogEntry } from '@/services/auditLogService'
@@ -14,7 +15,7 @@ function getActionMeta(action: string) {
   const upper = action.toUpperCase()
   if (['LOGIN'].includes(upper)) return { icon: LogIn, color: 'text-blue-600 bg-blue-100' }
   if (['LOGOUT'].includes(upper)) return { icon: LogOut, color: 'text-gray-600 bg-gray-100' }
-  if (['CREATE', 'DRIVER_CREATE', 'AGENT_APPROVE', 'AGENT_ACTIVATE'].includes(upper)) return { icon: Plus, color: 'text-green-600 bg-green-100' }
+  if (['CREATE', 'DRIVER_CREATE', 'AGENT_APPROVE', 'AGENT_ACTIVATE'].includes(upper)) return { icon: PlusIcon, color: 'text-green-600 bg-green-100' }
   if (['DELETE', 'AGENT_REJECT', 'AGENT_DEACTIVATE'].includes(upper)) return { icon: XCircle, color: 'text-red-600 bg-red-100' }
   if (['UPDATE', 'DRIVER_UPDATE'].includes(upper)) return { icon: RefreshCw, color: 'text-indigo-600 bg-indigo-100' }
   if (['STATUS_CHANGE', 'DELIVERY_STATUS_CHANGE', 'DRIVER_AVAILABILITY_CHANGE'].includes(upper)) return { icon: Truck, color: 'text-amber-600 bg-amber-100' }
@@ -22,7 +23,7 @@ function getActionMeta(action: string) {
   if (['PASSWORD_RESET', 'PASSWORD_CHANGE', 'FORGOT_PASSWORD'].includes(upper)) return { icon: RotateCcw, color: 'text-orange-600 bg-orange-100' }
   if (['COMMISSION_APPROVE', 'COMMISSION_PROCESS', 'COMMISSION_PAY'].includes(upper)) return { icon: Coins, color: 'text-emerald-600 bg-emerald-100' }
   if (['COMMISSION_CANCEL', 'COMMISSION_REJECT'].includes(upper)) return { icon: Ban, color: 'text-rose-600 bg-rose-100' }
-  return { icon: Activity, color: 'text-gray-600 bg-gray-100' }
+  return { icon: ActivityIcon, color: 'text-gray-600 bg-gray-100' }
 }
 
 function timeAgo(dateStr: string): string {
@@ -98,7 +99,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
             </div>
           ) : logs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Activity className="mb-3 h-8 w-8 text-muted-foreground" />
+              <ActivityIcon className="mb-3 h-8 w-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">No audit trail entries found.</p>
             </div>
           ) : (
@@ -143,7 +144,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
               disabled={logPage === 0 || logLoading}
               onClick={() => fetchAuditLogs(logPage - 1)}
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeftIcon className="h-3.5 w-3.5" />
             </Button>
             <Button
               variant="ghost"
@@ -152,7 +153,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
               disabled={logPage >= logTotalPages - 1 || logLoading}
               onClick={() => fetchAuditLogs(logPage + 1)}
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRightIcon className="h-3.5 w-3.5" />
             </Button>
           </div>
         </div>

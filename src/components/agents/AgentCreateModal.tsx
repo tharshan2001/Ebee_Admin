@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { Upload, X, User, MapPin, CreditCard, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
+import { UploadIcon, XIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { toast } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -113,7 +114,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
             <p className="text-xs text-muted-foreground mt-0.5">Fill in the agent details below</p>
           </div>
           <Button variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } }}>
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </Button>
         </div>
 
@@ -128,7 +129,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
           {/* Personal Information */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <User className="h-4 w-4 text-muted-foreground" />
+              <UserIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Personal Information</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -152,7 +153,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
           {/* Location & Contact */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <MapPinIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Location & Contact</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -197,7 +198,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
                 <Label className="text-xs text-muted-foreground mb-1.5 block">NIC Document</Label>
                 <input ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
                 <Button type="button" variant="outline" className="h-8 w-full text-xs gap-1.5" onClick={() => nicRef.current?.click()}>
-                  <Upload className="h-3.5 w-3.5" />
+                  <UploadIcon className="h-3.5 w-3.5" />
                   {nicDocument ? nicDocument.name.substring(0, 16) + (nicDocument.name.length > 16 ? '…' : '') : 'Upload'}
                 </Button>
               </div>
@@ -209,7 +210,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
           {/* Bank Details */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
+              <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Bank Details</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -229,7 +230,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
             <div className="mt-3">
               <input ref={passbookRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setBankPassbook(e.target.files?.[0] || null)} className="hidden" />
               <Button type="button" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => passbookRef.current?.click()}>
-                <Upload className="h-3.5 w-3.5" />
+                <UploadIcon className="h-3.5 w-3.5" />
                 {bankPassbook ? bankPassbook.name.substring(0, 30) + (bankPassbook.name.length > 30 ? '…' : '') : 'Upload Passbook Document'}
               </Button>
             </div>

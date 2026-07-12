@@ -16,7 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
-import { DollarSign, Search, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, XCircle, Play, CreditCard, Wallet, Users, UserCheck, Clock, ShieldCheck, CheckCheck, Coins } from 'lucide-react';
+import { ArrowLeft, ArrowRight, XCircle, Clock, Coins } from 'lucide-react'
+import { DollarSignIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlayIcon, CreditCardIcon, WalletIcon, UsersIcon, UserCheckIcon, ShieldCheckIcon, CheckCheckIcon } from '@animateicons/react/lucide';
 
 const STATUS_BADGES: Record<string, { variant: "success" | "warning" | "error" | "info" | "neutral"; label: string }> = {
   CALCULATED: { variant: 'info', label: 'Calculated' },
@@ -277,7 +278,7 @@ export default function Commissions() {
         <div className="shrink-0 pb-4 space-y-3 border-b border-border">
           <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}
@@ -290,10 +291,10 @@ export default function Commissions() {
 
            <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <motion.div>
-              <MetricCard icon={() => <KpiSquircleIcon icon={Users} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={agents.length} />
+              <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={agents.length} />
             </motion.div>
             <motion.div>
-              <MetricCard icon={() => <KpiSquircleIcon icon={UserCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active Agents" value={totalActive} />
+              <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active Agents" value={totalActive} />
             </motion.div>
             <motion.div>
               <MetricCard icon={() => <KpiSquircleIcon icon={DollarSign} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
@@ -319,7 +320,7 @@ export default function Commissions() {
                 <tbody className="[&_tr:last-child]:border-0">
                   {paginatedAgents.length === 0 ? (
                     <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell colSpan={6}><EmptyState icon={Users} title="No agents found" size="sm" /></TableCell>
+                      <TableCell colSpan={6}><EmptyState icon={UsersIcon} title="No agents found" size="sm" /></TableCell>
                     </tr>
                   ) : paginatedAgents.map((agent) => (
                     <tr key={agent.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
@@ -358,7 +359,7 @@ export default function Commissions() {
             </p>
             <div className="flex items-center gap-1">
               <Button variant="outline" size="sm" onClick={() => setAgentPage(Math.max(1, agentPage - 1))} disabled={agentPage === 1} className="h-8">
-                <ChevronLeft className="size-4" /> Previous
+                <ChevronLeftIcon className="size-4" /> Previous
               </Button>
               {(() => {
                 const pages: (number | string)[] = [];
@@ -384,7 +385,7 @@ export default function Commissions() {
                 );
               })()}
               <Button variant="outline" size="sm" onClick={() => setAgentPage(Math.min(agentTotalPages, agentPage + 1))} disabled={agentPage === agentTotalPages} className="h-8">
-                Next <ChevronRight className="size-4" />
+                Next <ChevronRightIcon className="size-4" />
               </Button>
             </div>
           </div>
@@ -420,7 +421,7 @@ export default function Commissions() {
           </div>
           {(pendingPayment?.processingCount ?? 0) > 0 && (
             <Button variant="outline" size="sm" onClick={() => { setSelectedPayIds([]); setDialogView('select'); setPayResult(null); setPayDialogOpen(true); }} className="gap-1">
-              <CreditCard className="size-3.5" /> Pay Batch
+              <CreditCardIcon className="size-3.5" /> Pay Batch
             </Button>
           )}
         </div>
@@ -430,10 +431,10 @@ export default function Commissions() {
             <MetricCard icon={() => <KpiSquircleIcon icon={Clock} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={ShieldCheck} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={ShieldCheckIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Wallet} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
            </motion.div>
            <motion.div>
             <MetricCard icon={() => <KpiSquircleIcon icon={CheckCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
@@ -491,13 +492,13 @@ export default function Commissions() {
                           )}
                           {c.status === 'APPROVED' && (
                             <Button variant="ghost" size="sm" onClick={() => handleAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                              <Play className="size-3.5 text-purple-600" />
+                              <PlayIcon className="size-3.5 text-purple-600" />
                               <span className="text-[10px] leading-none text-purple-600 font-medium">Process</span>
                             </Button>
                           )}
                           {c.status === 'PROCESSING' && (
                             <Button variant="ghost" size="sm" onClick={() => handleAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                              <CreditCard className="size-3.5 text-emerald-600" />
+                              <CreditCardIcon className="size-3.5 text-emerald-600" />
                               <span className="text-[10px] leading-none text-emerald-600 font-medium">Pay</span>
                             </Button>
                           )}
@@ -520,7 +521,7 @@ export default function Commissions() {
           </p>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" onClick={() => setCommissionPage(Math.max(1, commissionPage - 1))} disabled={commissionPage === 1} className="h-8">
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {(() => {
               const pages: (number | string)[] = [];
@@ -546,7 +547,7 @@ export default function Commissions() {
               );
             })()}
             <Button variant="outline" size="sm" onClick={() => setCommissionPage(Math.min(commissionTotalPages, commissionPage + 1))} disabled={commissionPage === commissionTotalPages} className="h-8">
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>

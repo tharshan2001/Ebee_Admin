@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, X, Check, Loader2, Package, ArrowLeft } from 'lucide-react'
+import { Loader2, Package, ArrowLeft } from 'lucide-react'
+import { PlusIcon, XIcon, CheckIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { supplierService, type SupplierResponse } from '../services/supplierService'
@@ -257,7 +258,7 @@ export default function PurchaseOrderNew() {
                           <span className="font-medium truncate">{s.name}</span>
                           {s.contactPerson && <span className="text-muted-foreground shrink-0">({s.contactPerson})</span>}
                           {s.phone && <span className="text-muted-foreground shrink-0 ml-auto">{s.phone}</span>}
-                          {supplierId === s.id && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                          {supplierId === s.id && <CheckIcon className="h-3 w-3 ml-1 text-primary shrink-0" />}
                         </button>
                       ))
                     )}
@@ -266,7 +267,7 @@ export default function PurchaseOrderNew() {
               </div>
               {supplierId && selectedSupplierName && (
                 <p className="text-xs text-brand-green mt-1 flex items-center gap-1">
-                  <Check className="h-3 w-3" /> {selectedSupplierName}
+                  <CheckIcon className="h-3 w-3" /> {selectedSupplierName}
                 </p>
               )}
             </div>
@@ -331,7 +332,7 @@ export default function PurchaseOrderNew() {
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items *</span>
               </div>
               <Button type="button" variant="outline" size="sm" onClick={handleAddLine} className="h-7 text-xs gap-1">
-                <Plus className="h-3 w-3" /> Add Item
+                <PlusIcon className="h-3 w-3" /> Add Item
               </Button>
             </div>
             <div className="space-y-2">
@@ -367,7 +368,7 @@ export default function PurchaseOrderNew() {
                               <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                               <span className="font-medium truncate">{p.name}</span>
                               <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
-                              {item.productId === p.id && <Check className="h-3 w-3 ml-auto text-primary shrink-0" />}
+                              {item.productId === p.id && <CheckIcon className="h-3 w-3 ml-auto text-primary shrink-0" />}
                             </button>
                           ))
                         )}
@@ -401,7 +402,7 @@ export default function PurchaseOrderNew() {
                       : '—'}
                   </div>
                   <button type="button" onClick={() => handleRemoveLine(idx)} className="text-destructive hover:text-destructive/80 mt-2.5 shrink-0">
-                    <X className="w-4 h-4" />
+                    <XIcon className="w-4 h-4" />
                   </button>
                 </div>
               ))}

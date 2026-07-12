@@ -1,4 +1,5 @@
-import { Users, UserCheck, XCircle, Receipt, ShoppingCart } from 'lucide-react'
+import { XCircle, Receipt } from 'lucide-react'
+import { UsersIcon, UserCheckIcon, ShoppingCartIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
@@ -34,8 +35,8 @@ export default function DashboardCustomerRow({ customerSummary: cs, orderSummary
         <CardHeader><CardTitle>Customer</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4">
-            <MiniStat title="Customers" value={String(cs?.totalCustomers ?? 0)} icon={Users} color="bg-indigo-500" />
-            <MiniStat title="Repeat Rate" value={cs ? fmtPct(cs.repeatRate) : '0%'} icon={UserCheck} color="bg-teal-500" />
+            <MiniStat title="Customers" value={String(cs?.totalCustomers ?? 0)} icon={UsersIcon} color="bg-indigo-500" />
+            <MiniStat title="Repeat Rate" value={cs ? fmtPct(cs.repeatRate) : '0%'} icon={UserCheckIcon} color="bg-teal-500" />
             <MiniStat title="Cancellation" value={os ? fmtPct(os.cancellationRate) : '0%'} icon={XCircle} color="bg-slate-600" />
             <MiniStat title="Avg Order Value" value={s ? `LKR ${fmt(s.averageOrderValue)}` : 'LKR 0'} icon={Receipt} color="bg-violet-500" />
           </div>
@@ -46,7 +47,7 @@ export default function DashboardCustomerRow({ customerSummary: cs, orderSummary
         <CardHeader><CardTitle>Today{'’'}s Orders</CardTitle></CardHeader>
         <CardContent className="p-0">
           {todayOrders.length === 0 ? (
-            <div className="p-6"><EmptyState icon={ShoppingCart} title="No orders today" /></div>
+            <div className="p-6"><EmptyState icon={ShoppingCartIcon} title="No orders today" /></div>
           ) : (
             <Table>
               <TableHeader>

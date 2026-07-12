@@ -11,7 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { X, Trash2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { XIcon, Trash2Icon } from '@animateicons/react/lucide'
 import { toast } from '@/lib/toast'
 import { reminderService } from '@/services/reminderService'
 import type { Reminder, CreateReminderRequest, ReminderPriority } from '@/types/reminder'
@@ -152,7 +153,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
             </p>
           </div>
           <Button variant="ghost" size="icon" className="size-7" onClick={() => onOpenChange(false)}>
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </Button>
         </div>
 
@@ -250,7 +251,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
               disabled={deleting}
               className="mr-auto"
             >
-              {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2Icon className="h-3.5 w-3.5" />}
               Delete
             </Button>
           )}

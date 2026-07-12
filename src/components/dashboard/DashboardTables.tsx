@@ -1,4 +1,5 @@
-import { Users, Trophy, Activity, Download, BarChart3 } from 'lucide-react'
+import { Trophy, BarChart3 } from 'lucide-react'
+import { UsersIcon, ActivityIcon, DownloadIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
@@ -56,12 +57,12 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
           title="Export PDF"
           aria-label="Export Top Customers as PDF"
         >
-          <Download className="h-3.5 w-3.5" />
+          <DownloadIcon className="h-3.5 w-3.5" />
         </button>
         <CardHeader><CardTitle>Top Customers</CardTitle></CardHeader>
         <CardContent className="p-0">
           {topCustomers.length === 0 ? (
-            <div className="p-6"><EmptyState icon={Users} title="No customer data" /></div>
+            <div className="p-6"><EmptyState icon={UsersIcon} title="No customer data" /></div>
           ) : (
             <Table>
               <TableHeader>
@@ -138,12 +139,12 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
             title="Export PDF"
             aria-label="Export Activity Audit as PDF"
           >
-            <Download className="h-3.5 w-3.5" />
+            <DownloadIcon className="h-3.5 w-3.5" />
           </button>
           <CardHeader><CardTitle>Activity &nbsp;<span className="text-muted-foreground font-normal">({aa?.totalActions ?? 0} actions)</span></CardTitle></CardHeader>
           <CardContent className="p-0">
             {!aa || aa.actionBreakdown.length === 0 ? (
-              <div className="p-6"><EmptyState icon={Activity} title="No activity data" /></div>
+              <div className="p-6"><EmptyState icon={ActivityIcon} title="No activity data" /></div>
             ) : (
               <Table>
                 <TableHeader>
@@ -175,7 +176,7 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
             title="Export PDF"
             aria-label="Export Delivery Failures as PDF"
           >
-            <Download className="h-3.5 w-3.5" />
+            <DownloadIcon className="h-3.5 w-3.5" />
           </button>
           <CardHeader><CardTitle>Delivery Failures</CardTitle></CardHeader>
           <CardContent className="p-0">

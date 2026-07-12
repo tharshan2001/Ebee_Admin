@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from '@/lib/toast'
 import { Badge } from '@/components/ui/badge'
-import { Plus, Search, UserCog, Shield, ShieldOff, Pencil } from 'lucide-react'
+import { Shield, ShieldOff, Pencil } from 'lucide-react'
+import { PlusIcon, SearchIcon, UserCogIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -128,7 +129,7 @@ export default function AdminManagement() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search admins..."
             value={search}
@@ -137,7 +138,7 @@ export default function AdminManagement() {
           />
         </div>
         <Button onClick={() => setShowCreateDialog(true)} className="gap-2">
-          <Plus className="h-4 w-4" />
+          <PlusIcon className="h-4 w-4" />
           Create Admin
         </Button>
       </div>
@@ -148,7 +149,7 @@ export default function AdminManagement() {
             <SkeletonTable rows={5} />
           ) : filtered.length === 0 ? (
             <EmptyState
-              icon={UserCog}
+              icon={UserCogIcon}
               title="No admin users found"
               description={search ? 'Try a different search term' : 'Create your first admin user'}
               action={

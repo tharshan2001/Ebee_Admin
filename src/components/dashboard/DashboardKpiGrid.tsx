@@ -2,7 +2,8 @@ import { motion } from 'motion/react'
 import { staggerItem } from '@/lib/animation'
 import { MetricCard } from '@/components/ui/metric-card'
 import { KpiSquircleIcon } from './KpiSquircleIcon'
-import { Wallet, ShoppingCart, Archive, Cookie } from 'lucide-react'
+import { Archive, Cookie } from 'lucide-react'
+import { WalletIcon, ShoppingCartIcon } from '@animateicons/react/lucide'
 import { fmtCompact } from './dashboard-utils'
 import type { SalesSummary, InventorySummary } from '@/services/reportService'
 
@@ -26,11 +27,11 @@ export default function DashboardKpiGrid({ salesSummary: s, prevSalesSummary, in
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       {[{
         title: 'Total Revenue', value: s ? fmtCompact(s.totalRevenue) : 'LKR 0',
-        icon: () => <KpiSquircleIcon icon={Wallet} gradient="from-emerald-400 to-emerald-600" />,
+        icon: () => <KpiSquircleIcon icon={WalletIcon} gradient="from-emerald-400 to-emerald-600" />,
         change: s ? pctChange(s.totalRevenue, prevSalesSummary?.totalRevenue ?? 0) : undefined,
       }, {
         title: 'Total Orders', value: s ? String(s.totalOrders) : '0',
-        icon: () => <KpiSquircleIcon icon={ShoppingCart} gradient="from-blue-400 to-blue-600" />,
+        icon: () => <KpiSquircleIcon icon={ShoppingCartIcon} gradient="from-blue-400 to-blue-600" />,
         change: s ? pctChange(s.totalOrders, prevSalesSummary?.totalOrders ?? 0) : undefined,
       }, {
         title: 'Stock Value', value: inv ? fmtCompact(inv.totalStockValue) : '0',

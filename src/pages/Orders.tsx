@@ -24,7 +24,8 @@ import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { Plus, Search, ExternalLink, X, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Check, Package, FileText, Users, User, ShoppingCart, TriangleAlert, Tag, Shield, TrendingDown, Loader2, Receipt, Wallet, Filter, Play, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react';
+import { ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Package, FileText, Tag, Shield, Loader2, Receipt, Filter, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react'
+import { PlusIcon, SearchIcon, ExternalLinkIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, UsersIcon, UserIcon, ShoppingCartIcon, TriangleAlertIcon, TrendingDownIcon, WalletIcon, PlayIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils';
 import { downloadBlob } from '@/lib/download';
 import { motion, useReducedMotion } from 'motion/react'
@@ -61,13 +62,13 @@ const ITEMS_PER_PAGE = 10
 
 const FULFILLMENT_STYLES: Record<OrderStatus, { icon: React.ComponentType<{ className?: string }>; bg: string; text: string; label: string }> = {
   PENDING:      { icon: Clock,          bg: '#FAEEDA', text: '#633806', label: 'Pending' },
-  CONFIRMED:    { icon: Check,          bg: '#E0F2F1', text: '#004D40', label: 'Confirmed' },
-  PROCESSING:   { icon: Play,           bg: '#F0EDFA', text: '#4A2C8A', label: 'Processing' },
+  CONFIRMED:    { icon: CheckIcon,          bg: '#E0F2F1', text: '#004D40', label: 'Confirmed' },
+  PROCESSING:   { icon: PlayIcon,           bg: '#F0EDFA', text: '#4A2C8A', label: 'Processing' },
   SHIPPED:      { icon: Truck,          bg: '#E6F1FB', text: '#0C447C', label: 'Shipped' },
   DELIVERED:    { icon: CheckCircle,    bg: '#EAF3DE', text: '#27500A', label: 'Delivered' },
   CANCELLED:    { icon: XCircle,        bg: '#FCEBEB', text: '#791F1F', label: 'Cancelled' },
   RETURNED:     { icon: Undo2,          bg: '#FCEBEB', text: '#791F1F', label: 'Returned' },
-  FAILED:       { icon: TriangleAlert,  bg: '#FCEBEB', text: '#791F1F', label: 'Failed' },
+  FAILED:       { icon: TriangleAlertIcon,  bg: '#FCEBEB', text: '#791F1F', label: 'Failed' },
 };
 
 const FULFILLMENT_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
@@ -698,7 +699,7 @@ export default function Orders() {
       <div className="shrink-0 pb-6 space-y-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search orders..."
@@ -773,7 +774,7 @@ export default function Orders() {
             <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
           ) : null}
           <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
-            <Plus className="h-3.5 w-3.5" /> Create Order
+            <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>
 
@@ -792,7 +793,7 @@ export default function Orders() {
         {filteredOrders.length === 0 ? (
           (searchOrder || periodFilter || searchParams.get('status'))
             ? <EmptyState icon={Search} title="No orders match your filter" description="Try adjusting your search or filter criteria" />
-            : <EmptyState icon={ShoppingCart} title="No orders yet" description="Create your first order to get started" />
+            : <EmptyState icon={ShoppingCartIcon} title="No orders yet" description="Create your first order to get started" />
         ) : (
           <div className="overflow-hidden rounded-xl border border-border/50">
             <Table>
@@ -869,13 +870,13 @@ export default function Orders() {
                           <>
                             <div className="flex flex-col items-center gap-0.5">
                               <Button size="icon-sm" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'CONFIRMED') }} data-testid="row-confirm-button">
-                                <Check className="size-3.5" />
+                                <CheckIcon className="size-3.5" />
                               </Button>
                               <span className="text-[9px] text-muted-foreground">Confirm</span>
                             </div>
                             <div className="flex flex-col items-center gap-0.5">
                               <Button size="icon-sm" variant="destructive" onClick={() => { setViewingOrder(order); handleCancelOrder(order.id) }} data-testid="row-cancel-button">
-                                <X className="size-3.5" />
+                                <XIcon className="size-3.5" />
                               </Button>
                               <span className="text-[9px] text-muted-foreground">Cancel</span>
                             </div>
@@ -884,7 +885,7 @@ export default function Orders() {
                         {order.status === 'CONFIRMED' && (
                           <div className="flex flex-col items-center gap-0.5">
                             <Button size="icon-sm" variant="outline" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'PROCESSING') }} data-testid="row-process-button">
-                              <Play className="size-3.5" />
+                              <PlayIcon className="size-3.5" />
                             </Button>
                             <span className="text-[9px] text-muted-foreground">Process</span>
                           </div>
@@ -899,7 +900,7 @@ export default function Orders() {
                         )}
                         <div className="flex flex-col items-center gap-0.5">
                           <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'view'); next.set('orderId', order.id); return next }) }} data-testid="view-order-button">
-                            <ExternalLink className="size-3.5" />
+                            <ExternalLinkIcon className="size-3.5" />
                           </Button>
                           <span className="text-[9px] text-muted-foreground">View</span>
                         </div>
@@ -933,7 +934,7 @@ export default function Orders() {
               }}
               className="h-8"
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeftIcon className="size-4" /> Previous
             </Button>
             {getPageNumbers().map((p, i) =>
               typeof p === 'string' ? (
@@ -969,7 +970,7 @@ export default function Orders() {
               }}
               className="h-8"
             >
-              Next <ChevronRight className="size-4" />
+              Next <ChevronRightIcon className="size-4" />
             </Button>
           </div>
         </div>
@@ -984,7 +985,7 @@ export default function Orders() {
               <p className="text-xs text-muted-foreground mt-0.5">Select an agent, customer, and products</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedCreateChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) closeModal(); } else { closeModal(); } }}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
 
@@ -1046,7 +1047,7 @@ export default function Orders() {
                               <span className="ml-2 text-xs text-muted-foreground">Searching agents...</span>
                             </div>
                           ) : searchedAgents.length === 0 && agentSearch.trim() ? (
-                            <EmptyState icon={Users} title="No agents found" size="sm" />
+                            <EmptyState icon={UsersIcon} title="No agents found" size="sm" />
                           ) : searchedAgents.length === 0 && !agentSearch.trim() ? (
                             <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search agents...</p>
                           ) : searchedAgents.map(a => (
@@ -1065,7 +1066,7 @@ export default function Orders() {
                             >
                               <span className="font-medium">{a.agentCode}</span>
                               <span className="text-muted-foreground">- {a.fullName}</span>
-                              {formData.agentCode === a.agentCode && <Check className="h-3 w-3 ml-auto text-primary" />}
+                              {formData.agentCode === a.agentCode && <CheckIcon className="h-3 w-3 ml-auto text-primary" />}
                             </button>
                           ))}
                         </div>
@@ -1110,7 +1111,7 @@ export default function Orders() {
                             <span className="ml-2 text-xs text-muted-foreground">Searching customers...</span>
                           </div>
                         ) : searchedCustomers.length === 0 && customerSearch.trim() ? (
-                          <EmptyState icon={User} title="No customers found" size="sm" />
+                          <EmptyState icon={UserIcon} title="No customers found" size="sm" />
                         ) : searchedCustomers.length === 0 && !customerSearch.trim() ? (
                           <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search customers...</p>
                         ) : searchedCustomers.map(c => (
@@ -1130,7 +1131,7 @@ export default function Orders() {
                           >
                             <span className="font-medium">{c.firstName} {c.lastName}</span>
                             <span className="text-muted-foreground">- {c.phoneNumber}</span>
-                            {selectedCustomerId === c.id && <Check className="h-3 w-3 ml-auto text-primary" />}
+                            {selectedCustomerId === c.id && <CheckIcon className="h-3 w-3 ml-auto text-primary" />}
                           </button>
                         ))}
                       </div>
@@ -1143,7 +1144,7 @@ export default function Orders() {
             {/* Payment Method */}
             <section>
               <div className="flex items-center gap-2 mb-3">
-                <Wallet className="h-4 w-4 text-muted-foreground" />
+                <WalletIcon className="h-4 w-4 text-muted-foreground" />
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Method</span>
               </div>
               <div className={`grid ${formData.paymentMethod === 'CREDIT' ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
@@ -1194,7 +1195,7 @@ export default function Orders() {
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1" data-testid="add-product-button">
-                  <Plus className="h-3.5 w-3.5" /> Add Product
+                  <PlusIcon className="h-3.5 w-3.5" /> Add Product
                 </Button>
               </div>
               {outOfStockCount > 0 && (
@@ -1271,7 +1272,7 @@ export default function Orders() {
                                   <span className="font-medium truncate">{p.name}</span>
                                   <span className="text-muted-foreground shrink-0">({p.itemCode})</span>
                                   <span className="text-muted-foreground ml-auto shrink-0 tabular-nums">Stock: {p.inventory?.availableQuantity || 0}</span>
-                                  {item.productItemCode === p.itemCode && <Check className="h-3 w-3 ml-1 text-primary shrink-0" />}
+                                  {item.productItemCode === p.itemCode && <CheckIcon className="h-3 w-3 ml-1 text-primary shrink-0" />}
                                 </div>
                                 {p.specifications && p.specifications.length > 0 && (
                                   <div className="flex gap-2 flex-wrap ml-9">
@@ -1306,7 +1307,7 @@ export default function Orders() {
                         onClick={() => handleRemoveItem(idx)}
                         className="text-destructive hover:text-destructive/80 mt-2"
                       >
-                        <X className="w-4 h-4" />
+                        <XIcon className="w-4 h-4" />
                       </button>
                     </div>
                     {selectedProduct && (
@@ -1412,7 +1413,7 @@ export default function Orders() {
 
                         {!hasMaxDiscount && item.applyDiscount && (
                           <p className="text-xs text-amber-700 inline-flex items-center gap-1">
-                            <TriangleAlert className="h-3 w-3" /> No discount cap is set for this product. The order will be rejected unless a cap is configured.
+                            <TriangleAlertIcon className="h-3 w-3" /> No discount cap is set for this product. The order will be rejected unless a cap is configured.
                           </p>
                         )}
                       </div>
@@ -1432,7 +1433,7 @@ export default function Orders() {
                 <Separator />
                 <section>
                   <div className="flex items-center gap-2 mb-2">
-                    <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                    <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Summary</span>
                   </div>
                   <div className="rounded-lg border border-border bg-muted/20 px-4 py-3 space-y-1.5 text-xs">
@@ -1445,7 +1446,7 @@ export default function Orders() {
                     {orderSummary.totalSavings > 0 && (
                       <div className="flex justify-between text-emerald-700">
                         <span className="inline-flex items-center gap-1">
-                          <TrendingDown className="h-3 w-3" /> Total savings
+                          <TrendingDownIcon className="h-3 w-3" /> Total savings
                         </span>
                         <span className="tabular-nums font-semibold">
                           − LKR {orderSummary.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1514,7 +1515,7 @@ export default function Orders() {
               )}
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
 
@@ -1559,7 +1560,7 @@ export default function Orders() {
                         </div>
                         <div className="flex justify-between text-emerald-700">
                           <span className="inline-flex items-center gap-1">
-                            <TrendingDown className="h-3 w-3" /> Total Savings
+                            <TrendingDownIcon className="h-3 w-3" /> Total Savings
                           </span>
                           <span className="font-semibold text-right tabular-nums">
                             − LKR {totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1707,7 +1708,7 @@ export default function Orders() {
                           <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-1.5">
                             <p className="text-emerald-700/80 text-[10px] uppercase tracking-wider">You Save</p>
                             <p className="font-semibold text-emerald-700 tabular-nums inline-flex items-center gap-1">
-                              <TrendingDown className="h-2.5 w-2.5" />
+                              <TrendingDownIcon className="h-2.5 w-2.5" />
                               LKR {itemSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </p>
                           </div>
@@ -1738,7 +1739,7 @@ export default function Orders() {
               {/* Payment Info */}
               <section>
                 <div className="flex items-center gap-2 mb-3">
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
+                  <WalletIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Info</span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
@@ -1791,10 +1792,10 @@ export default function Orders() {
               {/* Agent Info */}
               <details className="group">
                 <summary className="flex items-center gap-2 mb-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <UsersIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Agent Info</span>
                   {orderAgent && <span className="text-xs text-muted-foreground ml-auto">{orderAgent.fullName}</span>}
-                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
+                  <ChevronRightIcon className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
                 </summary>
                 {orderDetailLoading && !orderAgent && viewingOrder.agentId ? (
                   <SkeletonTable rows={3} />
@@ -1849,10 +1850,10 @@ export default function Orders() {
               {/* Customer Info */}
               <details className="group">
                 <summary className="flex items-center gap-2 mb-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-                  <User className="h-4 w-4 text-muted-foreground" />
+                  <UserIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Customer Info</span>
                   {orderCustomer && <span className="text-xs text-muted-foreground ml-auto">{orderCustomer.firstName} {orderCustomer.lastName}</span>}
-                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
+                  <ChevronRightIcon className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
                 </summary>
                 {orderDetailLoading && !orderCustomer && viewingOrder.customerId ? (
                   <SkeletonTable rows={3} />
@@ -1948,7 +1949,7 @@ export default function Orders() {
                 )}
                 {isAdmin && viewingOrder.paymentStatus !== 'PAID' && viewingOrder.status !== 'CANCELLED' && viewingOrder.status !== 'RETURNED' && (
                   <Button size="sm" variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 hover:text-indigo-800" data-testid="record-payment-button" onClick={() => { setRecordPaymentOpen(true); setRecordPaymentAmount(''); setRecordPaymentMethod('CASH'); }}>
-                    <Wallet className="size-3.5" /> Record Payment
+                    <WalletIcon className="size-3.5" /> Record Payment
                   </Button>
                 )}
               </div>
@@ -1970,7 +1971,7 @@ export default function Orders() {
               )}
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setRecordPaymentOpen(false)}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
           <div className="px-6 py-5 space-y-4">

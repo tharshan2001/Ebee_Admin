@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react';
+import { useTourStep } from '@/hooks/useTourStep'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { commissionService, type CommissionResponse, type PendingPaymentResponse, type PayBatchResponse } from '../services/commissionService';
@@ -32,6 +33,7 @@ const AGENTS_PER_PAGE = 10;
 const COMMISSIONS_PER_PAGE = 10;
 
 export default function Commissions() {
+  useTourStep('/commissions')
   const { agentId: agentIdParam } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -297,12 +299,12 @@ export default function Commissions() {
               <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active Agents" value={totalActive} />
             </motion.div>
             <motion.div>
-              <MetricCard icon={() => <KpiSquircleIcon icon={DollarSign} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+              <MetricCard icon={() => <KpiSquircleIcon icon={DollarSignIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
             </motion.div>
           </motion.div>
         </div>
 
-        <div className="flex-1 overflow-y-auto min-h-0">
+        <div data-tour="commissions-breakdown" className="flex-1 overflow-y-auto min-h-0">
           <Card className="border-0 overflow-visible">
             <CardContent className="p-0">
               <Table>
@@ -437,7 +439,7 @@ export default function Commissions() {
             <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCheck} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           </motion.div>
         </motion.div>
       </div>

@@ -31,6 +31,7 @@ import { downloadBlob } from '@/lib/download';
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useAuthStore } from '@/stores/authStore'
+import { useTourStep } from '@/hooks/useTourStep'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },
@@ -83,6 +84,7 @@ const FULFILLMENT_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "er
 };
 
 export default function Orders() {
+  useTourStep('/orders')
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get('mode');
   const orderIdParam = searchParams.get('orderId');
@@ -697,7 +699,7 @@ export default function Orders() {
     <div className="flex flex-col h-full overflow-hidden p-6">
       {/* Header */}
       <div className="shrink-0 pb-6 space-y-4 border-b border-border">
-        <div className="flex items-center gap-3">
+        <div data-tour="orders-filters" className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
@@ -792,10 +794,10 @@ export default function Orders() {
       <div className="flex-1 overflow-y-auto min-h-0">
         {filteredOrders.length === 0 ? (
           (searchOrder || periodFilter || searchParams.get('status'))
-            ? <EmptyState icon={Search} title="No orders match your filter" description="Try adjusting your search or filter criteria" />
+            ? <EmptyState icon={SearchIcon} title="No orders match your filter" description="Try adjusting your search or filter criteria" />
             : <EmptyState icon={ShoppingCartIcon} title="No orders yet" description="Create your first order to get started" />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border/50">
+          <div data-tour="orders-status" className="overflow-hidden rounded-xl border border-border/50">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
@@ -805,7 +807,7 @@ export default function Orders() {
                   <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
                   <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
                   <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead className="px-6 bg-transparent text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
+                  <TableHead data-tour="orders-actions" className="px-6 bg-transparent text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">

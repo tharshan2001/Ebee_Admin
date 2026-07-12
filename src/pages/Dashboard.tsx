@@ -11,12 +11,15 @@ import DashboardCharts from '@/components/dashboard/DashboardCharts'
 import DashboardSummaryRow from '@/components/dashboard/DashboardSummaryRow'
 import DashboardTables from '@/components/dashboard/DashboardTables'
 import DashboardDataSections from '@/components/dashboard/DashboardDataSections'
+import { useTourStep } from '@/hooks/useTourStep'
 
 function SkeletonCard({ className }: { className?: string }) {
   return <div className={className}><Card><CardContent className="p-4"><Skeleton className="h-4 w-24 mb-2" /><Skeleton className="h-8 w-32" /></CardContent></Card></div>
 }
 
 export default function Dashboard() {
+  useTourStep('/')
+
   const {
     period, setPeriod, loading, chartView, setChartView,
     salesSummary, prevSalesSummary, inventorySummary, profitLoss,
@@ -45,11 +48,13 @@ export default function Dashboard() {
             <>
               <DashboardHeader period={period} onPeriodChange={setPeriod} />
 
-              <DashboardKpiGrid
-                salesSummary={salesSummary}
-                prevSalesSummary={prevSalesSummary}
-                inventorySummary={inventorySummary}
-              />
+              <div data-tour="dashboard-stats">
+                <DashboardKpiGrid
+                  salesSummary={salesSummary}
+                  prevSalesSummary={prevSalesSummary}
+                  inventorySummary={inventorySummary}
+                />
+              </div>
 
               <DashboardCustomerRow
                 customerSummary={customerSummary}
@@ -58,13 +63,15 @@ export default function Dashboard() {
                 todayOrders={todayOrders}
               />
 
-              <DashboardCharts
-                trendData={trendData}
-                salesBySource={salesBySource}
-                salesByStatus={salesByStatus}
-                chartView={chartView}
-                onChartViewChange={setChartView}
-              />
+              <div data-tour="dashboard-charts">
+                <DashboardCharts
+                  trendData={trendData}
+                  salesBySource={salesBySource}
+                  salesByStatus={salesByStatus}
+                  chartView={chartView}
+                  onChartViewChange={setChartView}
+                />
+              </div>
 
               <DashboardSummaryRow
                 deliverySummary={deliverySummary}
@@ -74,13 +81,15 @@ export default function Dashboard() {
                 salesSummary={salesSummary}
               />
 
-              <DashboardTables
-                topCustomers={topCustomers}
-                leaderboard={leaderboard}
-                activityAudit={activityAudit}
-                failureReasons={failureReasons}
-                period={period}
-              />
+              <div data-tour="dashboard-recent">
+                <DashboardTables
+                  topCustomers={topCustomers}
+                  leaderboard={leaderboard}
+                  activityAudit={activityAudit}
+                  failureReasons={failureReasons}
+                  period={period}
+                />
+              </div>
 
               <DashboardDataSections
                 driverPerformance={driverPerformance}

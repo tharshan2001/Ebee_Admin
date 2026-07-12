@@ -8,6 +8,7 @@ import { productService, computeEffectivePrice, type ProductResponse } from '@/s
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useTourStep } from '@/hooks/useTourStep'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -22,6 +23,7 @@ interface OrderItem {
 }
 
 export default function QuickOrder() {
+  useTourStep('/orders/quick')
   const navigate = useNavigate()
 
   const [formData, setFormData] = useState({

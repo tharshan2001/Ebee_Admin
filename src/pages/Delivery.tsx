@@ -5,6 +5,7 @@ import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { CalendarDays, Circle, Package, Clock, CheckCircle2, Truck } from 'lucide-react'
 import { MapPinIcon, SearchIcon, XIcon, UserIcon, PhoneIcon } from '@animateicons/react/lucide'
+import { useTourStep } from '@/hooks/useTourStep'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -34,6 +35,7 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
 const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'FAILED_PERMANENT')
 
 export default function Delivery() {
+  useTourStep('/delivery')
   const [searchParams, setSearchParams] = useSearchParams()
   const mode = searchParams.get('mode')
   const deliveryId = searchParams.get('deliveryId')
@@ -237,7 +239,7 @@ export default function Delivery() {
       </div>
 
       {/* Kanban Board */}
-      <div className="flex-1 overflow-y-auto min-h-0 py-3">
+      <div data-tour="delivery-actions" className="flex-1 overflow-y-auto min-h-0 py-3">
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
             {Array.from({ length: 7 }).map((_, i) => (

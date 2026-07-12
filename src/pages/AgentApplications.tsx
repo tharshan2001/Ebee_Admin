@@ -214,7 +214,7 @@ export default function AgentApplications() {
             <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending Review" value={applications.length} />
            </motion.div>
            <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserPlus} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Conversion Rate" value="—" />
+            <MetricCard icon={() => <KpiSquircleIcon icon={UserPlusIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Conversion Rate" value="—" />
           </motion.div>
         </motion.div>
       </div>

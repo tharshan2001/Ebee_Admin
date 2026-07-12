@@ -208,7 +208,7 @@ export default function Drivers() {
     { label: 'Total Drivers', count: drivers.length, icon: () => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" /> },
     { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: () => <KpiSquircleIcon icon={CheckCircle} gradient="from-emerald-400 to-emerald-600" /> },
     { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: () => <KpiSquircleIcon icon={Truck} gradient="from-blue-400 to-blue-600" /> },
-    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: () => <KpiSquircleIcon icon={UserX} gradient="from-orange-400 to-orange-600" /> },
+    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: () => <KpiSquircleIcon icon={UserXIcon} gradient="from-orange-400 to-orange-600" /> },
   ]
 
   const showCreateModal = mode === 'create'

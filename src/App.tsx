@@ -12,6 +12,7 @@ import Sidebar from './components/layout/Sidebar'
 import NotificationBell from './components/layout/NotificationBell'
 import RoleGuard from './components/layout/RoleGuard'
 import { AnimatedPage } from './components/layout/AnimatedPage'
+import { TourProvider } from '@/contexts/TourContext'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Agents = lazy(() => import('./pages/Agents'))
@@ -177,6 +178,7 @@ function App() {
               <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
             </div>
           }>
+            <TourProvider>
             <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -516,7 +518,8 @@ function App() {
                 </ProtectedRoute>
               }
             />
-          </Routes>
+           </Routes>
+            </TourProvider>
           </Suspense>
             </MotionConfig>
           <Toaster />

@@ -267,7 +267,7 @@ export default function Messaging() {
         {/* Stats */}
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Send} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Sent" value={totalElements} />
+            <MetricCard icon={() => <KpiSquircleIcon icon={SendIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Sent" value={totalElements} />
            </motion.div>
            <motion.div>
             <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />

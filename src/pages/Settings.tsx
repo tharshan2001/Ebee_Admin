@@ -14,8 +14,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 import { profileService, type ProfileResponse } from '@/services/profileService'
 import AuditTrailDialog from '@/components/audit/AuditTrailDialog'
+import { useTourStep } from '@/hooks/useTourStep'
 
 export default function Settings() {
+  useTourStep('/settings')
   const [profile, setProfile] = useState<ProfileResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -301,7 +303,7 @@ export default function Settings() {
             </Card>
             </motion.div>
 
-            <motion.div variants={staggerItem}><Card>
+            <motion.div data-tour="settings-preferences" variants={staggerItem}><Card>
               <CardHeader>
                 <CardTitle>Security & Notifications</CardTitle>
               </CardHeader>

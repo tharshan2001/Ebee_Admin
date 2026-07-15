@@ -536,7 +536,7 @@ export default function Combos() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{dialogMode === 'edit' ? 'Edit Combo' : 'Create Combo'}</DialogTitle>
             <DialogDescription>
@@ -788,7 +788,7 @@ export default function Combos() {
 
       {/* View combo detail modal */}
       <Dialog open={!!viewCombo} onOpenChange={open => { if (!open) setViewCombo(null) }}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{viewCombo?.name}</DialogTitle>
             {viewCombo?.description && (

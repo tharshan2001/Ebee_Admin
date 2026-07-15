@@ -200,12 +200,14 @@ export default function OrderForm({
 
         for (const c of combos) {
           if (c.name.toLowerCase().includes(q) || c.items.some(ci => ci.productName.toLowerCase().includes(q))) {
+            const firstProduct = c.items.length > 0 ? productsByCode[c.items[0].productItemCode] : undefined
             results.push({
               type: 'combo',
               id: c.id,
               name: c.name,
               subtitle: `${c.items.length} items`,
               price: c.comboPrice,
+              imageUrl: firstProduct?.imageUrls?.[0],
               combo: c,
             })
           }
@@ -659,7 +661,11 @@ export default function OrderForm({
                                   onClick={() => r.combo && handleAddCombo(r.combo)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
-                                    <Package className="w-3.5 h-3.5 text-blue-500" />
+                                    {r.imageUrl ? (
+                                      <img src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                      <Package className="w-3.5 h-3.5 text-blue-500" />
+                                    )}
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <span className="font-medium truncate block">{r.name}</span>
@@ -686,6 +692,7 @@ export default function OrderForm({
                   {orderLines.map((line) => {
                     if (line.type === 'combo') {
                       const isExpanded = expandedCombos.has(line.id)
+                      const firstProduct = line.comboItems?.length ? productsByCode[line.comboItems[0].productItemCode] : undefined
                       return (
                         <div key={line.id} className="rounded-lg border border-blue-200 bg-blue-50/30">
                           <div className="flex items-center gap-2 px-3 py-2">
@@ -696,6 +703,13 @@ export default function OrderForm({
                             >
                               {isExpanded ? <ChevronDownIcon className="h-3.5 w-3.5" /> : <ChevronRightIcon className="h-3.5 w-3.5" />}
                             </button>
+                            <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
+                              {firstProduct?.imageUrls?.[0] ? (
+                                <img src={firstProduct.imageUrls[0]} alt={line.comboName} className="w-full h-full object-cover" />
+                              ) : (
+                                <Package className="w-3.5 h-3.5 text-blue-500" />
+                              )}
+                            </div>
                             <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
                             <span className="text-[10px] text-muted-foreground shrink-0">{line.comboItems?.length} items</span>
                             <span className="text-xs font-semibold tabular-nums shrink-0">LKR {(line.comboPrice ?? 0).toLocaleString()}</span>
@@ -723,13 +737,22 @@ export default function OrderForm({
                           </div>
                           {isExpanded && line.comboItems && (
                             <div className="px-3 pb-2 pt-0 ml-6 space-y-1">
-                              {line.comboItems.map((ci, i) => (
-                                <div key={i} className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                                  <span className="w-1 h-1 rounded-full bg-blue-300 shrink-0" />
-                                  <span className="truncate">{ci.productName}</span>
-                                  <span className="shrink-0">&times; {ci.quantity}</span>
-                                </div>
-                              ))}
+                              {line.comboItems.map((ci, i) => {
+                                const ciProduct = productsByCode[ci.productItemCode]
+                                return (
+                                  <div key={i} className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                    <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                                      {ciProduct?.imageUrls?.[0] ? (
+                                        <img src={ciProduct.imageUrls[0]} alt={ci.productName} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <Package className="w-3 h-3 text-muted-foreground/40" />
+                                      )}
+                                    </div>
+                                    <span className="truncate">{ci.productName}</span>
+                                    <span className="shrink-0">&times; {ci.quantity}</span>
+                                  </div>
+                                )
+                              })}
                             </div>
                           )}
                         </div>
@@ -957,9 +980,17 @@ export default function OrderForm({
                         if (line.type === 'combo') {
                           const comboDeduction = line.applyFreeProductAsDiscount ? (line.freeProductPrice ?? 0) : 0
                           const comboTotal = Math.max(0, (line.comboPrice ?? 0) - comboDeduction)
+                          const comboFirstProduct = line.comboItems?.length ? productsByCode[line.comboItems[0].productItemCode] : undefined
                           return (
                             <div key={line.id} className="flex items-center justify-between text-xs py-1">
                               <div className="flex items-center gap-1.5 min-w-0">
+                                <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
+                                  {comboFirstProduct?.imageUrls?.[0] ? (
+                                    <img src={comboFirstProduct.imageUrls[0]} alt={line.comboName} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <Package className="w-3 h-3 text-blue-500/50" />
+                                  )}
+                                </div>
                                 <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
                                 <span className="text-muted-foreground truncate">{line.comboItems?.length} items</span>
                                 {line.applyFreeProductAsDiscount && (

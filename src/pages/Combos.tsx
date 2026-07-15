@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from '@/lib/toast'
 import { Package, Trash2, AlertTriangle } from 'lucide-react'
 import { PlusIcon, XIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from '@animateicons/react/lucide'
@@ -89,6 +89,19 @@ export default function Combos() {
   const [deleteTarget, setDeleteTarget] = useState<ComboResponse | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [viewCombo, setViewCombo] = useState<ComboResponse | null>(null)
+  const [allProducts, setAllProducts] = useState<ProductResponse[]>([])
+
+  const productsById = useMemo(() => {
+    const map: Record<string, ProductResponse> = {}
+    for (const p of allProducts) map[p.id] = p
+    return map
+  }, [allProducts])
+
+  useEffect(() => {
+    if (viewCombo) {
+      productService.getActiveProducts().then(setAllProducts).catch(() => {})
+    }
+  }, [viewCombo])
 
   const [productSearch, setProductSearch] = useState('')
   const [searchingProducts, setSearchingProducts] = useState(false)
@@ -767,18 +780,28 @@ export default function Combos() {
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-2">Items ({viewCombo.items.length})</p>
                 <div className="space-y-1.5">
-                  {viewCombo.items.map(item => (
-                    <div key={item.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/30 border border-border/50">
-                      <div className="flex-1 min-w-0">
-                        <span className="text-sm font-medium truncate block">{item.productName}</span>
-                        <span className="text-[10px] text-muted-foreground">{item.productItemCode}</span>
+                  {viewCombo.items.map(item => {
+                    const product = productsById[item.productId]
+                    return (
+                      <div key={item.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/30 border border-border/50">
+                        <div className="w-8 h-8 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                          {product?.imageUrls?.[0] ? (
+                            <img src={product.imageUrls[0]} alt={item.productName} className="w-full h-full object-cover" />
+                          ) : (
+                            <Package className="w-4 h-4 text-muted-foreground/40" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <span className="text-sm font-medium truncate block">{item.productName}</span>
+                          <span className="text-[10px] text-muted-foreground">{item.productItemCode}</span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-xs text-muted-foreground">x{item.quantity}</span>
+                          <p className="text-xs font-medium tabular-nums">LKR {item.lineTotal.toLocaleString()}</p>
+                        </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <span className="text-xs text-muted-foreground">x{item.quantity}</span>
-                        <p className="text-xs font-medium tabular-nums">LKR {item.lineTotal.toLocaleString()}</p>
-                      </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
 

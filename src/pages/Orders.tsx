@@ -6,6 +6,8 @@ import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
 import { reportService, type OrderSummary } from '../services/reportService';
 import { productService, computeEffectivePrice, type ProductResponse } from '../services/productService';
+import { comboService } from '@/services/comboService';
+import type { ComboResponse } from '@/types/combo';
 import { DiscountDetails } from '../components/DiscountDetails';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -116,7 +118,7 @@ export default function Orders() {
     notes: '',
   });
   const [isDirectOrder, setIsDirectOrder] = useState(false);
-  const [orderItems, setOrderItems] = useState<Array<{ productItemCode: string; quantity: number; discountType?: 'PERCENTAGE' | 'FIXED'; discountValue?: number; applyDiscount?: boolean }>>([]);
+  const [orderItems, setOrderItems] = useState<Array<{ productItemCode: string; quantity: number; discountType?: 'PERCENTAGE' | 'FIXED'; discountValue?: number; applyDiscount?: boolean; comboId?: string; comboName?: string; hasFreeProductRule?: boolean; freeProductPrice?: number; comboPrice?: number; applyFreeProductAsDiscount?: boolean }>>([]);
   const orderItemsRef = useRef(orderItems);
   useEffect(() => { orderItemsRef.current = orderItems; }, [orderItems]);
   const formDataRef = useRef(formData);
@@ -152,6 +154,15 @@ export default function Orders() {
   const [searchedProducts, setSearchedProducts] = useState<Record<number, ProductResponse[]>>({});
   const productsRef = useRef<HTMLDivElement>(null);
 
+  // Combo search
+  const [itemMode, setItemMode] = useState<'product' | 'combo'>('product');
+  const [comboSearch, setComboSearch] = useState('');
+  const [searchingCombos, setSearchingCombos] = useState(false);
+  const [searchedCombos, setSearchedCombos] = useState<ComboResponse[]>([]);
+  const [showComboDropdown, setShowComboDropdown] = useState(false);
+  const comboSearchIdRef = useRef(0);
+  const comboRef = useRef<HTMLDivElement>(null);
+
   const fetchOrdersIdRef = useRef(0);
   const orderDetailLoadingRef = useRef<string | null>(null);
   const agentSearchIdRef = useRef(0);
@@ -171,6 +182,9 @@ export default function Orders() {
       }
       if (customerRef.current && !customerRef.current.contains(e.target as Node)) {
         setShowCustomerDropdown(false);
+      }
+      if (comboRef.current && !comboRef.current.contains(e.target as Node)) {
+        setShowComboDropdown(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -263,6 +277,45 @@ export default function Orders() {
     });
     return () => timers.forEach(clearTimeout);
   }, [productSearch]);
+
+  // Debounced search for combos
+  useEffect(() => {
+    const searchId = ++comboSearchIdRef.current;
+    const timer = setTimeout(() => {
+      if (comboSearch.trim()) {
+        setSearchingCombos(true);
+        comboService.getActiveCombos(0, 20)
+          .then(data => {
+            if (searchId !== comboSearchIdRef.current) return;
+            const q = comboSearch.trim().toLowerCase();
+            setSearchedCombos(data.content.filter(c => c.name.toLowerCase().includes(q)));
+          })
+          .catch(() => { if (searchId === comboSearchIdRef.current) setSearchedCombos([]); })
+          .finally(() => { if (searchId === comboSearchIdRef.current) setSearchingCombos(false); });
+      } else {
+        setSearchedCombos([]);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [comboSearch]);
+
+  const handleAddCombo = (combo: ComboResponse) => {
+    const hasFreeRule = combo.rule?.ruleType === 'FREE_PRODUCT';
+    const newItems = combo.items.map(ci => ({
+      productItemCode: ci.productItemCode,
+      quantity: ci.quantity,
+      comboId: combo.id,
+      comboName: combo.name,
+      hasFreeProductRule: hasFreeRule,
+      freeProductPrice: hasFreeRule ? (combo.rule?.freeProductPrice ?? 0) : undefined,
+      comboPrice: combo.comboPrice,
+    }));
+    setOrderItems(prev => [...prev, ...newItems]);
+    setProductSearch(prev => [...prev, ...newItems.map(() => '')]);
+    setComboSearch('');
+    setShowComboDropdown(false);
+    toast.success(`${combo.name} added (${newItems.length} items)`);
+  };
 
   const pageParam = searchParams.get('page') || '1';
   const statusParam = searchParams.get('status') || '';
@@ -417,20 +470,30 @@ export default function Orders() {
   const orderSummary = useMemo(() => {
     let originalSubtotal = 0;
     let discountedSubtotal = 0;
+    const countedCombos = new Set<string>();
     for (const item of orderItems) {
       if (!item.productItemCode || !item.quantity) continue;
-      const p = productsByCode[item.productItemCode];
-      if (!p) continue;
-      const originalLine = p.price * item.quantity;
-      originalSubtotal += originalLine;
-      const effectiveBase = computeEffectivePrice(p.price, p.discountType, p.discountValue);
-      if (item.applyDiscount && item.discountType && item.discountValue) {
-        const discounted = item.discountType === 'PERCENTAGE'
-          ? effectiveBase * (1 - item.discountValue / 100)
-          : Math.max(0, effectiveBase - item.discountValue);
-        discountedSubtotal += discounted * item.quantity;
+      if (item.comboId) {
+        if (countedCombos.has(item.comboId)) continue;
+        countedCombos.add(item.comboId);
+        const basePrice = item.comboPrice ?? 0;
+        const deduction = item.applyFreeProductAsDiscount ? (item.freeProductPrice ?? 0) : 0;
+        originalSubtotal += basePrice;
+        discountedSubtotal += Math.max(0, basePrice - deduction);
       } else {
-        discountedSubtotal += effectiveBase * item.quantity;
+        const p = productsByCode[item.productItemCode];
+        if (!p) continue;
+        const originalLine = p.price * item.quantity;
+        originalSubtotal += originalLine;
+        const effectiveBase = computeEffectivePrice(p.price, p.discountType, p.discountValue);
+        if (item.applyDiscount && item.discountType && item.discountValue) {
+          const discounted = item.discountType === 'PERCENTAGE'
+            ? effectiveBase * (1 - item.discountValue / 100)
+            : Math.max(0, effectiveBase - item.discountValue);
+          discountedSubtotal += discounted * item.quantity;
+        } else {
+          discountedSubtotal += effectiveBase * item.quantity;
+        }
       }
     }
     return {
@@ -472,6 +535,7 @@ export default function Orders() {
 
     // Client-side stock validation
     for (const item of validItems) {
+        if (item.comboId) continue;
         let product: ProductResponse | undefined = productsByCode[item.productItemCode];
       if (!product) {
         for (const results of Object.values(searchedProducts)) {
@@ -495,20 +559,16 @@ export default function Orders() {
     setFieldErrors({});
 
     // Build request items with optional discount fields
-    const requestItems = validItems.map(i => {
-      if (i.applyDiscount && i.discountType && i.discountValue != null && i.discountValue > 0) {
-        return {
-          productItemCode: i.productItemCode,
-          quantity: i.quantity,
-          discountType: i.discountType,
-          discountValue: i.discountValue,
-        };
-      }
-      return {
-        productItemCode: i.productItemCode,
-        quantity: i.quantity,
-      };
-    });
+    // Build request items with optional discount fields and comboId
+    const requestItems: CreateOrderRequest['items'] = validItems.map(i => ({
+      productItemCode: i.productItemCode,
+      quantity: i.quantity,
+      ...(i.comboId ? { comboId: i.comboId } : {}),
+      ...(i.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
+      ...(i.applyDiscount && i.discountType && i.discountValue != null && i.discountValue > 0
+        ? { discountType: i.discountType, discountValue: i.discountValue }
+        : {}),
+    }));
 
     try {
       setSubmitting(true);
@@ -1194,11 +1254,67 @@ export default function Orders() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Package className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items</span>
+                  <div className="flex items-center bg-muted rounded-lg p-0.5 ml-2">
+                    <button
+                      type="button"
+                      onClick={() => setItemMode('product')}
+                      className={cn('px-2.5 py-1 text-[10px] font-medium rounded-md transition-colors', itemMode === 'product' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                    >
+                      Products
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setItemMode('combo')}
+                      className={cn('px-2.5 py-1 text-[10px] font-medium rounded-md transition-colors', itemMode === 'combo' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                    >
+                      Combos
+                    </button>
+                  </div>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1" data-testid="add-product-button">
-                  <PlusIcon className="h-3.5 w-3.5" /> Add Product
-                </Button>
+                {itemMode === 'product' ? (
+                  <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1" data-testid="add-product-button">
+                    <PlusIcon className="h-3.5 w-3.5" /> Add Product
+                  </Button>
+                ) : (
+                  <div ref={comboRef} className="relative w-48">
+                    <Input
+                      value={comboSearch}
+                      onChange={(e) => { setComboSearch(e.target.value); setShowComboDropdown(true) }}
+                      onFocus={() => setShowComboDropdown(true)}
+                      placeholder="Search combo..."
+                      className="h-7 text-xs"
+                    />
+                    {showComboDropdown && (
+                      <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                        {searchingCombos ? (
+                          <div className="p-3 flex items-center justify-center"><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>
+                        ) : searchedCombos.length === 0 && comboSearch.trim() ? (
+                          <p className="p-3 text-center text-xs text-muted-foreground">No combos found</p>
+                        ) : searchedCombos.length === 0 && !comboSearch.trim() ? (
+                          <p className="p-3 text-center text-xs text-muted-foreground">Type to search combos...</p>
+                        ) : searchedCombos.map(c => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className="w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent"
+                            onClick={() => handleAddCombo(c)}
+                          >
+                            <div className="flex-1 min-w-0">
+                              <span className="font-medium truncate block">{c.name}</span>
+                              <span className="text-[10px] text-muted-foreground">{c.items.length} items &middot; LKR {c.comboPrice.toLocaleString()}</span>
+                            </div>
+                            {c.rule && (
+                              <Badge variant="outline" className="text-[9px] shrink-0">
+                                {c.rule.ruleType === 'FREE_PRODUCT' ? 'Free' : 'Discount'}
+                              </Badge>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               {outOfStockCount > 0 && (
                 <p className="text-xs text-muted-foreground mb-2">{outOfStockCount} product(s) out of stock</p>
@@ -1219,6 +1335,30 @@ export default function Orders() {
                         )}
                       </div>
                       <div className="flex-1 relative">
+                        {item.comboName && (
+                          <div className="flex items-center gap-2 mb-1">
+                            <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50">{item.comboName}</Badge>
+                            {item.hasFreeProductRule && idx === orderItems.findIndex(oi => oi.comboId === item.comboId) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newVal = !item.applyFreeProductAsDiscount;
+                                  setOrderItems(prev => prev.map(oi =>
+                                    oi.comboId === item.comboId ? { ...oi, applyFreeProductAsDiscount: newVal } : oi
+                                  ));
+                                }}
+                                className={cn(
+                                  'text-[9px] px-1.5 py-0.5 rounded-md border transition-colors',
+                                  item.applyFreeProductAsDiscount
+                                    ? 'border-amber-300 text-amber-700 bg-amber-50'
+                                    : 'border-border text-muted-foreground hover:text-foreground'
+                                )}
+                              >
+                                {item.applyFreeProductAsDiscount ? `Deduct LKR ${(item.freeProductPrice ?? 0).toLocaleString()}` : 'Use free product'}
+                              </button>
+                            )}
+                          </div>
+                        )}
                         <Input
                           value={productSearch[idx] || ''}
                           onChange={(e) => {
@@ -1232,6 +1372,7 @@ export default function Orders() {
                           onFocus={() => setActiveProductIndex(idx)}
                           placeholder="Search product by name or item code..."
                           className="h-8 text-sm pr-8"
+                          disabled={!!item.comboId}
                           data-testid={`product-search-${idx}`}
                         />
                         {activeProductIndex === idx && (
@@ -1654,6 +1795,14 @@ export default function Orders() {
                                   className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-blue-300 text-blue-700 bg-blue-50"
                                 >
                                   {item.comboName}
+                                </Badge>
+                              )}
+                              {item.comboName && item.unitPrice != null && item.originalUnitPrice != null && item.unitPrice < item.originalUnitPrice && !item.isFreeProduct && (
+                                <Badge
+                                  variant="outline"
+                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-amber-300 text-amber-700 bg-amber-50"
+                                >
+                                  Free product deducted
                                 </Badge>
                               )}
                               {item.isFreeProduct && (

@@ -5,7 +5,7 @@ export interface OrderItemRequest {
   productItemCode: string;
   quantity: number;
   comboId?: string;
-  isFreeProduct?: boolean;
+  applyFreeProductAsDiscount?: boolean;
   /**
    * Optional per-item discount applied at order time. Must be within the
    * product's maxDiscount cap. Both fields must be set together, or both

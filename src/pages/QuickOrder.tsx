@@ -25,6 +25,10 @@ interface OrderItem {
   comboId?: string
   comboName?: string
   isFreeProduct?: boolean
+  hasFreeProductRule?: boolean
+  freeProductPrice?: number
+  comboPrice?: number
+  applyFreeProductAsDiscount?: boolean
 }
 
 export default function QuickOrder() {
@@ -90,11 +94,20 @@ export default function QuickOrder() {
 
   const orderSummary = useMemo(() => {
     let subtotal = 0
+    const countedCombos = new Set<string>()
     for (const item of orderItems) {
       if (!item.productItemCode || !item.quantity) continue
-      const p = productsByCode[item.productItemCode]
-      if (!p) continue
-      subtotal += p.price * item.quantity
+      if (item.comboId) {
+        if (countedCombos.has(item.comboId)) continue
+        countedCombos.add(item.comboId)
+        const basePrice = item.comboPrice ?? 0
+        const deduction = item.applyFreeProductAsDiscount ? (item.freeProductPrice ?? 0) : 0
+        subtotal += Math.max(0, basePrice - deduction)
+      } else {
+        const p = productsByCode[item.productItemCode]
+        if (!p) continue
+        subtotal += p.price * item.quantity
+      }
     }
     return { subtotal }
   }, [orderItems, productsByCode])
@@ -181,11 +194,15 @@ export default function QuickOrder() {
   }, [comboSearch])
 
   const handleAddCombo = (combo: ComboResponse) => {
+    const hasFreeRule = combo.rule?.ruleType === 'FREE_PRODUCT'
     const newItems: OrderItem[] = combo.items.map(ci => ({
       productItemCode: ci.productItemCode,
       quantity: ci.quantity,
       comboId: combo.id,
       comboName: combo.name,
+      hasFreeProductRule: hasFreeRule,
+      freeProductPrice: hasFreeRule ? (combo.rule?.freeProductPrice ?? 0) : undefined,
+      comboPrice: combo.comboPrice,
     }))
     setOrderItems(prev => [...prev, ...newItems])
     setProductSearch(prev => [...prev, ...newItems.map(() => '')])
@@ -272,6 +289,7 @@ export default function QuickOrder() {
           productItemCode: i.productItemCode,
           quantity: i.quantity,
           ...(i.comboId ? { comboId: i.comboId } : {}),
+          ...(i.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
         })),
       }
       await orderService.createOrder(request)
@@ -547,8 +565,27 @@ export default function QuickOrder() {
                         </div>
                         <div className="flex-1 relative">
                           {item.comboName && (
-                            <div className="flex items-center gap-1 mb-1">
+                            <div className="flex items-center gap-2 mb-1">
                               <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50">{item.comboName}</Badge>
+                              {item.hasFreeProductRule && idx === orderItems.findIndex(oi => oi.comboId === item.comboId) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newVal = !item.applyFreeProductAsDiscount
+                                    setOrderItems(prev => prev.map(oi =>
+                                      oi.comboId === item.comboId ? { ...oi, applyFreeProductAsDiscount: newVal } : oi
+                                    ))
+                                  }}
+                                  className={cn(
+                                    'text-[9px] px-1.5 py-0.5 rounded-md border transition-colors',
+                                    item.applyFreeProductAsDiscount
+                                      ? 'border-amber-300 text-amber-700 bg-amber-50'
+                                      : 'border-border text-muted-foreground hover:text-foreground'
+                                  )}
+                                >
+                                  {item.applyFreeProductAsDiscount ? `Deduct LKR ${(item.freeProductPrice ?? 0).toLocaleString()}` : 'Use free product'}
+                                </button>
+                              )}
                             </div>
                           )}
                           <Input
@@ -662,6 +699,11 @@ export default function QuickOrder() {
                             <div className="flex items-center gap-1.5">
                               <p className="text-xs font-medium truncate">{p.name}</p>
                               {item.comboName && <Badge variant="outline" className="text-[9px] shrink-0 border-blue-300 text-blue-700 bg-blue-50">{item.comboName}</Badge>}
+                              {item.applyFreeProductAsDiscount && item.comboId && idx === orderItems.findIndex(oi => oi.comboId === item.comboId) && (
+                                <Badge variant="outline" className="text-[9px] shrink-0 border-amber-300 text-amber-700 bg-amber-50">
+                                  Free product deducted
+                                </Badge>
+                              )}
                             </div>
                             <p className="text-[10px] text-muted-foreground">
                               {p.itemCode} &times; {item.quantity}

@@ -19,7 +19,7 @@ function getAlertMeta(alert: Alert) {
     commission: Coins,
     reminder: Clock,
   }
-  return { Icon: referenceIcons[alert.referenceType] || Bell }
+  return { Icon: referenceIcons[alert.referenceType] || BellIcon }
 }
 
 const staggerContainer = {

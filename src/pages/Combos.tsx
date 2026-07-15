@@ -74,8 +74,10 @@ export default function Combos() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
+  const [totalElements, setTotalElements] = useState(0)
   const pageSize = 10
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -120,20 +122,29 @@ export default function Combos() {
   const loadCombos = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await comboService.getAllCombos(page, pageSize)
+      const data = await comboService.getAllCombos(page, pageSize, debouncedSearch || undefined)
       setCombos(data.content)
       setTotalPages(data.totalPages)
+      setTotalElements(data.totalElements)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       setError(axiosErr.response?.data?.message || 'Failed to load combos')
     } finally {
       setLoading(false)
     }
-  }, [page])
+  }, [page, debouncedSearch])
 
   useEffect(() => {
     loadCombos() // eslint-disable-line react-hooks/set-state-in-effect
   }, [loadCombos])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(0)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [search])
 
   useEffect(() => {
     const searchId = ++productSearchIdRef.current
@@ -335,14 +346,9 @@ export default function Combos() {
     }
   }
 
-  const filteredCombos = combos.filter(c => {
-    if (!search) return true
-    return c.name.toLowerCase().includes(search.toLowerCase())
-  })
-
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 pb-5 space-y-4">
+      <div className="shrink-0 pb-3 space-y-3">
         {error && (
           <div className="p-3 bg-destructive/10 text-destructive rounded-xl text-sm border border-destructive/20">
             {error}
@@ -369,7 +375,7 @@ export default function Combos() {
 
       <div className="flex-1 overflow-y-auto min-h-0">
         <Card className="border-border/50 shadow-sm rounded-2xl overflow-hidden">
-          <CardContent className="p-6">
+          <CardContent className="p-4">
             <Table>
               <TableHeader>
                 <tr className="border-b border-border/50 text-xs text-muted-foreground">
@@ -386,7 +392,7 @@ export default function Combos() {
                   <tr className="border-b border-border/50">
                     <TableCell colSpan={6}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
                   </tr>
-                ) : filteredCombos.length === 0 ? (
+                ) : combos.length === 0 ? (
                   <tr className="border-b border-border/50">
                     <TableCell colSpan={6}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
@@ -399,7 +405,7 @@ export default function Combos() {
                     </TableCell>
                   </tr>
                 ) : (
-                  filteredCombos.map((combo, idx) => (
+                  combos.map((combo, idx) => (
                     <tr key={combo.id} className="border-b border-border/50 transition-colors hover:bg-muted/30">
                       <TableCell className="text-xs tabular-nums text-muted-foreground">{page * pageSize + idx + 1}</TableCell>
                       <TableCell>
@@ -455,9 +461,9 @@ export default function Combos() {
       </div>
 
       {!loading && totalPages > 1 && (
-        <div className="shrink-0 border-t border-border/50 py-4 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border/50 py-2.5 flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            Showing {page * pageSize + 1}&ndash;{Math.min((page + 1) * pageSize, combos.length)} of {combos.length}
+            Showing {page * pageSize + 1}&ndash;{Math.min((page + 1) * pageSize, totalElements)} of {totalElements}
           </p>
           <div className="flex items-center gap-1">
             <Button
@@ -468,6 +474,35 @@ export default function Combos() {
             >
               <ChevronLeftIcon className="size-4" /> Previous
             </Button>
+            {(() => {
+              const pages: (number | string)[] = []
+              if (totalPages <= 5) {
+                for (let i = 0; i < totalPages; i++) pages.push(i)
+              } else {
+                pages.push(0)
+                if (page > 2) pages.push('...')
+                const start = Math.max(1, page - 1)
+                const end = Math.min(totalPages - 2, page + 1)
+                for (let i = start; i <= end; i++) pages.push(i)
+                if (page < totalPages - 3) pages.push('...')
+                pages.push(totalPages - 1)
+              }
+              return pages.map((p, i) =>
+                typeof p === 'string' ? (
+                  <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+                ) : (
+                  <Button
+                    key={p}
+                    variant={p === page ? 'default' : 'outline'}
+                    size="sm"
+                    className="min-w-9 h-8 text-xs"
+                    onClick={() => setPage(p)}
+                  >
+                    {p + 1}
+                  </Button>
+                )
+              )
+            })()}
             <Button
               variant="outline" size="sm"
               onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}

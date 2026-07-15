@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
-import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList } from 'lucide-react'
+import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers } from 'lucide-react'
 import { CreditCardIcon, WalletIcon, UserCogIcon, ShoppingCartIcon, MailIcon, RocketIcon, BoxesIcon, UsersIcon, UserCheckIcon, MapPinIcon, ShieldCheckIcon } from '@animateicons/react/lucide'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/animate-ui/components/animate/tooltip'
 import { cn } from '../../lib/utils'
@@ -64,7 +64,7 @@ function useFilteredSections() {
           children: [
             { name: 'All Products', href: '/products', icon: Package },
             { name: 'Categories', href: '/categories', icon: Tags },
-            { name: 'Combos', href: '/combos', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Combos', href: '/combos', icon: Layers, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],

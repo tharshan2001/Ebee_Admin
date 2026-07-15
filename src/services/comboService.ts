@@ -18,16 +18,16 @@ interface PageResponse<T> {
 }
 
 class ComboService {
-  async getActiveCombos(page = 0, size = 20): Promise<PageResponse<ComboResponse>> {
+  async getActiveCombos(page = 0, size = 20, search?: string): Promise<PageResponse<ComboResponse>> {
     const { data } = await api.get<ApiResponse<PageResponse<ComboResponse>>>('/combos', {
-      params: { page, size, sortBy: 'createdAt', sortDir: 'desc' },
+      params: { page, size, sortBy: 'createdAt', sortDir: 'desc', ...(search && { search }) },
     })
     return data.data!
   }
 
-  async getAllCombos(page = 0, size = 20): Promise<PageResponse<ComboResponse>> {
+  async getAllCombos(page = 0, size = 20, search?: string): Promise<PageResponse<ComboResponse>> {
     const { data } = await api.get<ApiResponse<PageResponse<ComboResponse>>>('/admin/combos', {
-      params: { page, size, sortBy: 'createdAt', sortDir: 'desc' },
+      params: { page, size, sortBy: 'createdAt', sortDir: 'desc', ...(search && { search }) },
     })
     return data.data!
   }

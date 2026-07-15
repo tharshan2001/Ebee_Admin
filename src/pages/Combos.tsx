@@ -536,7 +536,7 @@ export default function Combos() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[calc(100vw-2rem)] max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{dialogMode === 'edit' ? 'Edit Combo' : 'Create Combo'}</DialogTitle>
             <DialogDescription>
@@ -577,7 +577,7 @@ export default function Combos() {
                   {form.items.map((item, idx) => (
                     <div key={item.productId} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-border/50">
                       <div className="flex-1 min-w-0">
-                        <span className="text-sm font-medium truncate block">{item.productName}</span>
+                        <span className="text-sm font-medium">{item.productName}</span>
                         <span className="text-[10px] text-muted-foreground">{item.productItemCode} &middot; LKR {item.productPrice.toLocaleString()}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -620,7 +620,7 @@ export default function Combos() {
                         onMouseDown={(e) => { e.preventDefault(); addProduct(p) }}
                       >
                         <div className="flex-1 min-w-0">
-                          <span className="font-medium truncate block">{p.name}</span>
+                          <span className="font-medium">{p.name}</span>
                           <span className="text-[10px] text-muted-foreground">{p.itemCode} &middot; LKR {p.price.toLocaleString()}</span>
                         </div>
                         {p.inventory && (
@@ -714,7 +714,7 @@ export default function Combos() {
                             }}
                           >
                             <div className="flex-1 min-w-0">
-                              <span className="font-medium truncate block">{p.name}</span>
+                              <span className="font-medium">{p.name}</span>
                               <span className="text-[10px] text-muted-foreground">{p.itemCode} &middot; LKR {p.price.toLocaleString()}</span>
                             </div>
                             {p.inventory && (
@@ -788,7 +788,7 @@ export default function Combos() {
 
       {/* View combo detail modal */}
       <Dialog open={!!viewCombo} onOpenChange={open => { if (!open) setViewCombo(null) }}>
-        <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[calc(100vw-2rem)] max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{viewCombo?.name}</DialogTitle>
             {viewCombo?.description && (
@@ -827,7 +827,7 @@ export default function Combos() {
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <span className="text-sm font-medium truncate block">{item.productName}</span>
+                          <span className="text-sm font-medium">{item.productName}</span>
                           <span className="text-[10px] text-muted-foreground">{item.productItemCode}</span>
                         </div>
                         <div className="text-right shrink-0">

@@ -1648,6 +1648,22 @@ export default function Orders() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 min-w-0">
                               <p className="text-xs font-medium truncate">{item.productName}</p>
+                              {item.comboName && (
+                                <Badge
+                                  variant="outline"
+                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-blue-300 text-blue-700 bg-blue-50"
+                                >
+                                  {item.comboName}
+                                </Badge>
+                              )}
+                              {item.isFreeProduct && (
+                                <Badge
+                                  variant="outline"
+                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-300 text-emerald-700 bg-emerald-50"
+                                >
+                                  Free
+                                </Badge>
+                              )}
                               {hasDiscount && (
                                 <Badge
                                   variant="outline"

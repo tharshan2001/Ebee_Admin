@@ -14,7 +14,7 @@ interface NavItem {
   name: string
   href?: string
   icon: React.ComponentType<{ className?: string }>
-  children?: { name: string; href: string; icon: React.ComponentType<{ className?: string }> }[]
+  children?: { name: string; href: string; icon: React.ComponentType<{ className?: string }>; roles?: Role[] }[]
   roles?: Role[]
 }
 
@@ -64,6 +64,7 @@ function useFilteredSections() {
           children: [
             { name: 'All Products', href: '/products', icon: Package },
             { name: 'Categories', href: '/categories', icon: Tags },
+            { name: 'Combos', href: '/combos', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],

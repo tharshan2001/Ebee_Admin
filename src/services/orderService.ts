@@ -4,6 +4,8 @@ import { extractContent, toPageResponse } from '../lib/pageResponse';
 export interface OrderItemRequest {
   productItemCode: string;
   quantity: number;
+  comboId?: string;
+  isFreeProduct?: boolean;
   /**
    * Optional per-item discount applied at order time. Must be within the
    * product's maxDiscount cap. Both fields must be set together, or both
@@ -42,6 +44,9 @@ export interface OrderItemResponse {
   discountType: 'PERCENTAGE' | 'FIXED' | null;
   discountValue: number | null;
   costPrice: number | null;
+  comboId: string | null;
+  comboName: string | null;
+  isFreeProduct: boolean | null;
 }
 
 export interface OrderResponse {

@@ -5,6 +5,8 @@ import { orderService, type CreateOrderRequest, type PaymentMethod } from '@/ser
 import { agentService, type AgentResponse } from '@/services/agentService'
 import { customerService, type CustomerResponse } from '@/services/customerService'
 import { productService, computeEffectivePrice, type ProductResponse } from '@/services/productService'
+import { comboService } from '@/services/comboService'
+import type { ComboResponse } from '@/types/combo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,6 +22,9 @@ import { PlusIcon, XIcon, WalletIcon, UserIcon, UsersIcon, CheckIcon, ShoppingCa
 interface OrderItem {
   productItemCode: string
   quantity: number
+  comboId?: string
+  comboName?: string
+  isFreeProduct?: boolean
 }
 
 export default function QuickOrder() {
@@ -67,6 +72,15 @@ export default function QuickOrder() {
   const [searchingProducts, setSearchingProducts] = useState<Record<number, boolean>>({})
   const [searchedProducts, setSearchedProducts] = useState<Record<number, ProductResponse[]>>({})
   const productSearchIdRef = useRef(0)
+
+  // Combo search
+  const [itemMode, setItemMode] = useState<'product' | 'combo'>('product')
+  const [comboSearch, setComboSearch] = useState('')
+  const [searchingCombos, setSearchingCombos] = useState(false)
+  const [searchedCombos, setSearchedCombos] = useState<ComboResponse[]>([])
+  const [showComboDropdown, setShowComboDropdown] = useState(false)
+  const comboSearchIdRef = useRef(0)
+  const comboRef = useRef<HTMLDivElement>(null)
 
   const productsByCode = useMemo(() => {
     const map: Record<string, ProductResponse> = {}
@@ -145,11 +159,47 @@ export default function QuickOrder() {
     return () => timers.forEach(clearTimeout)
   }, [productSearch])
 
+  // Debounced combo search
+  useEffect(() => {
+    const searchId = ++comboSearchIdRef.current
+    const timer = setTimeout(() => {
+      if (comboSearch.trim()) {
+        setSearchingCombos(true)
+        comboService.getActiveCombos(0, 20)
+          .then(data => {
+            if (searchId !== comboSearchIdRef.current) return
+            const q = comboSearch.trim().toLowerCase()
+            setSearchedCombos(data.content.filter(c => c.name.toLowerCase().includes(q)))
+          })
+          .catch(() => { if (searchId === comboSearchIdRef.current) setSearchedCombos([]) })
+          .finally(() => { if (searchId === comboSearchIdRef.current) setSearchingCombos(false) })
+      } else {
+        setSearchedCombos([])
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [comboSearch])
+
+  const handleAddCombo = (combo: ComboResponse) => {
+    const newItems: OrderItem[] = combo.items.map(ci => ({
+      productItemCode: ci.productItemCode,
+      quantity: ci.quantity,
+      comboId: combo.id,
+      comboName: combo.name,
+    }))
+    setOrderItems(prev => [...prev, ...newItems])
+    setProductSearch(prev => [...prev, ...newItems.map(() => '')])
+    setComboSearch('')
+    setShowComboDropdown(false)
+    toast.success(`${combo.name} added (${newItems.length} items)`)
+  }
+
   // Outside click
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (agentRef.current && !agentRef.current.contains(e.target as Node)) setShowAgentDropdown(false)
       if (productsRef.current && !productsRef.current.contains(e.target as Node)) setActiveProductIndex(null)
+      if (comboRef.current && !comboRef.current.contains(e.target as Node)) setShowComboDropdown(false)
       if (customerRef.current && !customerRef.current.contains(e.target as Node)) setShowCustomerDropdown(false)
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -194,6 +244,7 @@ export default function QuickOrder() {
     if (validItems.length === 0) errors.products = 'Please add at least one product'
 
     for (const item of validItems) {
+      if (item.comboId) continue
       const p = productsByCode[item.productItemCode]
       if (!p) continue
       const available = p.inventory?.availableQuantity ?? 0
@@ -217,7 +268,11 @@ export default function QuickOrder() {
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
         paymentMethod: currentFormData.paymentMethod as PaymentMethod,
         ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
-        items: validItems.map(i => ({ productItemCode: i.productItemCode, quantity: i.quantity })),
+        items: validItems.map(i => ({
+          productItemCode: i.productItemCode,
+          quantity: i.quantity,
+          ...(i.comboId ? { comboId: i.comboId } : {}),
+        })),
       }
       await orderService.createOrder(request)
       toast.success('Order created')
@@ -415,11 +470,67 @@ export default function QuickOrder() {
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <Package className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</span>
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items</span>
+                    <div className="flex items-center bg-muted rounded-lg p-0.5 ml-2">
+                      <button
+                        type="button"
+                        onClick={() => setItemMode('product')}
+                        className={cn('px-2.5 py-1 text-[10px] font-medium rounded-md transition-colors', itemMode === 'product' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                      >
+                        Products
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setItemMode('combo')}
+                        className={cn('px-2.5 py-1 text-[10px] font-medium rounded-md transition-colors', itemMode === 'combo' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                      >
+                        Combos
+                      </button>
+                    </div>
                   </div>
-                  <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
-                    <PlusIcon className="h-3.5 w-3.5" /> Add Product
-                  </Button>
+                  {itemMode === 'product' ? (
+                    <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="h-7 text-xs gap-1">
+                      <PlusIcon className="h-3.5 w-3.5" /> Add Product
+                    </Button>
+                  ) : (
+                    <div ref={comboRef} className="relative w-48">
+                      <Input
+                        value={comboSearch}
+                        onChange={(e) => { setComboSearch(e.target.value); setShowComboDropdown(true) }}
+                        onFocus={() => setShowComboDropdown(true)}
+                        placeholder="Search combo..."
+                        className="h-7 text-xs"
+                      />
+                      {showComboDropdown && (
+                        <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                          {searchingCombos ? (
+                            <div className="p-3 flex items-center justify-center"><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>
+                          ) : searchedCombos.length === 0 && comboSearch.trim() ? (
+                            <p className="p-3 text-center text-xs text-muted-foreground">No combos found</p>
+                          ) : searchedCombos.length === 0 && !comboSearch.trim() ? (
+                            <p className="p-3 text-center text-xs text-muted-foreground">Type to search combos...</p>
+                          ) : searchedCombos.map(c => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent"
+                              onClick={() => handleAddCombo(c)}
+                            >
+                              <div className="flex-1 min-w-0">
+                                <span className="font-medium truncate block">{c.name}</span>
+                                <span className="text-[10px] text-muted-foreground">{c.items.length} items &middot; LKR {c.comboPrice.toLocaleString()}</span>
+                              </div>
+                              {c.rule && (
+                                <Badge variant="outline" className="text-[9px] shrink-0">
+                                  {c.rule.ruleType === 'FREE_PRODUCT' ? 'Free' : 'Discount'}
+                                </Badge>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {fieldErrors.products && <p className="text-xs text-destructive mb-3" role="alert">{fieldErrors.products}</p>}
                 <div ref={productsRef} className="space-y-2">
@@ -435,6 +546,11 @@ export default function QuickOrder() {
                           )}
                         </div>
                         <div className="flex-1 relative">
+                          {item.comboName && (
+                            <div className="flex items-center gap-1 mb-1">
+                              <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50">{item.comboName}</Badge>
+                            </div>
+                          )}
                           <Input
                             value={productSearch[idx] || ''}
                             onChange={(e) => {
@@ -444,6 +560,7 @@ export default function QuickOrder() {
                             onFocus={() => setActiveProductIndex(idx)}
                             placeholder="Search product by name or item code..."
                             className="h-9 text-sm pr-8"
+                            disabled={!!item.comboId}
                           />
                           {activeProductIndex === idx && (
                             <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-40 overflow-y-auto">
@@ -542,7 +659,10 @@ export default function QuickOrder() {
                             {p.imageUrls.length > 0 ? <img src={p.imageUrls[0]} alt={p.name} className="w-full h-full object-cover" /> : <Package className="w-4 h-4 text-muted-foreground/40" />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium truncate">{p.name}</p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-xs font-medium truncate">{p.name}</p>
+                              {item.comboName && <Badge variant="outline" className="text-[9px] shrink-0 border-blue-300 text-blue-700 bg-blue-50">{item.comboName}</Badge>}
+                            </div>
                             <p className="text-[10px] text-muted-foreground">
                               {p.itemCode} &times; {item.quantity}
                               <span className="ml-1.5 tabular-nums">@ LKR {p.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>

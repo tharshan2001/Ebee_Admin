@@ -36,6 +36,7 @@ const AdminManagement = lazy(() => import('./pages/AdminManagement'))
 const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
 const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
 const Tracking = lazy(() => import('./pages/Tracking'))
+const Combos = lazy(() => import('./pages/Combos'))
 const Suppliers = lazy(() => import('./pages/Suppliers'))
 const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'))
 const PurchaseOrderNew = lazy(() => import('./pages/PurchaseOrderNew'))
@@ -88,6 +89,7 @@ const pageNames: Record<string, string> = {
   '/orders': 'Orders',
   '/products': 'Products',
   '/categories': 'Categories',
+  '/combos': 'Combos',
   '/calendar': 'Calendar',
   '/expenses': 'Expenses',
   '/delivery': 'Delivery',
@@ -113,6 +115,7 @@ const pageSubtitles: Record<string, string> = {
   '/orders': 'Track customer orders and status',
   '/products': 'Manage your product catalog',
   '/categories': 'Organize products by categories',
+  '/combos': 'Manage product bundles and combo offers',
   '/calendar': 'Schedule events and reminders',
   '/expenses': 'Manage expense submissions and approvals',
   '/delivery': 'Assign and track deliveries',
@@ -369,6 +372,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <Categories />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/combos"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                      <Combos />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

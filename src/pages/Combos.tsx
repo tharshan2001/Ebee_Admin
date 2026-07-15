@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from '@/lib/toast'
 import { Package, Trash2, AlertTriangle } from 'lucide-react'
-import { PlusIcon, XIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, EyeIcon } from '@animateicons/react/lucide'
+import { PlusIcon, XIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from '@animateicons/react/lucide'
+import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -378,7 +379,7 @@ export default function Combos() {
                             className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
                             title="View combo details"
                           >
-                            <EyeIcon className="h-3.5 w-3.5" />
+                            <ExternalLinkIcon className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -387,7 +388,7 @@ export default function Combos() {
                             className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
                             title="Edit (clones new combo)"
                           >
-                            <CopyIcon className="h-3.5 w-3.5" />
+                            <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             variant="ghost"

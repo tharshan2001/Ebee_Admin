@@ -15,7 +15,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'logo.webp', 'logo.png'],
+      includeAssets: ['logo.webp', 'logo.png', 'logo-192x192.png', 'logo-512x512.png'],
       manifest: {
         name: 'Ebee.lk',
         short_name: 'Ebee',

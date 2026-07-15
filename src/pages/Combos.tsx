@@ -97,6 +97,13 @@ export default function Combos() {
   const productSearchIdRef = useRef(0)
   const productsRef = useRef<HTMLDivElement>(null)
 
+  const [freeProductSearch, setFreeProductSearch] = useState('')
+  const [searchingFreeProduct, setSearchingFreeProduct] = useState(false)
+  const [searchedFreeProducts, setSearchedFreeProducts] = useState<ProductResponse[]>([])
+  const [showFreeProductDropdown, setShowFreeProductDropdown] = useState(false)
+  const freeProductSearchIdRef = useRef(0)
+  const freeProductRef = useRef<HTMLDivElement>(null)
+
   const loadCombos = useCallback(async () => {
     setLoading(true)
     try {
@@ -132,8 +139,25 @@ export default function Combos() {
   }, [productSearch])
 
   useEffect(() => {
+    const searchId = ++freeProductSearchIdRef.current
+    const timer = setTimeout(() => {
+      if (freeProductSearch.trim()) {
+        setSearchingFreeProduct(true)
+        productService.searchProductsAdvanced(freeProductSearch.trim())
+          .then(results => { if (searchId === freeProductSearchIdRef.current) setSearchedFreeProducts(results) })
+          .catch(() => { if (searchId === freeProductSearchIdRef.current) setSearchedFreeProducts([]) })
+          .finally(() => { if (searchId === freeProductSearchIdRef.current) setSearchingFreeProduct(false) })
+      } else {
+        setSearchedFreeProducts([])
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [freeProductSearch])
+
+  useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (productsRef.current && !productsRef.current.contains(e.target as Node)) setActiveProductIndex(null)
+      if (freeProductRef.current && !freeProductRef.current.contains(e.target as Node)) setShowFreeProductDropdown(false)
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
@@ -145,6 +169,8 @@ export default function Combos() {
     setForm(emptyForm)
     setCloneWarning(false)
     setPendingEditCombo(null)
+    setFreeProductSearch('')
+    setShowFreeProductDropdown(false)
     setDialogOpen(true)
   }
 
@@ -177,6 +203,12 @@ export default function Combos() {
       discountType: combo.rule?.discountType || '',
       discountValue: combo.rule?.discountValue?.toString() || '',
     })
+    if (combo.rule?.ruleType === 'FREE_PRODUCT' && combo.rule?.freeProductName) {
+      setFreeProductSearch(`${combo.rule.freeProductName} (${combo.rule.freeProductItemCode})`)
+    } else {
+      setFreeProductSearch('')
+    }
+    setShowFreeProductDropdown(false)
     setDialogOpen(true)
   }
 
@@ -456,7 +488,7 @@ export default function Combos() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{dialogMode === 'edit' ? 'Edit Combo' : 'Create Combo'}</DialogTitle>
             <DialogDescription>
@@ -602,18 +634,52 @@ export default function Combos() {
               </div>
 
               {form.ruleType === 'FREE_PRODUCT' && (
-                <Select value={form.freeProductId} onValueChange={v => setForm(prev => ({ ...prev, freeProductId: v ?? '' }))}>
-                  <SelectTrigger className="h-8 text-sm">
-                    <SelectValue placeholder="Select free product" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {form.items.map(item => (
-                      <SelectItem key={item.productId} value={item.productId}>
-                        {item.productName} ({item.productItemCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="space-y-1.5">
+                  <Label>Free Product</Label>
+                  <div className="relative" ref={freeProductRef}>
+                    <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <Input
+                      placeholder="Search for free product..."
+                      className="pl-8 h-8 text-sm"
+                      value={freeProductSearch}
+                      onChange={e => { setFreeProductSearch(e.target.value); setShowFreeProductDropdown(true) }}
+                      onFocus={() => setShowFreeProductDropdown(true)}
+                    />
+                    {showFreeProductDropdown && (
+                      <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-card border border-border/50 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                        {searchingFreeProduct ? (
+                          <div className="p-3 text-center text-xs text-muted-foreground">Searching...</div>
+                        ) : searchedFreeProducts.length === 0 && freeProductSearch.trim() ? (
+                          <div className="p-3 text-center text-xs text-muted-foreground">No products found</div>
+                        ) : searchedFreeProducts.length === 0 && !freeProductSearch.trim() ? (
+                          <div className="p-3 text-center text-xs text-muted-foreground">Start typing to search products...</div>
+                        ) : searchedFreeProducts.map(p => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 transition-colors text-sm"
+                            onMouseDown={(e) => {
+                              e.preventDefault()
+                              setForm(prev => ({ ...prev, freeProductId: p.id }))
+                              setFreeProductSearch(`${p.name} (${p.itemCode})`)
+                              setShowFreeProductDropdown(false)
+                            }}
+                          >
+                            <div className="flex-1 min-w-0">
+                              <span className="font-medium truncate block">{p.name}</span>
+                              <span className="text-[10px] text-muted-foreground">{p.itemCode} &middot; LKR {p.price.toLocaleString()}</span>
+                            </div>
+                            {p.inventory && (
+                              <Badge variant="outline" className="text-[10px] shrink-0">
+                                {p.inventory.availableQuantity} in stock
+                              </Badge>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               )}
 
               {form.ruleType === 'DISCOUNT' && (

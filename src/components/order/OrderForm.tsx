@@ -427,7 +427,7 @@ export default function OrderForm({
       )}
 
       {/* Scrollable body */}
-      <div className={cn(mode === 'page' ? 'flex-1 overflow-y-auto min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8' : 'overflow-y-auto max-h-[70vh]')}>
+      <div className={cn(mode === 'page' ? 'flex-1 overflow-y-auto min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8' : 'overflow-y-auto max-h-[85vh]')}>
         <form id="order-form" onSubmit={handleSubmit} className={cn(mode === 'page' ? 'pb-4' : 'px-6 py-5 space-y-5')}>
           <div className={cn(mode === 'page' ? 'flex flex-col lg:flex-row gap-4' : 'space-y-5')}>
             {/* Left panel (page mode) or full form (modal mode) */}

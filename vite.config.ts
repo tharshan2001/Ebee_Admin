@@ -15,7 +15,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo.webp', 'logo.png', 'logo-192x192.png', 'logo-512x512.png', 'favicon.ico', 'favicon-32x32.png'],
+      includeAssets: ['logo.webp', 'logo.png', 'logo-192x192.png', 'logo-512x512.png', 'maskable-icon-192x192.png', 'maskable-icon-512x512.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon-32x32.png'],
       manifest: {
         name: 'Ebee.lk',
         short_name: 'Ebee',
@@ -26,6 +26,8 @@ export default defineConfig({
         icons: [
           { src: '/logo-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/logo-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

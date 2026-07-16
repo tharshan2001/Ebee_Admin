@@ -80,7 +80,7 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
               if (hour < 22) return 'Good evening'
               return 'Hi night owl'
             })()},{' '}
-            <span className="bg-gradient-to-r from-yellow-400 to-yellow-500 bg-clip-text text-transparent">{user?.name || 'there'}</span>!
+            <span className="bg-gradient-to-r from-yellow-400 to-yellow-500 bg-clip-text text-transparent">{user?.name?.split(' ')[0] || 'there'}</span>!
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Here&rsquo;s your business overview for today

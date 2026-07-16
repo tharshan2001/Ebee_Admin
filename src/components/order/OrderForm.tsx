@@ -240,18 +240,28 @@ export default function OrderForm({
   const clearFieldError = (field: string) => setFieldErrors(prev => ({ ...prev, [field]: '' }))
 
   const handleAddProduct = useCallback((product: ProductResponse) => {
-    setOrderLines(prev => [...prev, {
-      id: nextLineId(),
-      type: 'product',
-      productItemCode: product.itemCode,
-      productName: product.name,
-      unitPrice: product.price,
-      imageUrl: product.imageUrls?.[0],
-      quantity: 1,
-    }])
+    let wasExisting = false
+    setOrderLines(prev => {
+      const existing = prev.find(l => l.type === 'product' && l.productItemCode === product.itemCode)
+      if (existing) {
+        wasExisting = true
+        return prev.map(l =>
+          l.id === existing.id ? { ...l, quantity: l.quantity + 1 } : l
+        )
+      }
+      return [...prev, {
+        id: nextLineId(),
+        type: 'product',
+        productItemCode: product.itemCode,
+        productName: product.name,
+        unitPrice: product.price,
+        imageUrl: product.imageUrls?.[0],
+        quantity: 1,
+      }]
+    })
     setSearchQuery('')
     setShowSearchDropdown(false)
-    toast.success(`${product.name} added`)
+    toast.success(wasExisting ? `${product.name} qty increased` : `${product.name} added`)
   }, [])
 
   const handleAddCombo = useCallback((combo: ComboResponse, imageUrl?: string) => {

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { Package, FileText, Image, ArrowLeft, GripVertical } from 'lucide-react'
 import { UploadIcon, PlusIcon, XIcon } from '@animateicons/react/lucide'
 
@@ -276,7 +277,7 @@ export default function ProductForm() {
                 if (isExisting) {
                   return (
                     <div key={`existing-${i}`} className="relative aspect-square rounded-lg overflow-hidden border bg-muted group">
-                      <img src={existingUrls[i]} alt="" className="w-full h-full object-cover" />
+                      <ImageWithFallback src={existingUrls[i]} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" />
                       <button
                         type="button"
                         onClick={() => setUrlsToRemove([...urlsToRemove, existingUrls[i]])}
@@ -295,7 +296,7 @@ export default function ProductForm() {
                   const file = images[fileIdx]
                   return (
                     <div key={`new-${i}`} className="relative aspect-square rounded-lg overflow-hidden border bg-muted group">
-                      <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
+                      <ImageWithFallback src={URL.createObjectURL(file)} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" />
                       <button
                         type="button"
                         onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))}

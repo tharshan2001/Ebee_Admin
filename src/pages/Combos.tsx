@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from '@/lib/toast'
 import { Package, Trash2, AlertTriangle } from 'lucide-react'
+import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { PlusIcon, XIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from '@animateicons/react/lucide'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -820,11 +821,7 @@ export default function Combos() {
                     return (
                       <div key={item.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/30 border border-border/50">
                         <div className="w-8 h-8 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                          {product?.imageUrls?.[0] ? (
-                            <img src={product.imageUrls[0]} alt={item.productName} className="w-full h-full object-cover" />
-                          ) : (
-                            <Package className="w-4 h-4 text-muted-foreground/40" />
-                          )}
+                          <ImageWithFallback src={product?.imageUrls?.[0]} alt={item.productName} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <span className="text-sm font-medium">{item.productName}</span>

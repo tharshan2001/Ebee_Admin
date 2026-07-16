@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { ArrowLeft, Package, Loader2, MinusIcon, PlusIcon, XIcon, Tag, Shield, ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
 import { WalletIcon, UserIcon, UsersIcon, CheckIcon, ShoppingCartIcon, TrendingDownIcon, SearchIcon } from '@animateicons/react/lucide'
 import type { OrderLine, SearchResult, OrderFormProps } from './orderFormTypes'
+import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 
 let lineIdCounter = 0
 function nextLineId(): string {
@@ -255,7 +256,6 @@ export default function OrderForm({
         productItemCode: product.itemCode,
         productName: product.name,
         unitPrice: product.price,
-        imageUrl: product.imageUrls?.[0],
         quantity: 1,
       }]
     })
@@ -264,14 +264,13 @@ export default function OrderForm({
     toast.success(wasExisting ? `${product.name} qty increased` : `${product.name} added`)
   }, [])
 
-  const handleAddCombo = useCallback((combo: ComboResponse, imageUrl?: string) => {
+  const handleAddCombo = useCallback((combo: ComboResponse) => {
     const hasFreeRule = combo.rule?.ruleType === 'FREE_PRODUCT'
     setOrderLines(prev => [...prev, {
       id: nextLineId(),
       type: 'combo',
       comboId: combo.id,
       comboName: combo.name,
-      imageUrl,
       comboPrice: combo.comboPrice,
       quantity: 1,
       comboItems: combo.items.map(ci => ({
@@ -654,7 +653,7 @@ export default function OrderForm({
                                   onClick={() => r.product && handleAddProduct(r.product)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                                    {r.imageUrl ? <img src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" /> : <Package className="w-3.5 h-3.5 text-muted-foreground/40" />}
+                                    <ImageWithFallback src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" fallbackClassName="w-3.5 h-3.5 text-muted-foreground/40" />
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <span className="font-medium truncate block">{r.name}</span>
@@ -675,14 +674,10 @@ export default function OrderForm({
                                   key={r.id}
                                   type="button"
                                   className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent"
-                                  onClick={() => r.combo && handleAddCombo(r.combo, r.imageUrl)}
+                                  onClick={() => r.combo && handleAddCombo(r.combo)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
-                                    {r.imageUrl ? (
-                                      <img src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" />
-                                    ) : (
-                                      <Package className="w-3.5 h-3.5 text-blue-500" />
-                                    )}
+                                    <ImageWithFallback src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" fallbackClassName="w-3.5 h-3.5 text-blue-500" />
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <span className="font-medium truncate block">{r.name}</span>
@@ -721,13 +716,9 @@ export default function OrderForm({
                             >
                               {isExpanded ? <ChevronDownIcon className="h-3.5 w-3.5" /> : <ChevronRightIcon className="h-3.5 w-3.5" />}
                             </Button>
-                            <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
-                              {(firstProduct?.imageUrls?.[0] || line.imageUrl) ? (
-                                <img src={firstProduct?.imageUrls?.[0] ?? line.imageUrl!} alt={line.comboName} className="w-full h-full object-cover" />
-                              ) : (
-                                <Package className="w-3.5 h-3.5 text-blue-500" />
-                              )}
-                            </div>
+                              <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
+                                <ImageWithFallback src={firstProduct?.imageUrls?.[0]} alt={line.comboName} className="w-full h-full object-cover" fallbackClassName="w-3.5 h-3.5 text-blue-500" />
+                              </div>
                             <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
                             <span className="text-[10px] text-muted-foreground shrink-0">{line.comboItems?.length} items</span>
                             <span className="text-xs font-semibold tabular-nums shrink-0">LKR {(line.comboPrice ?? 0).toLocaleString()}</span>
@@ -760,11 +751,7 @@ export default function OrderForm({
                                 return (
                                   <div key={i} className="flex items-center gap-2 text-[11px] text-muted-foreground">
                                     <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                                      {ciProduct?.imageUrls?.[0] ? (
-                                        <img src={ciProduct.imageUrls[0]} alt={ci.productName} className="w-full h-full object-cover" />
-                                      ) : (
-                                        <Package className="w-3 h-3 text-muted-foreground/40" />
-                                      )}
+                                      <ImageWithFallback src={ciProduct?.imageUrls?.[0]} alt={ci.productName} className="w-full h-full object-cover" fallbackClassName="w-3 h-3 text-muted-foreground/40" />
                                     </div>
                                     <span className="truncate">{ci.productName}</span>
                                     <span className="shrink-0">&times; {ci.quantity}</span>
@@ -785,11 +772,7 @@ export default function OrderForm({
                       <div key={line.id} className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors">
                         {/* Thumbnail */}
                         <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                          {(p?.imageUrls?.[0] || line.imageUrl) ? (
-                            <img src={p?.imageUrls?.[0] ?? line.imageUrl!} alt={p?.name ?? line.productName} className="w-full h-full object-cover" />
-                          ) : (
-                            <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
-                          )}
+                          <ImageWithFallback src={p?.imageUrls?.[0]} alt={p?.name ?? line.productName} className="w-full h-full object-cover" fallbackClassName="w-3.5 h-3.5 text-muted-foreground/40" />
                         </div>
                         {/* Name + code */}
                         <div className="flex-1 min-w-0">
@@ -1012,11 +995,7 @@ export default function OrderForm({
                             <div key={line.id} className="flex items-center justify-between text-xs py-1.5">
                               <div className="flex items-center gap-2 min-w-0">
                                 <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
-                                  {(comboFirstProduct?.imageUrls?.[0] || line.imageUrl) ? (
-                                    <img src={comboFirstProduct?.imageUrls?.[0] ?? line.imageUrl!} alt={line.comboName} className="w-full h-full object-cover" />
-                                  ) : (
-                                    <Package className="w-3 h-3 text-blue-500/50" />
-                                  )}
+                                  <ImageWithFallback src={comboFirstProduct?.imageUrls?.[0]} alt={line.comboName} className="w-full h-full object-cover" fallbackClassName="w-3 h-3 text-blue-500/50" />
                                 </div>
                                 <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
                                 <span className="text-muted-foreground truncate">{line.comboItems?.length} items</span>
@@ -1106,11 +1085,30 @@ export default function OrderForm({
 
       {/* Footer — modal mode */}
       {mode === 'modal' && (
-        <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4 shrink-0">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>Cancel</Button>
-          <Button type="submit" form="order-form" disabled={submitting} className="min-w-[120px]">
-            {submitting ? 'Creating…' : 'Create Order'}
-          </Button>
+        <div className="flex items-center justify-between gap-3 border-t border-border px-6 py-4 shrink-0">
+          <div className="flex flex-col gap-0.5">
+            {orderLines.length > 0 && (
+              <>
+                {orderSummary.totalSavings > 0 && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>Subtotal:</span>
+                    <span className="tabular-nums line-through">LKR {orderSummary.originalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span className="text-emerald-700 font-medium">−{orderSummary.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <span>Total:</span>
+                  <span className="tabular-nums">LKR {orderSummary.discountedSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>Cancel</Button>
+            <Button type="submit" form="order-form" disabled={submitting || orderLines.length === 0} className="min-w-[120px]">
+              {submitting ? 'Creating…' : 'Create Order'}
+            </Button>
+          </div>
         </div>
       )}
     </div>

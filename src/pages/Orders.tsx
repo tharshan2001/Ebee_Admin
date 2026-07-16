@@ -35,6 +35,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useAuthStore } from '@/stores/authStore'
 import { useTourStep } from '@/hooks/useTourStep'
+import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },
@@ -1193,11 +1194,7 @@ export default function Orders() {
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className="w-9 h-9 rounded-md overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                            {viewProduct && viewProduct.imageUrls.length > 0 ? (
-                              <img src={viewProduct.imageUrls[0]} alt={viewProduct.name} className="w-full h-full object-cover" />
-                            ) : (
-                              <Package className="w-4 h-4 text-muted-foreground/40" />
-                            )}
+                            {viewProduct ? <ImageWithFallback src={viewProduct.imageUrls[0]} alt={viewProduct.name} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" /> : <Package className="w-4 h-4 text-muted-foreground/40" />}
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 min-w-0">

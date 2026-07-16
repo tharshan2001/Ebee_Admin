@@ -8,6 +8,7 @@ import { productService, type ProductResponse, type StockMovementResponse, type 
 import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import ProductDetailView from './ProductDetailView';
+import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
@@ -620,7 +621,7 @@ export default function ProductList() {
                       onClick={() => viewProduct(product)}
                     >
                       {product.imageUrls.length > 0 ? (
-                        <img src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" />
+                        <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <Package className="w-4 h-4 text-muted-foreground/40" />

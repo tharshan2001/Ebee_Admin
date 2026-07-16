@@ -1041,7 +1041,7 @@ export default function Orders() {
 
       {/* Create Order Dialog */}
       <Dialog open={mode === 'create'} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] p-0 gap-0 overflow-hidden" showCloseButton={false}>
+        <DialogContent className="sm:max-w-[900px] max-h-[85vh] p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
               <DialogTitle className="text-base">Create Order</DialogTitle>

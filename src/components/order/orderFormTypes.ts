@@ -8,6 +8,7 @@ export interface OrderLine {
   productItemCode?: string
   productName?: string
   unitPrice?: number
+  imageUrl?: string
   quantity: number
   comboId?: string
   comboName?: string

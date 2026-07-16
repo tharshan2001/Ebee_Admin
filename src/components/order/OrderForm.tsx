@@ -105,10 +105,13 @@ export default function OrderForm({
       } else {
         if (!line.productItemCode || !line.quantity) continue
         const p = productsByCode[line.productItemCode]
-        if (!p) continue
-        const originalLine = p.price * line.quantity
+        const rawPrice = p?.price ?? line.unitPrice ?? 0
+        if (!p && !line.unitPrice) continue
+        const originalLine = rawPrice * line.quantity
         originalSubtotal += originalLine
-        const effectiveBase = computeEffectivePrice(p.price, p.discountType, p.discountValue)
+        const effectiveBase = p
+          ? computeEffectivePrice(p.price, p.discountType, p.discountValue)
+          : rawPrice
         if (line.applyDiscount && line.discountType && line.discountValue) {
           const discounted = line.discountType === 'PERCENTAGE'
             ? effectiveBase * (1 - line.discountValue / 100)
@@ -200,7 +203,9 @@ export default function OrderForm({
 
         for (const c of combos) {
           if (c.name.toLowerCase().includes(q) || c.items.some(ci => ci.productName.toLowerCase().includes(q))) {
-            const firstProduct = c.items.length > 0 ? productsByCode[c.items[0].productItemCode] : undefined
+            const firstProduct = c.items.length > 0
+              ? (productsByCode[c.items[0].productItemCode] || prods.find(p => p.itemCode === c.items[0].productItemCode))
+              : undefined
             results.push({
               type: 'combo',
               id: c.id,
@@ -241,6 +246,7 @@ export default function OrderForm({
       productItemCode: product.itemCode,
       productName: product.name,
       unitPrice: product.price,
+      imageUrl: product.imageUrls?.[0],
       quantity: 1,
     }])
     setSearchQuery('')
@@ -248,13 +254,14 @@ export default function OrderForm({
     toast.success(`${product.name} added`)
   }, [])
 
-  const handleAddCombo = useCallback((combo: ComboResponse) => {
+  const handleAddCombo = useCallback((combo: ComboResponse, imageUrl?: string) => {
     const hasFreeRule = combo.rule?.ruleType === 'FREE_PRODUCT'
     setOrderLines(prev => [...prev, {
       id: nextLineId(),
       type: 'combo',
       comboId: combo.id,
       comboName: combo.name,
+      imageUrl,
       comboPrice: combo.comboPrice,
       quantity: 1,
       comboItems: combo.items.map(ci => ({
@@ -395,7 +402,7 @@ export default function OrderForm({
   }
 
   return (
-    <div className={cn('flex flex-col', mode === 'page' ? 'h-full' : '')}>
+    <div className="flex flex-col h-full">
       {/* Header — page mode only */}
       {mode === 'page' && (
         <div className="flex items-center justify-between gap-3 mb-4 shrink-0">
@@ -429,14 +436,14 @@ export default function OrderForm({
       )}
 
       {/* Scrollable body */}
-      <div className={cn(mode === 'page' ? 'flex-1 overflow-y-auto min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8' : 'overflow-y-auto max-h-[85vh]')}>
+      <div className={cn('flex-1 overflow-y-auto min-h-0', mode === 'page' && '-mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8')}>
         <form id="order-form" onSubmit={handleSubmit} className={cn(mode === 'page' ? 'pb-4' : 'px-6 py-5 space-y-5')}>
           <div className={cn(mode === 'page' ? 'flex flex-col lg:flex-row gap-4' : 'space-y-5')}>
             {/* Left panel (page mode) or full form (modal mode) */}
             <div className={cn(mode === 'page' ? 'flex-1 space-y-4' : 'space-y-5')}>
               {/* Order info — agent + customer + payment */}
               <section className={cn(mode === 'page' ? 'bg-card border border-border rounded-lg p-5' : '')}>
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-border/50">
                   <div className="flex items-center gap-2">
                     <UserIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Details</span>
@@ -460,7 +467,7 @@ export default function OrderForm({
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {/* Agent */}
                   {!isDirectOrder && (
                     <div ref={agentRef}>
@@ -594,7 +601,7 @@ export default function OrderForm({
 
               {/* Items */}
               <section className={cn(mode === 'page' ? 'bg-card border border-border rounded-lg p-5' : '')}>
-                <div className="flex items-center gap-2 mb-3">
+                <div className="flex items-center gap-2 pb-3 mb-3 border-b border-border/50">
                   <Package className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items</span>
                   {orderLines.length > 0 && (
@@ -633,7 +640,7 @@ export default function OrderForm({
                                 <button
                                   key={r.id}
                                   type="button"
-                                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left hover:bg-accent"
+                                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent"
                                   onClick={() => r.product && handleAddProduct(r.product)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
@@ -657,8 +664,8 @@ export default function OrderForm({
                                 <button
                                   key={r.id}
                                   type="button"
-                                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left hover:bg-accent"
-                                  onClick={() => r.combo && handleAddCombo(r.combo)}
+                                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent"
+                                  onClick={() => r.combo && handleAddCombo(r.combo, r.imageUrl)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
                                     {r.imageUrl ? (
@@ -688,24 +695,25 @@ export default function OrderForm({
                 </div>
 
                 {/* Item list */}
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {orderLines.map((line) => {
                     if (line.type === 'combo') {
                       const isExpanded = expandedCombos.has(line.id)
                       const firstProduct = line.comboItems?.length ? productsByCode[line.comboItems[0].productItemCode] : undefined
                       return (
                         <div key={line.id} className="rounded-lg border border-blue-200 bg-blue-50/30">
-                          <div className="flex items-center gap-2 px-3 py-2">
-                            <button
+                          <div className="flex items-center gap-3 px-4 py-2.5">
+                            <Button
                               type="button"
+                              variant="ghost" size="icon"
+                              className="size-7 shrink-0"
                               onClick={() => toggleExpandCombo(line.id)}
-                              className="shrink-0 text-muted-foreground hover:text-foreground"
                             >
                               {isExpanded ? <ChevronDownIcon className="h-3.5 w-3.5" /> : <ChevronRightIcon className="h-3.5 w-3.5" />}
-                            </button>
+                            </Button>
                             <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
-                              {firstProduct?.imageUrls?.[0] ? (
-                                <img src={firstProduct.imageUrls[0]} alt={line.comboName} className="w-full h-full object-cover" />
+                              {(firstProduct?.imageUrls?.[0] || line.imageUrl) ? (
+                                <img src={firstProduct?.imageUrls?.[0] ?? line.imageUrl!} alt={line.comboName} className="w-full h-full object-cover" />
                               ) : (
                                 <Package className="w-3.5 h-3.5 text-blue-500" />
                               )}
@@ -736,9 +744,9 @@ export default function OrderForm({
                             </button>
                           </div>
                           {isExpanded && line.comboItems && (
-                            <div className="px-3 pb-2 pt-0 ml-6 space-y-1">
+                            <div className="px-4 pb-3 pt-1 ml-8 space-y-1.5">
                               {line.comboItems.map((ci, i) => {
-                                const ciProduct = productsByCode[ci.productItemCode]
+                                const ciProduct = productsByCode[ci.productItemCode] || products.find(p => p.itemCode === ci.productItemCode)
                                 return (
                                   <div key={i} className="flex items-center gap-2 text-[11px] text-muted-foreground">
                                     <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
@@ -761,13 +769,14 @@ export default function OrderForm({
 
                     // Product line
                     const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
-                    const lineTotal = p ? p.price * line.quantity : 0
+                    const unitPrice = p?.price ?? line.unitPrice ?? 0
+                    const lineTotal = unitPrice * line.quantity
                     return (
-                      <div key={line.id} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors group">
+                      <div key={line.id} className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors">
                         {/* Thumbnail */}
                         <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                          {p && p.imageUrls.length > 0 ? (
-                            <img src={p.imageUrls[0]} alt={p.name} className="w-full h-full object-cover" />
+                          {(p?.imageUrls?.[0] || line.imageUrl) ? (
+                            <img src={p?.imageUrls?.[0] ?? line.imageUrl!} alt={p?.name ?? line.productName} className="w-full h-full object-cover" />
                           ) : (
                             <Package className="w-3.5 h-3.5 text-muted-foreground/40" />
                           )}
@@ -779,27 +788,29 @@ export default function OrderForm({
                         </div>
                         {/* Quantity stepper */}
                         <div className="flex items-center gap-0 shrink-0">
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost" size="icon"
+                            className="size-7 rounded-l-md border border-r-0"
                             onClick={() => handleQuantityChange(line.id, -1)}
-                            className="h-7 w-7 flex items-center justify-center rounded-l-md border border-r-0 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                           >
                             <MinusIcon className="h-3 w-3" />
-                          </button>
+                          </Button>
                           <input
                             type="number"
                             min="1"
                             value={line.quantity}
                             onChange={(e) => handleQuantityInput(line.id, e.target.value)}
-                            className="h-7 w-10 text-center text-xs border-y border-border bg-background tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="h-8 w-12 text-center text-xs border border-x-0 border-border bg-background tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           />
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost" size="icon"
+                            className="size-7 rounded-r-md border border-l-0"
                             onClick={() => handleQuantityChange(line.id, 1)}
-                            className="h-7 w-7 flex items-center justify-center rounded-r-md border border-l-0 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                           >
                             <PlusIcon className="h-3 w-3" />
-                          </button>
+                          </Button>
                         </div>
                         {/* Price */}
                         <span className="text-xs tabular-nums text-muted-foreground shrink-0 w-20 text-right">
@@ -914,7 +925,7 @@ export default function OrderForm({
                         <button
                           type="button"
                           onClick={() => handleRemoveLine(line.id)}
-                          className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                          className="shrink-0 text-muted-foreground hover:text-destructive"
                         >
                           <XIcon className="h-3.5 w-3.5" />
                         </button>
@@ -929,18 +940,22 @@ export default function OrderForm({
 
               {/* Notes (modal mode) */}
               {mode === 'modal' && (
-                <section>
-                  <button type="button" onClick={() => setShowNotes(!showNotes)} className="flex items-center gap-2 w-full text-left">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
-                    {!showNotes && <span className="text-xs text-muted-foreground ml-auto">+ Add note</span>}
-                  </button>
+                <section className="space-y-1.5">
+                  <div className="flex items-center gap-2 pb-3 mb-0 border-b border-border/50">
+                    <button type="button" onClick={() => setShowNotes(!showNotes)} className="flex items-center gap-2 w-full text-left">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
+                      </div>
+                      {!showNotes && <span className="text-xs text-muted-foreground ml-auto">+ Add note</span>}
+                    </button>
+                  </div>
                   {showNotes && (
                     <textarea
                       value={formData.notes}
                       onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                       rows={2}
                       placeholder="Optional notes..."
-                      className="w-full text-sm mt-2 rounded-lg border border-border bg-background px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="w-full text-sm rounded-lg border border-border bg-background px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-ring"
                     />
                   )}
                 </section>
@@ -975,18 +990,20 @@ export default function OrderForm({
                       <p className="text-[10px] text-muted-foreground/60 mt-1">Search above to add products or combos</p>
                     </div>
                   ) : (
-                    <div className="flex-1 overflow-y-auto px-5 py-3 space-y-1.5 min-h-0">
+                    <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2 min-h-0">
                       {orderLines.map((line) => {
                         if (line.type === 'combo') {
                           const comboDeduction = line.applyFreeProductAsDiscount ? (line.freeProductPrice ?? 0) : 0
                           const comboTotal = Math.max(0, (line.comboPrice ?? 0) - comboDeduction)
-                          const comboFirstProduct = line.comboItems?.length ? productsByCode[line.comboItems[0].productItemCode] : undefined
+                          const comboFirstProduct = line.comboItems?.length
+                            ? (productsByCode[line.comboItems[0].productItemCode] || products.find(p => p.itemCode === line.comboItems![0].productItemCode))
+                            : undefined
                           return (
-                            <div key={line.id} className="flex items-center justify-between text-xs py-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
+                            <div key={line.id} className="flex items-center justify-between text-xs py-1.5">
+                              <div className="flex items-center gap-2 min-w-0">
                                 <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
-                                  {comboFirstProduct?.imageUrls?.[0] ? (
-                                    <img src={comboFirstProduct.imageUrls[0]} alt={line.comboName} className="w-full h-full object-cover" />
+                                  {(comboFirstProduct?.imageUrls?.[0] || line.imageUrl) ? (
+                                    <img src={comboFirstProduct?.imageUrls?.[0] ?? line.imageUrl!} alt={line.comboName} className="w-full h-full object-cover" />
                                   ) : (
                                     <Package className="w-3 h-3 text-blue-500/50" />
                                   )}
@@ -1002,8 +1019,11 @@ export default function OrderForm({
                           )
                         }
                         const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
-                        if (!p) return null
-                        const effectiveBase = computeEffectivePrice(p.price, p.discountType, p.discountValue)
+                        const rawPrice = p?.price ?? line.unitPrice ?? 0
+                        if (!p && !line.unitPrice) return null
+                        const effectiveBase = p
+                          ? computeEffectivePrice(p.price, p.discountType, p.discountValue)
+                          : rawPrice
                         let unitPrice = effectiveBase
                         if (line.applyDiscount && line.discountType && line.discountValue) {
                           unitPrice = line.discountType === 'PERCENTAGE'
@@ -1012,8 +1032,8 @@ export default function OrderForm({
                         }
                         const lineTotal = unitPrice * line.quantity
                         return (
-                          <div key={line.id} className="flex items-center justify-between text-xs py-1">
-                            <div className="flex items-center gap-1.5 min-w-0">
+                          <div key={line.id} className="flex items-center justify-between text-xs py-1.5">
+                            <div className="flex items-center gap-2 min-w-0">
                               <span className="truncate">{line.productName || line.productItemCode}</span>
                               <span className="text-muted-foreground shrink-0">&times;{line.quantity}</span>
                               {line.applyDiscount && (
@@ -1029,7 +1049,7 @@ export default function OrderForm({
 
                   {/* Totals */}
                   {orderLines.length > 0 && (
-                    <div className="px-5 py-3 border-t border-border space-y-1.5">
+                    <div className="px-5 py-4 border-t border-border space-y-2">
                       {orderSummary.totalSavings > 0 && (
                         <>
                           <div className="flex justify-between text-xs">

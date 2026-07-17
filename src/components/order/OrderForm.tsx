@@ -5,6 +5,7 @@ import { agentService, type AgentResponse } from '@/services/agentService'
 import { customerService, type CustomerResponse } from '@/services/customerService'
 import { productService, computeEffectivePrice, type ProductResponse } from '@/services/productService'
 import { comboService } from '@/services/comboService'
+import { categoryService } from '@/services/categoryService'
 import type { ComboResponse } from '@/types/combo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,6 +20,7 @@ import { ArrowLeft, Package, Loader2, MinusIcon, PlusIcon, XIcon, Tag, Shield, C
 import { WalletIcon, UserIcon, UsersIcon, CheckIcon, ShoppingCartIcon, TrendingDownIcon, SearchIcon } from '@animateicons/react/lucide'
 import type { OrderLine, SearchResult, OrderFormProps } from './orderFormTypes'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 
 let lineIdCounter = 0
 function nextLineId(): string {
@@ -34,6 +36,8 @@ export default function OrderForm({
   initialCustomerPhone,
   initialPaymentMethod,
   showDiscounts = false,
+  summaryInSheet = false,
+  variant = 'default',
 }: OrderFormProps) {
   const [formData, setFormData] = useState({
     agentCode: initialAgentCode || '',
@@ -51,6 +55,52 @@ export default function OrderForm({
   const formDataRef = useRef(formData)
   useEffect(() => { formDataRef.current = formData }, [formData])
 
+  // Paginated products (POS variant)
+  const [allProducts, setAllProducts] = useState<ProductResponse[]>([])
+  const [productPage, setProductPage] = useState(0)
+  const [productHasMore, setProductHasMore] = useState(true)
+  const [productLoading, setProductLoading] = useState(false)
+  const [productLoadingMore, setProductLoadingMore] = useState(false)
+  const [searchedProducts, setSearchedProducts] = useState<ProductResponse[]>([])
+  const hasMoreRef = useRef(productHasMore)
+  hasMoreRef.current = productHasMore
+  const loadingMoreRef = useRef(productLoadingMore)
+  loadingMoreRef.current = productLoadingMore
+  const loadingRef = useRef(productLoading)
+  loadingRef.current = productLoading
+  const pageRef = useRef(productPage)
+  pageRef.current = productPage
+  const categoryRef = useRef<string | null>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+
+  // Categories from API (POS variant)
+  const [categories, setCategories] = useState<string[]>([])
+
+  const loadProductsRef = useRef(async (page: number, category: string | null, append: boolean) => {
+    if (page === 0) setProductLoading(true)
+    else setProductLoadingMore(true)
+    try {
+      const result = await productService.getActiveProductsPaginated({
+        page,
+        size: 24,
+        category: category ?? undefined,
+      })
+      if (append) {
+        setAllProducts(prev => [...prev, ...result.content])
+      } else {
+        setAllProducts(result.content)
+      }
+      setProductHasMore(!result.last)
+      setProductPage(page)
+    } catch {
+      // silent
+    } finally {
+      setProductLoading(false)
+      setProductLoadingMore(false)
+    }
+  })
+
+  // Products for default layout (loaded once, full list for lookups)
   const [products, setProducts] = useState<ProductResponse[]>([])
 
   // Agent search
@@ -86,12 +136,14 @@ export default function OrderForm({
 
   // Notes
   const [showNotes, setShowNotes] = useState(false)
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
 
   const productsByCode = useMemo(() => {
     const map: Record<string, ProductResponse> = {}
     for (const p of products) map[p.itemCode] = p
+    for (const p of allProducts) map[p.itemCode] = p
     return map
-  }, [products])
+  }, [products, allProducts])
 
   // Order summary
   const orderSummary = useMemo(() => {
@@ -132,9 +184,28 @@ export default function OrderForm({
     }
   }, [orderLines, productsByCode])
 
-  // Load products on mount
+  // Load categories + first page of products on mount
   useEffect(() => {
+    categoryService.getAll().then(cats => setCategories(cats.filter(c => c.active).map(c => c.name))).catch(() => {})
     productService.getActiveProducts().then(setProducts).catch(() => {})
+    ;(loadProductsRef.current)(0, null, false)
+  }, [])
+
+  // Keep categoryRef in sync
+  useEffect(() => { categoryRef.current = selectedCategory }, [selectedCategory])
+
+  // Infinite scroll observer (POS variant)
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasMoreRef.current && !loadingMoreRef.current && !loadingRef.current) {
+        const nextPage = pageRef.current + 1
+        ;(loadProductsRef.current)(nextPage, categoryRef.current, true)
+      }
+    }, { threshold: 0.1, rootMargin: '100px' })
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
 
   // Debounced agent search
@@ -187,6 +258,7 @@ export default function OrderForm({
         comboService.getActiveCombos(0, 50).then(d => d.content).catch(() => [] as ComboResponse[]),
       ]).then(([prods, combos]) => {
         if (searchId !== searchIdRef.current) return
+        setSearchedProducts(prods)
         const results: SearchResult[] = []
 
         for (const p of prods) {
@@ -410,6 +482,349 @@ export default function OrderForm({
     }
   }
 
+  if (variant === 'pos') {
+    return (
+      <form id="order-form" onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+        {/* Top bar */}
+        <div className="flex items-center gap-3 px-6 py-3 border-b shrink-0">
+          <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={handleBack}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="relative flex-1 max-w-md" ref={searchRef}>
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setShowSearchDropdown(true) }}
+              onFocus={() => setShowSearchDropdown(true)}
+              placeholder="Search products..."
+              className="pl-9 h-9 text-sm"
+            />
+            {showSearchDropdown && searchResults.length > 0 && (
+              <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-72 overflow-y-auto">
+                {searchResults.filter(r => r.type === 'product').slice(0, 8).map(r => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent"
+                    onClick={() => { r.product && handleAddProduct(r.product) }}
+                  >
+                    <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+                      <ImageWithFallback src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" fallbackClassName="w-3.5 h-3.5 text-muted-foreground/40" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="font-medium truncate block">{r.name}</span>
+                      <span className="text-[10px] text-muted-foreground">{r.subtitle}</span>
+                    </div>
+                    <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString()}</span>
+                  </button>
+                ))}
+                {searchResults.filter(r => r.type === 'combo').slice(0, 4).map(r => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent"
+                    onClick={() => { r.combo && handleAddCombo(r.combo) }}
+                  >
+                    <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
+                      <ImageWithFallback src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" fallbackClassName="w-3.5 h-3.5 text-blue-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="font-medium truncate block">{r.name}</span>
+                      <span className="text-[10px] text-muted-foreground">{r.subtitle}</span>
+                    </div>
+                    <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString()}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {/* Agent select */}
+            <div className="relative" ref={agentRef}>
+              <Input
+                value={agentSearch}
+                onChange={(e) => { setAgentSearch(e.target.value); setShowAgentDropdown(true) }}
+                onFocus={() => setShowAgentDropdown(true)}
+                placeholder="Agent..."
+                className="h-9 text-sm w-36"
+              />
+              {showAgentDropdown && (
+                <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                  {searchingAgents ? (
+                    <div className="p-3 flex items-center justify-center"><Loader2 className="h-4 w-4 animate-spin" /></div>
+                  ) : searchedAgents.length === 0 && agentSearch.trim() ? (
+                    <p className="p-3 text-xs text-muted-foreground text-center">No agents found</p>
+                  ) : !agentSearch.trim() ? (
+                    <p className="p-3 text-xs text-muted-foreground text-center">Start typing to search</p>
+                  ) : searchedAgents.map(a => (
+                    <button key={a.id} type="button" className="w-full px-3 py-2 text-xs text-left hover:bg-accent" onClick={() => { setAgentSearch(`${a.firstName} ${a.lastName}`); setFormData(f => ({ ...f, agentCode: a.agentCode })); setShowAgentDropdown(false) }}>{a.firstName} {a.lastName}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* Customer select */}
+            <div className="relative" ref={customerRef}>
+              <Input
+                value={customerSearch}
+                onChange={(e) => { setCustomerSearch(e.target.value); setShowCustomerDropdown(true) }}
+                onFocus={() => setShowCustomerDropdown(true)}
+                placeholder="Customer..."
+                className="h-9 text-sm w-36"
+              />
+              {showCustomerDropdown && (
+                <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                  {searchingCustomers ? (
+                    <div className="p-3 flex items-center justify-center"><Loader2 className="h-4 w-4 animate-spin" /></div>
+                  ) : searchedCustomers.length === 0 && customerSearch.trim() ? (
+                    <p className="p-3 text-xs text-muted-foreground text-center">No customers found</p>
+                  ) : !customerSearch.trim() ? (
+                    <p className="p-3 text-xs text-muted-foreground text-center">Start typing to search</p>
+                  ) : searchedCustomers.map(c => (
+                    <button key={c.phoneNumber} type="button" className="w-full px-3 py-2 text-xs text-left hover:bg-accent" onClick={() => { setCustomerSearch(c.fullName || c.phoneNumber); setFormData(f => ({ ...f, customerPhoneNumber: c.phoneNumber })); setShowCustomerDropdown(false) }}>{c.fullName || c.phoneNumber} — {c.phoneNumber}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* Payment method */}
+            <Select value={formData.paymentMethod} onValueChange={(v) => setFormData(f => ({ ...f, paymentMethod: v as PaymentMethod }))}>
+              <SelectTrigger className="h-9 text-sm w-32"><SelectValue placeholder="Payment" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="CASH">Cash</SelectItem>
+                <SelectItem value="COD">COD</SelectItem>
+                <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                <SelectItem value="CREDIT">Credit</SelectItem>
+                <SelectItem value="CARD_PAYMENT">Card</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Secondary bar: direct order + credit paid amount */}
+        <div className="flex items-center gap-3 px-6 py-2 border-b shrink-0 bg-muted/20">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-muted-foreground">Direct Order</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isDirectOrder}
+              onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData(f => ({ ...f, agentCode: '' })); setAgentSearch('') }}
+              className={cn('relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors', isDirectOrder ? 'bg-brand-green' : 'bg-input')}
+            >
+              <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform', isDirectOrder ? 'translate-x-4' : 'translate-x-0')} />
+            </button>
+          </div>
+          {formData.paymentMethod === 'CREDIT' && (
+            <div className="flex items-center gap-2 text-xs ml-auto">
+              <span className="text-muted-foreground">Upfront Payment</span>
+              <Input type="number" min="0" step="0.01" value={formData.paidAmount} onChange={(e) => setFormData(f => ({ ...f, paidAmount: e.target.value }))} placeholder="Enter amount" className="h-8 text-sm w-28" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 flex min-h-0">
+          {/* Left: categories + product grid */}
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex gap-2 px-6 py-3 overflow-x-auto shrink-0 border-b">
+              <button
+                type="button"
+                onClick={() => { setSelectedCategory(null); setSearchQuery(''); categoryRef.current = null; setAllProducts([]); setProductHasMore(true); (loadProductsRef.current)(0, null, false) }}
+                className={cn(
+                  'shrink-0 text-xs font-medium px-3 py-1.5 rounded-full transition-colors',
+                  !selectedCategory ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-accent'
+                )}
+              >
+                All
+              </button>
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => { setSelectedCategory(cat); setSearchQuery(''); categoryRef.current = cat; setAllProducts([]); setProductHasMore(true); (loadProductsRef.current)(0, cat, false) }}
+                  className={cn(
+                    'shrink-0 text-xs font-medium px-3 py-1.5 rounded-full transition-colors',
+                    selectedCategory === cat ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-accent'
+                  )}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
+                {(() => {
+                  const gridProducts = searchQuery.trim() ? searchedProducts : allProducts
+                  if (gridProducts.length === 0 && !productLoading) {
+                    return (
+                      <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
+                        <Package className="h-10 w-10 text-muted-foreground/30 mb-3" />
+                        <p className="text-sm text-muted-foreground">{searchQuery.trim() ? 'No products matching your search' : 'No products found'}</p>
+                      </div>
+                    )
+                  }
+                  return (
+                    <>
+                      {gridProducts.map(product => (
+                        <button
+                          key={product.id}
+                          type="button"
+                          onClick={() => handleAddProduct(product)}
+                          className="bg-card border border-border rounded-lg overflow-hidden text-left hover:border-foreground/30 transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+                        >
+                          <div className="aspect-[4/3] bg-muted flex items-center justify-center overflow-hidden">
+                            <ImageWithFallback
+                              src={product.imageUrls?.[0]}
+                              alt={product.name}
+                              className="w-full h-full object-cover"
+                              fallbackClassName="h-8 w-8 text-muted-foreground/30"
+                            />
+                          </div>
+                          <div className="p-2.5 space-y-1">
+                            <p className="text-xs font-medium leading-tight line-clamp-2">{product.name}</p>
+                            <p className="text-xs text-muted-foreground">{product.itemCode}</p>
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-bold">LKR {product.price.toLocaleString()}</span>
+                              {(product.inventory?.availableQuantity ?? 0) <= 5 && (
+                                <span className="text-[10px] text-amber-600 font-medium">{(product.inventory?.availableQuantity ?? 0) > 0 ? `${product.inventory?.availableQuantity} left` : 'Out'}</span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                      {productLoading && Array.from({ length: 6 }).map((_, i) => (
+                        <div key={`skel-${i}`} className="bg-card border border-border rounded-lg overflow-hidden animate-pulse">
+                          <div className="aspect-[4/3] bg-muted" />
+                          <div className="p-2.5 space-y-2">
+                            <div className="h-3 bg-muted rounded w-3/4" />
+                            <div className="h-2 bg-muted rounded w-1/2" />
+                            <div className="h-4 bg-muted rounded w-1/3" />
+                          </div>
+                        </div>
+                      ))}
+                      {!searchQuery.trim() && !productLoading && productLoadingMore && (
+                        <div className="col-span-full flex items-center justify-center py-4">
+                          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                        </div>
+                      )}
+                      {!searchQuery.trim() && !productHasMore && allProducts.length > 0 && (
+                        <div className="col-span-full text-center text-[10px] text-muted-foreground py-3">All products loaded</div>
+                      )}
+                      {!searchQuery.trim() && <div ref={sentinelRef} className="col-span-full h-px" />}
+                    </>
+                  )
+                })()}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Cart */}
+          <div className="w-80 lg:w-96 shrink-0 border-l bg-card flex flex-col max-h-full">
+            <div className="flex items-center gap-2 px-5 py-4 border-b shrink-0">
+              <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cart</span>
+              {orderSummary.itemCount > 0 && (
+                <Badge className="ml-auto text-xs">{orderSummary.itemCount}</Badge>
+              )}
+            </div>
+            {(customerSearch || formData.customerPhoneNumber) && (
+              <div className="px-5 py-3 border-b bg-muted/20">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Customer</p>
+                <p className="text-sm font-medium mt-0.5">{customerSearch || formData.customerPhoneNumber}</p>
+              </div>
+            )}
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 min-h-0">
+              {orderLines.length === 0 ? (
+                <div className="flex flex-col items-center justify-center text-center py-8">
+                  <Package className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                  <p className="text-xs text-muted-foreground">Cart is empty</p>
+                  <p className="text-[10px] text-muted-foreground/60 mt-1">Click products to add them</p>
+                </div>
+              ) : (
+                orderLines.map(line => {
+                  if (line.type === 'combo') {
+                    const comboDeduction = line.applyFreeProductAsDiscount ? (line.freeProductPrice ?? 0) : 0
+                    const comboTotal = Math.max(0, (line.comboPrice ?? 0) - comboDeduction)
+                    const comboFirstProduct = line.comboItems?.length
+                      ? (productsByCode[line.comboItems[0].productItemCode] || products.find(p => p.itemCode === line.comboItems![0].productItemCode))
+                      : undefined
+                    return (
+                      <div key={line.id} className="flex items-center justify-between text-xs py-1.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
+                            <ImageWithFallback src={comboFirstProduct?.imageUrls?.[0]} alt={line.comboName} className="w-full h-full object-cover" fallbackClassName="w-3 h-3 text-blue-500/50" />
+                          </div>
+                          <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
+                          <span className="text-muted-foreground truncate">{line.comboItems?.length} items</span>
+                          {line.applyFreeProductAsDiscount && <Badge variant="outline" className="text-[9px] border-amber-300 text-amber-700 bg-amber-50 shrink-0">Deducted</Badge>}
+                        </div>
+                        <span className="font-medium tabular-nums shrink-0">LKR {comboTotal.toLocaleString()}</span>
+                      </div>
+                    )
+                  }
+                  const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
+                  const rawPrice = p?.price ?? line.unitPrice ?? 0
+                  if (!p && !line.unitPrice) return null
+                  const effectiveBase = p ? computeEffectivePrice(p.price, p.discountType, p.discountValue) : rawPrice
+                  let unitPrice = effectiveBase
+                  if (line.applyDiscount && line.discountType && line.discountValue) {
+                    unitPrice = line.discountType === 'PERCENTAGE'
+                      ? effectiveBase * (1 - line.discountValue / 100)
+                      : Math.max(0, effectiveBase - line.discountValue)
+                  }
+                  const lineTotal = unitPrice * line.quantity
+                  return (
+                    <div key={line.id} className="flex items-center gap-2 py-1.5">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs truncate">{line.productName || line.productItemCode}</span>
+                          <span className="text-[10px] text-muted-foreground shrink-0">LKR {unitPrice.toLocaleString()}</span>
+                        </div>
+                        <div className="flex items-center gap-1 mt-1">
+                          <button type="button" onClick={() => setOrderLines(prev => prev.map(l => l.id === line.id ? { ...l, quantity: Math.max(1, l.quantity - 1) } : l))} className="w-5 h-5 rounded bg-muted hover:bg-accent flex items-center justify-center text-xs">−</button>
+                          <span className="w-6 text-center text-xs tabular-nums">{line.quantity}</span>
+                          <button type="button" onClick={() => setOrderLines(prev => prev.map(l => l.id === line.id ? { ...l, quantity: l.quantity + 1 } : l))} className="w-5 h-5 rounded bg-muted hover:bg-accent flex items-center justify-center text-xs">+</button>
+                          <button type="button" onClick={() => setOrderLines(prev => prev.filter(l => l.id !== line.id))} className="ml-1 text-muted-foreground hover:text-destructive"><XIcon className="h-3 w-3" /></button>
+                        </div>
+                      </div>
+                      <span className="text-xs font-medium tabular-nums shrink-0">LKR {lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+            {orderLines.length > 0 && (
+              <div className="shrink-0 border-t">
+                <div className="px-5 py-4 space-y-2">
+                  {orderSummary.totalSavings > 0 && (
+                    <>
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">Subtotal</span>
+                        <span className="tabular-nums line-through text-muted-foreground/60">LKR {orderSummary.originalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      <div className="flex justify-between text-xs text-emerald-700">
+                        <span className="inline-flex items-center gap-1"><TrendingDownIcon className="h-3 w-3" /> Savings</span>
+                        <span className="tabular-nums font-medium">−LKR {orderSummary.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      <Separator className="my-1" />
+                    </>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="font-semibold">Total</span>
+                    <span className="font-bold tabular-nums">LKR {orderSummary.discountedSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                </div>
+                <div className="px-5 py-4">
+                  <Button type="submit" disabled={submitting || orderLines.length === 0} className="w-full">
+                    {submitting ? 'Creating order…' : 'Place Order'}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </form>
+    )
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Header — page mode only */}
@@ -425,21 +840,145 @@ export default function OrderForm({
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Direct Order</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isDirectOrder}
-                onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData({ ...formData, agentCode: '' }); setAgentSearch('') }}
-                className={cn(
-                  'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors',
-                  isDirectOrder ? 'bg-brand-green' : 'bg-input'
-                )}
-              >
-                <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform', isDirectOrder ? 'translate-x-4' : 'translate-x-0')} />
-              </button>
-            </div>
+            {summaryInSheet && (
+              <Sheet>
+                <SheetTrigger render={<Button type="button" variant="outline" size="sm" className="gap-2" />}>
+                  <ShoppingCartIcon className="h-4 w-4" />
+                  <span>Summary</span>
+                  {orderSummary.itemCount > 0 && (
+                    <Badge className="ml-0 text-xs tabular-nums">{orderSummary.itemCount}</Badge>
+                  )}
+                </SheetTrigger>
+                <SheetContent side="right" className="sm:max-w-md flex flex-col">
+                  <SheetHeader className="px-5 py-4 border-b border-border">
+                    <SheetTitle className="flex items-center gap-2">
+                      <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" />
+                      <span>Summary</span>
+                      {orderSummary.itemCount > 0 && (
+                        <Badge className="ml-auto text-xs">{orderSummary.itemCount} item{orderSummary.itemCount !== 1 && 's'}</Badge>
+                      )}
+                    </SheetTitle>
+                  </SheetHeader>
+                  {/* Customer info */}
+                  {(customerSearch || formData.customerPhoneNumber) && (
+                    <div className="px-5 py-3 border-b border-border bg-muted/20">
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Customer</p>
+                      <p className="text-sm font-medium mt-0.5">{customerSearch || formData.customerPhoneNumber}</p>
+                    </div>
+                  )}
+                  {/* Line items */}
+                  <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2 min-h-0">
+                    {orderLines.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center text-center py-8">
+                        <Package className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                        <p className="text-xs text-muted-foreground">No items added yet</p>
+                        <p className="text-[10px] text-muted-foreground/60 mt-1">Search above to add products or combos</p>
+                      </div>
+                    ) : (
+                      orderLines.map((line) => {
+                        if (line.type === 'combo') {
+                          const comboDeduction = line.applyFreeProductAsDiscount ? (line.freeProductPrice ?? 0) : 0
+                          const comboTotal = Math.max(0, (line.comboPrice ?? 0) - comboDeduction)
+                          const comboFirstProduct = line.comboItems?.length
+                            ? (productsByCode[line.comboItems[0].productItemCode] || products.find(p => p.itemCode === line.comboItems![0].productItemCode))
+                            : undefined
+                          return (
+                            <div key={line.id} className="flex items-center justify-between text-xs py-1.5">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
+                                  <ImageWithFallback src={comboFirstProduct?.imageUrls?.[0]} alt={line.comboName} className="w-full h-full object-cover" fallbackClassName="w-3 h-3 text-blue-500/50" />
+                                </div>
+                                <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
+                                <span className="text-muted-foreground truncate">{line.comboItems?.length} items</span>
+                                {line.applyFreeProductAsDiscount && (
+                                  <Badge variant="outline" className="text-[9px] border-amber-300 text-amber-700 bg-amber-50 shrink-0">Deducted</Badge>
+                                )}
+                              </div>
+                              <span className="font-medium tabular-nums shrink-0">LKR {comboTotal.toLocaleString()}</span>
+                            </div>
+                          )
+                        }
+                        const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
+                        const rawPrice = p?.price ?? line.unitPrice ?? 0
+                        if (!p && !line.unitPrice) return null
+                        const effectiveBase = p
+                          ? computeEffectivePrice(p.price, p.discountType, p.discountValue)
+                          : rawPrice
+                        let unitPrice = effectiveBase
+                        if (line.applyDiscount && line.discountType && line.discountValue) {
+                          unitPrice = line.discountType === 'PERCENTAGE'
+                            ? effectiveBase * (1 - line.discountValue / 100)
+                            : Math.max(0, effectiveBase - line.discountValue)
+                        }
+                        const lineTotal = unitPrice * line.quantity
+                        return (
+                          <div key={line.id} className="flex items-center justify-between text-xs py-1.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="truncate">{line.productName || line.productItemCode}</span>
+                              <span className="text-muted-foreground shrink-0">&times;{line.quantity}</span>
+                              {line.applyDiscount && (
+                                <Tag className="h-2.5 w-2.5 text-emerald-600 shrink-0" />
+                              )}
+                            </div>
+                            <span className="font-medium tabular-nums shrink-0">LKR {lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                  {/* Totals + submit */}
+                  {orderLines.length > 0 && (
+                    <>
+                      <div className="px-5 py-4 border-t border-border space-y-2">
+                        {orderSummary.totalSavings > 0 && (
+                          <>
+                            <div className="flex justify-between text-xs">
+                              <span className="text-muted-foreground">Subtotal</span>
+                              <span className="tabular-nums line-through text-muted-foreground/60">
+                                LKR {orderSummary.originalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </span>
+                            </div>
+                            <div className="flex justify-between text-xs text-emerald-700">
+                              <span className="inline-flex items-center gap-1"><TrendingDownIcon className="h-3 w-3" /> Savings</span>
+                              <span className="tabular-nums font-medium">−LKR {orderSummary.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <Separator className="my-1" />
+                          </>
+                        )}
+                        <div className="flex justify-between text-sm">
+                          <span className="font-semibold">Total</span>
+                          <span className="font-bold tabular-nums">
+                            LKR {orderSummary.discountedSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="px-5 py-4 border-t border-border">
+                        <Button type="submit" form="order-form" disabled={submitting || orderLines.length === 0} className="w-full">
+                          {submitting ? 'Creating order…' : orderLines.length === 0 ? 'Add items to place order' : 'Place Order'}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </SheetContent>
+              </Sheet>
+            )}
+            {!summaryInSheet && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Direct Order</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isDirectOrder}
+                  onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData({ ...formData, agentCode: '' }); setAgentSearch('') }}
+                  className={cn(
+                    'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors',
+                    isDirectOrder ? 'bg-brand-green' : 'bg-input'
+                  )}
+                >
+                  <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform', isDirectOrder ? 'translate-x-4' : 'translate-x-0')} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -457,7 +996,7 @@ export default function OrderForm({
                     <UserIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Details</span>
                   </div>
-                  {mode === 'modal' && (
+                  {(mode === 'modal' || summaryInSheet) && (
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">Direct Order</span>
                       <button
@@ -955,8 +1494,8 @@ export default function OrderForm({
               )}
             </div>
 
-            {/* Right panel — page mode only */}
-            {mode === 'page' && (
+            {/* Right panel — page mode only (hidden when summaryInSheet) */}
+            {mode === 'page' && !summaryInSheet && (
               <div className="w-full lg:w-80 shrink-0">
                 <div className="bg-card border border-border rounded-lg h-full flex flex-col">
                   <div className="flex items-center gap-2 px-5 py-4 border-b border-border">

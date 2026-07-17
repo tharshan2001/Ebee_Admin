@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus, type RecordPaymentRequest } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
@@ -89,6 +89,7 @@ const FULFILLMENT_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "er
 
 export default function Orders() {
   useTourStep('/orders')
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get('mode');
   const orderIdParam = searchParams.get('orderId');
@@ -837,7 +838,7 @@ export default function Orders() {
           {(searchParams.get('sort') && searchParams.get('sort') !== 'desc') || periodFilter ? (
             <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
           ) : null}
-          <Button onClick={openCreateModal} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
+          <Button onClick={() => navigate('/orders/new')} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
             <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>

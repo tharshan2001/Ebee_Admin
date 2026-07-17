@@ -43,4 +43,6 @@ export interface OrderFormProps {
   initialPaymentMethod?: PaymentMethod
   showDiscounts?: boolean
   showNotes?: boolean
+  summaryInSheet?: boolean
+  variant?: 'default' | 'pos'
 }

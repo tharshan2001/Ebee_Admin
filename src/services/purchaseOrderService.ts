@@ -1,7 +1,7 @@
 import api from './api';
 import { toPageResponse, type PageResponse } from '../lib/pageResponse';
 
-export type PurchaseOrderStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'RECEIVED' | 'CANCELLED';
+export type PurchaseOrderStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'RETURNED' | 'CANCELLED';
 
 export type PurchasePaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT';
 
@@ -24,6 +24,8 @@ export interface PurchaseOrderItemResponse {
   productName: string;
   productItemCode: string;
   quantity: number;
+  receivedQuantity: number | null;
+  returnedQuantity: number | null;
   unitPrice: number;
   sellingPrice: number | null;
   subtotal: number;
@@ -41,6 +43,7 @@ export interface PurchaseOrderResponse {
   outstandingBalance: number | null;
   paidAt: string | null;
   notes: string | null;
+  receivedAt: string | null;
   totalAmount: number;
   createdById: string;
   createdByName: string;
@@ -48,6 +51,20 @@ export interface PurchaseOrderResponse {
   updatedAt: string;
   items: PurchaseOrderItemResponse[];
   attachments: PurchaseOrderAttachmentResponse[];
+}
+
+export interface ReceiveOrderItem {
+  itemId: string;
+  receivedQuantity: number;
+}
+
+export interface ReceiveOrderRequest {
+  items: ReceiveOrderItem[];
+}
+
+export interface ReturnItemsRequest {
+  items: { itemId: string; returnQuantity: number }[];
+  reason?: string;
 }
 
 export interface RecordPaymentRequest {
@@ -110,6 +127,16 @@ class PurchaseOrderService {
 
   async deleteAttachment(id: string, attachmentId: string): Promise<void> {
     await api.delete<ApiResponse<void>>(`/purchase-orders/${id}/attachments/${attachmentId}`);
+  }
+
+  async receiveOrder(id: string, request: ReceiveOrderRequest): Promise<PurchaseOrderResponse> {
+    const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/receive`, request);
+    return data.data!;
+  }
+
+  async returnItems(id: string, request: ReturnItemsRequest): Promise<PurchaseOrderResponse> {
+    const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/return-items`, request);
+    return data.data!;
   }
 
   async recordPayment(id: string, request: RecordPaymentRequest): Promise<PurchaseOrderResponse> {

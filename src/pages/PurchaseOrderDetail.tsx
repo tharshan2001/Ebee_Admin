@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { ArrowLeft, Loader2, Pencil } from 'lucide-react'
-import { UploadIcon, Trash2Icon, ExternalLinkIcon, DollarSignIcon } from '@animateicons/react/lucide'
+import { UploadIcon, Trash2Icon, ExternalLinkIcon, DollarSignIcon, BoxIcon, ReplyIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,15 +15,19 @@ const STATUS_VARIANTS: Record<PurchaseOrderStatus, 'neutral' | 'warning' | 'info
   DRAFT: 'neutral',
   PENDING: 'warning',
   APPROVED: 'info',
+  PARTIALLY_RECEIVED: 'warning',
   RECEIVED: 'success',
+  RETURNED: 'error',
   CANCELLED: 'error',
 }
 
 const NEXT_TRANSITIONS: Record<PurchaseOrderStatus, { status: PurchaseOrderStatus; label: string }[]> = {
   DRAFT: [{ status: 'PENDING', label: 'Submit' }],
   PENDING: [{ status: 'APPROVED', label: 'Approve' }, { status: 'CANCELLED', label: 'Cancel' }],
-  APPROVED: [{ status: 'RECEIVED', label: 'Receive' }, { status: 'CANCELLED', label: 'Cancel' }],
-  RECEIVED: [],
+  APPROVED: [{ status: 'CANCELLED', label: 'Cancel' }],
+  PARTIALLY_RECEIVED: [{ status: 'CANCELLED', label: 'Cancel' }],
+  RECEIVED: [{ status: 'RETURNED', label: 'Return All' }],
+  RETURNED: [],
   CANCELLED: [],
 }
 
@@ -45,6 +49,15 @@ export default function PurchaseOrderDetail() {
   const [paymentAmount, setPaymentAmount] = useState(0)
   const [paymentMethod, setPaymentMethod] = useState<PurchasePaymentMethod>('CASH')
   const [recordingPayment, setRecordingPayment] = useState(false)
+
+  const [receiveDialogOpen, setReceiveDialogOpen] = useState(false)
+  const [receiveQuantities, setReceiveQuantities] = useState<Record<string, number>>({})
+  const [receivingItems, setReceivingItems] = useState(false)
+
+  const [returnDialogOpen, setReturnDialogOpen] = useState(false)
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({})
+  const [returnReason, setReturnReason] = useState('')
+  const [returningItems, setReturningItems] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -136,6 +149,81 @@ export default function PurchaseOrderDetail() {
     }
   }
 
+  const openReceiveDialog = () => {
+    if (!order) return
+    const initial: Record<string, number> = {}
+    for (const item of order.items) {
+      initial[item.id] = 0
+    }
+    setReceiveQuantities(initial)
+    setReceiveDialogOpen(true)
+  }
+
+  const handleReceiveItems = async () => {
+    if (!order) return
+    setReceivingItems(true)
+    try {
+      const items = Object.entries(receiveQuantities)
+        .filter(([_, qty]) => qty > 0)
+        .map(([itemId, qty]) => ({
+          itemId,
+          receivedQuantity: qty,
+        }))
+      if (items.length === 0) {
+        toast.error('Select at least one item to receive')
+        setReceivingItems(false)
+        return
+      }
+      const updated = await purchaseOrderService.receiveOrder(order.id, { items })
+      setOrder(updated)
+      setReceiveDialogOpen(false)
+      toast.success('Items received successfully')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to receive items')
+    } finally {
+      setReceivingItems(false)
+    }
+  }
+
+  const openReturnDialog = () => {
+    if (!order) return
+    const initial: Record<string, number> = {}
+    for (const item of order.items) {
+      initial[item.id] = 0
+    }
+    setReturnQuantities(initial)
+    setReturnReason('')
+    setReturnDialogOpen(true)
+  }
+
+  const handleReturnItems = async () => {
+    if (!order) return
+    setReturningItems(true)
+    try {
+      const items = Object.entries(returnQuantities)
+        .filter(([_, qty]) => qty > 0)
+        .map(([itemId, qty]) => ({
+          itemId,
+          returnQuantity: qty,
+        }))
+      if (items.length === 0) {
+        toast.error('Select at least one item to return')
+        setReturningItems(false)
+        return
+      }
+      const updated = await purchaseOrderService.returnItems(order.id, { items, reason: returnReason || undefined })
+      setOrder(updated)
+      setReturnDialogOpen(false)
+      toast.success('Items returned successfully')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Failed to return items')
+    } finally {
+      setReturningItems(false)
+    }
+  }
+
   const totalFormatted = (amount: number | null | undefined) =>
     amount != null
       ? `LKR ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -194,6 +282,29 @@ export default function PurchaseOrderDetail() {
               <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border/50">
                 <span className="text-muted-foreground/70">Notes:</span> {order.notes}
               </p>
+            )}
+            {(order.status === 'APPROVED' || order.status === 'PARTIALLY_RECEIVED') && (
+              <div className="flex gap-2 mt-4 pt-4 border-t border-border/50 flex-wrap">
+                <Button
+                  size="sm"
+                  className="rounded-lg gap-1"
+                  onClick={openReceiveDialog}
+                >
+                  <BoxIcon className="h-3.5 w-3.5" /> Receive Items
+                </Button>
+              </div>
+            )}
+            {order.status === 'RECEIVED' && (
+              <div className="flex gap-2 mt-4 pt-4 border-t border-border/50 flex-wrap">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-lg gap-1"
+                  onClick={openReturnDialog}
+                >
+                  <ReplyIcon className="h-3.5 w-3.5" /> Return Items
+                </Button>
+              </div>
             )}
             {NEXT_TRANSITIONS[order.status].length > 0 && (
               <div className="flex gap-2 mt-4 pt-4 border-t border-border/50 flex-wrap">
@@ -265,7 +376,9 @@ export default function PurchaseOrderDetail() {
                 <thead>
                   <tr className="border-b border-border/50 bg-muted/30 text-xs text-muted-foreground">
                     <th className="text-left px-3 py-2 font-medium">Product</th>
-                    <th className="text-right px-3 py-2 font-medium w-16">Qty</th>
+                    <th className="text-right px-3 py-2 font-medium w-14">Qty</th>
+                    <th className="text-right px-3 py-2 font-medium w-14">Received</th>
+                    <th className="text-right px-3 py-2 font-medium w-12">Rtn</th>
                     <th className="text-right px-3 py-2 font-medium w-28">Unit Cost</th>
                     <th className="text-right px-3 py-2 font-medium w-28">Subtotal</th>
                   </tr>
@@ -278,6 +391,12 @@ export default function PurchaseOrderDetail() {
                         <span className="text-muted-foreground ml-1">({item.productItemCode})</span>
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{item.quantity}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                        {item.receivedQuantity != null ? item.receivedQuantity : '—'}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                        {item.returnedQuantity != null ? item.returnedQuantity : '—'}
+                      </td>
                       <td className="px-3 py-2 text-right tabular-nums">{totalFormatted(item.unitPrice)}</td>
                       <td className="px-3 py-2 text-right tabular-nums font-medium">{totalFormatted(item.subtotal)}</td>
                     </tr>
@@ -285,7 +404,7 @@ export default function PurchaseOrderDetail() {
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-border/50 bg-muted/20">
-                    <td colSpan={3} className="px-3 py-2 text-right font-medium text-sm">Total</td>
+                    <td colSpan={5} className="px-3 py-2 text-right font-medium text-sm">Total</td>
                     <td className="px-3 py-2 text-right tabular-nums font-bold">{totalFormatted(order.totalAmount)}</td>
                   </tr>
                 </tfoot>
@@ -362,6 +481,112 @@ export default function PurchaseOrderDetail() {
           </section>
         </div>
       </div>
+
+      {/* Receive Items Dialog */}
+      <Dialog open={receiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Receive Items</DialogTitle>
+            <DialogDescription>
+              Specify quantities to receive for <strong>{order.poNumber}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2 max-h-80 overflow-y-auto">
+            {order.items.map(item => {
+              const received = item.receivedQuantity ?? 0
+              const remaining = item.quantity - received
+              return (
+                <div key={item.id} className="flex items-center gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{item.productName}</p>
+                    <p className="text-[10px] text-muted-foreground">Ordered: {item.quantity} | Received: {received} | Remaining: {remaining}</p>
+                  </div>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={remaining}
+                    className="w-20 h-8 text-sm text-right tabular-nums"
+                    value={receiveQuantities[item.id] ?? 0}
+                    onChange={e => {
+                      const val = Math.min(remaining, Math.max(0, parseInt(e.target.value) || 0))
+                      setReceiveQuantities(prev => ({ ...prev, [item.id]: val }))
+                    }}
+                  />
+                </div>
+              )
+            })}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-lg" onClick={() => setReceiveDialogOpen(false)}>Cancel</Button>
+            <Button className="rounded-lg gap-1" onClick={handleReceiveItems} disabled={receivingItems}>
+              {receivingItems ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <BoxIcon className="h-3.5 w-3.5" />
+              )}
+              Receive Items
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Return Items Dialog */}
+      <Dialog open={returnDialogOpen} onOpenChange={setReturnDialogOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Return Items</DialogTitle>
+            <DialogDescription>
+              Specify quantities to return for <strong>{order.poNumber}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2 max-h-72 overflow-y-auto">
+            {order.items.map(item => {
+              const received = item.receivedQuantity ?? 0
+              const returned = item.returnedQuantity ?? 0
+              const available = received - returned
+              return (
+                <div key={item.id} className="flex items-center gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{item.productName}</p>
+                    <p className="text-[10px] text-muted-foreground">Received: {received} | Returned: {returned} | Available: {available}</p>
+                  </div>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={available}
+                    className="w-20 h-8 text-sm text-right tabular-nums"
+                    value={returnQuantities[item.id] ?? 0}
+                    onChange={e => {
+                      const val = Math.min(available, Math.max(0, parseInt(e.target.value) || 0))
+                      setReturnQuantities(prev => ({ ...prev, [item.id]: val }))
+                    }}
+                  />
+                </div>
+              )
+            })}
+            <div>
+              <label className="text-xs font-medium text-foreground mb-1.5 block">Reason (optional)</label>
+              <Input
+                value={returnReason}
+                onChange={e => setReturnReason(e.target.value)}
+                className="h-9 text-sm"
+                placeholder="e.g. Damaged goods, incorrect items..."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-lg" onClick={() => setReturnDialogOpen(false)}>Cancel</Button>
+            <Button className="rounded-lg gap-1" onClick={handleReturnItems} disabled={returningItems}>
+              {returningItems ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ReplyIcon className="h-3.5 w-3.5" />
+              )}
+              Return Items
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
         <DialogContent className="max-w-sm rounded-2xl">

@@ -356,38 +356,56 @@ export default function ProductDetailPage() {
             {stockLoading ? (
               <div className="space-y-2 px-5 pt-5">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-8 w-full" />
+                  <Skeleton key={i} className="h-8 w-full rounded-xl" />
                 ))}
               </div>
             ) : stockHistory.length === 0 ? (
-              <div className="text-center py-10">
-                <Package className="size-8 text-muted-foreground/40 mx-auto mb-2" />
+              <div className="text-center py-16">
+                <Package className="size-10 text-muted-foreground/30 mx-auto mb-3" />
                 <p className="text-sm text-muted-foreground">No stock history yet</p>
               </div>
             ) : (
-              <div className="bg-card border border-border rounded-xl divide-y divide-border/50 mx-5 mt-5">
-                {stockHistory.map((movement) => {
-                  const isIn = movement.quantityChange > 0
-                  const typeLabel = stockAdjustTypes[movement.movementType] || movement.movementType
-                  return (
-                    <div key={movement.id} className="flex items-center justify-between px-5 py-3 hover:bg-muted/30 transition-colors">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className={`font-medium tabular-nums shrink-0 text-sm ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
-                          {isIn ? '+' : ''}{movement.quantityChange}
-                        </span>
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4.5 font-normal shrink-0">
-                          {typeLabel}
-                        </Badge>
-                        {movement.notes && (
-                          <span className="text-sm text-muted-foreground truncate max-w-[200px]">{movement.notes}</span>
-                        )}
-                      </div>
-                      <span className="text-xs text-muted-foreground shrink-0">
-                        {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </span>
-                    </div>
-                  )
-                })}
+              <div className="overflow-hidden rounded-xl border border-border/50 mx-5 mt-5">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-muted/30">
+                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right w-[60px]">Qty</th>
+                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</th>
+                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actor</th>
+                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Reason</th>
+                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="[&_tr:last-child]:border-0">
+                    {stockHistory.map((movement) => {
+                      const isIn = movement.quantityChange > 0
+                      const typeLabel = stockAdjustTypes[movement.movementType] || movement.movementType
+                      return (
+                        <tr key={movement.id} className="group border-b border-border/50 hover:bg-muted/30">
+                          <td className={`px-6 py-4 text-sm font-semibold tabular-nums text-right ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
+                            {isIn ? '+' : ''}{movement.quantityChange}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${
+                              isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                            }`}>
+                              {typeLabel}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-foreground truncate">
+                            {movement.createdByName || <span className="text-muted-foreground/30">—</span>}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-muted-foreground truncate max-w-[200px]">
+                            {movement.notes || <span className="text-muted-foreground/30">—</span>}
+                          </td>
+                          <td className="px-6 py-4 text-xs text-muted-foreground text-right shrink-0">
+                            {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

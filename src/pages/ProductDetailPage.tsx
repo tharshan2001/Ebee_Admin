@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, Edit3, Settings, Info, BadgeDollarSign, Warehouse, ListChecks, Clock, Package, History, Layers } from 'lucide-react'
+import { Plus, Edit3, Info, BadgeDollarSign, Warehouse, ListChecks, Clock, Package, History, Layers } from 'lucide-react'
 import { ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -149,44 +149,38 @@ export default function ProductDetailPage() {
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-2">
         <div className="flex items-center gap-1.5 text-sm">
-          <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">Products</button>
-          <ChevronRightIcon size={14} className="text-muted-foreground/50" />
+          <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">
+            <ChevronRightIcon size={14} className="rotate-180" />
+          </button>
           <span className="text-foreground">{product.name}</span>
         </div>
         <div className="flex items-center gap-2">
+          <Button size="sm" className="h-8 gap-1 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
+            <Edit3 size={14} /> Edit
+          </Button>
           <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
             <Package size={15} /> Stock
-          </Button>
-          <Button variant="outline" size="sm" className="h-8 px-2 rounded-md">
-            <Settings size={16} />
           </Button>
         </div>
       </div>
 
       {/* Record header */}
       <div className="bg-card border border-border rounded-xl p-5 shrink-0 mb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex size-16 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden">
-              {product.imageUrls.length > 0 ? (
-                <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
-              ) : (
-                <Package size={28} strokeWidth={1.75} />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-semibold text-foreground">{product.name}</h1>
-                <Badge variant="outline" className={`text-[10px] px-2 py-0.5 ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
-                  {product.isActive ? 'Active' : 'Inactive'}
-                </Badge>
-              </div>
-            </div>
+        <div className="flex items-center gap-4">
+          <div className="flex size-16 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden">
+            {product.imageUrls.length > 0 ? (
+              <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
+            ) : (
+              <Package size={28} strokeWidth={1.75} />
+            )}
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="default" size="sm" className="h-8 gap-1 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
-              <Edit3 size={14} /> Edit
-            </Button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-semibold text-foreground">{product.name}</h1>
+              <Badge variant="outline" className={`text-[10px] px-2 py-0.5 ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
+                {product.isActive ? 'Active' : 'Inactive'}
+              </Badge>
+            </div>
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">{product.itemCode} · {product.category}</p>
@@ -293,20 +287,22 @@ export default function ProductDetailPage() {
                 </CardContent>
               </Card>
             </div>
-            <dl className="grid grid-cols-[180px_1fr] gap-x-4 gap-y-3 px-5 py-5">
-              <dt className="text-sm text-muted-foreground self-center">On Hand</dt>
-              <dd className="text-sm text-foreground">{inv?.quantity ?? 0} Pc(s)</dd>
-              <dt className="text-sm text-muted-foreground self-center">Available</dt>
-              <dd className="text-sm text-foreground">{inv?.availableQuantity ?? 0} Pc(s)</dd>
-              <dt className="text-sm text-muted-foreground self-center">Reserved</dt>
-              <dd className="text-sm text-foreground">{inv?.reservedQuantity ?? 0} Pc(s)</dd>
-              <dt className="text-sm text-muted-foreground self-center">Reorder Level</dt>
-              <dd className="text-sm text-foreground">{inv?.reorderLevel != null ? String(inv.reorderLevel) : <span className="text-muted-foreground/40">—</span>}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Location</dt>
-              <dd className="text-sm text-foreground">{inv?.warehouseLocation || <span className="text-muted-foreground/40">—</span>}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Avg Cost</dt>
-              <dd className="text-sm text-foreground tabular-nums">{inv?.averageCost != null ? currency(inv.averageCost) : <span className="text-muted-foreground/40">—</span>}</dd>
-            </dl>
+            <div className="flex items-center gap-6 px-5 py-4 border-t border-border/50 mt-4">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Reorder Level</span>
+                <span className="text-sm text-foreground font-medium">{inv?.reorderLevel != null ? String(inv.reorderLevel) : <span className="text-muted-foreground/40">—</span>}</span>
+              </div>
+              <div className="w-px h-4 bg-border" />
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Location</span>
+                <span className="text-sm text-foreground">{inv?.warehouseLocation || <span className="text-muted-foreground/40">—</span>}</span>
+              </div>
+              <div className="w-px h-4 bg-border" />
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Avg Cost</span>
+                <span className="text-sm text-foreground tabular-nums font-medium">{inv?.averageCost != null ? currency(inv.averageCost) : <span className="text-muted-foreground/40">—</span>}</span>
+              </div>
+            </div>
           </div>
         )}
 

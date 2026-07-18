@@ -20,11 +20,10 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { Pencil, Package, History, CheckCircle2, Image, AlertCircle, FileText } from 'lucide-react'
+import { Pencil, Package, History, CheckCircle2, Image, AlertCircle } from 'lucide-react'
 import { Trash2Icon, SearchIcon, TrendingUpIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, XIcon, ExternalLinkIcon } from '@animateicons/react/lucide';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
-import { downloadBlob } from '../lib/download';
 import { DiscountDetails } from '../components/DiscountDetails';
 
 const stockAdjustTypes = {
@@ -202,16 +201,6 @@ export default function ProductList() {
   const closeModal = () => {
     navigate(`/products?${buildListParams()}`)
   }
-
-  const handleDownloadLabel = async (productId: string) => {
-    try {
-      const blob = await productService.downloadProductLabel(productId);
-      downloadBlob(blob, `product-label-${productId}.pdf`);
-      toast.success('Product label downloaded');
-    } catch {
-      toast.error('Failed to download product label');
-    }
-  };
 
   const handleSearchChange = (value: string) => {
     updateSearchParams({ search: value || undefined, page: undefined })
@@ -652,9 +641,6 @@ export default function ProductList() {
                     <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon-sm" onClick={() => viewProduct(product)}>
                         <ExternalLinkIcon className="size-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" className="text-blue-600 hover:bg-blue-50" onClick={() => handleDownloadLabel(product.id)} title="Download Product Label">
-                        <FileText className="size-3.5" />
                       </Button>
                       <Button variant="ghost" size="icon-sm" onClick={() => {
                         navigate(`/products/${product.id}/edit`)

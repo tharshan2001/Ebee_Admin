@@ -105,7 +105,7 @@ export interface StockMovementResponse {
   quantityChange: number;
   quantityBefore: number;
   quantityAfter: number;
-  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'PURCHASE';
+  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'PURCHASE' | 'RESERVE' | 'RELEASE';
   notes: string | null;
   createdById: string;
   createdByName: string;
@@ -367,14 +367,14 @@ class ProductService {
     return data.data!;
   }
 
-  async getInventoryLayers(productId: string): Promise<InventoryLayerResponse[]> {
-    const { data } = await api.get<ApiResponse<InventoryLayerResponse[]>>(`/inventory/product/${productId}/layers`);
-    return data.data ?? [];
+  async getInventoryLayers(productId: string, page = 0, size = 10): Promise<PageResponse<InventoryLayerResponse>> {
+    const { data } = await api.get<ApiResponse<PageResponse<InventoryLayerResponse>>>(`/inventory/product/${productId}/layers?page=${page}&size=${size}`);
+    return data.data ?? { content: [], pageNumber: 0, pageSize: size, totalElements: 0, totalPages: 0, first: true, last: true };
   }
 
-  async getStockHistory(productId: string): Promise<StockMovementResponse[]> {
-    const { data } = await api.get<ApiResponse<StockMovementResponse[]>>(`/inventory/product/${productId}/history`);
-    return data.data ?? [];
+  async getStockHistory(productId: string, page = 0, size = 10): Promise<PageResponse<StockMovementResponse>> {
+    const { data } = await api.get<ApiResponse<PageResponse<StockMovementResponse>>>(`/inventory/product/${productId}/history?page=${page}&size=${size}`);
+    return data.data ?? { content: [], pageNumber: 0, pageSize: size, totalElements: 0, totalPages: 0, first: true, last: true };
   }
 
   async reserveStock(productId: string, quantity: number): Promise<InventoryResponse> {

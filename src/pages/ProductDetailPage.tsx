@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Plus, Edit3, Info, BadgeDollarSign, Warehouse, ListChecks, Clock, Package, History, Layers } from 'lucide-react'
-import { ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +16,22 @@ import { productService, type ProductResponse, type StockMovementResponse, type 
 
 const currency = (n: number) =>
   n.toLocaleString('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
+
+function getPageNumbers(currentPage: number, totalPages: number): (number | string)[] {
+  const pages: (number | string)[] = []
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i)
+  } else {
+    pages.push(1)
+    if (currentPage > 3) pages.push('...')
+    const start = Math.max(2, currentPage - 1)
+    const end = Math.min(totalPages - 1, currentPage + 1)
+    for (let i = start; i <= end; i++) pages.push(i)
+    if (currentPage < totalPages - 2) pages.push('...')
+    pages.push(totalPages)
+  }
+  return pages
+}
 
 const stockAdjustTypes: Record<string, string> = {
   IN: 'Stock In',
@@ -52,6 +68,10 @@ export default function ProductDetailPage() {
   const [activeTab, setActiveTab] = useState('basic')
   const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([])
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([])
+  const [layersPage, setLayersPage] = useState(0)
+  const [layersTotalPages, setLayersTotalPages] = useState(0)
+  const [historyPage, setHistoryPage] = useState(0)
+  const [historyTotalPages, setHistoryTotalPages] = useState(0)
   const [stockLoading, setStockLoading] = useState(false)
   const [showStockModal, setShowStockModal] = useState(false)
   const [stockAdjust, setStockAdjust] = useState({ quantity: '', movementType: 'IN' as string, notes: '' })
@@ -80,12 +100,16 @@ export default function ProductDetailPage() {
       }
       const updated = await productService.getProductById(id)
       setProduct(updated)
-      const [history, layers] = await Promise.all([
-        productService.getStockHistory(id),
-        productService.getInventoryLayers(id),
+      const [historyRes, layersRes] = await Promise.all([
+        productService.getStockHistory(id, 0, 10),
+        productService.getInventoryLayers(id, 0, 10),
       ])
-      setStockHistory(history)
-      setStockLayers(layers)
+      setStockHistory(historyRes.content)
+      setStockLayers(layersRes.content)
+      setHistoryPage(0)
+      setHistoryTotalPages(historyRes.totalPages)
+      setLayersPage(0)
+      setLayersTotalPages(layersRes.totalPages)
       setStockAdjust({ quantity: '', movementType: 'IN', notes: '' })
     } catch {
       toast.error('Failed to update stock')
@@ -111,20 +135,27 @@ export default function ProductDetailPage() {
     const invExists = product?.inventory != null
     if (!invExists) return
     setStockLoading(true)
-    Promise.all([
-      productService.getStockHistory(id),
-      productService.getInventoryLayers(id),
-    ])
-      .then(([history, layers]) => {
-        setStockHistory(history)
-        setStockLayers(layers)
+    const page = activeTab === 'stock-history' ? historyPage : layersPage
+    const size = 10
+    const fetch = activeTab === 'stock-history'
+      ? productService.getStockHistory(id, page, size)
+      : productService.getInventoryLayers(id, page, size)
+    fetch
+      .then((res) => {
+        if (activeTab === 'stock-history') {
+          setStockHistory(res.content)
+          setHistoryTotalPages(res.totalPages)
+        } else {
+          setStockLayers(res.content)
+          setLayersTotalPages(res.totalPages)
+        }
       })
       .catch(() => {
         setStockHistory([])
         setStockLayers([])
       })
       .finally(() => setStockLoading(false))
-  }, [id, activeTab, product])
+  }, [id, activeTab, product, historyPage, layersPage])
 
   if (loading) {
     return (
@@ -308,39 +339,81 @@ export default function ProductDetailPage() {
 
         {/* Cost Layers (FIFO) */}
         {activeTab === 'cost-layers' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            {stockLoading ? (
-              <div className="space-y-2 px-5 pt-5"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /></div>
-            ) : stockLayers.length === 0 ? (
-              <p className="text-sm text-muted-foreground px-5 pt-5">No cost layers yet</p>
-            ) : (
-              <div className="bg-card border border-border rounded-xl overflow-hidden mx-5 mt-5">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="text-muted-foreground border-b">
-                      <th className="text-left py-3 px-5 font-medium">#</th>
-                      <th className="text-right py-3 px-5 font-medium">Qty</th>
-                      <th className="text-right py-3 px-5 font-medium">Remaining</th>
-                      <th className="text-right py-3 px-5 font-medium">Unit Cost</th>
-                      <th className="text-right py-3 px-5 font-medium">Total</th>
-                      <th className="text-right py-3 px-5 font-medium">Received</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stockLayers.map((layer, i) => (
-                      <tr key={layer.id} className="border-b border-border/50 hover:bg-muted/30">
-                        <td className="py-2.5 px-5 text-muted-foreground">{i + 1}</td>
-                        <td className="text-right py-2.5 px-5 tabular-nums">{layer.quantity}</td>
-                        <td className="text-right py-2.5 px-5 tabular-nums font-medium">{layer.remainingQuantity}</td>
-                        <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost)}</td>
-                        <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</td>
-                        <td className="text-right py-2.5 px-5 tabular-nums text-muted-foreground">
-                          {new Date(layer.receivedAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </td>
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 overflow-y-auto">
+              {stockLoading ? (
+                <div className="space-y-2 px-5 pt-5"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /></div>
+              ) : stockLayers.length === 0 ? (
+                <p className="text-sm text-muted-foreground px-5 pt-5">No cost layers yet</p>
+              ) : (
+                <div className="bg-card border border-border rounded-xl overflow-hidden mx-5 mt-5">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="text-muted-foreground border-b">
+                        <th className="text-left py-3 px-5 font-medium">#</th>
+                        <th className="text-right py-3 px-5 font-medium">Qty</th>
+                        <th className="text-right py-3 px-5 font-medium">Remaining</th>
+                        <th className="text-right py-3 px-5 font-medium">Unit Cost</th>
+                        <th className="text-right py-3 px-5 font-medium">Total</th>
+                        <th className="text-right py-3 px-5 font-medium">Received</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {stockLayers.map((layer, i) => (
+                        <tr key={layer.id} className="border-b border-border/50 hover:bg-muted/30">
+                          <td className="py-2.5 px-5 text-muted-foreground">{i + 1}</td>
+                          <td className="text-right py-2.5 px-5 tabular-nums">{layer.quantity}</td>
+                          <td className="text-right py-2.5 px-5 tabular-nums font-medium">{layer.remainingQuantity}</td>
+                          <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost)}</td>
+                          <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</td>
+                          <td className="text-right py-2.5 px-5 tabular-nums text-muted-foreground">
+                            {new Date(layer.receivedAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            {layersTotalPages > 0 && (
+              <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5 bg-card">
+                <p className="text-sm text-muted-foreground">
+                  Page {layersPage + 1} of {layersTotalPages}
+                </p>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline" size="sm"
+                    disabled={layersPage === 0}
+                    onClick={() => setLayersPage(p => p - 1)}
+                    className="h-8"
+                  >
+                    <ChevronLeftIcon className="size-4" /> Previous
+                  </Button>
+                  {getPageNumbers(layersPage + 1, layersTotalPages).map((p, i) =>
+                    typeof p === 'string' ? (
+                      <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+                    ) : (
+                      <Button
+                        key={p}
+                        variant={p === layersPage + 1 ? 'default' : 'outline'}
+                        size="sm"
+                        className="min-w-9 h-8 text-xs"
+                        onClick={() => setLayersPage(p - 1)}
+                      >
+                        {p}
+                      </Button>
+                    )
+                  )}
+                  <Button
+                    variant="outline" size="sm"
+                    disabled={layersPage >= layersTotalPages - 1}
+                    onClick={() => setLayersPage(p => p + 1)}
+                    className="h-8"
+                  >
+                    Next <ChevronRightIcon className="size-4" />
+                  </Button>
+                </div>
               </div>
             )}
           </div>
@@ -348,60 +421,94 @@ export default function ProductDetailPage() {
 
         {/* Stock History */}
         {activeTab === 'stock-history' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            {stockLoading ? (
-              <div className="space-y-2 px-5 pt-5">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-8 w-full rounded-xl" />
-                ))}
-              </div>
-            ) : stockHistory.length === 0 ? (
-              <div className="text-center py-16">
-                <Package className="size-10 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">No stock history yet</p>
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-xl border border-border/50 mx-5 mt-5">
-                <table className="w-full">
-                  <thead>
-                    <tr className="bg-muted/30">
-                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right w-[60px]">Qty</th>
-                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</th>
-                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actor</th>
-                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Reason</th>
-                      <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="[&_tr:last-child]:border-0">
-                    {stockHistory.map((movement) => {
-                      const isIn = movement.quantityChange > 0
-                      const typeLabel = stockAdjustTypes[movement.movementType] || movement.movementType
-                      return (
-                        <tr key={movement.id} className="group border-b border-border/50 hover:bg-muted/30">
-                          <td className={`px-6 py-4 text-sm font-semibold tabular-nums text-right ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
-                            {isIn ? '+' : ''}{movement.quantityChange}
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${
-                              isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
-                            }`}>
-                              {typeLabel}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-foreground truncate">
-                            {movement.createdByName || <span className="text-muted-foreground/30">—</span>}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-muted-foreground truncate max-w-[200px]">
-                            {movement.notes || <span className="text-muted-foreground/30">—</span>}
-                          </td>
-                          <td className="px-6 py-4 text-xs text-muted-foreground text-right shrink-0">
-                            {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 overflow-y-auto">
+              {stockLoading ? (
+                <div className="space-y-2 px-5 pt-5">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="h-8 w-full rounded-xl" />
+                  ))}
+                </div>
+              ) : stockHistory.length === 0 ? (
+                <div className="text-center py-16">
+                  <Package className="size-10 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-sm text-muted-foreground">No stock history yet</p>
+                </div>
+              ) : (
+                <div className="overflow-hidden rounded-xl border border-border/50 mx-5 mt-5">
+                  <table className="w-full">
+
+                    <tbody className="[&_tr:last-child]:border-0">
+                      {stockHistory.map((movement) => {
+                        const isIn = movement.quantityChange > 0
+                        const typeLabel = stockAdjustTypes[movement.movementType] || movement.movementType
+                        return (
+                          <tr key={movement.id} className="group border-b border-border/50 hover:bg-muted/30">
+                            <td className={`px-6 py-4 text-sm font-semibold tabular-nums text-right ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
+                              {isIn ? '+' : ''}{movement.quantityChange}
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${
+                                isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                              }`}>
+                                {typeLabel}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-sm text-foreground truncate">
+                              {movement.createdByName || <span className="text-muted-foreground/30">—</span>}
+                            </td>
+                            <td className="px-6 py-4 text-sm text-muted-foreground truncate max-w-[200px]">
+                              {movement.notes || <span className="text-muted-foreground/30">—</span>}
+                            </td>
+                            <td className="px-6 py-4 text-xs text-muted-foreground text-right shrink-0">
+                              {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            {historyTotalPages > 0 && (
+              <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5 bg-card">
+                <p className="text-sm text-muted-foreground">
+                  Page {historyPage + 1} of {historyTotalPages}
+                </p>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline" size="sm"
+                    disabled={historyPage === 0}
+                    onClick={() => setHistoryPage(p => p - 1)}
+                    className="h-8"
+                  >
+                    <ChevronLeftIcon className="size-4" /> Previous
+                  </Button>
+                  {getPageNumbers(historyPage + 1, historyTotalPages).map((p, i) =>
+                    typeof p === 'string' ? (
+                      <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+                    ) : (
+                      <Button
+                        key={p}
+                        variant={p === historyPage + 1 ? 'default' : 'outline'}
+                        size="sm"
+                        className="min-w-9 h-8 text-xs"
+                        onClick={() => setHistoryPage(p - 1)}
+                      >
+                        {p}
+                      </Button>
+                    )
+                  )}
+                  <Button
+                    variant="outline" size="sm"
+                    disabled={historyPage >= historyTotalPages - 1}
+                    onClick={() => setHistoryPage(p => p + 1)}
+                    className="h-8"
+                  >
+                    Next <ChevronRightIcon className="size-4" />
+                  </Button>
+                </div>
               </div>
             )}
           </div>
@@ -483,19 +590,19 @@ export default function ProductDetailPage() {
               </div>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">Notes <span className="text-destructive">*</span></Label>
               <Input
                 placeholder="Reason for adjustment..."
                 value={stockAdjust.notes}
                 onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
-                onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
+                onKeyDown={(e) => e.key === 'Enter' && stockAdjust.notes.trim() && handleStockAdjust()}
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => { setShowStockModal(false); setStockAdjust({ quantity: '', movementType: 'IN', notes: '' }) }}>
                 Cancel
               </Button>
-              <Button onClick={handleStockAdjust} disabled={stockAdjusting}>
+              <Button onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.notes.trim()}>
                 {stockAdjusting ? (
                   <span className="flex items-center gap-1"><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Applying...</span>
                 ) : (

@@ -24,6 +24,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const Calendar = lazy(() => import('./pages/Calendar'))
 const ProductList = lazy(() => import('./pages/ProductList'))
 const ProductForm = lazy(() => import('./pages/ProductForm'))
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'))
 const Categories = lazy(() => import('./pages/Categories'))
 const Messaging = lazy(() => import('./pages/Messaging'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
@@ -351,6 +352,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <ProductList />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/products/:id"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <ProductDetailPage />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

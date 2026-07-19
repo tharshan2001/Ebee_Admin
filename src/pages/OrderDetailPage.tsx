@@ -5,8 +5,8 @@ import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod,
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse } from '../services/customerService'
 import { productService, type ProductResponse } from '../services/productService'
-import { DownloadIcon, FileText, Receipt, Truck, Package, TrendingDownIcon, CheckCircle, XCircle, Clock, Circle, MoreVertical, Printer, Copy, Paperclip, Mail, Phone, Undo2 } from 'lucide-react'
-import { ChevronRightIcon, WalletIcon, MapPinIcon, UserIcon } from '@animateicons/react/lucide'
+import { DownloadIcon, FileText, Receipt, Truck, Package, TrendingDownIcon, CheckCircle, XCircle, Clock, Circle, MoreVertical, Printer, Copy, Paperclip, Mail, Phone, Undo2, UserCheck } from 'lucide-react'
+import { ChevronRightIcon, WalletIcon, UserIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -74,7 +74,7 @@ export default function OrderDetailPage() {
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'cancel' | 'return' | 'status'; status?: OrderStatus } | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
 
-  const [showPayments, setShowPayments] = useState(true)
+  const [activeTab, setActiveTab] = useState<'general' | 'items' | 'payments'>('general')
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [recordPaymentAmount, setRecordPaymentAmount] = useState('')
   const [recordPaymentMethod, setRecordPaymentMethod] = useState<PaymentMethod>('CASH')
@@ -226,8 +226,6 @@ export default function OrderDetailPage() {
       ? 'Address not available'
       : null
 
-  // Determine customer type label
-  const customerTypeLabel = orderCustomer && orderCustomer.totalOrders > 5 ? 'VIP' : orderCustomer && orderCustomer.totalOrders > 0 ? 'Regular' : 'New'
 
   return (
     <div className="h-full flex flex-col">
@@ -246,8 +244,11 @@ export default function OrderDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-border pb-4">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-xl font-bold text-foreground">Order #{order.orderNumber}</h1>
-              <Badge variant="outline" className={cn('inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 font-medium', statusMeta.color)}>
+              <div className="flex items-center gap-2">
+                <Package className="size-5 text-muted-foreground shrink-0" />
+                <h1 className="text-xl font-semibold text-foreground tracking-tight">#{order.orderNumber}</h1>
+              </div>
+              <Badge variant="outline" className={cn('inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 font-medium', statusMeta.color)}>
                 <Circle className={cn('h-1.5 w-1.5 fill-current', statusDotColor)} />
                 {statusMeta.label}
               </Badge>
@@ -256,8 +257,6 @@ export default function OrderDetailPage() {
               <span>Via {orderSourceLabel}</span>
               <span className="text-muted-foreground/30">|</span>
               <span>{itemCount} Product{itemCount !== 1 ? 's' : ''}</span>
-              <span className="text-muted-foreground/30">|</span>
-              <span>Delivery</span>
             </div>
           </div>
 
@@ -280,7 +279,7 @@ export default function OrderDetailPage() {
                   <Button
                     size="sm"
                     className="rounded-r-none h-8"
-                    onClick={() => handleStatusChange(primaryAction)}
+                    onClick={() => setOrderConfirm({ action: 'status', status: primaryAction })}
                     disabled={!!actionLoading}
                   >
                     {actionLoading === 'status' ? '...' : primaryActionLabel}
@@ -343,179 +342,226 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {/* Scrollable two-panel body */}
-      <div className="flex-1 min-h-0 flex gap-0 -mx-4 sm:-mx-6 lg:-mx-8">
-        {/* Main content */}
-        <div className="flex-1 overflow-y-auto pb-4 px-4 sm:px-6 lg:px-8 space-y-5">
+      {/* Tab bar */}
+      <div className="flex shrink-0 border-t border-b border-border/50 bg-card">
+        <button
+          onClick={() => setActiveTab('general')}
+          className={cn(
+            'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-colors',
+            activeTab === 'general' ? 'bg-brand-green/10 text-brand-green-deep' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+          )}
+        >
+          <FileText size={20} /> General
+        </button>
+        <button
+          onClick={() => setActiveTab('items')}
+          className={cn(
+            'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-colors',
+            activeTab === 'items' ? 'bg-brand-green/10 text-brand-green-deep' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+          )}
+        >
+          <Package size={20} /> Items
+        </button>
+        <button
+          onClick={() => setActiveTab('payments')}
+          className={cn(
+            'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-colors',
+            activeTab === 'payments' ? 'bg-brand-green/10 text-brand-green-deep' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+          )}
+        >
+          <WalletIcon size={20} /> Payments
+        </button>
+      </div>
 
-          {/* Customer card */}
-          <div className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div className="flex items-center gap-4">
-                <div className="size-12 rounded-full bg-pink-200 text-pink-700 flex items-center justify-center font-bold text-lg shrink-0 relative">
-                  {(order.customerName || order.customerPhone || '?').charAt(0).toUpperCase()}
-                  <div className="absolute -bottom-0.5 -right-0.5 bg-emerald-500 border-2 border-background rounded-full size-4 flex items-center justify-center text-[8px] text-white">✓</div>
-                </div>
-                <div>
-                  {orderCustomer ? (
-                    <h3 className="text-base font-semibold text-foreground flex items-center gap-1">
+      {/* Scrollable body */}
+      <div className="flex-1 min-h-0 overflow-y-auto pb-4 px-4 sm:px-6 lg:px-8">
+        {activeTab === 'general' && (
+          <div>
+            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 pt-5">
+              <dt className="col-span-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-1 flex items-center gap-2">
+                <UserIcon className="h-3 w-3" /> Customer
+              </dt>
+              {order.customerName && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
+                  <dd className="text-sm text-foreground font-medium">
+                    {orderCustomer ? (
                       <button onClick={() => navigate(`/customers/${orderCustomer.id}`)} className="hover:text-primary transition-colors">
-                        {order.customerName || 'Walk-in Customer'}
+                        {order.customerName}
                       </button>
-                      <ChevronRightIcon size={14} className="rotate-180 text-muted-foreground/40" />
-                    </h3>
-                  ) : (
-                    <h3 className="text-base font-semibold text-foreground">{order.customerName || 'Walk-in Customer'}</h3>
-                  )}
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal text-muted-foreground border-muted-foreground/30 mt-0.5">
-                    {customerTypeLabel}
-                  </Badge>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {(order.customerPhone || orderCustomer?.phoneNumber) && (
-                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => window.open(`tel:${order.customerPhone || orderCustomer?.phoneNumber}`)}>
-                    <Phone className="h-3 w-3" /> {order.customerPhone || orderCustomer?.phoneNumber}
-                  </Button>
-                )}
-                {orderCustomer?.email && (
-                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => window.open(`mailto:${orderCustomer.email}`)}>
-                    <Mail className="h-3 w-3" /> Email
-                  </Button>
-                )}
-                <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/orders?customerId=${order.customerId || ''}`)}>
-                  <Paperclip className="h-3 w-3" /> Orders
-                </Button>
-              </div>
-            </div>
-            {order.notes && (
-              <div className="mt-3 pt-3 border-t border-border/50">
-                <p className="text-xs text-muted-foreground">{order.notes}</p>
-              </div>
-            )}
-          </div>
-
-          {/* Agent card */}
-          <div className="bg-card border border-border rounded-lg p-5">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-              <UserIcon className="h-3 w-3" /> Agent
-            </h3>
-            {orderAgent ? (
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-4 min-w-0">
-                  <Avatar className="size-10 shrink-0">
-                    <AvatarFallback className="text-xs font-bold bg-gradient-to-br from-brand-green to-brand-green-deep text-white">
-                      {(orderAgent.fullName || orderAgent.firstName?.[0] || 'A').charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-foreground truncate">{orderAgent.fullName}</p>
-                      <Badge variant="outline" className={cn('text-[10px] px-1.5 py-0 h-4 font-normal', orderAgent.isActive ? 'border-emerald-300 text-emerald-700 bg-emerald-50' : 'border-muted-foreground/30 text-muted-foreground')}>
-                        {orderAgent.isActive ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </div>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 mt-1 text-xs text-muted-foreground">
-                      <span>Code: {orderAgent.agentCode}</span>
-                      <span>Commission: {orderAgent.effectiveCommissionRate ?? orderAgent.commissionRate}%</span>
-                      {orderAgent.district && <span>District: {orderAgent.district}</span>}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  {orderAgent.phoneNumber && (
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => window.open(`tel:${orderAgent.phoneNumber}`)}>
-                      <Phone className="h-3 w-3" />
-                    </Button>
-                  )}
-                  {orderAgent.email && (
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => window.open(`mailto:${orderAgent.email}`)}>
-                      <Mail className="h-3 w-3" />
-                    </Button>
-                  )}
-                  <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => navigate(`/agents/${orderAgent.id}`)}>
-                    <UserIcon className="h-3 w-3" /> View
-                  </Button>
-                </div>
-              </div>
-            ) : order.agentId ? (
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground font-bold text-sm shrink-0">
-                  {(order.agentName || 'A').charAt(0).toUpperCase()}
-                </div>
-                <p className="text-sm text-foreground font-medium">{order.agentName || 'Loading...'}</p>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">Direct order — no agent</p>
-            )}
-          </div>
-
-          {/* Delivery Details */}
-          <div className="bg-card border border-border rounded-lg p-5">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-              <MapPinIcon className="h-3 w-3" /> Delivery Details
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Courier */}
-              <div>
-                <p className="text-xs font-medium text-muted-foreground mb-2">Courier</p>
-                <div className="flex items-center gap-3">
-                  <div className="bg-brand-green/10 text-brand-green-deep text-[10px] font-bold p-2 rounded-md leading-tight text-center shrink-0">
-                    {order.deliveryAssignedToName ? `${order.deliveryAssignedToName.charAt(0).toUpperCase()}` : '—'}
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-foreground">{order.deliveryAssignedToName || 'Not assigned'}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {order.deliveryScheduledDate ? `Scheduled: ${new Date(order.deliveryScheduledDate).toLocaleDateString()}` : 'No schedule'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              {/* Shipping address */}
-              <div>
-                <p className="text-xs font-medium text-muted-foreground mb-2">Shipping Address</p>
-                {addressLines ? (
-                  <div className="text-sm text-foreground relative pr-7">
-                    <p className="font-medium">{order.customerName || orderCustomer?.firstName ? `${orderCustomer?.firstName || ''} ${orderCustomer?.lastName || ''}`.trim() || order.customerName : ''}</p>
-                    <p className="text-muted-foreground">{order.customerPhone}</p>
-                    <p className="text-muted-foreground">{addressLines}</p>
-                    <button
-                      onClick={() => {
-                        const addr = [order.customerName || orderCustomer?.firstName ? `${orderCustomer?.firstName || ''} ${orderCustomer?.lastName || ''}`.trim() || order.customerName : '', order.customerPhone, addressLines].filter(Boolean).join('\n')
-                        navigator.clipboard.writeText(addr)
-                        toast.success('Address copied')
-                      }}
-                      className="absolute top-0 right-0 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
+                    ) : order.customerName}
+                  </dd>
+                </>
+              )}
+              {(order.customerPhone || orderCustomer?.phoneNumber) && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
+                  <dd className="text-sm text-foreground font-medium">
+                    <button onClick={() => window.open(`tel:${order.customerPhone || orderCustomer?.phoneNumber}`)} className="hover:text-primary transition-colors">
+                      {order.customerPhone || orderCustomer?.phoneNumber}
                     </button>
+                  </dd>
+                </>
+              )}
+              {orderCustomer?.email && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
+                  <dd className="text-sm text-foreground font-medium">
+                    <button onClick={() => window.open(`mailto:${orderCustomer.email}`)} className="hover:text-primary transition-colors">
+                      {orderCustomer.email}
+                    </button>
+                  </dd>
+                </>
+              )}
+              {order.notes && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Notes</dt>
+                  <dd className="text-sm text-muted-foreground">{order.notes}</dd>
+                </>
+              )}
+            </dl>
+
+            {(orderAgent || order.agentId) && (
+              <>
+                <hr className="border-border my-5" />
+
+                <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4">
+                  <dt className="col-span-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-1 flex items-center gap-2">
+                    <UserCheck className="h-3 w-3" /> Agent
+                  </dt>
+                  {orderAgent ? (
+                    <>
+                      <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
+                      <dd className="text-sm text-foreground font-medium">
+                        <button onClick={() => navigate(`/agents/${orderAgent.id}`)} className="hover:text-primary transition-colors">
+                          {orderAgent.fullName}
+                        </button>
+                      </dd>
+                      <dt className="text-sm font-medium text-muted-foreground self-center">Code</dt>
+                      <dd className="text-sm text-foreground font-medium">{orderAgent.agentCode}</dd>
+                      <dt className="text-sm font-medium text-muted-foreground self-center">Commission</dt>
+                      <dd className="text-sm text-foreground font-medium">{orderAgent.effectiveCommissionRate ?? orderAgent.commissionRate}%</dd>
+                      {orderAgent.district && (
+                        <>
+                          <dt className="text-sm font-medium text-muted-foreground self-center">District</dt>
+                          <dd className="text-sm text-foreground font-medium">{orderAgent.district}</dd>
+                        </>
+                      )}
+                      {orderAgent.phoneNumber && (
+                        <>
+                          <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
+                          <dd className="text-sm text-foreground font-medium">
+                            <button onClick={() => window.open(`tel:${orderAgent.phoneNumber}`)} className="hover:text-primary transition-colors">
+                              {orderAgent.phoneNumber}
+                            </button>
+                          </dd>
+                        </>
+                      )}
+                      {orderAgent.email && (
+                        <>
+                          <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
+                          <dd className="text-sm text-foreground font-medium">
+                            <button onClick={() => window.open(`mailto:${orderAgent.email}`)} className="hover:text-primary transition-colors">
+                              {orderAgent.email}
+                            </button>
+                          </dd>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
+                      <dd className="text-sm text-foreground font-medium">{order.agentName || 'Loading...'}</dd>
+                    </>
+                  )}
+                </dl>
+              </>
+            )}
+
+            <hr className="border-border my-5" />
+
+            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4">
+              <dt className="col-span-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-1 flex items-center gap-2">
+                <Truck className="h-3 w-3" /> Delivery Details
+              </dt>
+              {order.deliveryAssignedToName && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Courier</dt>
+                  <dd className="text-sm text-foreground font-medium">{order.deliveryAssignedToName}</dd>
+                </>
+              )}
+              {order.deliveryScheduledDate && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Scheduled</dt>
+                  <dd className="text-sm text-foreground font-medium">{new Date(order.deliveryScheduledDate).toLocaleDateString()}</dd>
+                </>
+              )}
+              {addressLines && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Address</dt>
+                  <dd className="text-sm text-foreground font-medium">
+                    <span className="relative group inline">
+                      {addressLines}
+                      <button
+                        onClick={() => {
+                          const addr = [order.customerName || orderCustomer?.firstName ? `${orderCustomer?.firstName || ''} ${orderCustomer?.lastName || ''}`.trim() || order.customerName : '', order.customerPhone, addressLines].filter(Boolean).join('\n')
+                          navigator.clipboard.writeText(addr)
+                          toast.success('Address copied')
+                        }}
+                        className="ml-1.5 text-muted-foreground hover:text-foreground transition-colors align-middle"
+                      >
+                        <Copy className="h-3 w-3 inline" />
+                      </button>
+                    </span>
+                  </dd>
+                </>
+              )}
+              {order.deliveryNotes && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Notes</dt>
+                  <dd className="text-sm text-muted-foreground">{order.deliveryNotes}</dd>
+                </>
+              )}
+            </dl>
+
+            <hr className="border-border my-5" />
+
+            {stats && (
+              <div className="flex justify-end pb-5">
+                <div className="w-72 space-y-2">
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>Subtotal</span>
+                    <span className="tabular-nums">LKR {stats.totalOriginal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                   </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No shipping address available</p>
-                )}
-              </div>
-            </div>
-            {order.deliveryNotes && (
-              <div className="mt-4 pt-4 border-t border-border/50">
-                <p className="text-xs font-medium text-muted-foreground mb-1">Delivery Notes</p>
-                <p className="text-sm text-foreground">{order.deliveryNotes}</p>
+                  {stats.totalSavings > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-emerald-600 inline-flex items-center gap-1">
+                        <TrendingDownIcon className="h-3 w-3" /> Discount
+                      </span>
+                      <span className="text-emerald-600 font-medium tabular-nums">− LKR {stats.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                    </div>
+                  )}
+                  <Separator />
+                  <div className="flex justify-between text-lg font-bold text-foreground">
+                    <span>Grand Total</span>
+                    <span className="tabular-nums">LKR {order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  </div>
+                </div>
               </div>
             )}
           </div>
+        )}
 
-          {/* Items */}
-          <div className="bg-card border border-border rounded-lg p-5">
-            <h3 className="text-base font-semibold text-foreground mb-4">
-              Items <span className="text-muted-foreground font-normal">({itemCount})</span>
-            </h3>
+        {activeTab === 'items' && (
+          <div className="py-5">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    <th className="pb-3 pr-4 font-semibold">Item Details</th>
-                    <th className="pb-3 px-4 font-semibold text-center">Quantity</th>
-                    <th className="pb-3 px-4 font-semibold text-right">Charge</th>
-                    <th className="pb-3 pl-4 font-semibold text-right">Total Amount</th>
+                  <tr className="border-b border-border text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                    <th className="pb-3 pr-4 font-medium">Item Details</th>
+                    <th className="pb-3 px-4 font-medium text-center">Quantity</th>
+                    <th className="pb-3 px-4 font-medium text-right">Charge</th>
+                    <th className="pb-3 pl-4 font-medium text-right">Total Amount</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -547,9 +593,6 @@ export default function OrderDetailPage() {
                                 {item.isFreeProduct && (
                                   <Badge variant="outline" className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-300 text-emerald-700 bg-emerald-50">Free</Badge>
                                 )}
-                                {hasDiscount && (
-                                  <Badge variant="outline" className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/40 text-emerald-700 bg-emerald-500/10">Discounted</Badge>
-                                )}
                               </div>
                               <p className="text-xs text-muted-foreground">{item.productItemCode}</p>
                             </div>
@@ -576,168 +619,97 @@ export default function OrderDetailPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
 
-            {/* Cost summary */}
-            {stats && (
-              <div className="mt-6 pt-6 border-t border-border flex justify-end">
-                <div className="w-72 space-y-2">
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Subtotal</span>
-                    <span className="tabular-nums">LKR {stats.totalOriginal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                  </div>
-                  {stats.totalSavings > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-emerald-600 inline-flex items-center gap-1">
-                        <TrendingDownIcon className="h-3 w-3" /> Discount
-                      </span>
-                      <span className="text-emerald-600 font-medium tabular-nums">− LKR {stats.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Delivery ⓘ</span>
-                    <span className="tabular-nums">—</span>
-                  </div>
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Coupon</span>
-                    <span className="tabular-nums">-</span>
-                  </div>
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Tax ⓘ</span>
-                    <span className="tabular-nums">—</span>
-                  </div>
-                  <Separator />
-                  <div className="flex justify-between text-base font-bold text-foreground">
-                    <span>Grand Total</span>
-                    <span className="tabular-nums">LKR {order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                  </div>
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Security Deposit ⓘ</span>
-                    <span className="tabular-nums">—</span>
-                  </div>
-                </div>
+        {activeTab === 'payments' && (
+          <div className="py-5 space-y-5">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</span>
+              <Badge variant="outline" className={cn('text-xs px-2.5 py-0.5 font-medium', PAYMENT_STATUS_STYLES[order.paymentStatus])}>
+                {order.paymentStatus === 'PAID' ? 'Paid' : order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus === 'UNPAID' ? 'Unpaid' : 'Refunded'}
+              </Badge>
+            </div>
+
+            <div className="pt-5 border-t border-border">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Invoice</p>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">INV-{order.orderNumber}</span>
+                <span className="font-semibold text-foreground tabular-nums">LKR {order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* Right sidebar */}
-        <div className="w-80 shrink-0 border-l border-border bg-card flex flex-col">
-          {/* Tabs */}
-          <div className="flex border-b border-border">
-            <button onClick={() => setShowPayments(true)} className={cn('flex-1 py-3.5 text-sm font-medium transition-colors', showPayments ? 'text-foreground border-b-2 border-foreground' : 'text-muted-foreground hover:text-foreground')}>
-              Payments
-            </button>
-            <button onClick={() => setShowPayments(false)} className={cn('flex-1 py-3.5 text-sm font-medium transition-colors', !showPayments ? 'text-foreground border-b-2 border-foreground' : 'text-muted-foreground hover:text-foreground')}>
-              Notes
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            {showPayments ? (
-              <>
-                {/* Status */}
-                <div className="flex justify-between items-center pb-4 border-b border-border/50">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase">Status</span>
-                  <Badge variant="outline" className={cn('text-xs px-2.5 py-0.5 font-medium', PAYMENT_STATUS_STYLES[order.paymentStatus])}>
-                    {order.paymentStatus === 'PAID' ? 'Paid' : order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus === 'UNPAID' ? 'Unpaid' : 'Refunded'}
-                  </Badge>
+            {order.paidAmount > 0 && (
+              <div className="pt-5 border-t border-border">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Receive</p>
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal text-muted-foreground border-muted-foreground/30">1</Badge>
                 </div>
-
-                {/* Invoice */}
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Invoice</p>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">INV-{order.orderNumber}</span>
-                    <span className="font-semibold text-foreground tabular-nums">LKR {order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                  </div>
-                </div>
-
-                {/* Payment Receive */}
-                <div className="pb-4 border-b border-border/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">Payment Receive</p>
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal text-muted-foreground border-muted-foreground/30">{order.paidAmount > 0 ? '1' : '0'}</Badge>
-                  </div>
-                  {order.paidAmount > 0 ? (
-                    <div className="bg-muted/50 rounded-lg p-3">
-                      <div className="flex justify-between items-start text-sm">
-                        <div className="flex gap-3 text-muted-foreground">
-                          <span>#1</span>
-                          <div>
-                            <div className="text-foreground font-medium">{order.paidAt ? new Date(order.paidAt).toLocaleDateString() : '—'}</div>
-                            <div className="text-xs text-muted-foreground">{PAYMENT_METHOD_LABELS[order.paymentMethod ?? ''] || order.paymentMethod || '—'}</div>
-                          </div>
-                        </div>
-                        <span className="font-semibold text-emerald-600 tabular-nums">+LKR {order.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="flex justify-between items-start text-sm">
+                    <div className="flex gap-3 text-muted-foreground">
+                      <span>#1</span>
+                      <div>
+                        <div className="text-foreground font-medium">{order.paidAt ? new Date(order.paidAt).toLocaleDateString() : '—'}</div>
+                        <div className="text-xs text-muted-foreground">{PAYMENT_METHOD_LABELS[order.paymentMethod ?? ''] || order.paymentMethod || '—'}</div>
                       </div>
                     </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground italic">No payments received</p>
-                  )}
-                </div>
-
-                {/* Balances */}
-                <div className="space-y-2 pb-4 border-b border-border/50">
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Paid</span>
-                    <span className="tabular-nums">LKR {order.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                  </div>
-                  <div className="flex justify-between text-sm font-semibold text-foreground">
-                    <span>Outstanding</span>
-                    <span className={cn('tabular-nums', order.outstandingBalance > 0 ? 'text-destructive' : 'text-emerald-600')}>
-                      LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Record Payment button */}
-                {canRecordPayment && (
-                  <div className="flex rounded-md shadow-sm w-full">
-                    <Button className="flex-1 rounded-r-none" onClick={() => setRecordPaymentOpen(true)}>
-                      <WalletIcon className="h-4 w-4" /> Record Payment
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button className="rounded-l-none border-l border-white/20 px-3">
-                          <ChevronRightIcon size={12} className="rotate-90" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => { setRecordPaymentAmount(String(order.outstandingBalance)); setRecordPaymentOpen(true) }}>
-                          Full Amount (LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })})
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase">Order Notes</p>
-                <p className="text-sm text-foreground">{order.notes || <span className="text-muted-foreground/40 italic">No notes</span>}</p>
-                {order.deliveryNotes && (
-                  <>
-                    <Separator />
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">Delivery Notes</p>
-                    <p className="text-sm text-foreground">{order.deliveryNotes}</p>
-                  </>
-                )}
-                <Separator />
-                <p className="text-xs font-semibold text-muted-foreground uppercase">Timeline</p>
-                <div className="text-xs text-muted-foreground space-y-1">
-                  <div className="flex justify-between">
-                    <span>Created</span>
-                    <span className="tabular-nums">{new Date(order.createdAt).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Updated</span>
-                    <span className="tabular-nums">{new Date(order.updatedAt).toLocaleString()}</span>
+                    <span className="font-semibold text-emerald-600 tabular-nums">+LKR {order.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                   </div>
                 </div>
               </div>
             )}
+
+            <div className="pt-5 border-t border-border space-y-2">
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>Paid</span>
+                <span className="tabular-nums">LKR {order.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+              </div>
+              <div className="flex justify-between text-sm font-semibold text-foreground">
+                <span>Outstanding</span>
+                <span className={cn('tabular-nums', order.outstandingBalance > 0 ? 'text-destructive' : 'text-emerald-600')}>
+                  LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
+
+            {canRecordPayment && (
+              <div className="pt-5 border-t border-border">
+                <div className="flex rounded-md shadow-sm w-full">
+                  <Button className="flex-1 rounded-r-none" onClick={() => setRecordPaymentOpen(true)}>
+                    <WalletIcon className="h-4 w-4" /> Record Payment
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button className="rounded-l-none border-l border-white/20 px-3">
+                        <ChevronRightIcon size={12} className="rotate-90" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => { setRecordPaymentAmount(String(order.outstandingBalance)); setRecordPaymentOpen(true) }}>
+                        Full Amount (LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })})
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            )}
+
+            <div className="pt-5 border-t border-border">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Timeline</p>
+              <div className="text-xs text-muted-foreground space-y-1">
+                <div className="flex justify-between">
+                  <span>Created</span>
+                  <span className="tabular-nums">{new Date(order.createdAt).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Updated</span>
+                  <span className="tabular-nums">{new Date(order.updatedAt).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Record Payment Dialog */}
@@ -795,21 +767,30 @@ export default function OrderDetailPage() {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {orderConfirm.action === 'cancel' ? 'Cancel Order' : orderConfirm.action === 'return' ? 'Return Order' : 'Confirm'}
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' : orderConfirm.action === 'return' ? 'Return Order' : 'Change Status'}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {orderConfirm.action === 'cancel'
                   ? 'Are you sure you want to cancel this order?'
                   : orderConfirm.action === 'return'
                     ? 'Are you sure you want to return this order? A refund will be processed.'
-                    : `Change order status?`}
+                    : `Change order status to ${orderConfirm.status}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 variant={orderConfirm.action === 'cancel' || orderConfirm.action === 'return' ? 'destructive' : 'default'}
-                onClick={orderConfirm.action === 'cancel' ? handleCancelOrder : orderConfirm.action === 'return' ? handleReturnOrder : () => {}}
+                onClick={async () => {
+                  if (orderConfirm.action === 'cancel') {
+                    await handleCancelOrder()
+                  } else if (orderConfirm.action === 'return') {
+                    await handleReturnOrder()
+                  } else if (orderConfirm.action === 'status' && orderConfirm.status) {
+                    await handleStatusChange(orderConfirm.status)
+                  }
+                  setOrderConfirm(null)
+                }}
               >
                 {orderConfirm.action === 'cancel' ? 'Cancel Order' : orderConfirm.action === 'return' ? 'Return Order' : 'Confirm'}
               </AlertDialogAction>

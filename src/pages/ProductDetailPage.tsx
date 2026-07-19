@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Plus, Edit3, Package, CircleDollarSign, Boxes, SquareStack, History, Clock } from 'lucide-react'
@@ -59,6 +59,32 @@ function buildTabs(hasInv: boolean) {
   return base
 }
 
+function PaginationBar({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (p: number) => void }) {
+  if (totalPages <= 0) return null
+  return (
+    <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5 bg-card">
+      <p>Page {page + 1} of {totalPages}</p>
+      <div className="flex items-center gap-1">
+        <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPageChange(page - 1)} className="h-8">
+          <ChevronLeftIcon className="size-4" /> Previous
+        </Button>
+        {getPageNumbers(page + 1, totalPages).map((p, i) =>
+          typeof p === 'string' ? (
+            <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+          ) : (
+            <Button key={p} variant={p === page + 1 ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => onPageChange(p - 1)}>
+              {p}
+            </Button>
+          )
+        )}
+        <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => onPageChange(page + 1)} className="h-8">
+          Next <ChevronRightIcon className="size-4" />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export default function ProductDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
@@ -73,7 +99,7 @@ export default function ProductDetailPage() {
   const [historyTotalPages, setHistoryTotalPages] = useState(0)
   const [stockLoading, setStockLoading] = useState(false)
   const [showStockModal, setShowStockModal] = useState(false)
-  const [stockAdjust, setStockAdjust] = useState({ quantity: '', movementType: 'IN' as string, notes: '' })
+  const [stockAdjust, setStockAdjust] = useState<{ quantity: string; movementType: string; notes: string }>({ quantity: '', movementType: 'IN', notes: '' })
   const [stockAdjusting, setStockAdjusting] = useState(false)
 
   const handleStockAdjust = async () => {
@@ -157,6 +183,10 @@ export default function ProductDetailPage() {
       .finally(() => setStockLoading(false))
   }, [id, activeTab, product, historyPage, layersPage])
 
+  const sortedSpecs = useMemo(() => [...(product?.specifications ?? [])].sort((a, b) => a.sortOrder - b.sortOrder), [product?.specifications])
+  const inv = product?.inventory
+  const tabs = useMemo(() => buildTabs(inv != null), [inv != null])
+
   if (loading) {
     return (
     <div className="h-full flex flex-col">
@@ -170,10 +200,6 @@ export default function ProductDetailPage() {
   }
 
   if (!product) return null
-
-  const sortedSpecs = [...(product.specifications ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
-  const inv = product.inventory
-  const tabs = buildTabs(inv != null)
 
   return (
     <div className="h-full flex flex-col">
@@ -196,8 +222,8 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Record header */}
-      <div className="bg-card border border-border rounded-xl p-5 shrink-0 mb-3 relative">
-        <Badge variant="outline" className={`absolute top-4 right-4 text-[10px] px-2 py-0.5 ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
+      <div className="bg-card border border-border rounded-xl p-5 shrink-0 mb-4 relative">
+        <Badge variant="outline" className={`absolute top-4 right-4 text-[10px] px-2 py-0.5 font-medium ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
           {product.isActive ? 'Active' : 'Inactive'}
         </Badge>
         <div className="flex items-center gap-4">
@@ -209,10 +235,10 @@ export default function ProductDetailPage() {
             )}
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-foreground">{product.name}</h1>
+            <h1 className="text-xl font-semibold text-foreground tracking-tight">{product.name}</h1>
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">{product.itemCode} · {product.category}</p>
+        <p className="mt-2.5 text-xs text-muted-foreground font-medium">{product.itemCode} <span className="text-muted-foreground/40 mx-1.5">·</span> {product.category}</p>
       </div>
 
       {/* Tabs */}
@@ -241,18 +267,18 @@ export default function ProductDetailPage() {
         {/* Basic Information */}
         {activeTab === 'basic' && (
           <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[180px_1fr] gap-x-4 gap-y-3 px-5 py-5">
-              <dt className="text-sm text-muted-foreground self-center">Name</dt>
-              <dd className="text-sm text-foreground">{product.name}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Item Code</dt>
-              <dd className="text-sm text-foreground font-mono">{product.itemCode}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Category</dt>
-              <dd className="text-sm text-foreground">{product.category}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Description</dt>
-              <dd className="text-sm text-foreground">{product.description || <span className="text-muted-foreground/40">—</span>}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Status</dt>
+            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Name</dt>
+              <dd className="text-sm text-foreground font-medium">{product.name}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Item Code</dt>
+              <dd className="text-sm text-foreground font-medium font-mono tracking-wide">{product.itemCode}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Category</dt>
+              <dd className="text-sm text-foreground font-medium">{product.category}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Description</dt>
+              <dd className="text-sm text-foreground leading-relaxed">{product.description || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Status</dt>
               <dd>
-                <Badge variant="outline" className={`text-[10px] px-2 py-0.5 ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
+                <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-semibold ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
                   {product.isActive ? 'Active' : 'Inactive'}
                 </Badge>
               </dd>
@@ -260,12 +286,12 @@ export default function ProductDetailPage() {
             {sortedSpecs.length > 0 && (
               <>
                 <hr className="border-border mx-5" />
-                <dl className="grid grid-cols-[180px_1fr] gap-x-4 gap-y-3 px-5 py-4">
-                  <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2">Specifications</dt>
+                <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-3.5 px-5 py-4">
+                  <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Specifications</dt>
                   {sortedSpecs.map((spec, i) => (
                     <div key={i} className="contents">
-                      <dt className="text-sm text-muted-foreground self-center">{spec.key}</dt>
-                      <dd className="text-sm text-foreground">{spec.value}</dd>
+                      <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" />{spec.key}</dt>
+                      <dd className="text-sm text-foreground font-medium">{spec.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -277,15 +303,15 @@ export default function ProductDetailPage() {
         {/* Pricing & Discount */}
         {activeTab === 'pricing' && (
           <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[180px_1fr] gap-x-4 gap-y-3 px-5 py-5">
-              <dt className="text-sm text-muted-foreground self-center">Cost Price</dt>
-              <dd className="text-sm text-foreground tabular-nums">{currency(product.costPrice)}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Base Price</dt>
-              <dd className="text-sm text-foreground tabular-nums">{currency(product.price)}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Discount</dt>
-              <dd className="text-sm text-foreground">{product.discountValue != null && product.discountType != null ? formatDiscount(product.discountType, product.discountValue) : <span className="text-muted-foreground/40">—</span>}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Effective Price</dt>
-              <dd className="text-sm text-foreground tabular-nums font-semibold">{currency(product.effectivePrice ?? product.price)}</dd>
+            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+              <dt className="text-sm font-medium text-muted-foreground self-center">Cost Price</dt>
+              <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.costPrice)}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Base Price</dt>
+              <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.price)}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Discount</dt>
+              <dd className="text-sm text-foreground font-medium">{product.discountValue != null && product.discountType != null ? formatDiscount(product.discountType, product.discountValue) : <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Effective Price</dt>
+              <dd className="text-sm text-foreground font-bold tabular-nums">{currency(product.effectivePrice ?? product.price)}</dd>
             </dl>
           </div>
         )}
@@ -295,36 +321,36 @@ export default function ProductDetailPage() {
           <div className="flex-1 overflow-y-auto pb-4">
             <div className="grid grid-cols-4 gap-2 px-5 pt-5">
               <Card>
-                <CardContent className="p-3 text-center">
-                  <p className="text-xl font-bold text-foreground">{inv?.quantity ?? 0}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Total</p>
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-foreground">{inv?.quantity ?? 0}</p>
+                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Total</p>
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="p-3 text-center">
-                  <p className="text-xl font-bold text-emerald-600">{inv?.availableQuantity ?? 0}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Available</p>
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-emerald-600">{inv?.availableQuantity ?? 0}</p>
+                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Available</p>
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="p-3 text-center">
-                  <p className="text-xl font-bold text-amber-600">{inv?.reservedQuantity ?? 0}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Reserved</p>
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-amber-600">{inv?.reservedQuantity ?? 0}</p>
+                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Reserved</p>
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className={`p-3 text-center ${inv?.isLowStock ? 'bg-destructive/5' : ''}`}>
-                  <p className={`text-xl font-bold ${inv?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
+                <CardContent className={`p-4 text-center ${inv?.isLowStock ? 'bg-destructive/5' : ''}`}>
+                  <p className={`text-2xl font-bold ${inv?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
                     {inv?.isLowStock ? 'Low' : 'OK'}
                   </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Status</p>
+                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Status</p>
                 </CardContent>
               </Card>
             </div>
-            <div className="flex items-center gap-4 px-5 py-3 border-t border-border/50 mt-4">
-              <span className="text-xs text-muted-foreground">Reorder <strong className="text-foreground font-medium">{inv?.reorderLevel != null ? String(inv.reorderLevel) : '—'}</strong></span>
-              <span className="text-muted-foreground/30">|</span>
-              <span className="text-xs text-muted-foreground">Location <strong className="text-foreground font-medium">{inv?.warehouseLocation || '—'}</strong></span>
+            <div className="flex items-center gap-5 px-5 py-3.5 border-t border-border/50 mt-5">
+              <span className="text-xs font-medium text-muted-foreground">Reorder <span className="text-foreground font-semibold">{inv?.reorderLevel != null ? String(inv.reorderLevel) : '—'}</span></span>
+              <span className="text-muted-foreground/20">|</span>
+              <span className="text-xs font-medium text-muted-foreground">Location <span className="text-foreground font-semibold">{inv?.warehouseLocation || '—'}</span></span>
             </div>
           </div>
         )}
@@ -369,26 +395,7 @@ export default function ProductDetailPage() {
               )}
             </div>
             {layersTotalPages > 0 && (
-              <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5 bg-card">
-                <p>Page {layersPage + 1} of {layersTotalPages}</p>
-                <div className="flex items-center gap-1">
-                  <Button variant="outline" size="sm" disabled={layersPage === 0} onClick={() => setLayersPage(p => p - 1)} className="h-8">
-                    <ChevronLeftIcon className="size-4" /> Previous
-                  </Button>
-                  {getPageNumbers(layersPage + 1, layersTotalPages).map((p, i) =>
-                    typeof p === 'string' ? (
-                      <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
-                    ) : (
-                      <Button key={p} variant={p === layersPage + 1 ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setLayersPage(p - 1)}>
-                        {p}
-                      </Button>
-                    )
-                  )}
-                  <Button variant="outline" size="sm" disabled={layersPage >= layersTotalPages - 1} onClick={() => setLayersPage(p => p + 1)} className="h-8">
-                    Next <ChevronRightIcon className="size-4" />
-                  </Button>
-                </div>
-              </div>
+              <PaginationBar page={layersPage} totalPages={layersTotalPages} onPageChange={setLayersPage} />
             )}
           </div>
         )}
@@ -411,21 +418,15 @@ export default function ProductDetailPage() {
               ) : (
                 <div className="overflow-hidden rounded-xl border border-border/50 mx-5 mt-5">
                   <table className="w-full">
-                    <thead>
-                      <tr className="bg-muted/30">
-                        <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right w-[60px]">Qty</th>
-                        <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</th>
-                        <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actor</th>
-                        <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Reason</th>
-                        <th className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Date</th>
-                      </tr>
-                    </thead>
                     <tbody className="[&_tr:last-child]:border-0">
                       {stockHistory.map((movement) => {
                         const isIn = movement.quantityChange > 0
                         const typeLabel = stockAdjustTypes[movement.movementType] || movement.movementType
                         return (
                           <tr key={movement.id} className="group border-b border-border/50 hover:bg-muted/30">
+                            <td className="px-6 py-4 text-xs text-muted-foreground text-right shrink-0 w-[120px] whitespace-nowrap">
+                              {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            </td>
                             <td className={`px-6 py-4 text-sm font-semibold tabular-nums text-right ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
                               {isIn ? '+' : ''}{movement.quantityChange}
                             </td>
@@ -442,9 +443,6 @@ export default function ProductDetailPage() {
                             <td className="px-6 py-4 text-sm text-muted-foreground truncate max-w-[200px]">
                               {movement.notes || <span className="text-muted-foreground/30">—</span>}
                             </td>
-                            <td className="px-6 py-4 text-xs text-muted-foreground text-right shrink-0">
-                              {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
-                            </td>
                           </tr>
                         )
                       })}
@@ -454,44 +452,7 @@ export default function ProductDetailPage() {
               )}
             </div>
             {historyTotalPages > 0 && (
-              <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5 bg-card">
-                <p>Page {historyPage + 1} of {historyTotalPages}</p>
-                <div className="flex items-center gap-1">
-                  <Button variant="outline" size="sm" disabled={historyPage === 0} onClick={() => setHistoryPage(p => p - 1)} className="h-8">
-                    <ChevronLeftIcon className="size-4" /> Previous
-                  </Button>
-                  {getPageNumbers(historyPage + 1, historyTotalPages).map((p, i) =>
-                    typeof p === 'string' ? (
-                      <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
-                    ) : (
-                      <Button key={p} variant={p === historyPage + 1 ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setHistoryPage(p - 1)}>
-                        {p}
-                      </Button>
-                    )
-                  )}
-                  <Button variant="outline" size="sm" disabled={historyPage >= historyTotalPages - 1} onClick={() => setHistoryPage(p => p + 1)} className="h-8">
-                    Next <ChevronRightIcon className="size-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Specifications */}
-        {activeTab === 'specifications' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            {sortedSpecs.length > 0 ? (
-              <dl className="grid grid-cols-[180px_1fr] gap-x-4 gap-y-3 px-5 py-5">
-                {sortedSpecs.map((spec, i) => (
-                  <div key={i} className="contents">
-                    <dt className="text-sm text-muted-foreground self-center">{spec.key}</dt>
-                    <dd className="text-sm text-foreground">{spec.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="text-sm text-muted-foreground px-5 pt-5">No specifications.</p>
+              <PaginationBar page={historyPage} totalPages={historyTotalPages} onPageChange={setHistoryPage} />
             )}
           </div>
         )}
@@ -499,11 +460,11 @@ export default function ProductDetailPage() {
         {/* Timestamps */}
         {activeTab === 'timestamps' && (
           <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[180px_1fr] gap-x-4 gap-y-3 px-5 py-5">
-              <dt className="text-sm text-muted-foreground self-center">Created</dt>
-              <dd className="text-sm text-foreground">{new Date(product.createdAt).toLocaleString()}</dd>
-              <dt className="text-sm text-muted-foreground self-center">Updated</dt>
-              <dd className="text-sm text-foreground">{new Date(product.updatedAt).toLocaleString()}</dd>
+            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+              <dt className="text-sm font-medium text-muted-foreground self-center">Created</dt>
+              <dd className="text-sm text-foreground font-medium">{new Date(product.createdAt).toLocaleString()}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Updated</dt>
+              <dd className="text-sm text-foreground font-medium">{new Date(product.updatedAt).toLocaleString()}</dd>
             </dl>
           </div>
         )}

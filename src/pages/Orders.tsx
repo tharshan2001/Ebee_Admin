@@ -803,13 +803,13 @@ export default function Orders() {
                         {order.status === 'PENDING' && (
                           <>
                             <div className="flex flex-col items-center gap-0.5">
-                              <Button size="icon-sm" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'CONFIRMED') }} data-testid="row-confirm-button">
+                              <Button size="icon-sm" onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
                                 <CheckIcon className="size-3.5" />
                               </Button>
                               <span className="text-[9px] text-muted-foreground">Confirm</span>
                             </div>
                             <div className="flex flex-col items-center gap-0.5">
-                              <Button size="icon-sm" variant="destructive" onClick={() => { setViewingOrder(order); handleCancelOrder(order.id) }} data-testid="row-cancel-button">
+                              <Button size="icon-sm" variant="destructive" onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">
                                 <XIcon className="size-3.5" />
                               </Button>
                               <span className="text-[9px] text-muted-foreground">Cancel</span>
@@ -818,7 +818,7 @@ export default function Orders() {
                         )}
                         {order.status === 'CONFIRMED' && (
                           <div className="flex flex-col items-center gap-0.5">
-                            <Button size="icon-sm" variant="outline" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'PROCESSING') }} data-testid="row-process-button">
+                            <Button size="icon-sm" variant="outline" onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
                               <PlayIcon className="size-3.5" />
                             </Button>
                             <span className="text-[9px] text-muted-foreground">Process</span>
@@ -826,14 +826,14 @@ export default function Orders() {
                         )}
                         {order.status === 'PROCESSING' && (
                           <div className="flex flex-col items-center gap-0.5">
-                            <Button size="icon-sm" variant="outline" onClick={() => { setViewingOrder(order); handleStatusChange(order.id, 'SHIPPED') }} data-testid="row-ship-button">
+                            <Button size="icon-sm" variant="outline" onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
                               <Truck className="size-3.5" />
                             </Button>
                             <span className="text-[9px] text-muted-foreground">Ship</span>
                           </div>
                         )}
                         <div className="flex flex-col items-center gap-0.5">
-                          <Button variant="ghost" size="icon-sm" onClick={() => { setViewingOrder(order); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'view'); next.set('orderId', order.id); return next }) }} data-testid="view-order-button">
+                          <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
                             <ExternalLinkIcon className="size-3.5" />
                           </Button>
                           <span className="text-[9px] text-muted-foreground">View</span>

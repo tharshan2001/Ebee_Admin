@@ -88,7 +88,6 @@ export default function Orders() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get('mode');
-  const orderIdParam = searchParams.get('orderId');
 
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);

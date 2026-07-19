@@ -5,7 +5,7 @@ import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod,
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse } from '../services/customerService'
 import { productService, type ProductResponse } from '../services/productService'
-import { DownloadIcon, FileText, Receipt, Truck, Package, TrendingDownIcon, CheckCircle, XCircle, Clock, Circle, MoreVertical, Printer, Copy, Paperclip, Mail, Phone } from 'lucide-react'
+import { DownloadIcon, FileText, Receipt, Truck, Package, TrendingDownIcon, CheckCircle, XCircle, Clock, Circle, MoreVertical, Printer, Copy, Paperclip, Mail, Phone, Undo2 } from 'lucide-react'
 import { ChevronRightIcon, WalletIcon, MapPinIcon, UserIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -263,90 +263,83 @@ export default function OrderDetailPage() {
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-1.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" className="h-8 w-8 p-0">
-                  <DownloadIcon size={14} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleDownloadInvoice}>
-                  <FileText className="size-3.5" /> Invoice
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDownloadReceipt}>
-                  <Receipt className="size-3.5" /> Receipt
-                </DropdownMenuItem>
-                {['SHIPPED', 'DELIVERED'].includes(order.status) && (
-                  <DropdownMenuItem onClick={handleDownloadShippingLabel}>
-                    <Truck className="size-3.5" /> Label
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <div className="flex flex-col items-end gap-2">
+            <div className="text-xs text-muted-foreground">
+              Order created: {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(order.createdAt))}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={handleDownloadInvoice}>
+                <DownloadIcon size={14} /> Export
+              </Button>
 
-            <Button size="sm" variant="outline" className="h-8 w-8 p-0" onClick={() => window.print()}>
-              <Printer size={14} />
-            </Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => window.print()}>
+                <Printer size={14} /> Print
+              </Button>
 
-            {primaryAction && (
-              <div className="flex rounded-md shadow-sm">
-                <Button
-                  size="sm"
-                  className="rounded-r-none h-8"
-                  onClick={() => handleStatusChange(primaryAction)}
-                  disabled={!!actionLoading}
-                >
-                  {actionLoading === 'status' ? '...' : primaryActionLabel}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" className="rounded-l-none border-l border-white/20 h-8 px-2">
-                      <ChevronRightIcon size={12} className="rotate-90" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {canCancel && (
-                      <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
-                        <XCircle className="size-3.5" /> Cancel Order
-                      </DropdownMenuItem>
-                    )}
-                    {canReturn && (
-                      <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'return' })}>
-                        <Undo2 className="size-3.5" /> Return Order
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            )}
+              {primaryAction && (
+                <div className="flex rounded-md shadow-sm">
+                  <Button
+                    size="sm"
+                    className="rounded-r-none h-8"
+                    onClick={() => handleStatusChange(primaryAction)}
+                    disabled={!!actionLoading}
+                  >
+                    {actionLoading === 'status' ? '...' : primaryActionLabel}
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" className="rounded-l-none border-l border-white/20 h-8 px-2">
+                        <ChevronRightIcon size={12} className="rotate-90" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {canCancel && (
+                        <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
+                          <XCircle className="size-3.5" /> Cancel Order
+                        </DropdownMenuItem>
+                      )}
+                      {canReturn && (
+                        <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'return' })}>
+                          <Undo2 className="size-3.5" /> Return Order
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              )}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
-                  <MoreVertical size={14} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {canCancel && !primaryAction && (
-                  <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
-                    <XCircle className="size-3.5" /> Cancel Order
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                    <MoreVertical size={14} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {canCancel && !primaryAction && (
+                    <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
+                      <XCircle className="size-3.5" /> Cancel Order
+                    </DropdownMenuItem>
+                  )}
+                  {canReturn && !primaryAction && (
+                    <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'return' })}>
+                      <Undo2 className="size-3.5" /> Return Order
+                    </DropdownMenuItem>
+                  )}
+                  {!primaryAction && canCancel && <Separator className="my-1" />}
+                  <DropdownMenuItem onClick={handleDownloadInvoice}>
+                    <FileText className="size-3.5" /> Invoice
                   </DropdownMenuItem>
-                )}
-                {canReturn && !primaryAction && (
-                  <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'return' })}>
-                    <Undo2 className="size-3.5" /> Return Order
+                  <DropdownMenuItem onClick={handleDownloadReceipt}>
+                    <Receipt className="size-3.5" /> Receipt
                   </DropdownMenuItem>
-                )}
-                {!primaryAction && canCancel && <Separator className="my-1" />}
-                <DropdownMenuItem onClick={handleDownloadInvoice}>
-                  <FileText className="size-3.5" /> Invoice
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDownloadReceipt}>
-                  <Receipt className="size-3.5" /> Receipt
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {['SHIPPED', 'DELIVERED'].includes(order.status) && (
+                    <DropdownMenuItem onClick={handleDownloadShippingLabel}>
+                      <Truck className="size-3.5" /> Label
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
       </div>
@@ -358,47 +351,43 @@ export default function OrderDetailPage() {
 
           {/* Customer card */}
           <div className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-green to-brand-green-deep text-white font-bold text-lg shrink-0">
+            <div className="flex items-start justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-4">
+                <div className="size-12 rounded-full bg-pink-200 text-pink-700 flex items-center justify-center font-bold text-lg shrink-0 relative">
                   {(order.customerName || order.customerPhone || '?').charAt(0).toUpperCase()}
+                  <div className="absolute -bottom-0.5 -right-0.5 bg-emerald-500 border-2 border-background rounded-full size-4 flex items-center justify-center text-[8px] text-white">✓</div>
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-semibold text-foreground truncate">{order.customerName || 'Walk-in Customer'}</h3>
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal text-muted-foreground border-muted-foreground/30">
-                      {customerTypeLabel}
-                    </Badge>
-                  </div>
-                  {order.customerPhone && (
-                    <p className="text-xs text-muted-foreground">{order.customerPhone}</p>
+                <div>
+                  {orderCustomer ? (
+                    <h3 className="text-base font-semibold text-foreground flex items-center gap-1">
+                      <button onClick={() => navigate(`/customers/${orderCustomer.id}`)} className="hover:text-primary transition-colors">
+                        {order.customerName || 'Walk-in Customer'}
+                      </button>
+                      <ChevronRightIcon size={14} className="rotate-180 text-muted-foreground/40" />
+                    </h3>
+                  ) : (
+                    <h3 className="text-base font-semibold text-foreground">{order.customerName || 'Walk-in Customer'}</h3>
                   )}
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal text-muted-foreground border-muted-foreground/30 mt-0.5">
+                    {customerTypeLabel}
+                  </Badge>
                 </div>
               </div>
-              {orderCustomer && (
-                <button
-                  onClick={() => navigate(`/customers/${orderCustomer.id}`)}
-                  className="text-xs text-primary underline whitespace-nowrap shrink-0 hover:text-primary/80 transition-colors"
-                >
-                  View Customer
-                </button>
-              )}
-            </div>
-            {/* Quick actions */}
-            <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-border/50">
-              {orderCustomer?.phoneNumber && (
-                <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => window.open(`tel:${orderCustomer.phoneNumber}`)}>
-                  <Phone className="h-3 w-3" /> {orderCustomer.phoneNumber}
+              <div className="flex items-center gap-2 flex-wrap">
+                {(order.customerPhone || orderCustomer?.phoneNumber) && (
+                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => window.open(`tel:${order.customerPhone || orderCustomer?.phoneNumber}`)}>
+                    <Phone className="h-3 w-3" /> {order.customerPhone || orderCustomer?.phoneNumber}
+                  </Button>
+                )}
+                {orderCustomer?.email && (
+                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => window.open(`mailto:${orderCustomer.email}`)}>
+                    <Mail className="h-3 w-3" /> Email
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/orders?customerId=${order.customerId || ''}`)}>
+                  <Paperclip className="h-3 w-3" /> Orders
                 </Button>
-              )}
-              {orderCustomer?.email && (
-                <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => window.open(`mailto:${orderCustomer.email}`)}>
-                  <Mail className="h-3 w-3" /> Email
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={() => navigate(`/orders?customerId=${order.customerId || ''}`)}>
-                <Paperclip className="h-3 w-3" /> Orders
-              </Button>
+              </div>
             </div>
             {order.notes && (
               <div className="mt-3 pt-3 border-t border-border/50">
@@ -606,15 +595,15 @@ export default function OrderDetailPage() {
                     </div>
                   )}
                   <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Delivery</span>
+                    <span>Delivery ⓘ</span>
                     <span className="tabular-nums">—</span>
                   </div>
                   <div className="flex justify-between text-sm text-muted-foreground">
                     <span>Coupon</span>
-                    <span className="tabular-nums">—</span>
+                    <span className="tabular-nums">-</span>
                   </div>
                   <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Tax</span>
+                    <span>Tax ⓘ</span>
                     <span className="tabular-nums">—</span>
                   </div>
                   <Separator />
@@ -623,7 +612,7 @@ export default function OrderDetailPage() {
                     <span className="tabular-nums">LKR {order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                   </div>
                   <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Security Deposit</span>
+                    <span>Security Deposit ⓘ</span>
                     <span className="tabular-nums">—</span>
                   </div>
                 </div>
@@ -704,9 +693,23 @@ export default function OrderDetailPage() {
 
                 {/* Record Payment button */}
                 {canRecordPayment && (
-                  <Button className="w-full" onClick={() => setRecordPaymentOpen(true)}>
-                    <WalletIcon className="h-4 w-4" /> Record Payment
-                  </Button>
+                  <div className="flex rounded-md shadow-sm w-full">
+                    <Button className="flex-1 rounded-r-none" onClick={() => setRecordPaymentOpen(true)}>
+                      <WalletIcon className="h-4 w-4" /> Record Payment
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button className="rounded-l-none border-l border-white/20 px-3">
+                          <ChevronRightIcon size={12} className="rotate-90" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => { setRecordPaymentAmount(String(order.outstandingBalance)); setRecordPaymentOpen(true) }}>
+                          Full Amount (LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })})
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 )}
               </>
             ) : (

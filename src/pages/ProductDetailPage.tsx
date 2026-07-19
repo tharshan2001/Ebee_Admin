@@ -222,24 +222,26 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
+      <hr className="border-border mb-4" />
+
       {/* Record header */}
-      <div className="shrink-0 mb-4">
-        <Badge variant="outline" className={`mb-2 text-[10px] px-2 py-0.5 font-medium ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
-          {product.isActive ? 'Active' : 'Inactive'}
-        </Badge>
-        <div className="flex items-center gap-4">
-          <div className="flex size-36 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden">
+      <div className="flex items-start justify-between shrink-0 mb-4 py-3">
+        <div className="flex items-start gap-5">
+          <div className="flex size-36 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
             {product.imageUrls.length > 0 ? (
               <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
             ) : (
               <Package size={28} strokeWidth={1.75} />
             )}
           </div>
-          <div>
+          <div className="min-w-0 space-y-1">
             <h1 className="text-xl font-semibold text-foreground tracking-tight">{product.name}</h1>
+            <p className="text-xs text-muted-foreground font-medium">{product.itemCode} <span className="text-muted-foreground/40 mx-1.5">-</span> {product.category}</p>
           </div>
         </div>
-        <p className="mt-2.5 text-xs text-muted-foreground font-medium">{product.itemCode} <span className="text-muted-foreground/40 mx-1.5">-</span> {product.category}</p>
+        <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-medium ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
+          {product.isActive ? 'Active' : 'Inactive'}
+        </Badge>
       </div>
 
       {/* Tabs */}

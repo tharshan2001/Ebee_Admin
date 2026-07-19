@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Building, Banknote, Pencil, FileText } from 'lucide-react'
-import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, KeyRoundIcon } from '@animateicons/react/lucide'
+import { FileText } from 'lucide-react'
+import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon, KeyRoundIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -13,8 +13,6 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader , TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton'
-import { Separator } from '@/components/ui/separator'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
@@ -104,7 +102,7 @@ export default function Agents() {
   }
 
   const viewAgent = (agent: AgentResponse) => {
-    navigate(`/agents?mode=view&agentId=${agent.id}&${buildListParams()}`)
+    navigate(`/agents/${agent.id}`)
   }
 
   const openCreate = () => {
@@ -153,7 +151,6 @@ export default function Agents() {
   }
 
   const showCreateModal = mode === 'create'
-  const showViewDialog = mode === 'view' && !!selectedAgent
   const [agentConfirm, setAgentConfirm] = useState<{ action: 'reset-password' | 'activate' | 'deactivate'; agent: AgentResponse } | null>(null)
   const showEditModal = mode === 'edit' && !!selectedAgent
   const showCommissionDialog = mode === 'commission' && !!selectedAgent
@@ -335,206 +332,6 @@ export default function Agents() {
           </div>
         )}
 
-      {/* View Agent Dialog */}
-      <Dialog open={showViewDialog} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <div>
-              <DialogTitle className="text-base">{selectedAgent?.fullName || selectedAgent?.agentCode}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">Code: {selectedAgent?.agentCode}</p>
-            </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <XIcon className="h-4 w-4" />
-            </Button>
-          </div>
-
-          {selectedAgent && (
-            <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
-              {/* Personal Information */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Personal Information</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium text-right">{selectedAgent.email}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Phone:</span>
-                    <span className="font-medium text-right">{selectedAgent.phoneNumber || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">First Name:</span>
-                    <span className="font-medium text-right">{selectedAgent.firstName}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Last Name:</span>
-                    <span className="font-medium text-right">{selectedAgent.lastName}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Status:</span>
-                    <span className="font-medium text-right">
-                      <Badge variant={selectedAgent.isActive ? 'default' : 'destructive'} className={selectedAgent.isActive ? 'bg-emerald-500/10 text-emerald-600' : ''}>
-                        {selectedAgent.isActive ? 'Active' : 'Suspended'}
-                      </Badge>
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">User Status:</span>
-                    <span className="font-medium text-right">{selectedAgent.userStatus}</span>
-                  </div>
-                </div>
-              </section>
-
-              <Separator />
-
-              {/* Identity & Address */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <MapPinIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Identity &amp; Address</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">NIC Number:</span>
-                    <span className="font-medium text-right">{selectedAgent.nicNumber || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">District:</span>
-                    <span className="font-medium text-right">{selectedAgent.district}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Address:</span>
-                    <span className="font-medium text-right max-w-[200px] truncate" title={selectedAgent.address || ''}>{selectedAgent.address || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">NIC Document:</span>
-                    <span className="font-medium text-right">
-                      {selectedAgent.nicDocumentUrl ? (
-                        <a href={selectedAgent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-green hover:underline">
-                          {selectedAgent.nicDocumentName || 'View'}
-                        </a>
-                      ) : '-'}
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <Separator />
-
-              {/* Bank Information */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <Building className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Bank Information</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Bank Name:</span>
-                    <span className="font-medium text-right">{selectedAgent.bankName || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Account Number:</span>
-                    <span className="font-medium text-right">{selectedAgent.bankAccountNumber || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Branch:</span>
-                    <span className="font-medium text-right">{selectedAgent.bankBranch || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Passbook:</span>
-                    <span className="font-medium text-right">
-                      {selectedAgent.bankPassbookDocumentUrl ? (
-                        <a href={selectedAgent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-green hover:underline">
-                          {selectedAgent.bankPassbookDocumentName || 'View'}
-                        </a>
-                      ) : '-'}
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <Separator />
-
-              {/* Commission Details */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <Banknote className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Commission Details</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Commission Rate:</span>
-                    <span className="font-medium text-right">{(selectedAgent.effectiveCommissionRate ?? selectedAgent.commissionRate)}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Commission Type:</span>
-                    <span className="font-medium text-right">{selectedAgent.commissionType}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Total Earned:</span>
-                    <span className="font-medium text-right">LKR {selectedAgent.totalCommission?.toLocaleString() || '0'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Total Sales:</span>
-                    <span className="font-medium text-right">LKR {selectedAgent.totalSales?.toLocaleString() || '0'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Created:</span>
-                    <span className="font-medium text-right">{new Date(selectedAgent.createdAt).toLocaleDateString()}</span>
-                  </div>
-                </div>
-              </section>
-
-              <div className="flex gap-2 pt-1">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={openEdit}
-                >
-                  <Pencil className="h-3.5 w-3.5" /> Edit
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={openCommission}
-                >
-                  Edit Commission
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-amber-600 border-amber-600/30 hover:bg-amber-500/10"
-                  onClick={() => setAgentConfirm({ action: 'reset-password', agent: selectedAgent })}
-                >
-                  <KeyRoundIcon className="h-3.5 w-3.5" /> Reset Password
-                </Button>
-                {selectedAgent.isActive ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                    onClick={() => setAgentConfirm({ action: 'deactivate', agent: selectedAgent })}
-                  >
-                    Deactivate
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
-                    onClick={() => setAgentConfirm({ action: 'activate', agent: selectedAgent })}
-                  >
-                    Activate
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog open={!!agentConfirm} onOpenChange={(open) => { if (!open) setAgentConfirm(null); }}>
         {agentConfirm && (

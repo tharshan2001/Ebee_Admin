@@ -296,6 +296,124 @@ Use the provided `MetricCard` component:
 </div>
 ```
 
+### Product Detail Page (Salesforce-record style)
+
+The product detail page follows a **record page** pattern with a sidebar-less, tab-driven layout.
+
+**Page structure:**
+```tsx
+<div className="h-full flex flex-col">
+  {/* Top bar (breadcrumb + actions) */}
+  <div className="flex items-center justify-between shrink-0 mb-2">...</div>
+
+  <hr className="border-border mb-4" />
+
+  {/* Record header */}
+  <div className="flex items-start justify-between shrink-0 mb-4 py-3">...</div>
+
+  {/* Icon-only tabs */}
+  <div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">...</div>
+
+  {/* Scrollable tab body */}
+  <div className="flex-1 min-h-0 flex flex-col">...</div>
+</div>
+```
+
+**Top bar:**
+```tsx
+<div className="flex items-center justify-between shrink-0 mb-2">
+  <div className="flex items-center gap-1.5 text-sm">
+    <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">
+      <ChevronRightIcon size={14} className="rotate-180" />
+    </button>
+    <span className="text-foreground">{product.name}</span>
+  </div>
+  <div className="flex items-center gap-2">
+    <Button size="sm" className="h-8 gap-1 rounded-md">Edit</Button>
+    <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md">Stock</Button>
+  </div>
+</div>
+```
+
+**Record header (image + text + badge):**
+```tsx
+<div className="flex items-start justify-between shrink-0 mb-4 py-3">
+  <div className="flex items-start gap-5">
+    <div className="flex size-36 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
+      {/* image or fallback icon */}
+    </div>
+    <div className="min-w-0 space-y-1">
+      <h1 className="text-xl font-semibold text-foreground tracking-tight">Name</h1>
+      <p className="text-xs text-muted-foreground font-medium">ItemCode - Category</p>
+    </div>
+  </div>
+  <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium border-brand-green/30 text-brand-green-deep">
+    Active
+  </Badge>
+</div>
+```
+
+**Icon-only tabs:**
+```tsx
+<div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">
+  {tabs.map(tab => (
+    <button
+      key={tab.key}
+      onClick={() => setSearchParams({ tab: tab.key })}
+      className={`flex-1 flex items-center justify-center py-2 rounded-lg transition-colors ${
+        isActive
+          ? 'text-brand-green-deep bg-brand-green/10'
+          : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+      }`}
+    >
+      {Icon ? <Icon size={22} /> : <span className="text-sm font-medium">{tab.label}</span>}
+    </button>
+  ))}
+</div>
+```
+
+**Metadata / description list (basic info, pricing, timestamps):**
+```tsx
+<dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+  <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5">
+    <span className="text-muted-foreground/40 font-mono">-</span> Label
+  </dt>
+  <dd className="text-sm text-foreground font-medium">Value</dd>
+</dl>
+```
+
+Specifications section within metadata uses the same grid with a section header:
+```tsx
+<dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Specifications</dt>
+```
+
+**Inventory stat cards:**
+```tsx
+<div className="grid grid-cols-4 gap-2 px-5 pt-5">
+  <Card>
+    <CardContent className="p-4 text-center">
+      <p className="text-2xl font-bold text-foreground">{value}</p>
+      <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Label</p>
+    </CardContent>
+  </Card>
+</div>
+```
+
+**Sub-tables (cost layers, stock history):**
+Cost layers use a regular `<table>` with `bg-card border border-border rounded-xl overflow-hidden` wrapper. Stock history follows the standard Orders-page table pattern. Both use `PaginationBar` for pagination.
+
+**Pagination bar:**
+```tsx
+<div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5 bg-card">
+  <p>Page {page + 1} of {totalPages}</p>
+  <div className="flex items-center gap-1">
+    <Button variant="outline" size="sm" className="h-8">Previous</Button>
+    {/* page number buttons */}
+    <Button variant="outline" size="sm" className="h-8">Next</Button>
+  </div>
+</div>
+```
+
 ---
 
 ## 7. Do's and Don'ts

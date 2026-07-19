@@ -16,6 +16,8 @@ import { TourProvider } from '@/contexts/TourContext'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Agents = lazy(() => import('./pages/Agents'))
+const AgentDetailPage = lazy(() => import('./pages/AgentDetailPage'))
+const AgentEditPage = lazy(() => import('./pages/AgentEditPage'))
 const Orders = lazy(() => import('./pages/Orders'))
 const Customers = lazy(() => import('./pages/Customers'))
 const Delivery = lazy(() => import('./pages/Delivery'))
@@ -197,6 +199,30 @@ function App() {
                 <ProtectedRoute>
                   <AppLayout>
                     <Dashboard />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/agents/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <AgentEditPage />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/agents/:id"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <AgentDetailPage />
+                    </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>
               }

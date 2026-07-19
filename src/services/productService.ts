@@ -105,7 +105,7 @@ export interface StockMovementResponse {
   quantityChange: number;
   quantityBefore: number;
   quantityAfter: number;
-  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'PURCHASE';
+  movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'PURCHASE' | 'RESERVE' | 'RELEASE';
   notes: string | null;
   createdById: string;
   createdByName: string;

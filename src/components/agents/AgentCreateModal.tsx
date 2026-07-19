@@ -34,8 +34,12 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
     email: initialData?.email ?? '',
     firstName: initialData?.firstName ?? '',
     lastName: initialData?.lastName ?? '',
+    addressLine1: initialData?.addressLine1 ?? '',
+    addressLine2: initialData?.addressLine2 ?? '',
+    city: initialData?.city ?? '',
+    postalCode: initialData?.postalCode ?? '',
     district: initialData?.district ?? '',
-    address: initialData?.address ?? '',
+    country: initialData?.country ?? '',
     phoneNumber: initialData?.phoneNumber ?? '',
     nicNumber: initialData?.nicNumber ?? '',
     bankAccountNumber: initialData?.bankAccountNumber ?? '',
@@ -59,8 +63,12 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
         email: initialData?.email ?? '',
         firstName: initialData?.firstName ?? '',
         lastName: initialData?.lastName ?? '',
+        addressLine1: initialData?.addressLine1 ?? '',
+        addressLine2: initialData?.addressLine2 ?? '',
+        city: initialData?.city ?? '',
+        postalCode: initialData?.postalCode ?? '',
         district: initialData?.district ?? '',
-        address: initialData?.address ?? '',
+        country: initialData?.country ?? '',
         phoneNumber: initialData?.phoneNumber ?? '',
         nicNumber: initialData?.nicNumber ?? '',
         bankAccountNumber: initialData?.bankAccountNumber ?? '',
@@ -132,7 +140,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
               <UserIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Personal Information</span>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               <div>
                 <Label htmlFor="firstName" className="text-xs text-muted-foreground mb-1.5 block">First Name *</Label>
                 <Input id="firstName" name="firstName" value={formData.firstName} onChange={handleChange} required placeholder="John" className="h-8 text-sm" />
@@ -140,6 +148,10 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
               <div>
                 <Label htmlFor="lastName" className="text-xs text-muted-foreground mb-1.5 block">Last Name *</Label>
                 <Input id="lastName" name="lastName" value={formData.lastName} onChange={handleChange} required placeholder="Doe" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="phoneNumber" className="text-xs text-muted-foreground mb-1.5 block">Phone Number *</Label>
+                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber || ''} onChange={handleChange} required placeholder="0771234567" className="h-8 text-sm" />
               </div>
               <div>
                 <Label htmlFor="email" className="text-xs text-muted-foreground mb-1.5 block">Email *</Label>
@@ -150,13 +162,25 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
 
           <Separator />
 
-          {/* Location & Contact */}
+          {/* Address */}
           <section>
             <div className="flex items-center gap-2 mb-3">
               <MapPinIcon className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Location & Contact</span>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Address</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label htmlFor="addressLine1" className="text-xs text-muted-foreground mb-1.5 block">Address Line 1 *</Label>
+                <Input id="addressLine1" name="addressLine1" value={formData.addressLine1} onChange={handleChange} required placeholder="123 Main Street" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="addressLine2" className="text-xs text-muted-foreground mb-1.5 block">Address Line 2</Label>
+                <Input id="addressLine2" name="addressLine2" value={formData.addressLine2 || ''} onChange={handleChange} placeholder="Near bus stand" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="city" className="text-xs text-muted-foreground mb-1.5 block">City *</Label>
+                <Input id="city" name="city" value={formData.city} onChange={handleChange} required placeholder="Jaffna" className="h-8 text-sm" />
+              </div>
               <div>
                 <Label htmlFor="district" className="text-xs text-muted-foreground mb-1.5 block">District *</Label>
                 <Select value={formData.district} onValueChange={(value) => setFormData(prev => ({ ...prev, district: value ?? '' }))}>
@@ -171,12 +195,12 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
                 </Select>
               </div>
               <div>
-                <Label htmlFor="phoneNumber" className="text-xs text-muted-foreground mb-1.5 block">Phone Number</Label>
-                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber || ''} onChange={handleChange} placeholder="0771234567" className="h-8 text-sm" />
+                <Label htmlFor="postalCode" className="text-xs text-muted-foreground mb-1.5 block">Postal Code *</Label>
+                <Input id="postalCode" name="postalCode" value={formData.postalCode || ''} onChange={handleChange} required placeholder="40000" className="h-8 text-sm" />
               </div>
               <div>
-                <Label htmlFor="address" className="text-xs text-muted-foreground mb-1.5 block">Address *</Label>
-                <Input id="address" name="address" value={formData.address || ''} onChange={handleChange} required placeholder="123 Main Street" className="h-8 text-sm" />
+                <Label htmlFor="country" className="text-xs text-muted-foreground mb-1.5 block">Country</Label>
+                <Input id="country" name="country" value={formData.country || ''} onChange={handleChange} placeholder="Sri Lanka" className="h-8 text-sm" />
               </div>
             </div>
           </section>

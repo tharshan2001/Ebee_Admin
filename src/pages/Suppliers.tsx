@@ -11,11 +11,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/component
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { supplierService, type SupplierResponse, type CreateSupplierRequest } from '../services/supplierService'
 
 const PAGE_SIZE = 10
 
-const emptyForm: CreateSupplierRequest = { name: '' }
+const emptyForm: CreateSupplierRequest = { name: '', addressLine1: '', city: '' }
 
 export default function Suppliers() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -103,7 +104,12 @@ export default function Suppliers() {
       contactPerson: supplier.contactPerson || '',
       phone: supplier.phone || '',
       email: supplier.email || '',
-      address: supplier.address || '',
+      addressLine1: supplier.addressLine1 || '',
+      addressLine2: supplier.addressLine2 || '',
+      city: supplier.city || '',
+      postalCode: supplier.postalCode || '',
+      district: supplier.district || '',
+      country: supplier.country || '',
     })
     setFormErrors({})
     setDialogOpen(true)
@@ -354,14 +360,73 @@ export default function Suppliers() {
                 />
               </div>
             </div>
-            <div>
-              <label className="text-xs font-medium text-foreground mb-1.5 block">Address</label>
-              <Input
-                value={form.address || ''}
-                onChange={e => setForm(p => ({ ...p, address: e.target.value }))}
-                className="h-9 text-sm"
-                placeholder="Street, city, etc."
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">Address Line 1 *</label>
+                <Input
+                  value={form.addressLine1 || ''}
+                  onChange={e => setForm(p => ({ ...p, addressLine1: e.target.value }))}
+                  className="h-9 text-sm"
+                  placeholder="123 Main Street"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">Address Line 2</label>
+                <Input
+                  value={form.addressLine2 || ''}
+                  onChange={e => setForm(p => ({ ...p, addressLine2: e.target.value }))}
+                  className="h-9 text-sm"
+                  placeholder="Near bus stand"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">City *</label>
+                <Input
+                  value={form.city || ''}
+                  onChange={e => setForm(p => ({ ...p, city: e.target.value }))}
+                  className="h-9 text-sm"
+                  placeholder="Jaffna"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">District</label>
+                <Select value={form.district || ''} onValueChange={(value) => setForm(p => ({ ...p, district: value || '' }))}>
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Select District" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[{ value: 'Jaffna', label: 'Jaffna (JF)' },
+                      { value: 'Kilinochchi', label: 'Kilinochchi (KN)' },
+                      { value: 'Mannar', label: 'Mannar (MN)' },
+                      { value: 'Mullaitivu', label: 'Mullaitivu (ML)' },
+                      { value: 'Vavuniya', label: 'Vavuniya (VN)' },
+                      { value: 'Trincomalee', label: 'Trincomalee (TM)' },
+                      { value: 'Batticaloa', label: 'Batticaloa (BC)' },
+                      { value: 'Ampara', label: 'Ampara (AP)' },
+                    ].map(d => (
+                      <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">Postal Code</label>
+                <Input
+                  value={form.postalCode || ''}
+                  onChange={e => setForm(p => ({ ...p, postalCode: e.target.value }))}
+                  className="h-9 text-sm"
+                  placeholder="40000"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-foreground mb-1.5 block">Country</label>
+                <Input
+                  value={form.country || ''}
+                  onChange={e => setForm(p => ({ ...p, country: e.target.value }))}
+                  className="h-9 text-sm"
+                  placeholder="Sri Lanka"
+                />
+              </div>
             </div>
           </div>
           <DialogFooter>

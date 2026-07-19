@@ -68,7 +68,7 @@ export default function Customers() {
     lastName: '',
     phoneNumber: '',
     email: '',
-    address: { street: '', city: '', district: '', postalCode: '' },
+    address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
   });
 
   const [customerOrders, setCustomerOrders] = useState<OrderResponse[]>([]);
@@ -155,7 +155,7 @@ export default function Customers() {
           lastName: customer.lastName,
           phoneNumber: customer.phoneNumber,
           email: customer.email || '',
-          address: customer.address ? { ...customer.address, street: customer.address.street ?? '', city: customer.address.city ?? '', district: customer.address.district ?? '', postalCode: customer.address.postalCode ?? '' } : { street: '', city: '', district: '', postalCode: '' },
+          address: customer.address ? { ...customer.address, street: customer.address.street ?? '', addressLine2: customer.address.addressLine2 ?? '', city: customer.address.city ?? '', district: customer.address.district ?? '', postalCode: customer.address.postalCode ?? '', country: customer.address.country ?? '' } : { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
         })
       }
     }).catch(() => {
@@ -196,9 +196,11 @@ export default function Customers() {
           email: formData.email?.trim() || undefined,
           address: {
             street: formData.address?.street?.trim() || '',
+            addressLine2: formData.address?.addressLine2?.trim() || undefined,
             city: formData.address?.city?.trim() || '',
             district: formData.address?.district?.trim() || '',
             postalCode: formData.address?.postalCode?.trim() || '',
+            country: formData.address?.country?.trim() || undefined,
           },
         };
         const updated = await customerService.updateCustomer(selectedCustomer.id, updateData);
@@ -212,9 +214,11 @@ export default function Customers() {
           email: formData.email?.trim() || undefined,
           address: {
             street: formData.address?.street?.trim() || '',
+            addressLine2: formData.address?.addressLine2?.trim() || undefined,
             city: formData.address?.city?.trim() || '',
             district: formData.address?.district?.trim() || '',
             postalCode: formData.address?.postalCode?.trim() || '',
+            country: formData.address?.country?.trim() || undefined,
           },
         });
         toast.success('Customer created');
@@ -291,7 +295,7 @@ export default function Customers() {
             />
           </div>
           <Button
-            onClick={() => { setFormData({ firstName: '', lastName: '', phoneNumber: '', email: '', address: { street: '', city: '', district: '', postalCode: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
+            onClick={() => { setFormData({ firstName: '', lastName: '', phoneNumber: '', email: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
             className="ml-auto"
             data-testid="add-customer-button"
           >
@@ -501,6 +505,10 @@ export default function Customers() {
                         <span className="font-medium text-right">{selectedCustomer.address.street || '—'}</span>
                       </div>
                       <div className="flex justify-between">
+                        <span className="text-muted-foreground">Address Line 2:</span>
+                        <span className="font-medium text-right">{selectedCustomer.address.addressLine2 || '—'}</span>
+                      </div>
+                      <div className="flex justify-between">
                         <span className="text-muted-foreground">City:</span>
                         <span className="font-medium text-right">{selectedCustomer.address.city || '—'}</span>
                       </div>
@@ -511,6 +519,10 @@ export default function Customers() {
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Postal Code:</span>
                         <span className="font-medium text-right">{selectedCustomer.address.postalCode || '—'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Country:</span>
+                        <span className="font-medium text-right">{selectedCustomer.address.country || '—'}</span>
                       </div>
                     </div>
                   </section>
@@ -675,6 +687,15 @@ export default function Customers() {
                   />
                 </div>
                 <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Address Line 2</Label>
+                  <Input
+                    value={formData.address?.addressLine2 || ''}
+                    onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, addressLine2: e.target.value } })}
+                    className="h-8 text-sm"
+                    data-testid="customer-address-line2"
+                  />
+                </div>
+                <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">City *</Label>
                   <Input
                     value={formData.address?.city || ''}
@@ -705,6 +726,16 @@ export default function Customers() {
                     required
                     className="h-8 text-sm"
                     data-testid="customer-postal-code"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Country</Label>
+                  <Input
+                    value={formData.address?.country || ''}
+                    onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, country: e.target.value } })}
+                    className="h-8 text-sm"
+                    data-testid="customer-country"
+                    placeholder="Sri Lanka"
                   />
                 </div>
               </div>

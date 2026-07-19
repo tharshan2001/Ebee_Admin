@@ -1456,7 +1456,7 @@ export default function Orders() {
                     {orderCustomer.address && (
                       <div className="col-span-2">
                         <span className="text-muted-foreground">Address:</span>
-                        <p className="mt-0.5 text-right">{[orderCustomer.address.street, orderCustomer.address.city, orderCustomer.address.district].filter(Boolean).join(', ') || '-'}</p>
+                        <p className="mt-0.5 text-right">{[orderCustomer.address.street, orderCustomer.address.addressLine2, orderCustomer.address.city, orderCustomer.address.district, orderCustomer.address.postalCode, orderCustomer.address.country].filter(Boolean).join(', ') || '-'}</p>
                       </div>
                     )}
                   </div>

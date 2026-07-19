@@ -28,8 +28,12 @@ export default function AgentEditPage() {
   const [submitting, setSubmitting] = useState(false)
 
   const [formData, setFormData] = useState({
+    addressLine1: '',
+    addressLine2: '',
+    city: '',
+    postalCode: '',
     district: '',
-    address: '',
+    country: '',
     phoneNumber: '',
     nicNumber: '',
     bankName: '',
@@ -48,8 +52,12 @@ export default function AgentEditPage() {
       if (cancelled) return
       setAgent(a)
       setFormData({
+        addressLine1: a.addressLine1 || '',
+        addressLine2: a.addressLine2 || '',
+        city: a.city || '',
+        postalCode: a.postalCode || '',
         district: a.district,
-        address: a.address || '',
+        country: a.country || '',
         phoneNumber: a.phoneNumber || '',
         nicNumber: a.nicNumber || '',
         bankName: a.bankName || '',
@@ -81,9 +89,13 @@ export default function AgentEditPage() {
           agentCode: agent.agentCode,
           commissionRate: agent.commissionRate,
           commissionType: agent.commissionType,
+          addressLine1: formData.addressLine1,
+          addressLine2: formData.addressLine2 || undefined,
+          city: formData.city,
+          postalCode: formData.postalCode,
           district: formData.district,
-          address: formData.address,
-          phoneNumber: formData.phoneNumber || undefined,
+          country: formData.country || undefined,
+          phoneNumber: formData.phoneNumber,
           nicNumber: formData.nicNumber || undefined,
           bankName: formData.bankName || undefined,
           bankBranch: formData.bankBranch || undefined,
@@ -134,7 +146,7 @@ export default function AgentEditPage() {
               <UserIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Personal Information</span>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               <div>
                 <Label className="text-sm text-foreground mb-1.5 block">First Name</Label>
                 <Input value={agent.firstName} readOnly className="h-9 text-sm bg-muted/30" />
@@ -144,19 +156,35 @@ export default function AgentEditPage() {
                 <Input value={agent.lastName} readOnly className="h-9 text-sm bg-muted/30" />
               </div>
               <div>
+                <Label htmlFor="phoneNumber" className="text-sm text-foreground mb-1.5 block">Phone Number *</Label>
+                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} required placeholder="0771234567" className="h-9 text-sm" />
+              </div>
+              <div>
                 <Label className="text-sm text-foreground mb-1.5 block">Email</Label>
                 <Input value={agent.email} readOnly className="h-9 text-sm bg-muted/30" />
               </div>
             </div>
           </section>
 
-          {/* Location & Contact */}
+          {/* Address */}
           <section className="bg-card border border-border rounded-lg p-5">
             <div className="flex items-center gap-2 mb-4">
               <MapPinIcon className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Location & Contact</span>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Address</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label htmlFor="addressLine1" className="text-sm text-foreground mb-1.5 block">Address Line 1 *</Label>
+                <Input id="addressLine1" name="addressLine1" value={formData.addressLine1} onChange={handleChange} required placeholder="123 Main Street" className="h-9 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="addressLine2" className="text-sm text-foreground mb-1.5 block">Address Line 2</Label>
+                <Input id="addressLine2" name="addressLine2" value={formData.addressLine2} onChange={handleChange} placeholder="Near bus stand" className="h-9 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="city" className="text-sm text-foreground mb-1.5 block">City *</Label>
+                <Input id="city" name="city" value={formData.city} onChange={handleChange} required placeholder="Jaffna" className="h-9 text-sm" />
+              </div>
               <div>
                 <Label htmlFor="district" className="text-sm text-foreground mb-1.5 block">District *</Label>
                 <Select value={formData.district} onValueChange={(v) => setFormData(prev => ({ ...prev, district: v ?? '' }))}>
@@ -171,12 +199,12 @@ export default function AgentEditPage() {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="phoneNumber" className="text-sm text-foreground mb-1.5 block">Phone Number</Label>
-                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} placeholder="0771234567" className="h-9 text-sm" />
+                <Label htmlFor="postalCode" className="text-sm text-foreground mb-1.5 block">Postal Code *</Label>
+                <Input id="postalCode" name="postalCode" value={formData.postalCode} onChange={handleChange} required placeholder="40000" className="h-9 text-sm" />
               </div>
               <div>
-                <Label htmlFor="address" className="text-sm text-foreground mb-1.5 block">Address *</Label>
-                <Input id="address" name="address" value={formData.address} onChange={handleChange} required placeholder="123 Main Street" className="h-9 text-sm" />
+                <Label htmlFor="country" className="text-sm text-foreground mb-1.5 block">Country</Label>
+                <Input id="country" name="country" value={formData.country} onChange={handleChange} placeholder="Sri Lanka" className="h-9 text-sm" />
               </div>
             </div>
           </section>

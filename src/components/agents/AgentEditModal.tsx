@@ -31,8 +31,12 @@ const DISTRICTS = [
 
 export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Props) {
   const [formData, setFormData] = useState({
+    addressLine1: agent.addressLine1 || '',
+    addressLine2: agent.addressLine2 || '',
+    city: agent.city || '',
+    postalCode: agent.postalCode || '',
     district: agent.district,
-    address: agent.address || '',
+    country: agent.country || '',
     phoneNumber: agent.phoneNumber || '',
     nicNumber: agent.nicNumber || '',
     bankName: agent.bankName || '',
@@ -63,9 +67,13 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
           agentCode: agent.agentCode,
           commissionRate: agent.commissionRate,
           commissionType: agent.commissionType,
+          addressLine1: formData.addressLine1,
+          addressLine2: formData.addressLine2 || undefined,
+          city: formData.city,
+          postalCode: formData.postalCode,
           district: formData.district,
-          address: formData.address,
-          phoneNumber: formData.phoneNumber || undefined,
+          country: formData.country || undefined,
+          phoneNumber: formData.phoneNumber,
           nicNumber: formData.nicNumber || undefined,
           bankName: formData.bankName || undefined,
           bankBranch: formData.bankBranch || undefined,
@@ -114,7 +122,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
               <UserIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Personal Information</span>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">First Name</Label>
                 <Input value={agent.firstName} readOnly className="h-8 text-sm bg-muted/30" />
@@ -122,6 +130,10 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Last Name</Label>
                 <Input value={agent.lastName} readOnly className="h-8 text-sm bg-muted/30" />
+              </div>
+              <div>
+                <Label htmlFor="phoneNumber" className="text-xs text-muted-foreground mb-1.5 block">Phone Number *</Label>
+                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} required placeholder="0771234567" className="h-8 text-sm" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
@@ -132,13 +144,25 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
 
           <Separator />
 
-          {/* Location & Contact */}
+          {/* Address */}
           <section>
             <div className="flex items-center gap-2 mb-3">
               <MapPinIcon className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Location & Contact</span>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Address</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label htmlFor="addressLine1" className="text-xs text-muted-foreground mb-1.5 block">Address Line 1 *</Label>
+                <Input id="addressLine1" name="addressLine1" value={formData.addressLine1} onChange={handleChange} required placeholder="123 Main Street" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="addressLine2" className="text-xs text-muted-foreground mb-1.5 block">Address Line 2</Label>
+                <Input id="addressLine2" name="addressLine2" value={formData.addressLine2} onChange={handleChange} placeholder="Near bus stand" className="h-8 text-sm" />
+              </div>
+              <div>
+                <Label htmlFor="city" className="text-xs text-muted-foreground mb-1.5 block">City *</Label>
+                <Input id="city" name="city" value={formData.city} onChange={handleChange} required placeholder="Jaffna" className="h-8 text-sm" />
+              </div>
               <div>
                 <Label htmlFor="district" className="text-xs text-muted-foreground mb-1.5 block">District *</Label>
                 <Select value={formData.district} onValueChange={(value) => setFormData(prev => ({ ...prev, district: value ?? '' }))}>
@@ -153,12 +177,12 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
                 </Select>
               </div>
               <div>
-                <Label htmlFor="phoneNumber" className="text-xs text-muted-foreground mb-1.5 block">Phone Number</Label>
-                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} placeholder="0771234567" className="h-8 text-sm" />
+                <Label htmlFor="postalCode" className="text-xs text-muted-foreground mb-1.5 block">Postal Code *</Label>
+                <Input id="postalCode" name="postalCode" value={formData.postalCode} onChange={handleChange} required placeholder="40000" className="h-8 text-sm" />
               </div>
               <div>
-                <Label htmlFor="address" className="text-xs text-muted-foreground mb-1.5 block">Address *</Label>
-                <Input id="address" name="address" value={formData.address} onChange={handleChange} required placeholder="123 Main Street" className="h-8 text-sm" />
+                <Label htmlFor="country" className="text-xs text-muted-foreground mb-1.5 block">Country</Label>
+                <Input id="country" name="country" value={formData.country} onChange={handleChange} placeholder="Sri Lanka" className="h-8 text-sm" />
               </div>
             </div>
           </section>

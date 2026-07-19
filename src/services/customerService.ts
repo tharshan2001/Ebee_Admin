@@ -3,17 +3,21 @@ import { extractContent, toPageResponse } from '../lib/pageResponse';
 
 export interface AddressRequest {
   street: string;
+  addressLine2?: string;
   city: string;
   district: string;
   postalCode: string;
+  country?: string;
 }
 
 export interface AddressResponse {
   id: string;
   street: string | null;
+  addressLine2: string | null;
   city: string | null;
   district: string | null;
   postalCode: string | null;
+  country: string | null;
 }
 
 export interface CustomerRequest {

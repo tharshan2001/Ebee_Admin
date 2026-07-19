@@ -69,7 +69,8 @@ test.describe('order workflow', () => {
       email: agentEmail,
       firstName: uniqueName('E2E Agent'),
       lastName: 'Test',
-      address: '456 Agent St',
+      addressLine1: '456 Agent St',
+      city: 'Jaffna',
       district: 'Jaffna',
     })
 

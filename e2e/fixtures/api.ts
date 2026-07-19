@@ -62,8 +62,12 @@ export async function createAgent(request: APIRequestContext, data: {
   email: string
   firstName: string
   lastName: string
-  address: string
+  addressLine1: string
+  addressLine2?: string
+  city: string
+  postalCode?: string
   district: string
+  country?: string
   phoneNumber?: string
 }) {
   const token = await loginAsAdmin(request)
@@ -71,8 +75,12 @@ export async function createAgent(request: APIRequestContext, data: {
   formData.append('email', data.email)
   formData.append('firstName', data.firstName)
   formData.append('lastName', data.lastName)
-  formData.append('address', data.address)
+  formData.append('addressLine1', data.addressLine1)
+  if (data.addressLine2) formData.append('addressLine2', data.addressLine2)
+  formData.append('city', data.city)
+  if (data.postalCode) formData.append('postalCode', data.postalCode)
   formData.append('district', data.district)
+  if (data.country) formData.append('country', data.country)
   if (data.phoneNumber) formData.append('phoneNumber', data.phoneNumber)
 
   const response = await request.post(`${baseURL}/api/agents`, {

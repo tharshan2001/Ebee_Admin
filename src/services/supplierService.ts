@@ -7,7 +7,12 @@ export interface SupplierResponse {
   contactPerson: string | null;
   phone: string | null;
   email: string | null;
-  address: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  postalCode: string | null;
+  district: string | null;
+  country: string | null;
   active: boolean;
   outstandingBalance: number | null;
   createdAt: string;
@@ -19,7 +24,12 @@ export interface CreateSupplierRequest {
   contactPerson?: string;
   phone?: string;
   email?: string;
-  address?: string;
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  postalCode?: string;
+  district?: string;
+  country?: string;
 }
 
 export interface UpdateSupplierRequest {
@@ -27,7 +37,12 @@ export interface UpdateSupplierRequest {
   contactPerson?: string;
   phone?: string;
   email?: string;
-  address?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  postalCode?: string;
+  district?: string;
+  country?: string;
 }
 
 export interface ApiResponse<T> {

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Building, Banknote, Pencil, FileText, UserCheck, UserX, KeyRound, Package } from 'lucide-react'
+import { Banknote, Pencil, FileText, UserCheck, UserX, KeyRound, Award } from 'lucide-react'
 import { ChevronRightIcon, ExternalLinkIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,7 +14,7 @@ import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 function buildTabs() {
   return [
     { key: 'basic', label: 'Metadata', icon: FileText },
-    { key: 'commission', label: 'Commission', icon: Banknote },
+    { key: 'commission', label: 'Commission', icon: Award },
   ]
 }
 
@@ -141,6 +141,9 @@ export default function AgentDetailPage() {
           <div className="flex-1 overflow-y-auto pb-4">
             {/* Personal Information */}
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+                <UserIcon className="h-3 w-3" /> Personal Information
+              </dt>
               <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
               <dd className="text-sm text-foreground font-medium">{agent.email}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">First Name</dt>
@@ -159,15 +162,23 @@ export default function AgentDetailPage() {
 
             <hr className="border-border mx-5" />
 
-            {/* Location & Contact */}
+            {/* Address */}
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
               <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <MapPinIcon className="h-3 w-3" /> Location & Contact
+                <MapPinIcon className="h-3 w-3" /> Address
               </dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Address Line 1</dt>
+              <dd className="text-sm text-foreground font-medium">{agent.addressLine1 || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Address Line 2</dt>
+              <dd className="text-sm text-foreground font-medium">{agent.addressLine2 || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">City</dt>
+              <dd className="text-sm text-foreground font-medium">{agent.city || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">District</dt>
               <dd className="text-sm text-foreground font-medium">{agent.district}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Address</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.address || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Postal Code</dt>
+              <dd className="text-sm text-foreground font-medium">{agent.postalCode || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Country</dt>
+              <dd className="text-sm text-foreground font-medium">{agent.country || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
             </dl>
 
             <hr className="border-border mx-5" />
@@ -218,13 +229,13 @@ export default function AgentDetailPage() {
         {activeTab === 'commission' && (
           <div className="flex-1 overflow-y-auto pb-4">
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Commission Type</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Commission Type</dt>
               <dd className="text-sm text-foreground font-medium">{agent.commissionType}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Commission Rate</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Commission Rate</dt>
               <dd className="text-sm text-foreground font-medium">{(agent.effectiveCommissionRate ?? agent.commissionRate)}%</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Total Earned</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Total Earned</dt>
               <dd className="text-sm text-foreground font-medium">LKR {agent.totalCommission?.toLocaleString() || '0'}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Total Sales</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Total Sales</dt>
               <dd className="text-sm text-foreground font-medium">LKR {agent.totalSales?.toLocaleString() || '0'}</dd>
             </dl>
           </div>
@@ -232,7 +243,8 @@ export default function AgentDetailPage() {
       </div>
 
       {/* Action buttons */}
-      <div className="shrink-0 border-t border-border py-3 px-5 flex items-center gap-2">
+      <div className="shrink-0 border-t border-border bg-muted/30 py-3 px-5 flex items-center gap-2">
+        <span className="text-xs font-medium text-muted-foreground mr-auto">Danger Zone</span>
         <Button
           size="sm"
           variant="outline"

@@ -347,14 +347,10 @@ export default function Orders() {
     return () => { cancelled = true; };
   }, [statusParam, periodFilter]);
 
-  useEffect(() => {
-
   const closeModal = () => {
-    setViewingOrder(null)
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
       next.delete('mode')
-      next.delete('orderId')
       return next
     }, { replace: true })
   }

@@ -574,20 +574,17 @@ export default function ProductList() {
                 <TableHead>Item Code</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead className="text-right">Price</TableHead>
-                <TableHead className="text-right">Avg Cost</TableHead>
-                <TableHead className="text-right">Stock</TableHead>
-                <TableHead>Status</TableHead>
                 <TableHead data-tour="products-actions" className="text-right w-[140px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <tbody className="[&_tr:last-child]:border-0">
               {loading ? (
                 <TableRow className="text-center text-muted-foreground py-8">
-                  <TableCell colSpan={9}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
+                  <TableCell colSpan={6}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
                 </TableRow>
               ) : filteredProducts.length === 0 ? (
                 <TableRow className="text-center text-muted-foreground py-8">
-                  <TableCell colSpan={9}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
+                  <TableCell colSpan={6}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
                 </TableRow>
               ) : filteredProducts.map((product) => (
                 <TableRow key={product.id} className="group">
@@ -617,25 +614,6 @@ export default function ProductList() {
                   <TableCell>{product.category}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {product.inventory?.averageCost != null
-                      ? 'LKR ' + product.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                      : '—'}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className={product.inventory?.isLowStock ? 'text-destructive font-medium' : ''}>
-                      {product.inventory?.quantity || 0}
-                      {product.inventory?.isLowStock && <span className="text-destructive text-xs ml-1">Low</span>}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="outline"
-                      className={product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}
-                    >
-                      {product.isActive ? 'active' : 'inactive'}
-                    </Badge>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">

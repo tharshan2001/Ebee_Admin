@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, Edit3, Package, CircleDollarSign, Boxes, SquareStack, History, Clock } from 'lucide-react'
+import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock } from 'lucide-react'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -45,8 +45,8 @@ const stockAdjustTypes: Record<string, string> = {
 
 function buildTabs(hasInv: boolean) {
   const base: { key: string; label: string; icon: React.ElementType | null }[] = [
-    { key: 'basic', label: 'Overview', icon: null },
-    { key: 'pricing', label: 'Pricing', icon: CircleDollarSign },
+    { key: 'basic', label: 'Metadata', icon: null },
+    { key: 'pricing', label: 'Pricing', icon: Wallet2 },
     { key: 'inventory-details', label: 'Inventory', icon: Boxes },
   ]
   if (hasInv) {
@@ -223,12 +223,12 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Record header */}
-      <div className="bg-card border border-border rounded-xl p-5 shrink-0 mb-4 relative">
-        <Badge variant="outline" className={`absolute top-4 right-4 text-[10px] px-2 py-0.5 font-medium ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
+      <div className="shrink-0 mb-4">
+        <Badge variant="outline" className={`mb-2 text-[10px] px-2 py-0.5 font-medium ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
           {product.isActive ? 'Active' : 'Inactive'}
         </Badge>
         <div className="flex items-center gap-4">
-          <div className="flex size-16 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden">
+          <div className="flex size-36 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden">
             {product.imageUrls.length > 0 ? (
               <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
             ) : (
@@ -239,11 +239,11 @@ export default function ProductDetailPage() {
             <h1 className="text-xl font-semibold text-foreground tracking-tight">{product.name}</h1>
           </div>
         </div>
-        <p className="mt-2.5 text-xs text-muted-foreground font-medium">{product.itemCode} <span className="text-muted-foreground/40 mx-1.5">·</span> {product.category}</p>
+        <p className="mt-2.5 text-xs text-muted-foreground font-medium">{product.itemCode} <span className="text-muted-foreground/40 mx-1.5">-</span> {product.category}</p>
       </div>
 
       {/* Tabs */}
-      <div className="flex shrink-0 border-t border-b border-border/50 mb-4">
+      <div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">
         {tabs.map(tab => {
           const isActive = activeTab === tab.key
           const Icon = tab.icon
@@ -269,15 +269,15 @@ export default function ProductDetailPage() {
         {activeTab === 'basic' && (
           <div className="flex-1 overflow-y-auto pb-4">
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Name</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Name</dt>
               <dd className="text-sm text-foreground font-medium">{product.name}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Item Code</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Item Code</dt>
               <dd className="text-sm text-foreground font-medium font-mono tracking-wide">{product.itemCode}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Category</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Category</dt>
               <dd className="text-sm text-foreground font-medium">{product.category}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Description</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Description</dt>
               <dd className="text-sm text-foreground leading-relaxed">{product.description || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" /> Status</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Status</dt>
               <dd>
                 <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-semibold ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
                   {product.isActive ? 'Active' : 'Inactive'}
@@ -291,7 +291,7 @@ export default function ProductDetailPage() {
                   <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Specifications</dt>
                   {sortedSpecs.map((spec, i) => (
                     <div key={i} className="contents">
-                      <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="size-2 rounded-full bg-brand-green/50 shrink-0" />{spec.key}</dt>
+                      <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> {spec.key}</dt>
                       <dd className="text-sm text-foreground font-medium">{spec.value}</dd>
                     </div>
                   ))}
@@ -417,7 +417,7 @@ export default function ProductDetailPage() {
                   <p className="text-sm text-muted-foreground">No stock history yet</p>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-xl border border-border/50 mx-5 mt-5">
+                <div className="overflow-hidden rounded-xl border border-border/50 mx-5 mt-5 mb-4">
                   <table className="w-full">
                     <tbody className="[&_tr:last-child]:border-0">
                       {stockHistory.map((movement) => {

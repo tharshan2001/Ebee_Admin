@@ -560,6 +560,7 @@ export default function Orders() {
         await orderService.cancelOrder(orderConfirm.orderId);
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success('Order cancelled');
+      }
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
       toast.error(message);

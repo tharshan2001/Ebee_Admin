@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Plus, Edit3, Package, CircleDollarSign, Boxes, SquareStack, History, Clock } from 'lucide-react'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
@@ -90,7 +90,8 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [product, setProduct] = useState<ProductResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('basic')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') || 'basic'
   const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([])
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([])
   const [layersPage, setLayersPage] = useState(0)
@@ -249,7 +250,7 @@ export default function ProductDetailPage() {
           return (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => setSearchParams({ tab: tab.key })}
               className={`flex-1 flex items-center justify-center py-2 rounded-lg transition-colors ${
                 isActive
                   ? 'text-brand-green-deep bg-brand-green/10'

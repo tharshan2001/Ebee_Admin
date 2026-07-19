@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus, type RecordPaymentRequest } from '../services/orderService';
+import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
 import { reportService, type OrderSummary } from '../services/reportService';
@@ -16,21 +16,17 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Package, FileText, Tag, Shield, Loader2, Receipt, Filter, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react'
-import { PlusIcon, SearchIcon, ExternalLinkIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, UsersIcon, UserIcon, ShoppingCartIcon, TriangleAlertIcon, TrendingDownIcon, WalletIcon, PlayIcon } from '@animateicons/react/lucide';
+import { ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Filter, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react'
+import { PlusIcon, SearchIcon, ExternalLinkIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, ShoppingCartIcon, TriangleAlertIcon, PlayIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils';
-import { downloadBlob } from '@/lib/download';
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useAuthStore } from '@/stores/authStore'
@@ -96,10 +92,6 @@ export default function Orders() {
 
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewingOrder, setViewingOrder] = useState<OrderResponse | null>(null);
-  const [orderAgent, setOrderAgent] = useState<AgentResponse | null>(null);
-  const [orderCustomer, setOrderCustomer] = useState<CustomerResponse | null>(null);
-  const [orderDetailLoading, setOrderDetailLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(() => parseInt(searchParams.get('page') || '1'));
   const [totalElements, setTotalElements] = useState(0);
   const [totalPagesState, setTotalPagesState] = useState(1);
@@ -110,8 +102,7 @@ export default function Orders() {
   const [aggregateStats, setAggregateStats] = useState<OrderSummary | null>(null);
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [outOfStockCount, setOutOfStockCount] = useState(0);
-  const [allProducts, setAllProducts] = useState<ProductResponse[]>([]);
-  const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel' | 'return'; orderId: string; status?: OrderStatus } | null>(null);
+  const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
 
   const [formData, setFormData] = useState({
     agentCode: '',
@@ -131,11 +122,6 @@ export default function Orders() {
   const [showNotes, setShowNotes] = useState(!!formData.notes);
   const currentUser = useAuthStore(s => s.user);
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
-
-  const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
-  const [recordPaymentAmount, setRecordPaymentAmount] = useState('');
-  const [recordPaymentMethod, setRecordPaymentMethod] = useState<PaymentMethod>('CASH');
-  const [recordingPayment, setRecordingPayment] = useState(false);
 
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
@@ -167,7 +153,6 @@ export default function Orders() {
   const comboRef = useRef<HTMLDivElement>(null);
 
   const fetchOrdersIdRef = useRef(0);
-  const orderDetailLoadingRef = useRef<string | null>(null);
   const agentSearchIdRef = useRef(0);
   const customerSearchIdRef = useRef(0);
   const productSearchIdRef = useRef(0);
@@ -363,39 +348,6 @@ export default function Orders() {
   }, [statusParam, periodFilter]);
 
   useEffect(() => {
-    if (!orderIdParam) return;
-    let cancelled = false;
-    orderService.getOrderById(orderIdParam)
-      .then(order => { if (!cancelled) setViewingOrder(order); })
-      .catch(() => { if (!cancelled) toast.error('Order not found'); });
-    return () => { cancelled = true; };
-  }, [orderIdParam]);
-
-  useEffect(() => {
-    if (!viewingOrder) return;
-    const orderId = viewingOrder.id;
-    orderDetailLoadingRef.current = orderId;
-    setOrderAgent(null);
-    setOrderCustomer(null);
-    setAllProducts([]);
-    Promise.resolve().then(() => {
-      if (orderDetailLoadingRef.current === orderId) {
-        setOrderDetailLoading(true);
-      }
-    });
-    const loadAgent = viewingOrder.agentId
-      ? agentService.getAgentById(viewingOrder.agentId).then(a => { if (orderDetailLoadingRef.current === orderId) setOrderAgent(a); }).catch(() => {})
-      : Promise.resolve();
-    const loadCustomer = viewingOrder.customerId
-      ? customerService.getCustomerById(viewingOrder.customerId).then(c => { if (orderDetailLoadingRef.current === orderId) setOrderCustomer(c); }).catch(() => {})
-      : Promise.resolve();
-    productService.getActiveProducts().then(p => { if (orderDetailLoadingRef.current === orderId) setAllProducts(p); }).catch(() => {});
-    Promise.all([loadAgent, loadCustomer]).finally(() => {
-      if (orderDetailLoadingRef.current === orderId) {
-        setOrderDetailLoading(false);
-      }
-    });
-  }, [viewingOrder]);
 
   const closeModal = () => {
     setViewingOrder(null)
@@ -459,12 +411,6 @@ export default function Orders() {
     for (const p of products) map[p.itemCode] = p;
     return map;
   }, [products]);
-
-  const productsById = useMemo(() => {
-    const map: Record<string, ProductResponse> = {};
-    for (const p of allProducts) map[p.id] = p;
-    return map;
-  }, [allProducts]);
 
   // Compute order summary (subtotal, discount, total) for the form preview.
   // Mirrors the backend logic in Product.getPriceWithDiscount():
@@ -603,96 +549,22 @@ export default function Orders() {
     setOrderConfirm({ action: 'cancel', orderId });
   };
 
-  const handleReturnOrder = (orderId: string) => {
-    setOrderConfirm({ action: 'return', orderId });
-  };
-
   const handleOrderConfirm = async () => {
     if (!orderConfirm) return;
     try {
       if (orderConfirm.action === 'status' && orderConfirm.status) {
         await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
-        setViewingOrder(prev => prev ? { ...prev, status: orderConfirm.status! } : null);
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success(`Order status updated to ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
-        const updated = await orderService.cancelOrder(orderConfirm.orderId);
-        setViewingOrder(updated);
+        await orderService.cancelOrder(orderConfirm.orderId);
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success('Order cancelled');
-      } else if (orderConfirm.action === 'return') {
-        const updated = await orderService.returnOrder(orderConfirm.orderId);
-        setViewingOrder(updated);
-        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
-        toast.success('Order returned');
-      }
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
       toast.error(message);
     } finally {
       setOrderConfirm(null);
-    }
-  };
-
-  const handleDownloadInvoice = async (orderId: string) => {
-    try {
-      const blob = await orderService.downloadInvoice(orderId);
-      downloadBlob(blob, `invoice-${orderId}.pdf`);
-      toast.success('Invoice downloaded');
-    } catch {
-      toast.error('Could not download invoice.');
-    }
-  };
-
-  const handleDownloadReceipt = async (orderId: string) => {
-    try {
-      const blob = await orderService.downloadReceipt(orderId);
-      downloadBlob(blob, `receipt-${orderId}.pdf`);
-      toast.success('Receipt downloaded');
-    } catch {
-      toast.error('Could not download receipt.');
-    }
-  };
-
-  const handleDownloadShippingLabel = async (orderId: string) => {
-    try {
-      const blob = await orderService.downloadShippingLabel(orderId);
-      downloadBlob(blob, `shipping-label-${orderId}.pdf`);
-      toast.success('Shipping label downloaded');
-    } catch {
-      toast.error('Could not download shipping label.');
-    }
-  };
-
-  const handleRecordPayment = async () => {
-    if (!viewingOrder) return;
-    const amount = parseFloat(recordPaymentAmount);
-    if (!recordPaymentAmount || amount <= 0) {
-      toast.error('Please enter a valid payment amount');
-      return;
-    }
-    if (amount > viewingOrder.outstandingBalance) {
-      toast.error('Payment amount cannot exceed the outstanding balance');
-      return;
-    }
-    try {
-      setRecordingPayment(true);
-      const data: RecordPaymentRequest = {
-        amount,
-        paymentMethod: recordPaymentMethod,
-      };
-      const updated = await orderService.recordPayment(viewingOrder.id, data);
-      setViewingOrder(updated);
-      setRecordPaymentOpen(false);
-      setRecordPaymentAmount('');
-      setRecordPaymentMethod('CASH');
-      toast.success('Payment recorded successfully');
-      await fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
-    } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to record payment';
-      toast.error(message);
-    } finally {
-      setRecordingPayment(false);
     }
   };
 
@@ -1062,575 +934,23 @@ export default function Orders() {
         </DialogContent>
       </Dialog>
 
-      {/* View Order Dialog */}
-      <Dialog open={mode === 'view' && !!viewingOrder} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <div>
-              <DialogTitle className="text-base">Order {viewingOrder?.orderNumber}</DialogTitle>
-              {viewingOrder && (
-                <p className="text-xs text-muted-foreground mt-0.5">{new Date(viewingOrder.createdAt).toLocaleString()}</p>
-              )}
-            </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <XIcon className="h-4 w-4" />
-            </Button>
-          </div>
-
-          {viewingOrder && (
-            <div className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
-
-              {/* Order Info */}
-              <section>
-                <div className="flex items-center gap-2 mb-3">
-                  <ClipboardList className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Info</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Status:</span>
-                    {(() => { const s = FULFILLMENT_STYLES[viewingOrder.status]; const Icon = s.icon; return (
-                      <Badge variant={FULFILLMENT_BADGE_VARIANT[viewingOrder.status]} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
-                        <Icon className="h-3 w-3" />
-                        {s.label}
-                      </Badge>
-                    ); })()}
-                  </div>
-                  {(() => {
-                    const totalOriginal = viewingOrder.items.reduce((sum, item) => {
-                      const viewProduct = productsById[item.productId];
-                      // Prefer server-reported discount; fall back to
-                      // product.price for older backends.
-                      const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0;
-                      const productOriginalPrice = viewProduct?.price;
-                      const computedDiscount = !serverHasDiscount && productOriginalPrice != null && item.unitPrice < productOriginalPrice;
-                      const originalUnit = productOriginalPrice ?? item.unitPrice;
-                      return sum + (serverHasDiscount || computedDiscount ? originalUnit : item.unitPrice) * item.quantity;
-                    }, 0);
-                    const totalSavings = totalOriginal - viewingOrder.totalAmount;
-                    return totalSavings > 0 ? (
-                      <>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Subtotal (before discount):</span>
-                          <span className="text-muted-foreground/60 line-through text-right tabular-nums">
-                            LKR {totalOriginal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-emerald-700">
-                          <span className="inline-flex items-center gap-1">
-                            <TrendingDownIcon className="h-3 w-3" /> Total Savings
-                          </span>
-                          <span className="font-semibold text-right tabular-nums">
-                            − LKR {totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
-                        </div>
-                        <div className="col-span-2 border-t border-border my-1" />
-                        <div className="flex justify-between col-span-2">
-                          <span className="text-muted-foreground font-medium">Total (after discount):</span>
-                          <span className="font-bold text-emerald-700 text-right text-sm tabular-nums">
-                            LKR {viewingOrder.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex justify-between col-span-2">
-                        <span className="text-muted-foreground font-medium">Total:</span>
-                        <span className="font-bold text-right text-sm tabular-nums">
-                          LKR {viewingOrder.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                    );
-                  })()}
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Source:</span>
-                    <span className="font-medium text-right">{viewingOrder.orderSource === 'DIRECT' ? 'Direct Order' : 'Agent Order'}</span>
-                  </div>
-                  {viewingOrder.deliveryStatus === 'FAILED' || viewingOrder.deliveryStatus === 'FAILED_PERMANENT' ? (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Delivery:</span>
-                      <Badge variant="error" className="text-xs px-2 py-0.5 font-normal">{viewingOrder.deliveryStatus}</Badge>
-                    </div>
-                  ) : null}
-                  {viewingOrder.notes && (
-                    <div className="col-span-2">
-                      <span className="text-muted-foreground">Notes:</span>
-                      <p className="mt-0.5 text-xs">{viewingOrder.notes}</p>
-                    </div>
-                  )}
-                </div>
-                 <div className="mt-3 space-y-1.5">
-                  <p className="text-xs font-medium text-muted-foreground">Items ({viewingOrder.items.length})</p>
-                  {viewingOrder.items.map((item, idx) => {
-                    const viewProduct = allProducts.length > 0 ? productsById[item.productId] : undefined;
-                    // Prefer the discount fields returned by the new backend.
-                    // Fall back to computing from unitPrice vs product.price for
-                    // older backends that don't return discountType/discountValue.
-                    const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0;
-                    const productOriginalPrice = viewProduct?.price;
-                    const computedDiscount = !serverHasDiscount && productOriginalPrice != null && item.unitPrice < productOriginalPrice;
-                    const effectiveOriginalUnit = serverHasDiscount && viewProduct?.price
-                      ? viewProduct.price
-                      : (productOriginalPrice ?? item.unitPrice);
-                    const hasDiscount = serverHasDiscount || computedDiscount;
-                    const effectiveDiscountType = serverHasDiscount
-                      ? item.discountType
-                      : (computedDiscount ? 'PERCENTAGE' : null);
-                    const effectiveDiscountValue = serverHasDiscount
-                      ? item.discountValue
-                      : (computedDiscount && productOriginalPrice
-                        ? Math.round((1 - item.unitPrice / productOriginalPrice) * 10000) / 100
-                        : 0);
-                    const originalSubtotal = effectiveOriginalUnit * item.quantity;
-                    const itemSavings = originalSubtotal - item.subtotal;
-                    return (
-                    <div
-                      key={idx}
-                      className={cn(
-                        'rounded-lg border px-3 py-2.5',
-                        hasDiscount
-                          ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
-                          : 'border-border bg-muted/30'
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-9 h-9 rounded-md overflow-hidden shrink-0 bg-muted flex items-center justify-center">
-                            {viewProduct ? <ImageWithFallback src={viewProduct.imageUrls[0]} alt={viewProduct.name} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" /> : <Package className="w-4 h-4 text-muted-foreground/40" />}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <p className="text-xs font-medium truncate">{item.productName}</p>
-                              {item.comboName && (
-                                <Badge
-                                  variant="outline"
-                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-blue-300 text-blue-700 bg-blue-50"
-                                >
-                                  {item.comboName}
-                                </Badge>
-                              )}
-                              {item.comboName && item.unitPrice != null && item.originalUnitPrice != null && item.unitPrice < item.originalUnitPrice && !item.isFreeProduct && (
-                                <Badge
-                                  variant="outline"
-                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-amber-300 text-amber-700 bg-amber-50"
-                                >
-                                  Free product deducted
-                                </Badge>
-                              )}
-                              {item.isFreeProduct && (
-                                <Badge
-                                  variant="outline"
-                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-300 text-emerald-700 bg-emerald-50"
-                                >
-                                  Free
-                                </Badge>
-                              )}
-                              {hasDiscount && (
-                                <Badge
-                                  variant="outline"
-                                  className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/40 text-emerald-700 bg-emerald-500/10"
-                                >
-                                  <Tag className="h-2.5 w-2.5 mr-0.5" /> Discounted
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground tabular-nums">
-                              {item.productItemCode} · qty {item.quantity}
-                            </p>
-                            {viewProduct?.specifications && viewProduct.specifications.length > 0 && (
-                              <div className="flex gap-1.5 flex-wrap mt-1">
-                                {viewProduct.specifications
-                                  .sort((a, b) => a.sortOrder - b.sortOrder)
-                                  .slice(0, 3)
-                                  .map((s, i) => (
-                                    <span key={i} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                                      {s.key}: {s.value}
-                                    </span>
-                                  ))}
-                                {viewProduct.specifications.length > 3 && (
-                                  <span className="text-[10px] text-muted-foreground">+{viewProduct.specifications.length - 3}</span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        <DiscountDetails
-                          compact
-                          price={originalSubtotal}
-                          discountType={effectiveDiscountType}
-                           discountValue={effectiveDiscountType === 'FIXED' ? effectiveDiscountValue! * item.quantity : effectiveDiscountValue}
-                          className="justify-end"
-                        />
-                      </div>
-                      {hasDiscount && (
-                        <div className="mt-2 ml-12 grid grid-cols-3 gap-2 text-xs">
-                          <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-1.5">
-                            <p className="text-emerald-700/80 text-[10px] uppercase tracking-wider">Discount</p>
-                            <p className="font-semibold text-emerald-700 tabular-nums">
-                              {effectiveDiscountType === 'PERCENTAGE'
-                                ? `${effectiveDiscountValue}% off`
-                                : `LKR ${effectiveDiscountValue} off`}
-                              {computedDiscount && <span className="text-muted-foreground font-normal"> (est.)</span>}
-                            </p>
-                          </div>
-                          <div className="rounded-md bg-muted/40 border border-border px-2 py-1.5">
-                            <p className="text-muted-foreground text-[10px] uppercase tracking-wider">Unit Price</p>
-                            <p className="font-medium tabular-nums">
-                              <span className="text-muted-foreground/60 line-through mr-1">
-                                {effectiveOriginalUnit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              </span>
-                              <span className="text-foreground">
-                                {item.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              </span>
-                            </p>
-                          </div>
-                          <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-1.5">
-                            <p className="text-emerald-700/80 text-[10px] uppercase tracking-wider">You Save</p>
-                            <p className="font-semibold text-emerald-700 tabular-nums inline-flex items-center gap-1">
-                              <TrendingDownIcon className="h-2.5 w-2.5" />
-                              LKR {itemSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </p>
-                          </div>
-                          {item.costPrice != null && (
-                            <>
-                              <div className="rounded-md bg-orange-500/10 border border-orange-500/20 px-2 py-1.5">
-                                <p className="text-orange-700/80 text-[10px] uppercase tracking-wider">Cost</p>
-                                <p className="font-medium tabular-nums text-orange-700">
-                                  LKR {item.costPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </p>
-                              </div>
-                              <div className="rounded-md bg-blue-500/10 border border-blue-500/20 px-2 py-1.5">
-                                <p className="text-blue-700/80 text-[10px] uppercase tracking-wider">Margin</p>
-                                <p className="font-semibold tabular-nums text-blue-700">
-                                  LKR {(item.subtotal - item.costPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </p>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Payment Info */}
-              <section>
-                <div className="flex items-center gap-2 mb-3">
-                  <WalletIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Info</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Method:</span>
-                    <span className="font-medium text-right" data-testid="payment-method-value">{PAYMENT_METHOD_LABELS[viewingOrder.paymentMethod ?? ''] || viewingOrder.paymentMethod || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Status:</span>
-                    <Badge variant="outline" className={cn(
-                      "text-xs px-2 py-0.5 font-normal",
-                      viewingOrder.paymentStatus === 'PAID' && 'border-emerald-200 text-emerald-700',
-                      viewingOrder.paymentStatus === 'PARTIALLY_PAID' && 'border-amber-200 text-amber-700',
-                      viewingOrder.paymentStatus === 'UNPAID' && 'border-red-200 text-red-700',
-                    )} data-testid="payment-status-value">
-                      {viewingOrder.paymentStatus}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Paid Amount:</span>
-                    <span className="font-medium text-right tabular-nums" data-testid="paid-amount-value">
-                      LKR {viewingOrder.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Total:</span>
-                    <span className="font-medium text-right tabular-nums">
-                      LKR {viewingOrder.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                  {viewingOrder.outstandingBalance > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Outstanding:</span>
-                        <span className="font-medium text-right tabular-nums text-destructive" data-testid="outstanding-balance-value">
-                          LKR {viewingOrder.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </span>
-                    </div>
-                  )}
-                  {viewingOrder.paidAt && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Paid At:</span>
-                      <span className="text-right tabular-nums">{new Date(viewingOrder.paidAt).toLocaleString()}</span>
-                    </div>
-                  )}
-                </div>
-              </section>
-
-              <Separator />
-
-              {/* Agent Info */}
-              <details className="group">
-                <summary className="flex items-center gap-2 mb-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-                  <UsersIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Agent Info</span>
-                  {orderAgent && <span className="text-xs text-muted-foreground ml-auto">{orderAgent.fullName}</span>}
-                  <ChevronRightIcon className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
-                </summary>
-                {orderDetailLoading && !orderAgent && viewingOrder.agentId ? (
-                  <SkeletonTable rows={3} />
-                ) : orderAgent ? (
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Name:</span>
-                      <span className="font-medium text-right">{orderAgent.fullName}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Code:</span>
-                      <span className="font-medium text-right">{orderAgent.agentCode}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Email:</span>
-                      <span className="text-right">{orderAgent.email}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Phone:</span>
-                      <span className="font-medium text-right tabular-nums">{orderAgent.phoneNumber}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">District:</span>
-                      <span className="font-medium text-right">{orderAgent.district}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Commission Rate:</span>
-                      <span className="font-medium text-right tabular-nums">{(orderAgent.effectiveCommissionRate ?? orderAgent.commissionRate)}%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Bank:</span>
-                      <span className="text-right">{orderAgent.bankName}{orderAgent.bankAccountNumber ? ` / ${orderAgent.bankAccountNumber}` : ''}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Status:</span>
-                      <Badge variant="outline" className={orderAgent.isActive ? 'text-brand-green-deep border-brand-green/30 text-xs' : 'text-muted-foreground border-gray-300 text-xs'}>
-                        {orderAgent.isActive ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </div>
-                  </div>
-                ) : viewingOrder.orderSource === 'DIRECT' ? (
-                  <div className="flex h-8 items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 text-xs text-muted-foreground">
-                    No agent — direct order
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">{viewingOrder.agentName}</p>
-                )}
-              </details>
-
-              <Separator />
-
-              {/* Customer Info */}
-              <details className="group">
-                <summary className="flex items-center gap-2 mb-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-                  <UserIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Customer Info</span>
-                  {orderCustomer && <span className="text-xs text-muted-foreground ml-auto">{orderCustomer.firstName} {orderCustomer.lastName}</span>}
-                  <ChevronRightIcon className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
-                </summary>
-                {orderDetailLoading && !orderCustomer && viewingOrder.customerId ? (
-                  <SkeletonTable rows={3} />
-                ) : orderCustomer ? (
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Name:</span>
-                      <span className="font-medium text-right">{orderCustomer.firstName} {orderCustomer.lastName}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Phone:</span>
-                      <span className="font-medium text-right tabular-nums">{orderCustomer.phoneNumber}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Email:</span>
-                      <span className="text-right">{orderCustomer.email || '-'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Total Orders:</span>
-                      <span className="font-medium text-right tabular-nums">{orderCustomer.totalOrders}</span>
-                    </div>
-                    {orderCustomer.address && (
-                      <div className="col-span-2">
-                        <span className="text-muted-foreground">Address:</span>
-                        <p className="mt-0.5 text-right">{[orderCustomer.address.street, orderCustomer.address.addressLine2, orderCustomer.address.city, orderCustomer.address.district, orderCustomer.address.postalCode, orderCustomer.address.country].filter(Boolean).join(', ') || '-'}</p>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {viewingOrder.customerName || viewingOrder.customerPhone
-                      ? 'Customer data not found'
-                      : 'No customer associated'}
-                  </p>
-                )}
-              </details>
-
-              <Separator />
-
-              {/* Actions */}
-              <div className="flex gap-2 flex-wrap pt-1">
-                {viewingOrder.status === 'PENDING' && (
-                  <>
-                    <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'CONFIRMED')} data-testid="order-confirm-button">
-                      Confirm
-                    </Button>
-                    <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleCancelOrder(viewingOrder.id)} data-testid="order-cancel-button">
-                      Cancel
-                    </Button>
-                  </>
-                )}
-                {viewingOrder.status === 'CONFIRMED' && (
-                  <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'PROCESSING')} data-testid="order-processing-button">
-                    Start Processing
-                  </Button>
-                )}
-                {viewingOrder.status === 'PROCESSING' && (
-                  <Button size="sm" variant="default" onClick={() => handleStatusChange(viewingOrder.id, 'SHIPPED')} data-testid="order-ship-button">
-                    Mark Shipped
-                  </Button>
-                )}
-
-                {isAdmin && viewingOrder.status === 'DELIVERED' && (
-                  <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleReturnOrder(viewingOrder.id)} data-testid="order-return-button">
-                    Return
-                  </Button>
-                )}
-
-                {/* Documents dropdown */}
-                {viewingOrder.status !== 'PENDING' && viewingOrder.status !== 'CANCELLED' && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger>
-                      <Button size="sm" variant="outline">
-                        <FileText className="size-3.5" /> Documents
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleDownloadInvoice(viewingOrder.id)}>
-                        <FileText className="size-3.5" /> Invoice
-                      </DropdownMenuItem>
-                      {['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
-                        <DropdownMenuItem onClick={() => handleDownloadReceipt(viewingOrder.id)}>
-                          <Receipt className="size-3.5" /> Receipt
-                        </DropdownMenuItem>
-                      )}
-                      {['SHIPPED', 'DELIVERED'].includes(viewingOrder.status) && (
-                        <DropdownMenuItem onClick={() => handleDownloadShippingLabel(viewingOrder.id)}>
-                          <Truck className="size-3.5" /> Label
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-                {isAdmin && viewingOrder.paymentStatus !== 'PAID' && viewingOrder.status !== 'CANCELLED' && viewingOrder.status !== 'RETURNED' && (
-                  <Button size="sm" variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 hover:text-indigo-800" data-testid="record-payment-button" onClick={() => { setRecordPaymentOpen(true); setRecordPaymentAmount(''); setRecordPaymentMethod('CASH'); }}>
-                    <WalletIcon className="size-3.5" /> Record Payment
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Record Payment Dialog */}
-      <Dialog open={recordPaymentOpen} onOpenChange={(open) => { if (!open) setRecordPaymentOpen(false); }}>
-        <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <div>
-              <DialogTitle className="text-base">Record Payment</DialogTitle>
-              {viewingOrder && (
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Outstanding: LKR {viewingOrder.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              )}
-            </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setRecordPaymentOpen(false)}>
-              <XIcon className="h-4 w-4" />
-            </Button>
-          </div>
-          <div className="px-6 py-5 space-y-4">
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
-              <Select
-                value={recordPaymentMethod}
-                onValueChange={(v) => setRecordPaymentMethod(v as PaymentMethod)}
-              >
-                <SelectTrigger className="h-9 text-sm" data-testid="record-payment-method-select">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="CASH">Cash</SelectItem>
-                  <SelectItem value="COD">COD</SelectItem>
-                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-
-                  <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Amount *</Label>
-              <Input
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={recordPaymentAmount}
-                onChange={(e) => setRecordPaymentAmount(e.target.value)}
-                placeholder="Enter payment amount"
-                className={cn("h-9 text-sm", recordPaymentAmount && (() => {
-                  const amt = parseFloat(recordPaymentAmount);
-                  return amt > 0 && viewingOrder && amt > viewingOrder.outstandingBalance ? 'border-destructive' : '';
-                })())}
-                data-testid="record-payment-amount-input"
-              />
-              {(() => {
-                const amt = parseFloat(recordPaymentAmount);
-                if (recordPaymentAmount && amt > 0 && viewingOrder && amt > viewingOrder.outstandingBalance) {
-                  return (
-                    <p className="text-xs text-destructive mt-1">
-                      Amount exceeds outstanding balance of LKR {viewingOrder.outstandingBalance.toLocaleString()}
-                    </p>
-                  );
-                }
-                return null;
-              })()}
-            </div>
-          </div>
-          <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
-            <Button variant="ghost" onClick={() => setRecordPaymentOpen(false)} disabled={recordingPayment}>
-              Cancel
-            </Button>
-            <Button onClick={handleRecordPayment} disabled={recordingPayment} className="min-w-[120px]" data-testid="record-payment-submit">
-              {recordingPayment ? 'Recording…' : 'Record Payment'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       <AlertDialog open={!!orderConfirm} onOpenChange={(open) => { if (!open) setOrderConfirm(null); }}>
         {orderConfirm && (
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {orderConfirm.action === 'cancel' ? 'Cancel Order' :
-                 orderConfirm.action === 'return' ? 'Return Order' : 'Confirm Status Change'}
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm Status Change'}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {orderConfirm.action === 'cancel'
                   ? 'Are you sure you want to cancel this order?'
-                  : orderConfirm.action === 'return'
-                  ? 'Are you sure you want to return this order? A refund will be processed.'
                   : `Change order status to ${orderConfirm.status}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant={orderConfirm.action === 'cancel' || orderConfirm.action === 'return' ? 'destructive' : 'default'} onClick={handleOrderConfirm} data-testid="order-confirm-status">
-                {orderConfirm.action === 'cancel' ? 'Cancel Order' :
-                 orderConfirm.action === 'return' ? 'Return Order' : 'Confirm'}
+              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} data-testid="order-confirm-status">
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

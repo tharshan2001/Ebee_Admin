@@ -210,12 +210,11 @@ export default function OrderDetailPage() {
   const canConfirm = order.status === 'PENDING'
   const canProcess = order.status === 'CONFIRMED'
   const canShip = order.status === 'PROCESSING'
-  const canDeliver = order.status === 'SHIPPED'
   const canCancel = order.status === 'PENDING'
-  const canReturn = order.status === 'DELIVERED' && isAdmin
+  const canReturn = order.status === 'SHIPPED' && isAdmin
   const canRecordPayment = isAdmin && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED' && order.status !== 'RETURNED'
-  const primaryAction = canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : canDeliver ? 'DELIVERED' : null
-  const primaryActionLabel = canConfirm ? 'Confirm' : canProcess ? 'Process' : canShip ? 'Ship' : canDeliver ? 'Deliver' : null
+  const primaryAction = canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : null
+  const primaryActionLabel = canConfirm ? 'Confirm' : canProcess ? 'Process' : canShip ? 'Ship' : null
 
   const statusDotColor = STATUS_DOT_COLORS[order.status]
   const orderSourceLabel = order.orderSource === 'DIRECT' ? 'Website' : 'Agent'

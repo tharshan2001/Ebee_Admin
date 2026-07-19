@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock } from 'lucide-react'
+import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock, FileText } from 'lucide-react'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -45,7 +45,7 @@ const stockAdjustTypes: Record<string, string> = {
 
 function buildTabs(hasInv: boolean) {
   const base: { key: string; label: string; icon: React.ElementType | null }[] = [
-    { key: 'basic', label: 'Metadata', icon: null },
+    { key: 'basic', label: 'Metadata', icon: FileText },
     { key: 'pricing', label: 'Pricing', icon: Wallet2 },
     { key: 'inventory-details', label: 'Inventory', icon: Boxes },
   ]
@@ -271,15 +271,15 @@ export default function ProductDetailPage() {
         {activeTab === 'basic' && (
           <div className="flex-1 overflow-y-auto pb-4">
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Name</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
               <dd className="text-sm text-foreground font-medium">{product.name}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Item Code</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Item Code</dt>
               <dd className="text-sm text-foreground font-medium font-mono tracking-wide">{product.itemCode}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Category</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Category</dt>
               <dd className="text-sm text-foreground font-medium">{product.category}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Description</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Description</dt>
               <dd className="text-sm text-foreground leading-relaxed">{product.description || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Status</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
               <dd>
                 <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-semibold ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
                   {product.isActive ? 'Active' : 'Inactive'}
@@ -293,7 +293,7 @@ export default function ProductDetailPage() {
                   <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Specifications</dt>
                   {sortedSpecs.map((spec, i) => (
                     <div key={i} className="contents">
-                      <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> {spec.key}</dt>
+                      <dt className="text-sm font-medium text-muted-foreground self-center">{spec.key}</dt>
                       <dd className="text-sm text-foreground font-medium">{spec.value}</dd>
                     </div>
                   ))}

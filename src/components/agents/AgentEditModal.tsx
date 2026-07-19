@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { FileText } from 'lucide-react'
-import { UploadIcon, XIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
+import { UploadIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { toast } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -178,11 +178,18 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">NIC Document</Label>
-                <input ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
-                <Button type="button" variant="outline" className="h-8 w-full text-xs gap-1.5" onClick={() => nicRef.current?.click()}>
-                  <UploadIcon className="h-3.5 w-3.5" />
-                  {nicDocument ? nicDocument.name.substring(0, 16) + (nicDocument.name.length > 16 ? '…' : '') : agent.nicDocumentName || 'Upload'}
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  {agent.nicDocumentUrl && !nicDocument && (
+                    <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand-green hover:underline text-xs shrink-0">
+                      <ExternalLinkIcon className="h-3 w-3" /> View
+                    </a>
+                  )}
+                  <input ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
+                  <Button type="button" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => nicRef.current?.click()}>
+                    <UploadIcon className="h-3.5 w-3.5" />
+                    {nicDocument ? 'Change' : agent.nicDocumentUrl ? 'Change' : 'Upload'}
+                  </Button>
+                </div>
               </div>
             </div>
           </section>
@@ -209,11 +216,16 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
                 <Input id="bankAccountNumber" name="bankAccountNumber" value={formData.bankAccountNumber} onChange={handleChange} placeholder="e.g., 1234567890" className="h-8 text-sm" />
               </div>
             </div>
-            <div className="mt-3">
+            <div className="flex items-center gap-1.5 mt-3">
+              {agent.bankPassbookDocumentUrl && !bankPassbook && (
+                <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand-green hover:underline text-xs shrink-0">
+                  <ExternalLinkIcon className="h-3 w-3" /> View
+                </a>
+              )}
               <input ref={passbookRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setBankPassbook(e.target.files?.[0] || null)} className="hidden" />
               <Button type="button" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => passbookRef.current?.click()}>
                 <UploadIcon className="h-3.5 w-3.5" />
-                {bankPassbook ? bankPassbook.name.substring(0, 30) + (bankPassbook.name.length > 30 ? '…' : '') : agent.bankPassbookDocumentName || 'Upload Passbook Document'}
+                {bankPassbook ? 'Change' : agent.bankPassbookDocumentUrl ? 'Change' : 'Upload Passbook'}
               </Button>
             </div>
           </section>

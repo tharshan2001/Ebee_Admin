@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Building, Banknote, Pencil, FileText, UserCheck, UserX, KeyRound, Package } from 'lucide-react'
-import { ChevronRightIcon, XIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
+import { ChevronRightIcon, ExternalLinkIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,7 +13,7 @@ import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 
 function buildTabs() {
   return [
-    { key: 'basic', label: 'Metadata', icon: null },
+    { key: 'basic', label: 'Metadata', icon: FileText },
     { key: 'commission', label: 'Commission', icon: Banknote },
   ]
 }
@@ -141,15 +141,15 @@ export default function AgentDetailPage() {
           <div className="flex-1 overflow-y-auto pb-4">
             {/* Personal Information */}
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Email</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
               <dd className="text-sm text-foreground font-medium">{agent.email}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> First Name</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">First Name</dt>
               <dd className="text-sm text-foreground font-medium">{agent.firstName}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Last Name</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Last Name</dt>
               <dd className="text-sm text-foreground font-medium">{agent.lastName}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Phone</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
               <dd className="text-sm text-foreground font-medium">{agent.phoneNumber || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center flex items-center gap-2.5"><span className="text-muted-foreground/40 font-mono">-</span> Status</dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
               <dd>
                 <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-semibold ${agent.isActive ? 'border-emerald-500/30 text-emerald-600' : 'border-destructive/30 text-destructive'}`}>
                   {agent.isActive ? 'Active' : 'Suspended'}
@@ -182,8 +182,8 @@ export default function AgentDetailPage() {
               <dt className="text-sm font-medium text-muted-foreground self-center">NIC Document</dt>
               <dd className="text-sm text-foreground font-medium">
                 {agent.nicDocumentUrl ? (
-                  <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-green hover:underline text-sm">
-                    {agent.nicDocumentName || 'View'}
+                  <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline text-sm">
+                    <ExternalLinkIcon className="h-3.5 w-3.5" /> View Document
                   </a>
                 ) : <span className="text-muted-foreground/40 font-normal">—</span>}
               </dd>
@@ -205,8 +205,8 @@ export default function AgentDetailPage() {
               <dt className="text-sm font-medium text-muted-foreground self-center">Passbook</dt>
               <dd className="text-sm text-foreground font-medium">
                 {agent.bankPassbookDocumentUrl ? (
-                  <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-green hover:underline text-sm">
-                    {agent.bankPassbookDocumentName || 'View'}
+                  <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline text-sm">
+                    <ExternalLinkIcon className="h-3.5 w-3.5" /> View Document
                   </a>
                 ) : <span className="text-muted-foreground/40 font-normal">—</span>}
               </dd>

@@ -199,7 +199,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
                 <input ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
                 <Button type="button" variant="outline" className="h-8 w-full text-xs gap-1.5" onClick={() => nicRef.current?.click()}>
                   <UploadIcon className="h-3.5 w-3.5" />
-                  {nicDocument ? nicDocument.name.substring(0, 16) + (nicDocument.name.length > 16 ? '…' : '') : 'Upload'}
+                  {nicDocument ? 'Change' : 'Upload'}
                 </Button>
               </div>
             </div>
@@ -231,7 +231,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
               <input ref={passbookRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setBankPassbook(e.target.files?.[0] || null)} className="hidden" />
               <Button type="button" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => passbookRef.current?.click()}>
                 <UploadIcon className="h-3.5 w-3.5" />
-                {bankPassbook ? bankPassbook.name.substring(0, 30) + (bankPassbook.name.length > 30 ? '…' : '') : 'Upload Passbook Document'}
+                {bankPassbook ? 'Change' : 'Upload Passbook'}
               </Button>
             </div>
           </section>

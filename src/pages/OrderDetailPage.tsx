@@ -312,13 +312,21 @@ export default function OrderDetailPage() {
           <OrderDeliveryTab order={order} orderCustomer={orderCustomer} orderDriver={orderDriver} />
         )}
         {activeTab === 'payments' && (
-          <OrderPaymentsTab
-            order={order}
-            canRecordPayment={canRecordPayment}
-            onRecordPayment={() => setRecordPaymentOpen(true)}
-          />
+          <OrderPaymentsTab order={order} />
         )}
       </div>
+
+      {/* Sticky footer */}
+      {activeTab === 'payments' && canRecordPayment && order && (
+        <div className="shrink-0 border-t border-border bg-muted/30 py-3 px-5 flex items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground mr-auto">
+            Outstanding: <span className="text-destructive tabular-nums">LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+          </span>
+          <Button size="sm" className="h-8 gap-1.5" onClick={() => setRecordPaymentOpen(true)}>
+            <WalletIcon className="h-4 w-4" /> Record Payment
+          </Button>
+        </div>
+      )}
 
       {/* Record Payment Dialog */}
       {order && (

@@ -1,7 +1,6 @@
 import { WalletIcon } from '@animateicons/react/lucide'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import type { OrderResponse } from '../../services/orderService'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -21,11 +20,9 @@ const PAYMENT_STATUS_STYLES: Record<string, string> = {
 
 interface OrderPaymentsTabProps {
   order: OrderResponse
-  canRecordPayment: boolean
-  onRecordPayment: () => void
 }
 
-export default function OrderPaymentsTab({ order, canRecordPayment, onRecordPayment }: OrderPaymentsTabProps) {
+export default function OrderPaymentsTab({ order }: OrderPaymentsTabProps) {
   return (
     <div className="flex-1 overflow-y-auto pb-4">
       {/* Status section */}
@@ -65,7 +62,7 @@ export default function OrderPaymentsTab({ order, canRecordPayment, onRecordPaym
             <div className="bg-muted/50 rounded-lg p-3">
               <div className="flex justify-between items-start text-sm">
                 <div className="space-y-1">
-                  <div className="text-foreground font-medium">{order.paidAt ? new Date(order.paidAt).toLocaleDateString() : '—'}</div>
+                  <div className="text-foreground font-medium">{order.paidAt ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.paidAt)) : '—'}</div>
                   <div className="text-xs text-muted-foreground">{PAYMENT_METHOD_LABELS[order.paymentMethod ?? ''] || order.paymentMethod || '—'}</div>
                 </div>
                 <span className="font-semibold text-emerald-600 tabular-nums">LKR {order.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
@@ -92,11 +89,6 @@ export default function OrderPaymentsTab({ order, canRecordPayment, onRecordPaym
             </span>
           </div>
         </div>
-        {canRecordPayment && (
-          <Button size="sm" className="w-full mt-3 h-8 gap-1.5" onClick={onRecordPayment}>
-            <WalletIcon className="h-4 w-4" /> Record Payment
-          </Button>
-        )}
       </div>
     </div>
   )

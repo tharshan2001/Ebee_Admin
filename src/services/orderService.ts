@@ -76,6 +76,10 @@ export interface OrderResponse {
   deliveryAssignedToName: string | null;
   deliveryScheduledDate: string | null;
   deliveryNotes: string | null;
+  deliveryPhotoUrl: string | null;
+  deliverySignatureUrl: string | null;
+  driverNotes: string | null;
+  deliveredAt: string | null;
   tripId: string | null;
   orderSource: 'AGENT' | 'DIRECT';
   items: OrderItemResponse[];

@@ -182,9 +182,9 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
           <Calendar className="h-3 w-3" /> Timeline
         </dt>
         <dt className="text-sm font-medium text-muted-foreground self-center">Created</dt>
-        <dd className="text-sm text-foreground font-medium">{new Date(order.createdAt).toLocaleString()}</dd>
+        <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.createdAt))}</dd>
         <dt className="text-sm font-medium text-muted-foreground self-center">Updated</dt>
-        <dd className="text-sm text-foreground font-medium">{new Date(order.updatedAt).toLocaleString()}</dd>
+        <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.updatedAt))}</dd>
       </dl>
     </div>
   )

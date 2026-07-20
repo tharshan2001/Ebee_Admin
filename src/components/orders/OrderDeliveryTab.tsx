@@ -1,4 +1,4 @@
-import { Copy, Phone, Truck } from 'lucide-react'
+import { Copy, ExternalLink, Phone, Truck } from 'lucide-react'
 import { UserCheck } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -13,13 +13,22 @@ interface OrderDeliveryTabProps {
 }
 
 export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: OrderDeliveryTabProps) {
-  const addressLines = orderCustomer?.address
-    ? [orderCustomer.address.street, orderCustomer.address.addressLine2, orderCustomer.address.city, orderCustomer.address.district, orderCustomer.address.postalCode, orderCustomer.address.country].filter(Boolean).join(', ')
+  const addr = orderCustomer?.address
+  const addressFields = addr
+    ? [
+        { label: 'Street', value: addr.street },
+        { label: 'Line 2', value: addr.addressLine2 },
+        { label: 'City', value: addr.city },
+        { label: 'District', value: addr.district },
+        { label: 'Postal Code', value: addr.postalCode },
+        { label: 'Country', value: addr.country },
+      ].filter(f => f.value)
     : null
 
-  const hasDeliveryInfo = order.deliveryAssignedToName || order.deliveryScheduledDate || addressLines || order.deliveryNotes
+  const hasDeliveryProof = order.deliveredAt || order.deliveryPhotoUrl || order.deliverySignatureUrl || order.driverNotes
+  const hasDeliveryInfo = order.deliveryAssignedToName || order.deliveryScheduledDate || addressFields || order.deliveryNotes
 
-  if (!hasDeliveryInfo && !orderDriver) {
+  if (!hasDeliveryInfo && !orderDriver && !hasDeliveryProof) {
     return (
       <div className="flex-1 overflow-y-auto pb-4">
         <div className="flex flex-col items-center justify-center py-16 text-center" role="status">
@@ -46,27 +55,29 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
         {order.deliveryScheduledDate && (
           <>
             <dt className="text-sm font-medium text-muted-foreground self-center">Scheduled</dt>
-            <dd className="text-sm text-foreground font-medium">{new Date(order.deliveryScheduledDate).toLocaleDateString()}</dd>
+            <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.deliveryScheduledDate))}</dd>
           </>
         )}
-        {addressLines && (
+        {addressFields && (
           <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Address</dt>
+            <dt className="text-sm font-medium text-muted-foreground self-start pt-0.5">Address</dt>
             <dd className="text-sm text-foreground font-medium">
-              <span className="inline-flex items-start gap-1">
-                <span>{addressLines}</span>
-                <button
-                  onClick={() => {
-                    const addr = [order.customerName, order.customerPhone, addressLines].filter(Boolean).join('\n')
-                    navigator.clipboard.writeText(addr)
-                    toast.success('Address copied')
-                  }}
-                  className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="Copy address"
-                >
-                  <Copy className="h-3 w-3" />
-                </button>
-              </span>
+              <div className="space-y-0.5">
+                {addressFields.map(f => (
+                  <div key={f.label}>{f.value}</div>
+                ))}
+              </div>
+              <button
+                onClick={() => {
+                  const fullAddr = [order.customerName, order.customerPhone, ...addressFields.map(f => f.value)].filter(Boolean).join('\n')
+                  navigator.clipboard.writeText(fullAddr)
+                  toast.success('Address copied')
+                }}
+                className="text-xs text-muted-foreground/60 hover:text-foreground transition-colors flex items-center gap-1 mt-1"
+                aria-label="Copy address"
+              >
+                <Copy className="h-3 w-3" /> Copy
+              </button>
             </dd>
           </>
         )}
@@ -78,14 +89,15 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
         )}
       </dl>
 
-      {orderDriver && (
-        <>
-          <hr className="border-border mx-5" />
+      <hr className="border-border mx-5" />
 
-          <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-            <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-              <UserCheck className="h-3 w-3" /> Driver
-            </dt>
+      {/* Driver section */}
+      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
+        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+          <UserCheck className="h-3 w-3" /> Driver
+        </dt>
+        {orderDriver ? (
+          <>
             <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
             <dd className="text-sm text-foreground font-medium">{orderDriver.firstName} {orderDriver.lastName}</dd>
             <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
@@ -116,6 +128,56 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
                  orderDriver.availability === 'OFFLINE' ? 'Offline' : 'Suspended'}
               </Badge>
             </dd>
+          </>
+        ) : (
+          <>
+            <dt className="text-sm font-medium text-muted-foreground self-center">Assigned</dt>
+            <dd className="text-sm text-foreground font-medium">{order.deliveryAssignedToName || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+          </>
+        )}
+      </dl>
+
+      {/* Delivery Proof section */}
+      {hasDeliveryProof && (
+        <>
+          <hr className="border-border mx-5" />
+
+          <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
+            <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+              <Truck className="h-3 w-3" /> Delivery Proof
+            </dt>
+            {order.deliveredAt && (
+              <>
+                <dt className="text-sm font-medium text-muted-foreground self-center">Delivered on</dt>
+                <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(order.deliveredAt))}</dd>
+              </>
+            )}
+            {order.deliveryPhotoUrl && (
+              <>
+                <dt className="text-sm font-medium text-muted-foreground self-center">Photo</dt>
+                <dd className="text-sm text-foreground font-medium">
+                  <a href={order.deliveryPhotoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline">
+                    <ExternalLink className="h-3.5 w-3.5" /> View Photo
+                  </a>
+                </dd>
+              </>
+            )}
+            {order.deliverySignatureUrl && (
+              <>
+                <dt className="text-sm font-medium text-muted-foreground self-center">Signature</dt>
+                <dd className="text-sm text-foreground font-medium">
+                  <a href={order.deliverySignatureUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline">
+                    <ExternalLink className="h-3.5 w-3.5" /> View Signature
+                  </a>
+                </dd>
+              </>
+            )}
+            {order.driverNotes && (
+              <>
+                <dt className="text-sm font-medium text-muted-foreground self-center">Driver Notes</dt>
+                <dd className="text-sm text-muted-foreground">{order.driverNotes}</dd>
+              </>
+            )}
           </dl>
         </>
       )}

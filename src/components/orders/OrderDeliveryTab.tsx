@@ -1,4 +1,5 @@
-import { Copy } from 'lucide-react'
+import { Copy, Phone, Truck } from 'lucide-react'
+import { UserCheck } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -14,14 +15,15 @@ interface OrderDeliveryTabProps {
 export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: OrderDeliveryTabProps) {
   const addressLines = orderCustomer?.address
     ? [orderCustomer.address.street, orderCustomer.address.addressLine2, orderCustomer.address.city, orderCustomer.address.district, orderCustomer.address.postalCode, orderCustomer.address.country].filter(Boolean).join(', ')
-    : order.customerName || order.customerPhone
-      ? 'Address not available'
-      : null
+    : null
 
-  if (!order.deliveryAssignedToName && !order.deliveryScheduledDate && !addressLines && !order.deliveryNotes) {
+  const hasDeliveryInfo = order.deliveryAssignedToName || order.deliveryScheduledDate || addressLines || order.deliveryNotes
+
+  if (!hasDeliveryInfo && !orderDriver) {
     return (
-      <div className="py-5">
-        <div className="flex flex-col items-center justify-center py-12 text-center" role="status">
+      <div className="flex-1 overflow-y-auto pb-4">
+        <div className="flex flex-col items-center justify-center py-16 text-center" role="status">
+          <Truck className="h-10 w-10 text-muted-foreground/30 mb-3" />
           <p className="text-sm text-muted-foreground">No delivery information available.</p>
         </div>
       </div>
@@ -29,14 +31,15 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
   }
 
   return (
-    <div className="py-5 space-y-6">
-      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4">
-        <dt className="col-span-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-1">
-          Delivery Details
+    <div className="flex-1 overflow-y-auto pb-4">
+      {/* Delivery Details section */}
+      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+          <Truck className="h-3 w-3" /> Delivery Details
         </dt>
         {order.deliveryAssignedToName && (
           <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Assigned To</dt>
+            <dt className="text-sm font-medium text-muted-foreground self-center">Courier</dt>
             <dd className="text-sm text-foreground font-medium">{order.deliveryAssignedToName}</dd>
           </>
         )}
@@ -50,18 +53,18 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
           <>
             <dt className="text-sm font-medium text-muted-foreground self-center">Address</dt>
             <dd className="text-sm text-foreground font-medium">
-              <span className="relative group inline">
-                {addressLines}
+              <span className="inline-flex items-start gap-1">
+                <span>{addressLines}</span>
                 <button
                   onClick={() => {
-                    const addr = [order.customerName || orderCustomer?.firstName ? `${orderCustomer?.firstName || ''} ${orderCustomer?.lastName || ''}`.trim() || order.customerName : '', order.customerPhone, addressLines].filter(Boolean).join('\n')
+                    const addr = [order.customerName, order.customerPhone, addressLines].filter(Boolean).join('\n')
                     navigator.clipboard.writeText(addr)
                     toast.success('Address copied')
                   }}
-                  className="ml-1.5 text-muted-foreground hover:text-foreground transition-colors align-middle"
+                  className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                   aria-label="Copy address"
                 >
-                  <Copy className="h-3 w-3 inline" />
+                  <Copy className="h-3 w-3" />
                 </button>
               </span>
             </dd>
@@ -77,22 +80,23 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
 
       {orderDriver && (
         <>
-          <hr className="border-border" />
-          <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4">
-            <dt className="col-span-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-1">
-              Driver
+          <hr className="border-border mx-5" />
+
+          <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
+            <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+              <UserCheck className="h-3 w-3" /> Driver
             </dt>
             <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
             <dd className="text-sm text-foreground font-medium">{orderDriver.firstName} {orderDriver.lastName}</dd>
             <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
             <dd className="text-sm text-foreground font-medium">
-              <a href={`tel:${orderDriver.userPhone}`} className="hover:text-primary transition-colors">
-                {orderDriver.userPhone}
+              <a href={`tel:${orderDriver.userPhone}`} className="inline-flex items-center gap-1.5 hover:text-primary transition-colors">
+                <Phone className="h-3 w-3" /> {orderDriver.userPhone}
               </a>
             </dd>
             <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
             <dd className="text-sm text-foreground font-medium">
-              <a href={`mailto:${orderDriver.userEmail}`} className="hover:text-primary transition-colors">
+              <a href={`mailto:${orderDriver.userEmail}`} className="inline-flex items-center gap-1.5 hover:text-primary transition-colors">
                 {orderDriver.userEmail}
               </a>
             </dd>

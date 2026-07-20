@@ -24,6 +24,15 @@ import OrderPaymentsTab from '@/components/orders/OrderPaymentsTab'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/OrderConfirmDialog'
 
+function buildTabs() {
+  return [
+    { key: 'general' as const, label: 'General', icon: FileText },
+    { key: 'agent' as const, label: 'Agent', icon: UserCheck },
+    { key: 'delivery' as const, label: 'Delivery', icon: Truck },
+    { key: 'payments' as const, label: 'Payments', icon: WalletIcon },
+  ]
+}
+
 const FULFILLMENT_STYLES: Record<OrderStatus, { label: string; color: string }> = {
   PENDING:      { label: 'Pending', color: 'border-amber-500/30 text-amber-600' },
   CONFIRMED:    { label: 'Confirmed', color: 'border-teal-500/30 text-teal-600' },
@@ -161,17 +170,16 @@ export default function OrderDetailPage() {
     orderService.downloadShippingLabel(order.id).then(blob => downloadBlob(blob, `label-${order.orderNumber}.pdf`)).catch(() => toast.error('Failed to download shipping label'))
   }
 
+  const tabs = buildTabs()
+
   if (loading) {
     return (
-      <div className="h-full flex flex-col px-4 sm:px-6 lg:px-8 pt-4">
+      <div className="h-full flex flex-col">
         <div className="flex items-center gap-3 mb-6 shrink-0">
           <Skeleton className="size-8 rounded-lg" />
           <div><Skeleton className="h-6 w-48" /><Skeleton className="h-3 w-24 mt-1" /></div>
         </div>
-        <div className="flex-1 space-y-4">
-          <Skeleton className="h-8 w-full rounded-lg" />
-          <Skeleton className="h-64 w-full rounded-lg" />
-        </div>
+        <div className="flex-1 space-y-4"><Skeleton className="h-32 w-full rounded-lg" /><Skeleton className="h-48 w-full rounded-lg" /></div>
       </div>
     )
   }
@@ -190,147 +198,112 @@ export default function OrderDetailPage() {
 
   return (
     <div className="h-full flex flex-col">
-      {/* Fixed header */}
-      <div className="shrink-0 px-4 sm:px-6 lg:px-8 pt-4">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-1.5 text-sm mb-3">
+      {/* Top bar */}
+      <div className="flex items-center justify-between shrink-0 mb-2">
+        <div className="flex items-center gap-1.5 text-sm">
           <button onClick={() => navigate('/orders')} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Back to orders">
             <ChevronRightIcon size={14} className="rotate-180" />
           </button>
-          <span className="text-foreground font-semibold">Order {order.orderNumber}</span>
+          <span className="text-foreground font-semibold">Orders</span>
         </div>
-
-        {/* Title bar */}
-        <div className="flex flex-col sm:flex-row justify-between gap-4 border-b border-border pb-4">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold text-foreground tracking-tight">{order.orderNumber}</h1>
-              <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', statusMeta.color)}>
-                {statusMeta.label}
-              </Badge>
-            </div>
-            <div className="text-sm text-muted-foreground">
-              <button onClick={() => orderCustomer?.id && navigate(`/customers/${orderCustomer.id}`)} className="hover:text-primary transition-colors">
-                {order.customerName}
-              </button>
-              {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
-                <span className="text-muted-foreground/30 mx-1.5">·</span>
-              )}
-              {(order.customerPhone || orderCustomer?.phoneNumber) && (
-                <span>{order.customerPhone || orderCustomer?.phoneNumber}</span>
-              )}
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex sm:flex-col items-center sm:items-end gap-2">
-            <div className="text-xs text-muted-foreground whitespace-nowrap">
-              Order created: {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(order.createdAt))}
-            </div>
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={handleDownloadInvoice}>
-                <DownloadIcon size={14} /> Export
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-md" onClick={() => window.print()}>
+            <Printer size={14} /> Print
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-md" onClick={handleDownloadInvoice}>
+            <DownloadIcon size={14} /> Export
+          </Button>
+          {primaryAction && (
+            <Button
+              size="sm"
+              className="h-8 gap-1 rounded-md"
+              onClick={() => setOrderConfirm({ action: 'status', status: primaryAction })}
+              disabled={!!actionLoading}
+            >
+              {actionLoading === 'status' ? '...' : primaryActionLabel}
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="ghost" className="h-8 w-8 p-0 rounded-md" aria-label="More options">
+                <MoreVertical size={14} />
               </Button>
-
-              <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => window.print()}>
-                <Printer size={14} /> Print
-              </Button>
-
-              {primaryAction && (
-                <div className="flex rounded-md shadow-sm">
-                  <Button
-                    size="sm"
-                    className="rounded-r-none h-8"
-                    onClick={() => setOrderConfirm({ action: 'status', status: primaryAction })}
-                    disabled={!!actionLoading}
-                  >
-                    {actionLoading === 'status' ? '...' : primaryActionLabel}
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button size="sm" className="rounded-l-none border-l border-white/20 h-8 px-2">
-                        <ChevronRightIcon size={12} className="rotate-90" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {canCancel && (
-                        <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
-                          <XCircle className="size-3.5" /> Cancel Order
-                        </DropdownMenuItem>
-                      )}
-                      {canReturn && (
-                        <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'return' })}>
-                          <Undo2 className="size-3.5" /> Return Order
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {canCancel && (
+                <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
+                  <XCircle className="size-3.5" /> Cancel Order
+                </DropdownMenuItem>
               )}
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label="More options">
-                    <MoreVertical size={14} />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {canCancel && !primaryAction && (
-                    <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
-                      <XCircle className="size-3.5" /> Cancel Order
-                    </DropdownMenuItem>
-                  )}
-                  {canReturn && !primaryAction && (
-                    <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'return' })}>
-                      <Undo2 className="size-3.5" /> Return Order
-                    </DropdownMenuItem>
-                  )}
-                  {!primaryAction && canCancel && <Separator className="my-1" />}
-                  <DropdownMenuItem onClick={handleDownloadInvoice}>
-                    <FileText className="size-3.5" /> Invoice
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleDownloadReceipt}>
-                    <Receipt className="size-3.5" /> Receipt
-                  </DropdownMenuItem>
-                  {['SHIPPED', 'DELIVERED'].includes(order.status) && (
-                    <DropdownMenuItem onClick={handleDownloadShippingLabel}>
-                      <Truck className="size-3.5" /> Label
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
+              {canReturn && (
+                <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'return' })}>
+                  <Undo2 className="size-3.5" /> Return Order
+                </DropdownMenuItem>
+              )}
+              <Separator className="my-1" />
+              <DropdownMenuItem onClick={handleDownloadInvoice}>
+                <FileText className="size-3.5" /> Invoice
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleDownloadReceipt}>
+                <Receipt className="size-3.5" /> Receipt
+              </DropdownMenuItem>
+              {['SHIPPED', 'DELIVERED'].includes(order.status) && (
+                <DropdownMenuItem onClick={handleDownloadShippingLabel}>
+                  <Truck className="size-3.5" /> Label
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {/* Tab bar */}
-      <div className="flex shrink-0 border-t border-b border-border/50 bg-card px-4 sm:px-6 lg:px-8">
-        {[
-          { key: 'general' as const, label: 'General', icon: FileText },
-          { key: 'agent' as const, label: 'Agent', icon: UserCheck },
-          { key: 'delivery' as const, label: 'Delivery', icon: Truck },
-          { key: 'payments' as const, label: 'Payments', icon: WalletIcon },
-        ].map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key)}
-            role="tab"
-            aria-selected={activeTab === key}
-            className={cn(
-              'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-colors',
-              activeTab === key ? 'bg-brand-green/10 text-brand-green-deep' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            )}
-          >
-            <Icon size={20} /> {label}
-          </button>
-        ))}
+      <hr className="border-border mb-4" />
+
+      {/* Record header */}
+      <div className="flex items-start justify-between shrink-0 mb-4 py-3">
+        <div className="flex items-start gap-5">
+          <div className="flex size-14 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
+            <span className="text-xl font-bold">#</span>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-xl font-semibold text-foreground tracking-tight">{order.orderNumber}</h1>
+            <p className="text-xs text-muted-foreground font-medium">
+              {order.customerName}
+              {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
+                <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
+              )}
+            </p>
+          </div>
+        </div>
+        <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', statusMeta.color)}>
+          {statusMeta.label}
+        </Badge>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">
+        {tabs.map(tab => {
+          const isActive = activeTab === tab.key
+          const Icon = tab.icon
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={cn(
+                'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors',
+                isActive ? 'bg-brand-green/10 text-brand-green-deep' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
+            >
+              <Icon size={20} /> {tab.label}
+            </button>
+          )
+        })}
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 min-h-0 overflow-y-auto pb-4 px-4 sm:px-6 lg:px-8" role="tabpanel">
+      <div className="flex-1 min-h-0 flex flex-col">
         {activeTab === 'general' && (
-          <OrderGeneralTab order={order} productsById={productsById} />
+          <OrderGeneralTab order={order} productsById={productsById} orderCustomer={orderCustomer} navigate={navigate} />
         )}
         {activeTab === 'agent' && (
           <OrderAgentTab order={order} orderAgent={orderAgent} navigate={navigate} />

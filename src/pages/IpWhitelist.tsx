@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from '@/lib/toast'
-import { Monitor } from 'lucide-react'
+import { Monitor, ShieldOff } from 'lucide-react'
 import { PlusIcon, SearchIcon, Trash2Icon, ShieldCheckIcon, GlobeIcon, TerminalIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,6 +12,7 @@ import { SkeletonTable } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogHeader, DialogDescription } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
+import { cn } from '@/lib/utils'
 import { ipWhitelistService, type IpWhitelistEntry, type IpWhitelistConfig } from '../services/ipWhitelistService'
 import { userService } from '../services'
 import type { UserResponse } from '../types'
@@ -19,6 +20,8 @@ import type { UserResponse } from '../types'
 export default function IpWhitelist() {
   const [entries, setEntries] = useState<IpWhitelistEntry[]>([])
   const [config, setConfig] = useState<IpWhitelistConfig | null>(null)
+  const [whitelistEnabled, setWhitelistEnabled] = useState(true)
+  const [toggling, setToggling] = useState(false)
   const [admins, setAdmins] = useState<UserResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -32,12 +35,14 @@ export default function IpWhitelist() {
 
   const fetchEntries = useCallback(async () => {
     try {
-      const [entriesRes, configRes] = await Promise.all([
+      const [entriesRes, configRes, statusRes] = await Promise.all([
         ipWhitelistService.getAll(),
         ipWhitelistService.getConfig().catch(() => null),
+        ipWhitelistService.getStatus().catch(() => null),
       ])
       setEntries(entriesRes)
       setConfig(configRes)
+      if (statusRes) setWhitelistEnabled(statusRes.enabled)
     } catch {
       toast.error('Could not load IP whitelist entries.')
     } finally {
@@ -70,6 +75,26 @@ export default function IpWhitelist() {
         `${e.userEmail} ${e.ipAddress}`.toLowerCase().includes(search.toLowerCase())
       )
     : entries
+
+  const handleToggle = async () => {
+    setToggling(true)
+    try {
+      if (whitelistEnabled) {
+        await ipWhitelistService.disable()
+        setWhitelistEnabled(false)
+        toast.success('IP whitelist disabled — all IPs allowed')
+      } else {
+        await ipWhitelistService.enable()
+        setWhitelistEnabled(true)
+        toast.success('IP whitelist enabled')
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Could not toggle whitelist.')
+    } finally {
+      setToggling(false)
+    }
+  }
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -136,6 +161,32 @@ export default function IpWhitelist() {
           </CardContent>
         </Card>
       )}
+
+      {/* Global Toggle */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <ShieldCheckIcon className={cn('h-5 w-5 shrink-0', whitelistEnabled ? 'text-primary' : 'text-muted-foreground')} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground">IP Whitelist Enforcement</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {whitelistEnabled
+                  ? 'Admins are restricted to whitelisted IPs'
+                  : 'Disabled — all IPs are allowed'}
+              </p>
+            </div>
+            <Button
+              variant={whitelistEnabled ? 'destructive' : 'default'}
+              size="sm"
+              className="h-8 text-xs gap-1.5 shrink-0"
+              disabled={toggling}
+              onClick={handleToggle}
+            >
+              {toggling ? 'Updating…' : whitelistEnabled ? 'Disable' : 'Enable'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Copy IP commands */}
       <Card className="bg-muted/30">

@@ -321,6 +321,8 @@ export default function ProductDetailPage() {
               <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.price)}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Discount</dt>
               <dd className="text-sm text-foreground font-medium">{product.discountValue != null && product.discountType != null ? formatDiscount(product.discountType, product.discountValue) : <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Max Discount</dt>
+              <dd className="text-sm text-foreground font-medium">{product.maxDiscountValue != null && product.maxDiscountType != null ? formatDiscount(product.maxDiscountType, product.maxDiscountValue) : <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Effective Price</dt>
               <dd className="text-sm text-foreground font-bold tabular-nums">{currency(product.effectivePrice ?? product.price)}</dd>
             </dl>

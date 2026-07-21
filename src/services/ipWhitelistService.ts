@@ -30,6 +30,10 @@ function mapEntry(raw: Record<string, unknown>): IpWhitelistEntry {
   }
 }
 
+export interface WhitelistStatus {
+  enabled: boolean;
+}
+
 export const ipWhitelistService = {
   getAll: async (): Promise<IpWhitelistEntry[]> => {
     const response = await api.get('/ip-whitelist');
@@ -38,6 +42,21 @@ export const ipWhitelistService = {
 
   getConfig: async (): Promise<IpWhitelistConfig> => {
     const response = await api.get('/ip-whitelist/config');
+    return response.data.data;
+  },
+
+  getStatus: async (): Promise<WhitelistStatus> => {
+    const response = await api.get('/ip-whitelist/status');
+    return response.data.data;
+  },
+
+  enable: async (): Promise<WhitelistStatus> => {
+    const response = await api.put('/ip-whitelist/enable');
+    return response.data.data;
+  },
+
+  disable: async (): Promise<WhitelistStatus> => {
+    const response = await api.put('/ip-whitelist/disable');
     return response.data.data;
   },
 

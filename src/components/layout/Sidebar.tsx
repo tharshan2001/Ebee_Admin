@@ -294,20 +294,13 @@ export default function Sidebar() {
             })}
           </div>
 
-          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center gap-1">
+          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center">
             <button
               onClick={() => { navigate('/settings'); setSelectedSection(null) }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
               title="Settings"
             >
               <Settings className="w-5 h-5" strokeWidth={1.5} />
-            </button>
-            <button
-              onClick={handleLogout}
-              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
-              title="Log out"
-            >
-              <LogOut className="w-5 h-5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -346,6 +339,17 @@ export default function Sidebar() {
               )
             })}
           </nav>
+
+          {/* Logout */}
+          <div className="px-2.5 pb-4 border-t border-sidebar-border/50 pt-3">
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
+            >
+              <LogOut className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+              Log out
+            </button>
+          </div>
         </div>
       </div>
     </aside>

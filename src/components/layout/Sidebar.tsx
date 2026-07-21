@@ -280,7 +280,7 @@ export default function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
-        <div className="w-[80px] h-full bg-card/50 border-r border-border/50 flex flex-col py-4 items-center shrink-0">
+        <div className="w-[80px] h-full bg-card/50 border-r border-border/50 flex flex-col py-4 items-center shrink-0 relative z-50">
           <button onClick={() => navigate('/settings')} className="mb-5 shrink-0">
             <img src="/logo.png" alt="Ebee" className="w-9 h-9 rounded-lg object-cover" />
           </button>
@@ -338,7 +338,7 @@ export default function Sidebar() {
 
         {/* Sliding panel */}
         <div className={cn(
-          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-accent rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl',
+          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-accent rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl z-40',
           selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
           {/* Profile header */}

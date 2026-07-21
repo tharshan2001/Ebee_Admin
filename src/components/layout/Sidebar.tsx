@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, ChevronRight } from 'lucide-react'
 import { CreditCardIcon, WalletIcon, UserCogIcon, ShoppingCartIcon, MailIcon, RocketIcon, BoxesIcon, UsersIcon, UserCheckIcon, MapPinIcon, ShieldCheckIcon } from '@animateicons/react/lucide'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
-import { SidebarNav, type NavGroupData } from '@/components/ui/dashboard-sidebar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { profileService, type ProfileResponse } from '@/services/profileService'
 import type { Role } from '../../types'
 
 interface NavItem {
@@ -178,126 +179,186 @@ function useFilteredSections() {
     }))
 }
 
-function sectionsToNavGroups(sections: Section[]): NavGroupData[] {
-  return sections.map(section => {
-    const hasNestedItems = section.items.some(i => i.children && i.children.length > 0)
-    if (hasNestedItems) {
-      return {
-        heading: section.name,
-        items: section.items.map(item => {
-          if (item.children) {
-            return {
-              id: item.name,
-              title: item.name,
-              icon: item.icon,
-              children: item.children.map(child => ({
-                id: child.href,
-                title: child.name,
-                icon: child.icon,
-              })),
-            }
-          }
-          return {
-            id: item.href ?? item.name,
-            title: item.name,
-            icon: item.icon,
-          }
-        }),
-      }
+function flattenSectionItems(section: Section): { name: string; href: string; icon: React.ComponentType<{ className?: string }> }[] {
+  return section.items.flatMap(item => {
+    if (item.children) {
+      return item.children
     }
-    const flatItems = section.items.flatMap(item => {
-      if (item.children) {
-        return item.children.map(child => ({
-          id: child.href,
-          title: child.name,
-          icon: child.icon,
-        }))
-      }
-      return [{
-        id: item.href ?? item.name,
-        title: item.name,
-        icon: item.icon,
-      }]
-    })
-    return {
-      heading: section.name === 'Main' ? undefined : section.name,
-      items: flatItems,
-    }
+    return item.href ? [{ name: item.name, href: item.href, icon: item.icon }] : []
   })
 }
 
-export default function Sidebar({ collapsed, onToggleCollapse }: { collapsed: boolean; onToggleCollapse: () => void }) {
+export default function Sidebar() {
   const { user, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const sections = useFilteredSections()
+  const [selectedSection, setSelectedSection] = useState<string | null>(null)
+  const [profile, setProfile] = useState<ProfileResponse | null>(null)
+
+  useEffect(() => {
+    profileService.getProfile()
+      .then(setProfile)
+      .catch(() => {})
+  }, [])
+
+  const initials = profile
+    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
+    : user?.name?.charAt(0).toUpperCase() || 'A'
+
+  const displayName = profile
+    ? `${profile.firstName} ${profile.lastName}`
+    : user?.name || 'Admin'
 
   const handleLogout = async () => {
     await logout()
     window.location.href = '/login'
   }
 
-  const activeId = useMemo(() => {
+  const activeSection = useMemo(() => {
     for (const section of sections) {
       for (const item of section.items) {
         if (item.href) {
           if (item.href === '/') {
-            if (location.pathname === '/') return item.href
+            if (location.pathname === '/') return section.name
           } else if (location.pathname === item.href || location.pathname.startsWith(item.href + '/')) {
-            return item.href
+            return section.name
           }
         }
         if (item.children) {
           for (const child of item.children) {
             if (location.pathname === child.href || location.pathname.startsWith(child.href + '/')) {
-              return child.href
+              return section.name
             }
           }
         }
       }
     }
-    return '/'
+    return null
   }, [sections, location.pathname])
 
-  const navGroups = useMemo(() => sectionsToNavGroups(sections), [sections])
-
-  const bottomItems = [
-    { id: '/settings', title: 'Settings', icon: Settings, shortcut: '⌘,' },
-    { id: 'logout', title: 'Log out', icon: LogOut },
-  ]
-
-  const handleSelect = (id: string) => {
-    if (id === 'logout') {
-      handleLogout()
-      return
+  useEffect(() => {
+    if (activeSection) {
+      setSelectedSection(activeSection)
     }
-    if (id.startsWith('/')) {
-      navigate(id)
-    }
+  }, [activeSection])
+
+  useEffect(() => {
+    setSelectedSection(null)
+  }, [location.pathname])
+
+  const handleSectionClick = (sectionName: string) => {
+    setSelectedSection(prev => prev === sectionName ? null : sectionName)
   }
 
+  const handleItemClick = (href: string) => {
+    navigate(href)
+    setSelectedSection(null)
+  }
+
+  const currentSection = sections.find(s => s.name === selectedSection)
+  const currentItems = currentSection ? flattenSectionItems(currentSection) : []
+
   return (
-    <aside className={cn('fixed inset-y-0 left-0 z-50 transition-all duration-[400ms]', collapsed ? 'w-[80px]' : 'w-[260px]')}>
+    <aside className="fixed inset-y-0 left-0 z-50 w-[80px]">
       <div className="relative h-full bg-card/50 border-r border-border/50 rounded-tr-lg overflow-hidden">
         <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-transparent via-black/15 to-transparent backdrop-blur-[2px] pointer-events-none z-20" />
-        <SidebarNav
-          activeId={activeId}
-          onSelect={handleSelect}
-          navGroups={navGroups}
-          bottomItems={bottomItems}
-          collapsed={collapsed}
-          onToggleCollapse={onToggleCollapse}
-        />
-        <button
-          onClick={onToggleCollapse}
-          className={cn(
-            'absolute top-3 z-30 w-9 h-9 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-primary/10 hover:text-primary',
-            collapsed ? 'left-1/2 -translate-x-1/2' : 'right-3'
-          )}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? <PanelLeftOpen className="w-4 h-4" strokeWidth={1.5} /> : <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />}
-        </button>
+        
+        {/* Left column - icon bar */}
+        <div className="flex flex-col w-[80px] h-full py-4 items-center">
+          <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm mb-5">
+            {initials}
+          </div>
+
+          <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
+            {sections.map((section, idx) => {
+              const Icon = section.icon
+              const isActive = activeSection === section.name
+              return (
+                <div key={idx} className="flex flex-col items-center">
+                  {idx > 0 && (
+                    <div className="w-6 border-t border-border/40 my-1.5" />
+                  )}
+                  <button
+                    onClick={() => handleSectionClick(section.name)}
+                    className={cn(
+                      'w-11 h-11 grid place-items-center rounded-lg transition-colors',
+                      isActive
+                        ? 'bg-primary/8 text-primary font-medium'
+                        : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
+                    )}
+                    title={section.name}
+                  >
+                    <Icon className="w-5 h-5" strokeWidth={1.5} />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center">
+            <button
+              onClick={handleLogout}
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
+              title="Log out"
+            >
+              <LogOut className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+          </div>
+        </div>
+
+        {/* Right column - sliding panel */}
+        <div className="absolute left-[80px] top-0 bottom-0 right-0 overflow-hidden">
+          <div className={cn(
+            'absolute inset-1.5 left-0.5 rounded-xl bg-sidebar-accent flex flex-col overflow-y-auto transition-all duration-300',
+            selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 translate-x-[-8px] pointer-events-none'
+          )}>
+            {/* Profile header */}
+            <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0">
+              <div className="min-w-0 flex-1 mr-2">
+                <h2 className="text-sm font-semibold text-foreground truncate">{displayName}</h2>
+                <p className="text-xs text-muted-foreground truncate mt-0.5">{user?.email}</p>
+              </div>
+              <Avatar className="h-9 w-9 shrink-0">
+                <AvatarImage src={profile?.profilePictureUrl || undefined} />
+                <AvatarFallback className="bg-sidebar text-xs text-sidebar-foreground">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+            </div>
+            <div className="border-t border-sidebar-border/50 mx-4 mb-4" />
+
+            {/* Section label */}
+            <div className="px-4 pb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
+                {selectedSection}
+              </p>
+            </div>
+
+            {/* Nav items */}
+            <nav className="flex-1 px-2.5 pb-4 overflow-y-auto">
+              {currentItems.map(item => {
+                const Icon = item.icon
+                const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
+                return (
+                  <button
+                    key={item.href}
+                    onClick={() => handleItemClick(item.href)}
+                    className={cn(
+                      'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
+                      isActive
+                        ? 'bg-primary/8 text-primary font-medium'
+                        : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
+                    )}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+                    {item.name}
+                  </button>
+                )
+              })}
+            </nav>
+          </div>
+        </div>
       </div>
     </aside>
   )

@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock, FileText } from 'lucide-react'
+import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock, FileText, Tag } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -239,7 +240,7 @@ export default function ProductDetailPage() {
             <p className="text-xs text-muted-foreground font-medium">{product.itemCode} <span className="text-muted-foreground/40 mx-1.5">-</span> {product.category}</p>
           </div>
         </div>
-        <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-medium ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
+        <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive')}>
           {product.isActive ? 'Active' : 'Inactive'}
         </Badge>
       </div>
@@ -253,11 +254,10 @@ export default function ProductDetailPage() {
             <button
               key={tab.key}
               onClick={() => setSearchParams({ tab: tab.key })}
-              className={`flex-1 flex items-center justify-center py-2 rounded-lg transition-colors ${
-                isActive
-                  ? 'text-brand-green-deep bg-brand-green/10'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              }`}
+              className={cn(
+                'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors',
+                isActive ? 'text-brand-green-deep bg-brand-green/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
             >
               {Icon ? <Icon size={22} /> : <span className="text-sm font-medium">{tab.label}</span>}
             </button>
@@ -271,6 +271,9 @@ export default function ProductDetailPage() {
         {activeTab === 'basic' && (
           <div className="flex-1 overflow-y-auto pb-4">
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+                <FileText className="h-3 w-3" /> Product Information
+              </dt>
               <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
               <dd className="text-sm text-foreground font-medium">{product.name}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Item Code</dt>
@@ -281,7 +284,7 @@ export default function ProductDetailPage() {
               <dd className="text-sm text-foreground leading-relaxed">{product.description || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
               <dd>
-                <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-semibold ${product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}`}>
+                <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-semibold', product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive')}>
                   {product.isActive ? 'Active' : 'Inactive'}
                 </Badge>
               </dd>
@@ -290,7 +293,9 @@ export default function ProductDetailPage() {
               <>
                 <hr className="border-border mx-5" />
                 <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-3.5 px-5 py-4">
-                  <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Specifications</dt>
+                  <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+                    <Tag className="h-3 w-3" /> Specifications
+                  </dt>
                   {sortedSpecs.map((spec, i) => (
                     <div key={i} className="contents">
                       <dt className="text-sm font-medium text-muted-foreground self-center">{spec.key}</dt>
@@ -307,6 +312,9 @@ export default function ProductDetailPage() {
         {activeTab === 'pricing' && (
           <div className="flex-1 overflow-y-auto pb-4">
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+                <Wallet2 className="h-3 w-3" /> Pricing Details
+              </dt>
               <dt className="text-sm font-medium text-muted-foreground self-center">Cost Price</dt>
               <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.costPrice)}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Base Price</dt>
@@ -322,7 +330,12 @@ export default function ProductDetailPage() {
         {/* Inventory Details */}
         {activeTab === 'inventory-details' && (
           <div className="flex-1 overflow-y-auto pb-4">
-            <div className="grid grid-cols-4 gap-2 px-5 pt-5">
+            <div className="px-5 pt-5 pb-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <Boxes className="h-3 w-3" /> Inventory
+              </p>
+            </div>
+            <div className="grid grid-cols-4 gap-2 px-5">
               <Card>
                 <CardContent className="p-4 text-center">
                   <p className="text-2xl font-bold text-foreground">{inv?.quantity ?? 0}</p>
@@ -342,8 +355,8 @@ export default function ProductDetailPage() {
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className={`p-4 text-center ${inv?.isLowStock ? 'bg-destructive/5' : ''}`}>
-                  <p className={`text-2xl font-bold ${inv?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
+                <CardContent className={cn('p-4 text-center', inv?.isLowStock && 'bg-destructive/5')}>
+                  <p className={cn('text-2xl font-bold', inv?.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
                     {inv?.isLowStock ? 'Low' : 'OK'}
                   </p>
                   <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Status</p>
@@ -362,12 +375,17 @@ export default function ProductDetailPage() {
         {activeTab === 'cost-layers' && (
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 overflow-y-auto">
+              <div className="px-5 pt-5 pb-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                  <SquareStack className="h-3 w-3" /> Cost Layers
+                </p>
+              </div>
               {stockLoading ? (
-                <div className="space-y-2 px-5 pt-5"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /></div>
+                <div className="space-y-2 px-5"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /></div>
               ) : stockLayers.length === 0 ? (
-                <p className="text-sm text-muted-foreground px-5 pt-5">No cost layers yet</p>
+                <p className="text-sm text-muted-foreground px-5">No cost layers yet</p>
               ) : (
-                <div className="bg-card border border-border rounded-xl overflow-hidden mx-5 mt-5">
+                <div className="bg-card border border-border rounded-xl overflow-hidden mx-5">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="text-muted-foreground border-b">
@@ -388,7 +406,7 @@ export default function ProductDetailPage() {
                           <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost)}</td>
                           <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</td>
                           <td className="text-right py-2.5 px-5 tabular-nums text-muted-foreground">
-                            {new Date(layer.receivedAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(layer.receivedAt))}
                           </td>
                         </tr>
                       ))}
@@ -407,8 +425,13 @@ export default function ProductDetailPage() {
         {activeTab === 'stock-history' && (
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 overflow-y-auto">
+              <div className="px-5 pt-5 pb-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                  <History className="h-3 w-3" /> Stock History
+                </p>
+              </div>
               {stockLoading ? (
-                <div className="space-y-2 px-5 pt-5">
+                <div className="space-y-2 px-5">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Skeleton key={i} className="h-8 w-full rounded-xl" />
                   ))}
@@ -419,7 +442,7 @@ export default function ProductDetailPage() {
                   <p className="text-sm text-muted-foreground">No stock history yet</p>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-xl border border-border/50 mx-5 mt-5 mb-4">
+                <div className="overflow-hidden rounded-xl border border-border/50 mx-5">
                   <table className="w-full">
                     <tbody className="[&_tr:last-child]:border-0">
                       {stockHistory.map((movement) => {
@@ -428,7 +451,7 @@ export default function ProductDetailPage() {
                         return (
                           <tr key={movement.id} className="group border-b border-border/50 hover:bg-muted/30">
                             <td className="px-6 py-4 text-xs text-muted-foreground text-right shrink-0 w-[120px] whitespace-nowrap">
-                              {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
+                              {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(movement.createdAt))}
                             </td>
                             <td className={`px-6 py-4 text-sm font-semibold tabular-nums text-right ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
                               {isIn ? '+' : ''}{movement.quantityChange}
@@ -464,10 +487,13 @@ export default function ProductDetailPage() {
         {activeTab === 'timestamps' && (
           <div className="flex-1 overflow-y-auto pb-4">
             <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
+              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+                <Clock className="h-3 w-3" /> Timestamps
+              </dt>
               <dt className="text-sm font-medium text-muted-foreground self-center">Created</dt>
-              <dd className="text-sm text-foreground font-medium">{new Date(product.createdAt).toLocaleString()}</dd>
+              <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(product.createdAt))}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Updated</dt>
-              <dd className="text-sm text-foreground font-medium">{new Date(product.updatedAt).toLocaleString()}</dd>
+              <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(product.updatedAt))}</dd>
             </dl>
           </div>
         )}

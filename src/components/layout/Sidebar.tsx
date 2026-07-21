@@ -4,6 +4,8 @@ import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, 
 import { CreditCardIcon, WalletIcon, UserCogIcon, ShoppingCartIcon, MailIcon, RocketIcon, BoxesIcon, UsersIcon, UserCheckIcon, MapPinIcon, ShieldCheckIcon } from '@animateicons/react/lucide'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { profileService, type ProfileResponse } from '@/services/profileService'
 import type { Role } from '../../types'
 
 interface NavItem {
@@ -192,6 +194,21 @@ export default function Sidebar() {
   const navigate = useNavigate()
   const sections = useFilteredSections()
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
+  const [profile, setProfile] = useState<ProfileResponse | null>(null)
+
+  useEffect(() => {
+    profileService.getProfile()
+      .then(setProfile)
+      .catch(() => {})
+  }, [])
+
+  const initials = profile
+    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
+    : user?.name?.charAt(0).toUpperCase() || 'A'
+
+  const displayName = profile
+    ? `${profile.firstName} ${profile.lastName}`
+    : user?.name || 'Admin'
 
   const handleLogout = async () => {
     await logout()
@@ -324,6 +341,21 @@ export default function Sidebar() {
           'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-accent rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl',
           selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
+          {/* Profile header */}
+          <div className="flex items-center gap-3 px-4 pt-5 pb-4 shrink-0">
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarImage src={profile?.profilePictureUrl || undefined} />
+              <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
+              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+            </div>
+          </div>
+          <div className="border-t border-sidebar-border/50 mx-4 mb-2" />
+
           {/* Section label */}
           <div className="px-4 pt-5 pb-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">

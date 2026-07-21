@@ -9,6 +9,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MetricCard } from '@/components/ui/metric-card'
@@ -16,7 +17,8 @@ import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { toast } from '@/lib/toast'
 import type { AxiosError } from 'axios'
 import { customerService, type CustomerResponse, type CustomerPaymentResponse } from '../services/customerService'
-import { orderService, type OrderResponse } from '../services/orderService'
+import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
+import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const pageTransition = {
@@ -51,8 +53,7 @@ export default function CustomerDues() {
   const [savingLimit, setSavingLimit] = useState(false)
   const [payingOrder, setPayingOrder] = useState<OrderResponse | null>(null)
   const [showSinglePayment, setShowSinglePayment] = useState(false)
-  const [singleAmount, setSingleAmount] = useState('')
-  const [singleSaving, setSingleSaving] = useState(false)
+  const [payAllMethod, setPayAllMethod] = useState<PaymentMethod>('CASH')
 
   useEffect(() => {
     loadCustomers()
@@ -125,7 +126,7 @@ export default function CustomerDues() {
     }
     setPaymentSaving(true)
     try {
-      const result = await customerService.recordCustomerPayment(selectedCustomer.id, amount)
+      const result = await customerService.recordCustomerPayment(selectedCustomer.id, amount, payAllMethod)
       setPaymentResult(result)
       toast.success(`Payment of ${formatCurrency(amount)} recorded for ${selectedCustomer.firstName} ${selectedCustomer.lastName}`)
       loadCustomers()
@@ -140,20 +141,10 @@ export default function CustomerDues() {
     }
   }
 
-  const handlePayOrder = async () => {
+  const handlePayOrder = async (amount: number, method: PaymentMethod) => {
     if (!payingOrder) return
-    const amount = Number.parseFloat(singleAmount)
-    if (!amount || amount <= 0) {
-      toast.error('Enter a valid amount')
-      return
-    }
-    if (amount > payingOrder.outstandingBalance) {
-      toast.error('Amount exceeds order balance')
-      return
-    }
-    setSingleSaving(true)
     try {
-      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: 'CASH' })
+      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: method })
       toast.success(`Payment of ${formatCurrency(amount)} recorded for ${payingOrder.orderNumber}`)
       setShowSinglePayment(false)
       setPayingOrder(null)
@@ -164,8 +155,6 @@ export default function CustomerDues() {
       loadCustomers()
     } catch {
       toast.error("Couldn't record payment")
-    } finally {
-      setSingleSaving(false)
     }
   }
 
@@ -296,7 +285,6 @@ export default function CustomerDues() {
                     </Badge>
                     <Button size="sm" variant="outline" onClick={() => {
                       setPayingOrder(order)
-                      setSingleAmount(String(order.outstandingBalance))
                       setShowSinglePayment(true)
                     }}>
                       Pay
@@ -354,6 +342,20 @@ export default function CustomerDues() {
             <>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
+                  <Label htmlFor="payall-method" className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
+                  <Select value={payAllMethod} onValueChange={(v) => setPayAllMethod(v as PaymentMethod)}>
+                    <SelectTrigger id="payall-method" className="h-9 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CASH">Cash</SelectItem>
+                      <SelectItem value="COD">COD</SelectItem>
+                      <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                      <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="amount">Payment Amount</Label>
                   <Input
                     id="amount"
@@ -380,41 +382,17 @@ export default function CustomerDues() {
       </Dialog>
 
       {/* Per-Order Payment Dialog */}
-      <Dialog open={showSinglePayment} onOpenChange={(open) => {
-        if (!open) setPayingOrder(null)
-        setShowSinglePayment(open)
-      }}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Pay Order</DialogTitle>
-            <DialogDescription>
-              {payingOrder?.orderNumber} — Due: {formatCurrency(payingOrder?.outstandingBalance ?? 0)}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="singleAmount">Payment Amount</Label>
-              <Input
-                id="singleAmount"
-                type="number"
-                step="0.01"
-                min="0.01"
-                max={payingOrder?.outstandingBalance}
-                value={singleAmount}
-                onChange={e => setSingleAmount(e.target.value)}
-                placeholder="0.00"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSinglePayment(false)}>Cancel</Button>
-            <Button onClick={handlePayOrder} disabled={singleSaving}>
-              {singleSaving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-              Pay
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {payingOrder && (
+        <RecordPaymentDialog
+          open={showSinglePayment}
+          onOpenChange={(open) => {
+            if (!open) setPayingOrder(null)
+            setShowSinglePayment(open)
+          }}
+          order={payingOrder}
+          onRecordPayment={handlePayOrder}
+        />
+      )}
 
       {/* Credit Limit Dialog */}
       <Dialog open={showLimit} onOpenChange={setShowLimit}>

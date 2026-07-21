@@ -122,8 +122,8 @@ export const customerService = {
     return response.data.data ?? [];
   },
 
-  recordCustomerPayment: async (customerId: string, amount: number): Promise<CustomerPaymentResponse> => {
-    const response = await api.post<ApiResponse<CustomerPaymentResponse>>(`/customers/${customerId}/payment`, { amount });
+  recordCustomerPayment: async (customerId: string, amount: number, paymentMethod: string): Promise<CustomerPaymentResponse> => {
+    const response = await api.post<ApiResponse<CustomerPaymentResponse>>(`/customers/${customerId}/payment`, { amount, paymentMethod });
     return response.data.data!;
   },
 

@@ -1,13 +1,12 @@
 import { useMemo } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { Calendar, Clipboard, Package, Phone, Mail, User, ChevronDown, Copy } from 'lucide-react'
+import { Calendar, Clipboard, Package, Phone, Mail, User, ChevronDown } from 'lucide-react'
 import type { OrderResponse, ProductResponse } from '../../services/orderService'
 import type { CustomerResponse } from '../../services/customerService'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { DiscountDetails } from '@/components/DiscountDetails'
-import { toast } from '@/lib/toast'
 
 interface OrderGeneralTabProps {
   order: OrderResponse
@@ -182,22 +181,20 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
           <>
             <dt className="text-sm font-medium text-muted-foreground self-start pt-0.5">Address</dt>
             <dd className="text-sm text-foreground font-medium">
-              <div className="space-y-0.5">
-                {addressFields.map(f => (
-                  <div key={f.label}>{f.value}</div>
-                ))}
-              </div>
-              <button
-                onClick={() => {
-                  const fullAddr = [customerName, customerPhone, ...addressFields.map(f => f.value)].filter(Boolean).join('\n')
-                  navigator.clipboard.writeText(fullAddr)
-                  toast.success('Address copied')
-                }}
-                className="text-xs text-muted-foreground/60 hover:text-foreground transition-colors flex items-center gap-1 mt-1"
-                aria-label="Copy address"
-              >
-                <Copy className="h-3 w-3" /> Copy
-              </button>
+              {(() => {
+                const street = addressFields.find(f => f.label === 'Street')?.value
+                const line2 = addressFields.find(f => f.label === 'Line 2')?.value
+                const city = addressFields.find(f => f.label === 'City')?.value
+                const district = addressFields.find(f => f.label === 'District')?.value
+                const postalCode = addressFields.find(f => f.label === 'Postal Code')?.value
+                const country = addressFields.find(f => f.label === 'Country')?.value
+                return (
+                  <>
+                    <p>{[street, line2].filter(Boolean).join(', ')}</p>
+                    <p className="text-muted-foreground">{city}{district ? `, ${district}` : ''}{postalCode ? ` ${postalCode}` : ''}{country ? `, ${country}` : ''}</p>
+                  </>
+                )
+              })()}
             </dd>
           </>
         )}

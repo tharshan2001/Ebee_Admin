@@ -1,6 +1,4 @@
-import { Copy, ExternalLink, Phone, Truck } from 'lucide-react'
-import { UserCheck } from 'lucide-react'
-import { toast } from '@/lib/toast'
+import { ExternalLink, Phone, Truck, UserCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import type { OrderResponse, DriverResponse } from '../../services/orderService'
@@ -62,22 +60,20 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
           <>
             <dt className="text-sm font-medium text-muted-foreground self-start pt-0.5">Address</dt>
             <dd className="text-sm text-foreground font-medium">
-              <div className="space-y-0.5">
-                {addressFields.map(f => (
-                  <div key={f.label}>{f.value}</div>
-                ))}
-              </div>
-              <button
-                onClick={() => {
-                  const fullAddr = [order.customerName, order.customerPhone, ...addressFields.map(f => f.value)].filter(Boolean).join('\n')
-                  navigator.clipboard.writeText(fullAddr)
-                  toast.success('Address copied')
-                }}
-                className="text-xs text-muted-foreground/60 hover:text-foreground transition-colors flex items-center gap-1 mt-1"
-                aria-label="Copy address"
-              >
-                <Copy className="h-3 w-3" /> Copy
-              </button>
+              {(() => {
+                const street = addressFields.find(f => f.label === 'Street')?.value
+                const line2 = addressFields.find(f => f.label === 'Line 2')?.value
+                const city = addressFields.find(f => f.label === 'City')?.value
+                const district = addressFields.find(f => f.label === 'District')?.value
+                const postalCode = addressFields.find(f => f.label === 'Postal Code')?.value
+                const country = addressFields.find(f => f.label === 'Country')?.value
+                return (
+                  <>
+                    <p>{[street, line2].filter(Boolean).join(', ')}</p>
+                    <p className="text-muted-foreground">{city}{district ? `, ${district}` : ''}{postalCode ? ` ${postalCode}` : ''}{country ? `, ${country}` : ''}</p>
+                  </>
+                )
+              })()}
             </dd>
           </>
         )}

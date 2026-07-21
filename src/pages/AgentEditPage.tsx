@@ -65,7 +65,7 @@ export default function AgentEditPage() {
         bankAccountNumber: a.bankAccountNumber || '',
       })
     }).catch(() => {
-      if (!cancelled) toast.error('Agent not found')
+      if (!cancelled) toast.error("Couldn't find agent")
       navigate('/agents', { replace: true })
     }).finally(() => {
       if (!cancelled) setLoading(false)
@@ -108,7 +108,7 @@ export default function AgentEditPage() {
       navigate(`/agents/${id}`, { replace: true })
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update agent')
+      toast.error(axiosErr.response?.data?.message || "Couldn't update agent")
     } finally {
       setSubmitting(false)
     }

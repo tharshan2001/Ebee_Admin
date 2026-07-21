@@ -78,7 +78,7 @@ export default function Delivery() {
       const data = await deliveryService.getDeliveries()
       setDeliveries(data)
     } catch {
-      toast.error('Could not load deliveries.')
+      toast.error("Couldn't load deliveries")
     } finally {
       setLoading(false)
     }
@@ -92,7 +92,7 @@ export default function Delivery() {
         const data = await deliveryService.getDeliveries()
         if (!cancelled) setDeliveries(data)
       } catch {
-        if (!cancelled) toast.error('Could not load deliveries.')
+        if (!cancelled) toast.error("Couldn't load deliveries")
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -141,7 +141,7 @@ export default function Delivery() {
       setSelectedDriverId('')
       setShowAssignDialog(true)
     } catch {
-      toast.error('Could not load available drivers.')
+      toast.error("Couldn't load drivers")
     }
   }
 
@@ -156,7 +156,7 @@ export default function Delivery() {
       fetchDeliveries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not assign driver.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't assign driver")
     } finally {
       setAssigning(false)
     }
@@ -171,7 +171,7 @@ export default function Delivery() {
       fetchDeliveries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not update status.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't update status")
     }
   }
 

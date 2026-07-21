@@ -192,7 +192,7 @@ export default function Orders() {
           .catch(() => {
             if (searchId === agentSearchIdRef.current) {
               setSearchedAgents([]);
-              toast.error('Agent search failed');
+              toast.error("Couldn't search agents");
             }
           })
           .finally(() => {
@@ -219,7 +219,7 @@ export default function Orders() {
           .catch(() => {
             if (searchId === customerSearchIdRef.current) {
               setSearchedCustomers([]);
-              toast.error('Customer search failed');
+              toast.error("Couldn't search customers");
             }
           })
           .finally(() => {
@@ -248,7 +248,7 @@ export default function Orders() {
             .catch(() => {
               if (batchId === productSearchIdRef.current) {
                 setSearchedProducts(prev => ({ ...prev, [idx]: [] }));
-                toast.error('Product search failed');
+                toast.error("Couldn't search products");
               }
             })
             .finally(() => {
@@ -326,7 +326,7 @@ export default function Orders() {
     } catch (err) {
       if (fetchId !== fetchOrdersIdRef.current) return;
       console.error('Failed to load orders:', err);
-      toast.error('Could not load orders.');
+      toast.error("Couldn't load orders");
     } finally {
       if (fetchId === fetchOrdersIdRef.current) {
         setLoading(false);
@@ -374,7 +374,7 @@ export default function Orders() {
       setOutOfStockCount(productsData.filter(p => (p.inventory?.availableQuantity || 0) === 0).length);
     } catch (err) {
       console.error('Failed to load order form data:', err);
-      toast.error('Failed to load order form data. Please try again.');
+      toast.error("Couldn't load order form");
     }
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
@@ -497,7 +497,7 @@ export default function Orders() {
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      toast.error('Please fix the errors highlighted below');
+      toast.error('Fix errors highlighted below');
       return;
     }
     setFieldErrors({});
@@ -550,7 +550,7 @@ export default function Orders() {
       if (orderConfirm.action === 'status' && orderConfirm.status) {
         await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
-        toast.success(`Order status updated to ${orderConfirm.status}`);
+        toast.success(`Status → ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
         await orderService.cancelOrder(orderConfirm.orderId);
         fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
@@ -939,7 +939,7 @@ export default function Orders() {
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {orderConfirm.action === 'cancel'
-                  ? 'Are you sure you want to cancel this order?'
+                  ? 'Cancel this order? This cannot be undone.'
                   : `Change order status to ${orderConfirm.status}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>

@@ -169,9 +169,9 @@ export default function PurchaseOrderNew() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!supplierId) { toast.error('Please select a supplier'); return }
+    if (!supplierId) { toast.error('Select a supplier'); return }
     const validItems = lineItems.filter(i => i.productId && i.quantity > 0 && i.unitPrice > 0)
-    if (validItems.length === 0) { toast.error('Please add at least one item'); return }
+    if (validItems.length === 0) { toast.error('Add at least one item'); return }
 
     setSubmitting(true)
     try {
@@ -196,7 +196,7 @@ export default function PurchaseOrderNew() {
       navigate('/purchase-orders', { replace: true })
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || (isEditing ? 'Failed to update purchase order' : 'Failed to create purchase order'))
+      toast.error(axiosErr.response?.data?.message || (isEditing ? "Couldn't update order" : "Couldn't create order"))
     } finally {
       setSubmitting(false)
     }

@@ -37,7 +37,7 @@ export default function AdminManagement() {
       const res = await userService.getUsersByRole('ADMIN')
       setAdmins(res)
     } catch {
-      toast.error('Could not load admin users.')
+      toast.error("Couldn't load admin users")
     } finally {
       setLoading(false)
     }
@@ -64,7 +64,7 @@ export default function AdminManagement() {
       fetchAdmins()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not create admin.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't create admin")
     } finally {
       setCreating(false)
     }
@@ -98,7 +98,7 @@ export default function AdminManagement() {
       fetchAdmins()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not update admin.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't update admin")
     } finally {
       setCreating(false)
     }
@@ -119,7 +119,7 @@ export default function AdminManagement() {
       fetchAdmins()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not update admin status.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't update admin status")
     } finally {
       setDeactivating(false)
     }
@@ -310,7 +310,7 @@ export default function AdminManagement() {
               {deactivatingAdmin?.status === 'active' ? 'Deactivate' : 'Activate'} Admin
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to {deactivatingAdmin?.status === 'active' ? 'deactivate' : 'activate'} <strong>{deactivatingAdmin?.name}</strong>?
+              {deactivatingAdmin?.status === 'active' ? 'Deactivate' : 'Activate'} <strong>{deactivatingAdmin?.name}</strong>?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

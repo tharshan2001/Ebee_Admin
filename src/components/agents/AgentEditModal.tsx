@@ -87,7 +87,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
       onClose()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update agent')
+      toast.error(axiosErr.response?.data?.message || "Couldn't update agent")
     } finally {
       setLoading(false)
     }

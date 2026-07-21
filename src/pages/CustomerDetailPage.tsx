@@ -30,7 +30,7 @@ export default function CustomerDetailPage() {
     customerService.getCustomerById(id)
       .then(setCustomer)
       .catch(() => {
-        toast.error('Failed to load customer')
+        toast.error("Couldn't load customer")
         navigate('/customers', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -119,6 +119,8 @@ export default function CustomerDetailPage() {
               <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
                 <UserIcon className="h-3 w-3" /> Personal Information
               </dt>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Customer Code</dt>
+              <dd className="text-sm text-foreground font-medium font-mono tracking-wider">{customer.customerCode}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">First Name</dt>
               <dd className="text-sm text-foreground font-medium">{customer.firstName}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Last Name</dt>

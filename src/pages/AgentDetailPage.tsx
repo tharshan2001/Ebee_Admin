@@ -33,7 +33,7 @@ export default function AgentDetailPage() {
     agentService.getAgentById(id)
       .then(setAgent)
       .catch(() => {
-        toast.error('Failed to load agent')
+        toast.error("Couldn't load agent")
         navigate('/agents', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -44,7 +44,7 @@ export default function AgentDetailPage() {
     try {
       if (agentConfirm.action === 'reset-password') {
         await agentService.resetPassword(agentConfirm.agent.id)
-        toast.success(`Password reset for ${agentConfirm.agent.agentCode}. New password sent to email.`)
+        toast.success(`${agentConfirm.agent.agentCode} password reset`)
       } else {
         const updated = agentConfirm.action === 'deactivate'
           ? await agentService.deactivateAgent(agentConfirm.agent.id)
@@ -53,7 +53,7 @@ export default function AgentDetailPage() {
         toast.success(`${updated.agentCode} ${agentConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`)
       }
     } catch {
-      toast.error(`Failed to ${agentConfirm.action === 'reset-password' ? 'reset password' : agentConfirm.action + ' agent'}`)
+      toast.error(`Couldn't ${agentConfirm.action === 'reset-password' ? 'reset password' : agentConfirm.action + ' agent'}`)
     } finally {
       setAgentConfirm(null)
     }
@@ -298,10 +298,10 @@ export default function AgentDetailPage() {
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {agentConfirm.action === 'reset-password'
-                  ? `Reset password for ${agentConfirm.agent.agentCode}? The new password will be sent to their email.`
+                  ? `New password will be sent to ${agentConfirm.agent.agentCode}'s email.`
                   : agentConfirm.action === 'deactivate'
-                    ? `Are you sure you want to deactivate agent ${agentConfirm.agent.agentCode}?`
-                    : `Are you sure you want to activate agent ${agentConfirm.agent.agentCode}?`}
+                    ? `Deactivate ${agentConfirm.agent.agentCode}?`
+                    : `Activate ${agentConfirm.agent.agentCode}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

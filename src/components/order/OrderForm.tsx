@@ -423,7 +423,7 @@ export default function OrderForm({
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
-      toast.error('Please fix the errors highlighted below')
+      toast.error('Fix errors highlighted below')
       return
     }
     setFieldErrors({})

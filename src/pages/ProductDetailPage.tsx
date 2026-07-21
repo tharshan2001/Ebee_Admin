@@ -114,7 +114,7 @@ export default function ProductDetailPage() {
         toast.success('Stock reserved')
       } else if (stockAdjust.movementType === 'RELEASE') {
         await productService.releaseReservedStock(id, qty)
-        toast.success('Reserved stock released')
+        toast.success('Reservation released')
       } else {
         const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty
         await productService.adjustStock({
@@ -140,7 +140,7 @@ export default function ProductDetailPage() {
       setShowStockModal(false)
       setStockAdjust({ quantity: '', movementType: 'IN', notes: '' })
     } catch {
-      toast.error('Failed to update stock')
+      toast.error("Couldn't update stock")
     } finally {
       setStockAdjusting(false)
     }
@@ -152,7 +152,7 @@ export default function ProductDetailPage() {
     productService.getProductById(id)
       .then(setProduct)
       .catch(() => {
-        toast.error('Failed to load product')
+        toast.error("Couldn't load product")
         navigate('/products', { replace: true })
       })
       .finally(() => setLoading(false))

@@ -67,7 +67,7 @@ export default function Drivers() {
         const data = await driverService.getAllDrivers()
         setDrivers(data)
       } catch {
-        toast.error('Could not load drivers.')
+        toast.error("Couldn't load drivers")
       } finally {
         setLoading(false)
       }
@@ -127,7 +127,7 @@ export default function Drivers() {
     e.preventDefault()
     if (submitting) return
     if (formData.phoneNumber.trim() && !/^0\d{9}$/.test(formData.phoneNumber.trim())) {
-      toast.error('Phone number must be 10 digits starting with 0')
+      toast.error('Phone must be 10 digits')
       return
     }
     setSubmitting(true)
@@ -154,7 +154,7 @@ export default function Drivers() {
     e.preventDefault()
     if (!selectedDriver || submitting) return
     if (editForm.phoneNumber.trim() && !/^0\d{9}$/.test(editForm.phoneNumber.trim())) {
-      toast.error('Phone number must be 10 digits starting with 0')
+      toast.error('Phone must be 10 digits')
       return
     }
     setSubmitting(true)

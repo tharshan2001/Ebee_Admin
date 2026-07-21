@@ -77,7 +77,7 @@ export default function AgentApplications() {
       const data = await agentApplicationService.getAll()
       setApplications(data)
     } catch {
-      toast.error('Could not load applications.')
+      toast.error("Couldn't load applications")
     } finally {
       setLoading(false)
     }
@@ -113,7 +113,7 @@ export default function AgentApplications() {
         closeModal()
       }
     } catch {
-      toast.error('Failed to delete application')
+      toast.error("Couldn't delete application")
     } finally {
       setDeleting(false)
     }
@@ -379,9 +379,8 @@ export default function AgentApplications() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Application</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete the application from{' '}
+              Delete application from{' '}
               <span className="font-medium">{deleteTarget?.firstName} {deleteTarget?.lastName}</span>?
-              This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

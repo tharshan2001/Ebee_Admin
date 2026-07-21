@@ -73,7 +73,7 @@ export default function Suppliers() {
       setTotalPages(pageData.totalPages)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to load suppliers')
+      toast.error(axiosErr.response?.data?.message || "Couldn't load suppliers")
     } finally {
       setLoading(false)
     }
@@ -131,7 +131,7 @@ export default function Suppliers() {
       await loadSuppliers()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to save supplier')
+      toast.error(axiosErr.response?.data?.message || "Couldn't save supplier")
     } finally {
       setSaving(false)
     }
@@ -147,7 +147,7 @@ export default function Suppliers() {
       await loadSuppliers()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to deactivate supplier')
+      toast.error(axiosErr.response?.data?.message || "Couldn't deactivate supplier")
     } finally {
       setDeactivating(false)
     }

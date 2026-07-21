@@ -229,7 +229,7 @@ export default function ProductList() {
       setTotalPagesState(pageData.totalPages);
     } catch (error) {
       console.error('Failed to delete product:', error);
-      toast.error('Could not delete product.');
+      toast.error("Couldn't delete product");
     }
   };
 
@@ -274,7 +274,7 @@ export default function ProductList() {
       setTotalPagesState(pageData.totalPages);
     } catch (error) {
       console.error('Failed:', error);
-      toast.error('Failed to update stock. Please try again.');
+      toast.error("Couldn't update stock");
     } finally {
       setStockAdjusting(false);
     }
@@ -635,7 +635,7 @@ export default function ProductList() {
                             const updated = await productService.activateProduct(product.id);
                             setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
                             toast.success(`\u201C${updated.name}\u201D activated`);
-                          } catch { toast.error('Could not activate product.'); }
+                          } catch { toast.error("Couldn't activate product"); }
                         }} className="text-emerald-600 hover:text-emerald-700">
                           <CheckCircle2 className="size-3.5" />
                         </Button>
@@ -735,8 +735,8 @@ export default function ProductList() {
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {productConfirm.action === 'deactivate'
-                  ? `Are you sure you want to deactivate \u201C${productConfirm.product.name}\u201D?`
-                  : `Are you sure you want to activate \u201C${productConfirm.product.name}\u201D?`}
+                  ? `Deactivate \u201C${productConfirm.product.name}\u201D?`
+                  : `Activate \u201C${productConfirm.product.name}\u201D?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -754,7 +754,7 @@ export default function ProductList() {
                   setSelectedProduct(updated);
                   toast.success(`\u201C${updated.name}\u201D ${productConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);
                 } catch {
-                  toast.error(`Failed to ${productConfirm.action} product`);
+                  toast.error(`Couldn't ${productConfirm.action} product`);
                 } finally {
                   setProductConfirm(null);
                 }

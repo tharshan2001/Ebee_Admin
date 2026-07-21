@@ -85,7 +85,7 @@ export default function PurchaseOrders() {
       setTotalPages(pageData.totalPages)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to load purchase orders')
+      toast.error(axiosErr.response?.data?.message || "Couldn't load purchase orders")
     } finally {
       setLoading(false)
     }

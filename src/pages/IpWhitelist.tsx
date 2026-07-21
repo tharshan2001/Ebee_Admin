@@ -44,7 +44,7 @@ export default function IpWhitelist() {
       setConfig(configRes)
       if (statusRes) setWhitelistEnabled(statusRes.enabled)
     } catch {
-      toast.error('Could not load IP whitelist entries.')
+      toast.error("Couldn't load whitelist")
     } finally {
       setLoading(false)
     }
@@ -90,7 +90,7 @@ export default function IpWhitelist() {
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not toggle whitelist.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't toggle whitelist")
     } finally {
       setToggling(false)
     }
@@ -108,7 +108,7 @@ export default function IpWhitelist() {
       fetchEntries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not add IP entry.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't add IP entry")
     } finally {
       setAdding(false)
     }
@@ -124,7 +124,7 @@ export default function IpWhitelist() {
       fetchEntries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not remove IP entry.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't remove IP entry")
     } finally {
       setRemoving(false)
     }
@@ -345,7 +345,7 @@ export default function IpWhitelist() {
           <AlertDialogHeader>
             <AlertDialogTitle>Remove IP from Whitelist</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove <strong>{removingEntry?.ipAddress}</strong> from <strong>{removingEntry?.userEmail}</strong>{'’'}s whitelist?
+              Remove <strong>{removingEntry?.ipAddress}</strong> from whitelist?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

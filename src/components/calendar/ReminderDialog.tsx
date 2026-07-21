@@ -69,11 +69,11 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
 
   const handleSave = async () => {
     if (!title.trim()) {
-      toast.error('Title is required')
+      toast.error('Title required')
       return
     }
     if (!reminderDate) {
-      toast.error('Date is required')
+      toast.error('Date required')
       return
     }
 
@@ -104,7 +104,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
         err && typeof err === 'object' && 'response' in err
           ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined
-      toast.error(msg || 'Could not save reminder.')
+      toast.error(msg || "Couldn't save reminder")
     } finally {
       setSaving(false)
     }
@@ -119,7 +119,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
       onOpenChange(false)
       onSaved()
     } catch {
-      toast.error('Could not delete reminder.')
+      toast.error("Couldn't delete reminder")
     } finally {
       setDeleting(false)
     }
@@ -134,7 +134,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
       onOpenChange(false)
       onSaved()
     } catch {
-      toast.error('Could not complete reminder.')
+      toast.error("Couldn't complete reminder")
     } finally {
       setSaving(false)
     }

@@ -103,7 +103,7 @@ export default function Messaging() {
       setTotalPages(data.totalPages)
       setTotalElements(data.totalElements)
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not load messages.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't load messages")
     } finally {
       setLoading(false)
     }
@@ -122,7 +122,7 @@ export default function Messaging() {
       setAgents(agentData)
       setCustomers(customerData)
     } catch {
-      toast.error('Could not load recipients.')
+      toast.error("Couldn't load recipients")
     } finally {
       setLoadingOptions(false)
     }
@@ -151,13 +151,13 @@ export default function Messaging() {
   const handleSend = async () => {
     if (!subject.trim() || !body.trim()) return
     if (targetType.startsWith('SELECTED_') && selectedRecipientIds.length === 0) {
-      toast.error('Please select at least one recipient')
+      toast.error('Select at least one recipient')
       return
     }
     if (targetType === 'MANUAL_ENTRY') {
       const valid = manualRecipients.filter(r => r.phoneNumber.trim())
       if (valid.length === 0) {
-        toast.error('Please add at least one recipient with a phone number')
+        toast.error('Need a recipient with a phone number')
         return
       }
     }
@@ -177,7 +177,7 @@ export default function Messaging() {
       loadMessages(0)
       setPage(0)
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not send message.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't send message")
     } finally {
       setSending(false)
     }
@@ -193,7 +193,7 @@ export default function Messaging() {
       const data = await messageService.getDetail(id, 0, RECIPIENTS_PER_PAGE)
       setDetail(data)
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not load message.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't load message")
       setView('list')
     } finally {
       setDetailLoading(false)
@@ -209,7 +209,7 @@ export default function Messaging() {
       const data = await messageService.getDetail(selectedMessageId, newPage, RECIPIENTS_PER_PAGE)
       setDetail(data)
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Could not load recipients.')
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't load recipients")
     } finally {
       setDetailLoading(false)
     }

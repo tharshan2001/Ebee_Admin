@@ -22,9 +22,9 @@ export default function OrderConfirmDialog({ state, onOpenChange, onConfirm }: O
             </AlertDialogTitle>
             <AlertDialogDescription>
               {state.action === 'cancel'
-                ? 'Are you sure you want to cancel this order?'
+                ? 'Cancel this order? This cannot be undone.'
                 : state.action === 'return'
-                  ? 'Are you sure you want to return this order? A refund will be processed.'
+                  ? 'Return this order? A refund will be processed.'
                   : `Change order status to ${state.status}?`}
             </AlertDialogDescription>
           </AlertDialogHeader>

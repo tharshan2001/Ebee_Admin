@@ -41,7 +41,7 @@ export default function Settings() {
         setFormPhone(p.phoneNumber || '')
         setLoginAlerts(p.loginAlertsEnabled)
       })
-      .catch(() => toast.error('Could not load profile.'))
+      .catch(() => toast.error("Couldn't load profile"))
       .finally(() => setLoading(false))
   }, [])
 
@@ -51,11 +51,11 @@ export default function Settings() {
 
   const handleSaveGeneral = async () => {
     if (!formFirstName.trim() || !formLastName.trim()) {
-      toast.error('First name and last name are required')
+      toast.error('First and last name required')
       return
     }
     if (formPhone.trim() && !/^0\d{9}$/.test(formPhone.trim())) {
-      toast.error('Phone number must be 10 digits starting with 0')
+      toast.error('Phone must be 10 digits')
       return
     }
     setSaving(true)
@@ -69,7 +69,7 @@ export default function Settings() {
       setEditMode(false)
       toast.success('Profile updated')
     } catch {
-      toast.error('Could not update profile.')
+      toast.error("Couldn't update profile")
     } finally {
       setSaving(false)
     }
@@ -90,7 +90,7 @@ export default function Settings() {
       setProfile((prev) => prev ? { ...prev, profilePictureUrl: result.profilePictureUrl } : prev)
       toast.success('Photo uploaded')
     } catch {
-      toast.error('Could not upload photo.')
+      toast.error("Couldn't upload photo")
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -103,7 +103,7 @@ export default function Settings() {
       setProfile((prev) => prev ? { ...prev, profilePictureUrl: null, profilePictureName: null } : prev)
       toast.success('Photo removed')
     } catch {
-      toast.error('Could not delete photo.')
+      toast.error("Couldn't delete photo")
     }
   }
 
@@ -115,7 +115,7 @@ export default function Settings() {
       toast.success(enabled ? 'Login alerts enabled' : 'Login alerts disabled')
     } catch {
       setLoginAlerts(!enabled)
-      toast.error('Could not update settings.')
+      toast.error("Couldn't update settings")
     }
   }
 

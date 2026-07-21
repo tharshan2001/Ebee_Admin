@@ -60,21 +60,21 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     if (!error.response) {
       if (isLoggedIn()) {
-        toast.error('No connection. Please check your network.');
+        toast.error("Couldn't reach server");
       } else {
         window.location.href = '/login?reason=network_error';
       }
     } else if (error.response.status === 429) {
       const now = Date.now();
       if (now - lastRateLimitToastAt > 5000) {
-        toast.error('Too many requests. Please slow down and try again.');
+        toast.error('Too many requests. Slow down.');
         lastRateLimitToastAt = now;
       }
     } else if (error.response.status === 403) {
       const data = error.response.data as { message?: string };
       if (data?.message?.includes('IP is not whitelisted')) {
         if (isLoggedIn()) {
-          toast.error('Access denied. Your IP is not whitelisted.');
+          toast.error('Access denied. IP not whitelisted.');
           return Promise.reject(error);
         }
         const w = window as unknown as Record<string, unknown>
@@ -91,7 +91,7 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
       if (isLoggedIn()) {
-        toast.error('Access denied.');
+        toast.error('Access denied');
         return Promise.reject(error);
       }
       window.location.href = '/login?reason=forbidden';
@@ -113,7 +113,7 @@ api.interceptors.response.use(
           } catch (refreshError) {
             processQueue(refreshError, null);
             if (isLoggedIn()) {
-              toast.error('Session expired. Please refresh the page.');
+              toast.error('Session expired. Refresh to continue.');
               return Promise.reject(refreshError);
             }
             const w = window as unknown as Record<string, unknown>;

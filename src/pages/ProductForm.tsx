@@ -58,7 +58,7 @@ export default function ProductForm() {
       })
       setSpecifications(prod.specifications || [])
     }).catch(() => {
-      if (!cancelled) toast.error('Product not found')
+      if (!cancelled) toast.error("Couldn't find product")
       navigate('/products', { replace: true })
     }).finally(() => {
       if (!cancelled) setLoadingProduct(false)
@@ -101,7 +101,7 @@ export default function ProductForm() {
       navigate(`/products?${searchParams.toString()}`, { replace: true })
     } catch (error) {
       console.error('[ProductForm] Failed to save product:', error)
-      toast.error('Failed to save product. Please try again.')
+      toast.error("Couldn't save product")
     } finally {
       setSubmitting(false)
     }

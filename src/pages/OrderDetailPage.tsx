@@ -83,7 +83,7 @@ export default function OrderDetailPage() {
         driverService.getDriverById(orderData.deliveryAssignedToId).then(setOrderDriver).catch(() => {})
       }
     }).catch(() => {
-      toast.error('Failed to load order')
+      toast.error("Couldn't load order")
       navigate('/orders', { replace: true })
     }).finally(() => setLoading(false))
   }, [id, navigate])
@@ -94,9 +94,9 @@ export default function OrderDetailPage() {
     try {
       const updated = await orderService.updateOrderStatus(order.id, newStatus)
       setOrder(updated)
-      toast.success(`Order ${updated.orderNumber} updated to ${newStatus}`)
+      toast.success(`${updated.orderNumber} → ${newStatus}`)
     } catch {
-      toast.error('Failed to update status')
+      toast.error("Couldn't update status")
     } finally {
       setActionLoading(null)
     }
@@ -108,9 +108,9 @@ export default function OrderDetailPage() {
     try {
       const updated = await orderService.cancelOrder(order.id)
       setOrder(updated)
-      toast.success(`Order ${updated.orderNumber} cancelled`)
+      toast.success(`${updated.orderNumber} cancelled`)
     } catch {
-      toast.error('Failed to cancel order')
+      toast.error("Couldn't cancel order")
     } finally {
       setActionLoading(null)
       setOrderConfirm(null)
@@ -123,9 +123,9 @@ export default function OrderDetailPage() {
     try {
       const updated = await orderService.returnOrder(order.id)
       setOrder(updated)
-      toast.success(`Order ${updated.orderNumber} returned`)
+      toast.success(`${updated.orderNumber} returned`)
     } catch {
-      toast.error('Failed to return order')
+      toast.error("Couldn't return order")
     } finally {
       setActionLoading(null)
       setOrderConfirm(null)
@@ -138,9 +138,9 @@ export default function OrderDetailPage() {
       const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method })
       setOrder(updated)
       setRecordPaymentOpen(false)
-      toast.success(`Payment of LKR ${amount.toLocaleString()} recorded`)
+      toast.success(`LKR ${amount.toLocaleString()} recorded`)
     } catch {
-      toast.error('Failed to record payment')
+      toast.error("Couldn't record payment")
     }
   }
 
@@ -158,15 +158,15 @@ export default function OrderDetailPage() {
 
   const handleDownloadInvoice = () => {
     if (!order) return
-    orderService.downloadInvoice(order.id).then(blob => downloadBlob(blob, `invoice-${order.orderNumber}.pdf`)).catch(() => toast.error('Failed to download invoice'))
+    orderService.downloadInvoice(order.id).then(blob => downloadBlob(blob, `invoice-${order.orderNumber}.pdf`)).catch(() => toast.error("Couldn't download invoice"))
   }
   const handleDownloadReceipt = () => {
     if (!order) return
-    orderService.downloadReceipt(order.id).then(blob => downloadBlob(blob, `receipt-${order.orderNumber}.pdf`)).catch(() => toast.error('Failed to download receipt'))
+    orderService.downloadReceipt(order.id).then(blob => downloadBlob(blob, `receipt-${order.orderNumber}.pdf`)).catch(() => toast.error("Couldn't download receipt"))
   }
   const handleDownloadShippingLabel = () => {
     if (!order) return
-    orderService.downloadShippingLabel(order.id).then(blob => downloadBlob(blob, `label-${order.orderNumber}.pdf`)).catch(() => toast.error('Failed to download shipping label'))
+    orderService.downloadShippingLabel(order.id).then(blob => downloadBlob(blob, `label-${order.orderNumber}.pdf`)).catch(() => toast.error("Couldn't download label"))
   }
 
   const tabs = buildTabs()

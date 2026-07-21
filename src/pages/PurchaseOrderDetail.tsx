@@ -65,7 +65,7 @@ export default function PurchaseOrderDetail() {
     purchaseOrderService.getPurchaseOrderById(id)
       .then(setOrder)
       .catch(() => {
-        toast.error('Failed to load purchase order')
+        toast.error("Couldn't load purchase order")
         navigate('/purchase-orders', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -80,7 +80,7 @@ export default function PurchaseOrderDetail() {
       toast.success(`Purchase order ${newStatus.toLowerCase()}`)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to update status')
+      toast.error(axiosErr.response?.data?.message || "Couldn't update status")
     } finally {
       setTransitioning(null)
     }
@@ -99,7 +99,7 @@ export default function PurchaseOrderDetail() {
       toast.success('Attachment uploaded')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to upload attachment')
+      toast.error(axiosErr.response?.data?.message || "Couldn't upload attachment")
     } finally {
       setUploadingFile(false)
       e.target.value = ''
@@ -118,7 +118,7 @@ export default function PurchaseOrderDetail() {
       toast.success('Attachment deleted')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to delete attachment')
+      toast.error(axiosErr.response?.data?.message || "Couldn't delete attachment")
     } finally {
       setDeletingAttachment(null)
     }
@@ -143,7 +143,7 @@ export default function PurchaseOrderDetail() {
       toast.success('Payment recorded')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to record payment')
+      toast.error(axiosErr.response?.data?.message || "Couldn't record payment")
     } finally {
       setRecordingPayment(false)
     }
@@ -180,7 +180,7 @@ export default function PurchaseOrderDetail() {
       toast.success('Items received successfully')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to receive items')
+      toast.error(axiosErr.response?.data?.message || "Couldn't receive items")
     } finally {
       setReceivingItems(false)
     }
@@ -218,7 +218,7 @@ export default function PurchaseOrderDetail() {
       toast.success('Items returned successfully')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Failed to return items')
+      toast.error(axiosErr.response?.data?.message || "Couldn't return items")
     } finally {
       setReturningItems(false)
     }

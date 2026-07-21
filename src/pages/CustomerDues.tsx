@@ -13,7 +13,7 @@ import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MetricCard } from '@/components/ui/metric-card'
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import type { AxiosError } from 'axios'
 import { customerService, type CustomerResponse, type CustomerPaymentResponse } from '../services/customerService'
 import { orderService, type OrderResponse } from '../services/orderService'
@@ -64,7 +64,7 @@ export default function CustomerDues() {
       const data = await customerService.withDues()
       setCustomers(data)
     } catch {
-      toast.error('Failed to load customers with dues')
+      toast.error("Couldn't load customers")
     } finally {
       setLoading(false)
     }
@@ -99,7 +99,7 @@ export default function CustomerDues() {
         setOrders(data)
       }
     } catch {
-      toast.error('Failed to load orders')
+      toast.error("Couldn't load orders")
     } finally {
       setOrdersLoading(false)
     }
@@ -116,11 +116,11 @@ export default function CustomerDues() {
     if (!selectedCustomer) return
     const amount = Number.parseFloat(paymentAmount)
     if (!amount || amount <= 0) {
-      toast.error('Enter a valid payment amount')
+      toast.error('Enter a valid amount')
       return
     }
     if (amount > selectedCustomer.outstandingBalance) {
-      toast.error('Amount exceeds outstanding balance')
+      toast.error('Amount exceeds balance')
       return
     }
     setPaymentSaving(true)
@@ -134,7 +134,7 @@ export default function CustomerDues() {
         setOrders(data)
       }
     } catch {
-      toast.error('Failed to record payment')
+      toast.error("Couldn't record payment")
     } finally {
       setPaymentSaving(false)
     }
@@ -144,11 +144,11 @@ export default function CustomerDues() {
     if (!payingOrder) return
     const amount = Number.parseFloat(singleAmount)
     if (!amount || amount <= 0) {
-      toast.error('Enter a valid payment amount')
+      toast.error('Enter a valid amount')
       return
     }
     if (amount > payingOrder.outstandingBalance) {
-      toast.error('Amount exceeds order outstanding balance')
+      toast.error('Amount exceeds order balance')
       return
     }
     setSingleSaving(true)
@@ -163,7 +163,7 @@ export default function CustomerDues() {
       }
       loadCustomers()
     } catch {
-      toast.error('Failed to record payment')
+      toast.error("Couldn't record payment")
     } finally {
       setSingleSaving(false)
     }
@@ -183,7 +183,7 @@ export default function CustomerDues() {
       setShowLimit(false)
       loadCustomers()
     } catch (e: unknown) {
-      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update credit limit')
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't update credit limit")
     } finally {
       setSavingLimit(false)
     }

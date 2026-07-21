@@ -122,7 +122,7 @@ export default function Expenses() {
       })
       .catch((err) => {
         console.error('[Expenses] Failed to fetch expenses', err)
-        toast.error('Could not load expenses.')
+        toast.error("Couldn't load expenses")
       })
       .finally(() => setExpensesLoading(false))
   }, [currentTab, expensesPage, isAdmin])
@@ -135,7 +135,7 @@ export default function Expenses() {
           setSelectedExpense(data)
         })
         .catch(() => {
-          toast.error('Could not load expense.')
+          toast.error("Couldn't load expense")
           updateSearchParams({ mode: undefined, id: undefined })
         })
         .finally(() => setDetailLoading(false))
@@ -154,7 +154,7 @@ export default function Expenses() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!createForm.category || !createForm.amount || !createForm.description || !createForm.dateIncurred) {
-      toast.error('Please fill all required fields')
+      toast.error('All required fields needed')
       return
     }
     setCreating(true)
@@ -603,7 +603,7 @@ export default function Expenses() {
                         className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
                         onClick={() => {
                           if (!rejectReason.trim()) {
-                            toast.error('Please provide a reason for rejection')
+                            toast.error('Reason required for rejection')
                             return
                           }
                           handleReject()

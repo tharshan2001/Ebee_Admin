@@ -161,7 +161,7 @@ export default function Customers() {
     }).catch(() => {
       if (cancelled) return;
       setSelectedCustomer(null)
-      toast.error('Customer not found')
+      toast.error("Couldn't find customer")
     })
     return () => { cancelled = true; };
   }, [customerId, mode])
@@ -170,11 +170,11 @@ export default function Customers() {
     e.preventDefault();
     if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.phoneNumber.trim()) return;
     if (!/^0\d{9}$/.test(formData.phoneNumber.trim())) {
-      toast.error('Phone number must be 10 digits starting with 0');
+      toast.error('Phone must be 10 digits');
       return;
     }
     if (!formData.email?.trim()) {
-      toast.error('Email is required');
+      toast.error('Email required');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
@@ -182,7 +182,7 @@ export default function Customers() {
       return;
     }
     if (!formData.address?.street?.trim() || !formData.address?.city?.trim() || !formData.address?.district?.trim() || !formData.address?.postalCode?.trim()) {
-      toast.error('All address fields are required');
+      toast.error('All address fields required');
       return;
     }
 
@@ -240,6 +240,7 @@ export default function Customers() {
       c.firstName.toLowerCase().includes(q) ||
       c.lastName.toLowerCase().includes(q) ||
       c.phoneNumber.includes(q) ||
+      c.customerCode.toLowerCase().includes(q) ||
       (c.email?.toLowerCase().includes(q) ?? false)
     );
   });
@@ -287,7 +288,7 @@ export default function Customers() {
             <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search by name, phone, or email..."
+              placeholder="Search by name, phone, code, or email..."
               className="w-full pl-8 h-8 text-sm"
               value={search}
               onChange={(e) => updateSearchParams({ search: e.target.value, page: '1' }) }
@@ -326,6 +327,7 @@ export default function Customers() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Customer Name</TableHead>
+                  <TableHead>Code</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Orders</TableHead>
@@ -351,6 +353,9 @@ export default function Customers() {
                             <p className="text-foreground">{customer.firstName} {customer.lastName}</p>
                           </div>
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-xs text-muted-foreground">{customer.customerCode}</span>
                       </TableCell>
                       <TableCell>
                         <span className="inline-flex items-center gap-1">

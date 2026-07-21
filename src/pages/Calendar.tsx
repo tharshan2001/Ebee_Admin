@@ -102,7 +102,7 @@ export default function Calendar() {
       const data = await reminderService.getReminders(startDate, endDate)
       setReminders(data)
     } catch {
-      toast.error('Could not load reminders.')
+      toast.error("Couldn't load reminders")
     } finally {
       setLoading(false)
     }
@@ -118,7 +118,7 @@ export default function Calendar() {
         const data = await reminderService.getReminders(startDate, endDate)
         if (!cancelled) setReminders(data)
       } catch {
-        if (!cancelled) toast.error('Could not load reminders.')
+        if (!cancelled) toast.error("Couldn't load reminders")
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -177,7 +177,7 @@ export default function Calendar() {
         )
       )
     } catch {
-      toast.error('Could not complete reminder.')
+      toast.error("Couldn't complete reminder")
     }
   }
 

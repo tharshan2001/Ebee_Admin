@@ -28,7 +28,7 @@ export default function CommissionConfig() {
         setConfig(res)
         setCommissionRate(String(res.commissionRate))
       } catch {
-        toast.error('Could not load default commission config.')
+        toast.error("Couldn't load commission config")
       } finally {
         setLoading(false)
       }
@@ -46,7 +46,7 @@ export default function CommissionConfig() {
       toast.success('Default commission config updated')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not update commission config.')
+      toast.error(axiosErr.response?.data?.message || "Couldn't update commission config")
     } finally {
       setSaving(false)
     }

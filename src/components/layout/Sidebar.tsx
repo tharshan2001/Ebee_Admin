@@ -303,9 +303,16 @@ export default function Sidebar() {
               <Settings className="w-5 h-5" strokeWidth={1.5} />
             </button>
             <button
-              onClick={() => setSelectedSection(null)}
+              onClick={() => {
+                if (selectedSection) {
+                  setSelectedSection(null)
+                } else {
+                  const firstWithSubRoutes = sections.find(s => s.items.some(i => i.children) || s.items.length > 1)
+                  if (firstWithSubRoutes) setSelectedSection(firstWithSubRoutes.name)
+                }
+              }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
-              title="Close panel"
+              title={selectedSection ? 'Close panel' : 'Open panel'}
             >
               {selectedSection ? <PanelLeftClose className="w-5 h-5" strokeWidth={1.5} /> : <PanelLeftOpen className="w-5 h-5" strokeWidth={1.5} />}
             </button>

@@ -627,9 +627,9 @@ export default function Orders() {
   );
 
   return (
-    <div className="flex flex-col h-full overflow-hidden p-6">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 pb-6 space-y-4 border-b border-border">
+      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div data-tour="orders-filters" className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -732,22 +732,22 @@ export default function Orders() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
-                  <TableHead className="px-6 bg-transparent text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead data-tour="orders-actions" className="px-6 bg-transparent text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
+                  <TableHead className="px-4 bg-transparent text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                  <TableHead data-tour="orders-actions" className="px-4 bg-transparent text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
                 {filteredOrders.map(order => (
                   <TableRow key={order.id} className="group">
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
                     </TableCell>
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="px-4 py-3">
                       {order.customerName ? (
                         <>
                           <span className="text-sm font-medium">{order.customerName}</span>
@@ -764,7 +764,7 @@ export default function Orders() {
                     <TableCell className="px-6 py-4 text-right font-medium tabular-nums text-sm">
                       LKR {order.totalAmount.toLocaleString()}
                     </TableCell>
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
                         <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
                           {order.paymentStatus}
@@ -774,7 +774,7 @@ export default function Orders() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
                         {(() => { const s = FULFILLMENT_STYLES[order.status]; const Icon = s.icon; return (
                           <Badge variant={FULFILLMENT_BADGE_VARIANT[order.status]} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
@@ -792,12 +792,12 @@ export default function Orders() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="px-4 py-3">
                       <span className="text-xs tabular-nums">
                         {new Date(order.createdAt).toLocaleDateString()}
                       </span>
                     </TableCell>
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
                         {order.status === 'PENDING' && (
                           <>
@@ -849,7 +849,7 @@ export default function Orders() {
 
       {/* Pagination */}
       {totalElements > 0 && (
-        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
+        <div className="shrink-0 border-t border-border py-2.5 flex items-center justify-between text-sm text-muted-foreground">
           <p className="text-sm text-muted-foreground">
             Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, totalElements)} of {totalElements} orders
           </p>

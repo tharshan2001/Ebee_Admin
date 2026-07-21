@@ -11,12 +11,18 @@ interface MetricCardProps {
   trend?: { value: string; direction: "up" | "down" }
   size?: "default" | "sm"
   variant?: "default" | "squircle"
+  theme?: "default" | "light"
   className?: string
 }
 
-function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, className, size = "default", variant = "default" }: MetricCardProps) {
+function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, className, size = "default", variant = "default", theme = "default" }: MetricCardProps) {
+  const isLight = theme === "light"
+
   return (
-    <Card className={className}>
+    <Card className={cn(
+      isLight && "bg-white/15 backdrop-blur-sm border-white/20",
+      className,
+    )}>
       <CardContent className={cn("flex items-start gap-3", size === "default" ? "p-5" : "p-4")}>
         {variant === "squircle" ? (
           <Icon />
@@ -26,13 +32,13 @@ function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, clas
         </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className={cn("text-muted-foreground truncate", size === "default" ? "text-sm" : "text-xs")}>{label}</p>
-          <p className={cn("font-semibold tracking-tight tabular-nums text-foreground truncate", size === "default" ? "mt-0.5 text-2xl" : "mt-0.5 text-xl")}>{value}</p>
+          <p className={cn("truncate", isLight ? "text-white/70" : "text-muted-foreground", size === "default" ? "text-sm" : "text-xs")}>{label}</p>
+          <p className={cn("font-semibold tracking-tight tabular-nums truncate", isLight ? "text-white" : "text-foreground", size === "default" ? "mt-0.5 text-2xl" : "mt-0.5 text-xl")}>{value}</p>
           {subtitle && (
-            <p className="mt-0.5 text-[10px] text-muted-foreground truncate">{subtitle}</p>
+            <p className={cn("mt-0.5 text-[10px] truncate", isLight ? "text-white/50" : "text-muted-foreground")}>{subtitle}</p>
           )}
           {trend && (
-            <p className={cn("mt-0.5 flex items-center gap-1 text-xs", trend.direction === "up" ? "text-emerald-600" : "text-destructive")}>
+            <p className={cn("mt-0.5 flex items-center gap-1 text-xs", trend.direction === "up" ? "text-emerald-400" : "text-red-300")}>
               <span>{trend.direction === "up" ? "↑" : "↓"}</span>
               <span>{trend.value}</span>
             </p>

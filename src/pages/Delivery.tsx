@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { CalendarDays, Circle, Package, Clock, CheckCircle2, ExternalLink, Truck } from 'lucide-react'
 import { MapPinIcon, SearchIcon, XIcon, UserIcon, PhoneIcon } from '@animateicons/react/lucide'
 import { useTourStep } from '@/hooks/useTourStep'
-import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -19,6 +18,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
+import { HeroStatsBanner } from '@/components/ui/hero-stats-banner'
+import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-truck'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
 
@@ -36,6 +37,7 @@ const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(
 
 export default function Delivery() {
   useTourStep('/delivery')
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const mode = searchParams.get('mode')
   const deliveryId = searchParams.get('deliveryId')
@@ -220,21 +222,27 @@ export default function Delivery() {
           </Select>
         </div>
 
-        {/* Stats */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <motion.div variants={staggerItem}>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Package} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total" value={deliveries.length} />
-           </motion.div>
-           <motion.div variants={staggerItem}>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Clock} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending" value={pendingCount} />
-           </motion.div>
+        {/* Stats Banner */}
+        <HeroStatsBanner
+          title="Choose the most convenient delivery"
+          cta={{ label: 'Add a new parcel', onClick: () => navigate('/orders/new') }}
+          illustration={<DeliveryTruckIllustration className="h-full w-auto opacity-90" />}
+        >
+          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <motion.div variants={staggerItem}>
-              <MetricCard icon={() => <KpiSquircleIcon icon={Truck} gradient="from-red-400 to-red-600" />} variant="squircle" label="In Transit" value={inTransitCount} />
+              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={Package} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total" value={deliveries.length} />
             </motion.div>
-           <motion.div variants={staggerItem}>
-            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCircle2} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Delivered Today" value={deliveredToday} />
+            <motion.div variants={staggerItem}>
+              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={Clock} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending" value={pendingCount} />
+            </motion.div>
+            <motion.div variants={staggerItem}>
+              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={Truck} gradient="from-red-400 to-red-600" />} variant="squircle" label="In Transit" value={inTransitCount} />
+            </motion.div>
+            <motion.div variants={staggerItem}>
+              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={CheckCircle2} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Delivered Today" value={deliveredToday} />
+            </motion.div>
           </motion.div>
-        </motion.div>
+        </HeroStatsBanner>
       </div>
 
       {/* Kanban Board */}
@@ -262,7 +270,7 @@ export default function Delivery() {
                   <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
                     {items.length === 0 ? (
                       <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground/50">—</p></div>
-                    ) : items.map((d, idx) => (
+                    ) : items.map((d) => (
                       <div
                         key={d.orderId}
                         data-testid={`delivery-card-${d.orderNumber}`}

@@ -260,12 +260,10 @@ export default function Sidebar() {
   const currentItems = currentSection ? flattenSectionItems(currentSection) : []
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 w-[80px]">
-      <div className="relative h-full bg-card/50 border-r border-border/50 rounded-tr-lg overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-transparent via-black/15 to-transparent backdrop-blur-[2px] pointer-events-none z-20" />
-        
-        {/* Left column - icon bar */}
-        <div className="flex flex-col w-[80px] h-full py-4 items-center">
+    <aside className="fixed inset-y-0 left-0 z-50">
+      <div className="relative h-full flex">
+        {/* Icon bar - always 80px */}
+        <div className="w-[80px] h-full bg-card/50 border-r border-border/50 rounded-tr-lg flex flex-col py-4 items-center shrink-0">
           <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm mb-5">
             {initials}
           </div>
@@ -307,57 +305,55 @@ export default function Sidebar() {
           </div>
         </div>
 
-        {/* Right column - sliding panel */}
-        <div className="absolute left-[80px] top-0 bottom-0 right-0 overflow-hidden">
-          <div className={cn(
-            'absolute inset-1.5 left-0.5 rounded-xl bg-sidebar-accent flex flex-col overflow-y-auto transition-all duration-300',
-            selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 translate-x-[-8px] pointer-events-none'
-          )}>
-            {/* Profile header */}
-            <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0">
-              <div className="min-w-0 flex-1 mr-2">
-                <h2 className="text-sm font-semibold text-foreground truncate">{displayName}</h2>
-                <p className="text-xs text-muted-foreground truncate mt-0.5">{user?.email}</p>
-              </div>
-              <Avatar className="h-9 w-9 shrink-0">
-                <AvatarImage src={profile?.profilePictureUrl || undefined} />
-                <AvatarFallback className="bg-sidebar text-xs text-sidebar-foreground">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
+        {/* Sliding panel */}
+        <div className={cn(
+          'absolute top-0 bottom-0 left-[80px] w-[280px] bg-sidebar-accent rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl',
+          selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 -translate-x-4 pointer-events-none'
+        )}>
+          {/* Profile header */}
+          <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0">
+            <div className="min-w-0 flex-1 mr-2">
+              <h2 className="text-sm font-semibold text-foreground truncate">{displayName}</h2>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">{user?.email}</p>
             </div>
-            <div className="border-t border-sidebar-border/50 mx-4 mb-4" />
-
-            {/* Section label */}
-            <div className="px-4 pb-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
-                {selectedSection}
-              </p>
-            </div>
-
-            {/* Nav items */}
-            <nav className="flex-1 px-2.5 pb-4 overflow-y-auto">
-              {currentItems.map(item => {
-                const Icon = item.icon
-                const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
-                return (
-                  <button
-                    key={item.href}
-                    onClick={() => handleItemClick(item.href)}
-                    className={cn(
-                      'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
-                      isActive
-                        ? 'bg-primary/8 text-primary font-medium'
-                        : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
-                    )}
-                  >
-                    <Icon className="w-5 h-5 shrink-0" strokeWidth={1.5} />
-                    {item.name}
-                  </button>
-                )
-              })}
-            </nav>
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarImage src={profile?.profilePictureUrl || undefined} />
+              <AvatarFallback className="bg-sidebar text-xs text-sidebar-foreground">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
           </div>
+          <div className="border-t border-sidebar-border/50 mx-4 mb-4" />
+
+          {/* Section label */}
+          <div className="px-4 pb-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
+              {selectedSection}
+            </p>
+          </div>
+
+          {/* Nav items */}
+          <nav className="flex-1 px-2.5 pb-4 overflow-y-auto">
+            {currentItems.map(item => {
+              const Icon = item.icon
+              const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
+              return (
+                <button
+                  key={item.href}
+                  onClick={() => handleItemClick(item.href)}
+                  className={cn(
+                    'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
+                    isActive
+                      ? 'bg-primary/8 text-primary font-medium'
+                      : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
+                  )}
+                >
+                  <Icon className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+                  {item.name}
+                </button>
+              )
+            })}
+          </nav>
         </div>
       </div>
     </aside>

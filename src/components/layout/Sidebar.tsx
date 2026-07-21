@@ -280,9 +280,9 @@ export default function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
-        <div className="w-[80px] h-full bg-card/50 border-r border-border/50 rounded-tr-lg flex flex-col py-4 items-center shrink-0">
+        <div className="w-[80px] h-full flex flex-col py-4 items-center shrink-0">
           <button onClick={() => navigate('/settings')} className="mb-5 shrink-0">
-            <img src="/logo.png" alt="Ebee" className="w-9 h-9 rounded-lg object-cover" />
+            <img src="/logo.png" alt="Ebee" className="w-9 h-9 object-cover" />
           </button>
 
           <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">

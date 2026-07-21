@@ -1,11 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, ChevronRight } from 'lucide-react'
+import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings } from 'lucide-react'
 import { CreditCardIcon, WalletIcon, UserCogIcon, ShoppingCartIcon, MailIcon, RocketIcon, BoxesIcon, UsersIcon, UserCheckIcon, MapPinIcon, ShieldCheckIcon } from '@animateicons/react/lucide'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { profileService, type ProfileResponse } from '@/services/profileService'
 import type { Role } from '../../types'
 
 interface NavItem {
@@ -194,21 +192,6 @@ export default function Sidebar() {
   const navigate = useNavigate()
   const sections = useFilteredSections()
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
-  const [profile, setProfile] = useState<ProfileResponse | null>(null)
-
-  useEffect(() => {
-    profileService.getProfile()
-      .then(setProfile)
-      .catch(() => {})
-  }, [])
-
-  const initials = profile
-    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
-    : user?.name?.charAt(0).toUpperCase() || 'A'
-
-  const displayName = profile
-    ? `${profile.firstName} ${profile.lastName}`
-    : user?.name || 'Admin'
 
   const handleLogout = async () => {
     await logout()
@@ -281,9 +264,9 @@ export default function Sidebar() {
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
         <div className="w-[80px] h-full bg-card/50 border-r border-border/50 rounded-tr-lg flex flex-col py-4 items-center shrink-0">
-          <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm mb-5">
-            {initials}
-          </div>
+          <button onClick={() => navigate('/settings')} className="mb-5 shrink-0">
+            <img src="/logo.png" alt="Ebee" className="w-9 h-9 rounded-lg object-cover" />
+          </button>
 
           <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
             {sections.map((section, idx) => {
@@ -311,7 +294,14 @@ export default function Sidebar() {
             })}
           </div>
 
-          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center">
+          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center gap-1">
+            <button
+              onClick={() => { navigate('/settings'); setSelectedSection(null) }}
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
+              title="Settings"
+            >
+              <Settings className="w-5 h-5" strokeWidth={1.5} />
+            </button>
             <button
               onClick={handleLogout}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
@@ -324,26 +314,11 @@ export default function Sidebar() {
 
         {/* Sliding panel */}
         <div className={cn(
-          'absolute top-0 bottom-0 left-[80px] w-[280px] bg-sidebar-accent rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl',
+          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-accent rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl',
           selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
-          {/* Profile header */}
-          <div className="flex items-center justify-between px-4 pt-6 pb-4 shrink-0">
-            <div className="min-w-0 flex-1 mr-2">
-              <h2 className="text-sm font-semibold text-foreground truncate">{displayName}</h2>
-              <p className="text-xs text-muted-foreground truncate mt-0.5">{user?.email}</p>
-            </div>
-            <Avatar className="h-9 w-9 shrink-0">
-              <AvatarImage src={profile?.profilePictureUrl || undefined} />
-              <AvatarFallback className="bg-sidebar text-xs text-sidebar-foreground">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-          </div>
-          <div className="border-t border-sidebar-border/50 mx-4 mb-4" />
-
           {/* Section label */}
-          <div className="px-4 pb-2">
+          <div className="px-4 pt-5 pb-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
               {selectedSection}
             </p>

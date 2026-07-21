@@ -247,8 +247,25 @@ export default function Sidebar() {
     setSelectedSection(null)
   }, [location.pathname])
 
-  const handleSectionClick = (sectionName: string) => {
-    setSelectedSection(prev => prev === sectionName ? null : sectionName)
+  const getSectionHref = (section: Section): string | null => {
+    if (section.items.length === 1 && !section.items[0].children) {
+      return section.items[0].href ?? null
+    }
+    return null
+  }
+
+  const hasSubRoutes = (section: Section): boolean => {
+    return section.items.some(i => i.children && i.children.length > 0) || section.items.length > 1
+  }
+
+  const handleSectionClick = (section: Section) => {
+    const directHref = getSectionHref(section)
+    if (directHref) {
+      navigate(directHref)
+      setSelectedSection(null)
+    } else {
+      setSelectedSection(prev => prev === section.name ? null : section.name)
+    }
   }
 
   const handleItemClick = (href: string) => {
@@ -278,7 +295,7 @@ export default function Sidebar() {
                     <div className="w-6 border-t border-border/40 my-1.5" />
                   )}
                   <button
-                    onClick={() => handleSectionClick(section.name)}
+                    onClick={() => handleSectionClick(section)}
                     className={cn(
                       'w-11 h-11 grid place-items-center rounded-lg transition-colors',
                       isActive

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Wallet } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod } from '../services/orderService'
@@ -57,7 +57,8 @@ export default function OrderDetailPage() {
   const [productsById, setProductsById] = useState<Record<string, ProductResponse>>({})
   const [orderConfirm, setOrderConfirm] = useState<OrderConfirmState | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'general' | 'agent' | 'delivery' | 'payments'>('general')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = (searchParams.get('tab') as 'general' | 'agent' | 'delivery' | 'payments') || 'general'
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
 
   useEffect(() => {
@@ -286,7 +287,7 @@ export default function OrderDetailPage() {
           return (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => setSearchParams({ tab: tab.key })}
               className={cn(
                 'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors',
                 isActive ? 'bg-brand-green/10 text-brand-green-deep' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { FileText, Wallet, Pencil, Clock, MapPin, Phone, Mail, ShoppingBag } from 'lucide-react'
 import { ChevronRightIcon, UserIcon } from '@animateicons/react/lucide'
@@ -21,7 +21,8 @@ export default function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [customer, setCustomer] = useState<CustomerResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('basic')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') || 'basic'
 
   useEffect(() => {
     if (!id) return
@@ -96,7 +97,7 @@ export default function CustomerDetailPage() {
           return (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => setSearchParams({ tab: tab.key })}
               className={cn(
                 'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors',
                 isActive ? 'text-brand-green-deep bg-brand-green/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'

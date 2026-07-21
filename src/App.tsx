@@ -156,7 +156,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="h-screen overflow-hidden">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md focus:outline-none">Skip to content</a>
-      <Sidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed(false)} />
+      <Sidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed(prev => !prev)} />
       <div className={cn('h-full flex flex-col min-h-0 transition-all duration-[400ms]', collapsed ? 'lg:ml-20' : 'lg:ml-[260px]')}>
         <header className="h-14 shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm flex items-center px-6 sm:px-8 lg:pl-10">
           <div className="flex-1 min-w-0">

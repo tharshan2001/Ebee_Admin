@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings } from 'lucide-react'
+import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { CreditCardIcon, WalletIcon, UserCogIcon, ShoppingCartIcon, MailIcon, RocketIcon, BoxesIcon, UsersIcon, UserCheckIcon, MapPinIcon, ShieldCheckIcon } from '@animateicons/react/lucide'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -244,6 +244,16 @@ export default function Sidebar({ collapsed, onToggleCollapse }: { collapsed: bo
           collapsed={collapsed}
           onToggleCollapse={onToggleCollapse}
         />
+        <button
+          onClick={onToggleCollapse}
+          className={cn(
+            'absolute top-3 z-30 w-9 h-9 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-primary/10 hover:text-primary',
+            collapsed ? 'left-1/2 -translate-x-1/2' : 'right-3'
+          )}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {collapsed ? <PanelLeftOpen className="w-4 h-4" strokeWidth={1.5} /> : <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />}
+        </button>
       </div>
     </aside>
   )

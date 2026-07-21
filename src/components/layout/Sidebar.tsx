@@ -281,8 +281,11 @@ export default function Sidebar() {
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
         <div className="w-[80px] h-full bg-card/50 border-r border-border/50 flex flex-col py-4 items-center shrink-0 relative z-50">
-          <button onClick={() => navigate('/settings')} className="mb-5 shrink-0">
-            <img src="/logo.png" alt="Ebee" className="w-9 h-9 rounded-lg object-cover" />
+          <button onClick={() => navigate('/settings')} className="my-5 shrink-0">
+            <picture>
+              <source srcSet="/logo.webp" type="image/webp" />
+              <img src="/logo.png" alt="Ebee" width="36" height="30" className="w-9" />
+            </picture>
           </button>
 
           <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">

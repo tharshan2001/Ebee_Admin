@@ -64,8 +64,4 @@ export const deliveryService = {
     return response.data.data!;
   },
 
-  updateScheduleDate: async (orderId: string, scheduledDate: string): Promise<DeliveryResponse> => {
-    const response = await api.patch<ApiResponse<DeliveryResponse>>(`/deliveries/${orderId}/schedule`, { scheduledDate });
-    return response.data.data!;
-  },
 };

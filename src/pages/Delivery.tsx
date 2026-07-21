@@ -57,9 +57,6 @@ export default function Delivery() {
   const [assigning, setAssigning] = useState(false)
   const [failureReason, setFailureReason] = useState('')
   const [showFailureDialog, setShowFailureDialog] = useState(false)
-  const [editingScheduleFor, setEditingScheduleFor] = useState('')
-  const [scheduleDateValue, setScheduleDateValue] = useState('')
-
   const selectedDriverName = useMemo(() => {
     const driver = availableDrivers.find(d => d.userId === selectedDriverId)
     return driver ? `${driver.firstName} ${driver.lastName} — ${driver.licenseNumber}` : ''
@@ -175,17 +172,6 @@ export default function Delivery() {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update status")
     }
-  }
-
-  const handleScheduleUpdate = async (orderId: string, date: string) => {
-    try {
-      const updated = await deliveryService.updateScheduleDate(orderId, date)
-      setDeliveries(prev => prev.map(d => d.orderId === updated.orderId ? updated : d))
-      toast.success('Schedule updated')
-    } catch {
-      toast.error("Couldn't update schedule")
-    }
-    setEditingScheduleFor('')
   }
 
   const pendingCount = deliveries.filter(d => d.status === 'PENDING').length
@@ -344,30 +330,8 @@ export default function Delivery() {
                   <UserIcon className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.driverName || <span className="text-muted-foreground/50">Unassigned</span>}
                 </dd>
                 <dt className="text-xs text-muted-foreground self-center">Scheduled</dt>
-                <dd className="text-xs font-medium text-foreground">
-                  {editingScheduleFor === selectedDelivery.orderId ? (
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="date"
-                        value={scheduleDateValue}
-                        onChange={(e) => setScheduleDateValue(e.target.value)}
-                        className="h-7 text-xs rounded-md border border-border bg-background px-2 outline-none focus:border-foreground/30"
-                        autoFocus
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && scheduleDateValue) handleScheduleUpdate(selectedDelivery.orderId, scheduleDateValue)
-                          if (e.key === 'Escape') setEditingScheduleFor('')
-                        }}
-                      />
-                      <Button size="sm" className="h-7 text-xs px-2" disabled={!scheduleDateValue} onClick={() => handleScheduleUpdate(selectedDelivery.orderId, scheduleDateValue)}>Save</Button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => { setEditingScheduleFor(selectedDelivery.orderId); setScheduleDateValue(selectedDelivery.scheduledDate?.split('T')[0] || '') }}
-                      className="inline-flex items-center gap-1 hover:text-primary transition-colors"
-                    >
-                      <CalendarDays className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.scheduledDate ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(selectedDelivery.scheduledDate)) : <span className="text-muted-foreground/50">Set date</span>}
-                    </button>
-                  )}
+                <dd className="text-xs font-medium text-foreground flex items-center gap-1">
+                  <CalendarDays className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.scheduledDate ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(selectedDelivery.scheduledDate)) : <span className="text-muted-foreground/50">—</span>}
                 </dd>
                 {selectedDelivery.notes && (
                   <>

@@ -281,10 +281,10 @@ export default function Sidebar() {
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
         <div className="w-[80px] h-full bg-card/50 border-r border-border/50 flex flex-col py-4 items-center shrink-0 relative z-50">
-          <button onClick={() => navigate('/settings')} className="my-5 shrink-0">
+          <button onClick={() => navigate('/settings')} className="mt-0 mb-5 shrink-0">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
-              <img src="/logo.png" alt="Ebee" width="36" height="30" className="w-9" />
+              <img src="/logo.png" alt="Ebee" width="40" height="34" className="w-10 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
             </picture>
           </button>
 

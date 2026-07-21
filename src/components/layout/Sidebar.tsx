@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { CreditCardIcon, WalletIcon, UserCogIcon, ShoppingCartIcon, MailIcon, RocketIcon, BoxesIcon, UsersIcon, UserCheckIcon, MapPinIcon, ShieldCheckIcon } from '@animateicons/react/lucide'
+import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -37,9 +36,9 @@ function useFilteredSections() {
     },
     {
       name: 'Orders',
-      icon: ShoppingCartIcon,
+      icon: ShoppingCart,
       items: [
-        { name: 'Orders', href: '/orders', icon: ShoppingCartIcon },
+        { name: 'Orders', href: '/orders', icon: ShoppingCart },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -52,7 +51,7 @@ function useFilteredSections() {
           icon: Truck,
           children: [
             { name: 'Delivery', href: '/delivery', icon: Truck },
-            { name: 'Live Tracking', href: '/tracking', icon: MapPinIcon, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Live Tracking', href: '/tracking', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
@@ -60,7 +59,7 @@ function useFilteredSections() {
     },
     {
       name: 'Products',
-      icon: BoxesIcon,
+      icon: Boxes,
       items: [
         {
           name: 'Products',
@@ -76,7 +75,7 @@ function useFilteredSections() {
     },
     {
       name: 'Accounts',
-      icon: UsersIcon,
+      icon: Users,
       items: [
         {
           name: 'Accounts',
@@ -84,7 +83,7 @@ function useFilteredSections() {
           children: [
             { name: 'Customers', href: '/customers', icon: Handshake },
             { name: 'Suppliers', href: '/suppliers', icon: Store },
-            { name: 'Agents', href: '/agents', icon: UserCheckIcon },
+            { name: 'Agents', href: '/agents', icon: UserCheck },
             { name: 'Drivers', href: '/drivers', icon: Navigation },
           ],
         },
@@ -107,9 +106,9 @@ function useFilteredSections() {
           name: 'Finance',
           icon: Landmark,
           children: [
-            { name: 'Commissions', href: '/commissions', icon: CreditCardIcon },
+            { name: 'Commissions', href: '/commissions', icon: CreditCard },
             { name: 'Expenses', href: '/expenses', icon: Receipt },
-            { name: 'Customer Dues', href: '/customer-dues', icon: WalletIcon, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Customer Dues', href: '/customer-dues', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
@@ -117,14 +116,14 @@ function useFilteredSections() {
     },
     {
       name: 'Tools',
-      icon: RocketIcon,
+      icon: Rocket,
       items: [
         {
           name: 'Tools',
-          icon: RocketIcon,
+          icon: Rocket,
           children: [
             { name: 'Calendar', href: '/calendar', icon: Calendar },
-            { name: 'Messaging', href: '/messaging', icon: MailIcon },
+            { name: 'Messaging', href: '/messaging', icon: Mail },
           ],
         },
       ],
@@ -139,8 +138,8 @@ function useFilteredSections() {
           icon: Shield,
           children: [
             { name: 'DB Backup', href: '/database-backup', icon: Database },
-            { name: 'Admin Mgmt', href: '/admin/users', icon: UserCogIcon, roles: ['SUPER_ADMIN'] },
-            { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheckIcon, roles: ['SUPER_ADMIN'] },
+            { name: 'Admin Mgmt', href: '/admin/users', icon: UserCog, roles: ['SUPER_ADMIN'] },
+            { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
             { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
           ],
         },

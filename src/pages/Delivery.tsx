@@ -293,116 +293,112 @@ export default function Delivery() {
       <Dialog open={mode === 'view' && !!selectedDelivery} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <div>
+            <div className="flex items-center gap-3">
               <DialogTitle className="text-base">{selectedDelivery?.orderNumber}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">Delivery Detail</p>
+              {selectedDelivery && (
+                <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant} className="text-[10px] px-1.5 py-0">
+                  {STATUS_CONFIG[selectedDelivery.status]?.label}
+                </Badge>
+              )}
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
           {selectedDelivery && (
-            <div className="px-6 py-4 space-y-3">
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <Package className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Delivery Information</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Status</p>
-                    <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant}>{STATUS_CONFIG[selectedDelivery.status]?.label}</Badge>
-                    {selectedDelivery.deliveryFailureReason && (
-                      <p className="text-xs text-destructive mt-1">{selectedDelivery.deliveryFailureReason}</p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">District</p>
-                    <p className="text-xs font-medium flex items-center gap-1 mt-0.5">
-                      <MapPinIcon className="h-3 w-3 text-muted-foreground" />
-                      {selectedDelivery.district || '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Customer</p>
-                    <p className="text-xs font-medium">{selectedDelivery.customerName || '—'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Phone</p>
-                    <p className="text-xs font-medium flex items-center gap-1">
-                      <PhoneIcon className="h-3 w-3 text-muted-foreground" />
-                      {selectedDelivery.customerPhone || '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Driver</p>
-                    <p className="text-xs font-medium flex items-center gap-1">
-                      <UserIcon className="h-3 w-3 text-muted-foreground" />
-                      {selectedDelivery.driverName || 'Unassigned'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Scheduled</p>
-                    <p className="text-xs font-medium flex items-center gap-1">
-                      <CalendarDays className="h-3 w-3 text-muted-foreground" />
-                      {selectedDelivery.scheduledDate || '—'}
-                    </p>
-                  </div>
-                </div>
+            <div className="overflow-y-auto max-h-[70vh]">
+              {/* Delivery Info */}
+              <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-3.5 px-6 py-5">
+                <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-0.5 flex items-center gap-2">
+                  <Package className="h-3 w-3" /> Delivery Information
+                </dt>
+                <dt className="text-xs text-muted-foreground self-center">Customer</dt>
+                <dd className="text-xs font-medium text-foreground">{selectedDelivery.customerName || '—'}</dd>
+                <dt className="text-xs text-muted-foreground self-center">Phone</dt>
+                <dd className="text-xs font-medium text-foreground">
+                  {selectedDelivery.customerPhone ? (
+                    <a href={`tel:${selectedDelivery.customerPhone}`} className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+                      <PhoneIcon className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.customerPhone}
+                    </a>
+                  ) : '—'}
+                </dd>
+                <dt className="text-xs text-muted-foreground self-center">District</dt>
+                <dd className="text-xs font-medium text-foreground flex items-center gap-1">
+                  <MapPinIcon className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.district || '—'}
+                </dd>
+                <dt className="text-xs text-muted-foreground self-center">Driver</dt>
+                <dd className="text-xs font-medium text-foreground flex items-center gap-1">
+                  <UserIcon className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.driverName || <span className="text-muted-foreground/50">Unassigned</span>}
+                </dd>
+                <dt className="text-xs text-muted-foreground self-center">Scheduled</dt>
+                <dd className="text-xs font-medium text-foreground flex items-center gap-1">
+                  <CalendarDays className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.scheduledDate || '—'}
+                </dd>
                 {selectedDelivery.notes && (
-                  <div className="mt-2">
-                    <p className="text-xs text-muted-foreground">Notes</p>
-                    <p className="text-xs mt-0.5">{selectedDelivery.notes}</p>
-                  </div>
-                )}
-                {selectedDelivery.deliveredAt && (
-                  <div className="mt-2">
-                    <p className="text-xs text-muted-foreground">Delivered At</p>
-                    <p className="text-xs mt-0.5">{new Date(selectedDelivery.deliveredAt).toLocaleString()}</p>
-                  </div>
-                )}
-                {(selectedDelivery.deliveryPhotoUrl || selectedDelivery.deliverySignatureUrl || selectedDelivery.driverNotes) && (
                   <>
-                    <div className="mt-4 flex items-center gap-2">
-                      <Truck className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Delivery Proof</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 mt-2">
-                      {selectedDelivery.deliveryPhotoUrl && (
-                        <div>
-                          <p className="text-xs text-muted-foreground">Photo</p>
-                          <a href={selectedDelivery.deliveryPhotoUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium inline-flex items-center gap-1 text-brand-green hover:underline mt-0.5">
-                            <ExternalLink className="h-3 w-3" /> View Photo
-                          </a>
-                        </div>
-                      )}
-                      {selectedDelivery.deliverySignatureUrl && (
-                        <div>
-                          <p className="text-xs text-muted-foreground">Signature</p>
-                          <a href={selectedDelivery.deliverySignatureUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium inline-flex items-center gap-1 text-brand-green hover:underline mt-0.5">
-                            <ExternalLink className="h-3 w-3" /> View Signature
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                    {selectedDelivery.driverNotes && (
-                      <div className="mt-2">
-                        <p className="text-xs text-muted-foreground">Driver Notes</p>
-                        <p className="text-xs mt-0.5">{selectedDelivery.driverNotes}</p>
-                      </div>
-                    )}
+                    <dt className="text-xs text-muted-foreground self-start pt-0.5">Notes</dt>
+                    <dd className="text-xs text-foreground">{selectedDelivery.notes}</dd>
                   </>
                 )}
-              </section>
+                {selectedDelivery.deliveryFailureReason && (
+                  <>
+                    <dt className="text-xs text-muted-foreground self-start pt-0.5">Failure Reason</dt>
+                    <dd className="text-xs text-destructive">{selectedDelivery.deliveryFailureReason}</dd>
+                  </>
+                )}
+                {selectedDelivery.deliveredAt && (
+                  <>
+                    <dt className="text-xs text-muted-foreground self-center">Delivered At</dt>
+                    <dd className="text-xs font-medium text-foreground">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(selectedDelivery.deliveredAt))}</dd>
+                  </>
+                )}
+              </dl>
+
+              {/* Delivery Proof */}
+              {(selectedDelivery.deliveryPhotoUrl || selectedDelivery.deliverySignatureUrl || selectedDelivery.driverNotes) && (
+                <>
+                  <Separator />
+                  <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-3.5 px-6 py-4">
+                    <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-0.5 flex items-center gap-2">
+                      <Truck className="h-3 w-3" /> Delivery Proof
+                    </dt>
+                    {selectedDelivery.deliveryPhotoUrl && (
+                      <>
+                        <dt className="text-xs text-muted-foreground self-center">Photo</dt>
+                        <dd className="text-xs font-medium">
+                          <a href={selectedDelivery.deliveryPhotoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline">
+                            <ExternalLink className="h-3.5 w-3.5" /> View Photo
+                          </a>
+                        </dd>
+                      </>
+                    )}
+                    {selectedDelivery.deliverySignatureUrl && (
+                      <>
+                        <dt className="text-xs text-muted-foreground self-center">Signature</dt>
+                        <dd className="text-xs font-medium">
+                          <a href={selectedDelivery.deliverySignatureUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline">
+                            <ExternalLink className="h-3.5 w-3.5" /> View Signature
+                          </a>
+                        </dd>
+                      </>
+                    )}
+                    {selectedDelivery.driverNotes && (
+                      <>
+                        <dt className="text-xs text-muted-foreground self-start pt-0.5">Driver Notes</dt>
+                        <dd className="text-xs text-muted-foreground">{selectedDelivery.driverNotes}</dd>
+                      </>
+                    )}
+                  </dl>
+                </>
+              )}
 
               <Separator />
 
               {/* Actions */}
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <Circle className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</span>
-                </div>
+              <div className="px-6 py-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2 mb-3">
+                  <Circle className="h-3 w-3" /> Actions
+                </p>
                 <div className="flex gap-2 flex-wrap">
                   {selectedDelivery.status === 'PENDING' && (
                     <Button size="sm" onClick={openAssignDriver} data-testid="assign-driver-button">
@@ -450,13 +446,13 @@ export default function Delivery() {
                     </>
                   )}
                   {selectedDelivery.status === 'DELIVERED' && (
-                    <p className="text-xs text-muted-foreground py-2">This delivery is delivered. No further actions available.</p>
+                    <p className="text-xs text-muted-foreground py-1.5">Delivered. No further actions.</p>
                   )}
                   {selectedDelivery.status === 'FAILED_PERMANENT' && (
-                    <p className="text-xs text-muted-foreground py-2">This delivery is permanently failed. No further actions available.</p>
+                    <p className="text-xs text-muted-foreground py-1.5">Permanently failed. No further actions.</p>
                   )}
                 </div>
-              </section>
+              </div>
             </div>
           )}
         </DialogContent>
@@ -466,19 +462,16 @@ export default function Delivery() {
       <Dialog open={showAssignDialog} onOpenChange={(open) => { if (!open) setShowAssignDialog(false) }}>
         <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-base">Assign Driver</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Assign Driver</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowAssignDialog(false)}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
-          <div className="px-6 py-4 space-y-3">
-            <p className="text-xs text-muted-foreground">
-              Select a driver for delivery <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span>
-            </p>
+          <div className="px-6 py-5 space-y-4">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Drivers</Label>
-               <Select value={selectedDriverId} onValueChange={(v) => setSelectedDriverId(v ?? '')}>
-                <SelectTrigger className="h-8 text-xs min-w-[260px]" data-testid="driver-select">
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Driver for <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span></Label>
+              <Select value={selectedDriverId} onValueChange={(v) => setSelectedDriverId(v ?? '')}>
+                <SelectTrigger className="h-9 text-sm" data-testid="driver-select">
                   {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}
                 </SelectTrigger>
                 <SelectContent>
@@ -494,8 +487,8 @@ export default function Delivery() {
             </div>
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
-            <Button variant="ghost" onClick={() => setShowAssignDialog(false)}>Cancel</Button>
-            <Button disabled={!selectedDriverId || assigning} onClick={handleAssignDriver} data-testid="assign-driver-submit">
+            <Button variant="ghost" size="sm" onClick={() => setShowAssignDialog(false)}>Cancel</Button>
+            <Button size="sm" disabled={!selectedDriverId || assigning} onClick={handleAssignDriver} data-testid="assign-driver-submit">
               {assigning ? 'Assigning...' : 'Assign'}
             </Button>
           </div>
@@ -506,33 +499,26 @@ export default function Delivery() {
       <Dialog open={showFailureDialog} onOpenChange={(open) => { if (!open) setShowFailureDialog(false) }}>
         <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-base">Mark as Failed</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Mark as Failed</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowFailureDialog(false)}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
-          <div className="px-6 py-4 space-y-3">
+          <div className="px-6 py-5 space-y-3">
             <p className="text-xs text-muted-foreground">
-              Enter the reason for marking delivery <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span> as failed.
+              Why is <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span> failing?
             </p>
             <textarea
               value={failureReason}
               onChange={(e) => setFailureReason(e.target.value)}
               placeholder="e.g. Customer not available after 3 attempts"
-              className="w-full min-h-[80px] rounded-lg border border-border bg-background px-3 py-2 text-xs resize-none outline-none focus:border-foreground/30"
+              className="w-full min-h-[80px] rounded-lg border border-border bg-background px-3 py-2 text-xs resize-none outline-none focus:border-foreground/30 placeholder:text-muted-foreground/40"
               autoFocus
             />
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
-            <Button variant="ghost" onClick={() => setShowFailureDialog(false)}>Cancel</Button>
-            <Button
-              variant="destructive"
-              disabled={!failureReason.trim()}
-              onClick={() => {
-                handleUpdateStatus('FAILED', failureReason.trim())
-                setShowFailureDialog(false)
-              }}
-            >
+            <Button variant="ghost" size="sm" onClick={() => setShowFailureDialog(false)}>Cancel</Button>
+            <Button size="sm" variant="destructive" disabled={!failureReason.trim()} onClick={() => { handleUpdateStatus('FAILED', failureReason.trim()); setShowFailureDialog(false) }}>
               Confirm Failure
             </Button>
           </div>

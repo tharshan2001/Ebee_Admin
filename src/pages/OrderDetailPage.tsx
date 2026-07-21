@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { motion } from 'motion/react'
 import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Wallet } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod } from '../services/orderService'
@@ -280,7 +281,7 @@ export default function OrderDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">
+      <div className="flex shrink-0 border-b border-border/50 mb-4">
         {tabs.map(tab => {
           const isActive = activeTab === tab.key
           const Icon = tab.icon
@@ -289,11 +290,18 @@ export default function OrderDetailPage() {
               key={tab.key}
               onClick={() => setSearchParams({ tab: tab.key })}
               className={cn(
-                'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors',
-                isActive ? 'bg-brand-green/10 text-brand-green-deep' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                'relative flex-1 flex items-center justify-center gap-2 py-2.5 transition-colors duration-200',
+                isActive ? 'text-brand-green-deep' : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon size={20} /> {tab.label}
+              <Icon size={20} strokeWidth={1.75} /> {tab.label}
+              {isActive && (
+                <motion.div
+                  layoutId="order-tab-underline"
+                  className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand-green-deep rounded-full"
+                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                />
+              )}
             </button>
           )
         })}

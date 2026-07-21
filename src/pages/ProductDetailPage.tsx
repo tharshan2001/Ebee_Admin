@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { motion } from 'motion/react'
 import { toast } from '@/lib/toast'
 import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock, FileText, Tag } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -246,7 +247,7 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">
+      <div className="flex shrink-0 border-b border-border/50 mb-4">
         {tabs.map(tab => {
           const isActive = activeTab === tab.key
           const Icon = tab.icon
@@ -255,11 +256,18 @@ export default function ProductDetailPage() {
               key={tab.key}
               onClick={() => setSearchParams({ tab: tab.key })}
               className={cn(
-                'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors',
-                isActive ? 'text-brand-green-deep bg-brand-green/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                'relative flex-1 flex items-center justify-center gap-2 py-2.5 transition-colors duration-200',
+                isActive ? 'text-brand-green-deep' : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {Icon ? <Icon size={22} /> : <span className="text-sm font-medium">{tab.label}</span>}
+              {Icon ? <Icon size={20} strokeWidth={1.75} /> : <span className="text-sm font-medium">{tab.label}</span>}
+              {isActive && (
+                <motion.div
+                  layoutId="product-tab-underline"
+                  className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand-green-deep rounded-full"
+                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                />
+              )}
             </button>
           )
         })}

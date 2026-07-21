@@ -21,6 +21,7 @@ const AgentEditPage = lazy(() => import('./pages/AgentEditPage'))
 const Orders = lazy(() => import('./pages/Orders'))
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
 const Customers = lazy(() => import('./pages/Customers'))
+const CustomerDetailPage = lazy(() => import('./pages/CustomerDetailPage'))
 const Delivery = lazy(() => import('./pages/Delivery'))
 const Commissions = lazy(() => import('./pages/Commissions'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -283,6 +284,18 @@ function App() {
                   <AppLayout>
                     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
                       <QuickOrder />
+                    </RoleGuard>
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/customers/:id"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
+                      <CustomerDetailPage />
                     </RoleGuard>
                   </AppLayout>
                 </ProtectedRoute>

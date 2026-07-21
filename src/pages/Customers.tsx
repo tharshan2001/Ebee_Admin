@@ -372,7 +372,7 @@ export default function Customers() {
                         {customer.totalOrders}
                       </TableCell>
                       <TableCell data-tour="customers-actions">
-                        <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/customers?mode=view&customerId=${customer.id}&${buildListParams()}`)}>
+                        <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/customers/${customer.id}`)}>
                           <ExternalLinkIcon className="size-3.5" />
                         </Button>
                       </TableCell>

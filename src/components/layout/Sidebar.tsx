@@ -306,7 +306,7 @@ export default function Sidebar() {
                     )}
                     title={section.name}
                   >
-                    <Icon className="w-5 h-5" strokeWidth={1.5} />
+                    <Icon className="w-5 h-5" strokeWidth={2} />
                   </button>
                 </div>
               )
@@ -319,7 +319,7 @@ export default function Sidebar() {
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
               title="Settings"
             >
-              <Settings className="w-5 h-5" strokeWidth={1.5} />
+              <Settings className="w-5 h-5" strokeWidth={2} />
             </button>
             <button
               onClick={() => {
@@ -333,7 +333,7 @@ export default function Sidebar() {
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
               title={selectedSection ? 'Close panel' : 'Open panel'}
             >
-              {selectedSection ? <PanelLeftClose className="w-5 h-5" strokeWidth={1.5} /> : <PanelLeftOpen className="w-5 h-5" strokeWidth={1.5} />}
+              {selectedSection ? <PanelLeftClose className="w-5 h-5" strokeWidth={2} /> : <PanelLeftOpen className="w-5 h-5" strokeWidth={2} />}
             </button>
           </div>
         </div>
@@ -381,7 +381,7 @@ export default function Sidebar() {
                       : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
                   )}
                 >
-                  <Icon className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+                  <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
                   {item.name}
                 </button>
               )
@@ -394,7 +394,7 @@ export default function Sidebar() {
               onClick={handleLogout}
               className="flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
             >
-              <LogOut className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+              <LogOut className="w-5 h-5 shrink-0" strokeWidth={2} />
               Log out
             </button>
           </div>

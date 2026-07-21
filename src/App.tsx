@@ -1,10 +1,8 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { AnimatePresence, MotionConfig } from 'motion/react'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
+import { MotionConfig } from 'motion/react'
 import { Loader2 } from 'lucide-react'
-import { cn } from './lib/utils'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
-import { useAuthStore } from './stores/authStore'
 import api from './services/api'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
@@ -143,7 +141,7 @@ const pageSubtitles: Record<string, string> = {
   '/customer-dues': 'Customers with outstanding balances',
 }
 
-function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayout() {
   const location = useLocation()
   const currentPage = pageNames[location.pathname] || pageNames[Object.keys(pageNames).find(k => location.pathname.startsWith(k + '/')) as string] || ''
   const currentSubtitle = pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
@@ -169,9 +167,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
               <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
             </div>
           }>
-            <AnimatePresence mode="wait">
-              <AnimatedPage key={location.pathname}>{children}</AnimatedPage>
-            </AnimatePresence>
+            <AnimatedPage key={location.pathname}><Outlet /></AnimatedPage>
           </Suspense>
         </main>
       </div>
@@ -197,424 +193,43 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/verify-otp" element={<VerifyOtp />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <Dashboard />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/agents/:id/edit"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <AgentEditPage />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/agents/:id"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <AgentDetailPage />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/agents"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Agents />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/orders/new"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <CreateOrderPage />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/orders"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Orders />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/orders/:id"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <OrderDetailPage />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/orders/quick"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <QuickOrder />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/customers/:id"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <CustomerDetailPage />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/customers"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Customers />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/delivery"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Delivery />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/tracking"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                      <Tracking />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/commissions"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Commissions />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/commissions/:agentId"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Commissions />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/expenses"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Expenses />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/calendar"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Calendar />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Settings />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/products"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <ProductList />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/products/:id"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <ProductDetailPage />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/products/new"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <ProductForm />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/products/:productId/edit"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <ProductForm />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/categories"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Categories />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/combos"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                      <Combos />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/suppliers"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Suppliers />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/purchase-orders"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <PurchaseOrders />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/purchase-orders/new"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <PurchaseOrderNew />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/purchase-orders/:id"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <PurchaseOrderDetail />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/messaging"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Messaging />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/drivers"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <Drivers />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/customer-dues"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                      <CustomerDues />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/agent-applications"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <AgentApplications />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/database-backup"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}>
-                      <DatabaseBackup />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/users"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN']}>
-                      <AdminManagement />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/ip-whitelist"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN']}>
-                      <IpWhitelist />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/commission-config"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <RoleGuard allowedRoles={['SUPER_ADMIN']}>
-                      <CommissionConfig />
-                    </RoleGuard>
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
+            <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/agents/:id/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><AgentEditPage /></RoleGuard>} />
+              <Route path="/agents/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><AgentDetailPage /></RoleGuard>} />
+              <Route path="/agents" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Agents /></RoleGuard>} />
+              <Route path="/orders/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><CreateOrderPage /></RoleGuard>} />
+              <Route path="/orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><OrderDetailPage /></RoleGuard>} />
+              <Route path="/orders/quick" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><QuickOrder /></RoleGuard>} />
+              <Route path="/orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Orders /></RoleGuard>} />
+              <Route path="/customers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><CustomerDetailPage /></RoleGuard>} />
+              <Route path="/customers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Customers /></RoleGuard>} />
+              <Route path="/delivery" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Delivery /></RoleGuard>} />
+              <Route path="/tracking" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Tracking /></RoleGuard>} />
+              <Route path="/commissions/:agentId" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Commissions /></RoleGuard>} />
+              <Route path="/commissions" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Commissions /></RoleGuard>} />
+              <Route path="/expenses" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Expenses /></RoleGuard>} />
+              <Route path="/calendar" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Calendar /></RoleGuard>} />
+              <Route path="/settings" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Settings /></RoleGuard>} />
+              <Route path="/products/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductDetailPage /></RoleGuard>} />
+              <Route path="/products/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductForm /></RoleGuard>} />
+              <Route path="/products/:productId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductForm /></RoleGuard>} />
+              <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />
+              <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Categories /></RoleGuard>} />
+              <Route path="/combos" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Combos /></RoleGuard>} />
+              <Route path="/suppliers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Suppliers /></RoleGuard>} />
+              <Route path="/purchase-orders/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><PurchaseOrderNew /></RoleGuard>} />
+              <Route path="/purchase-orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><PurchaseOrderDetail /></RoleGuard>} />
+              <Route path="/purchase-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><PurchaseOrders /></RoleGuard>} />
+              <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Messaging /></RoleGuard>} />
+              <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Drivers /></RoleGuard>} />
+              <Route path="/customer-dues" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerDues /></RoleGuard>} />
+              <Route path="/agent-applications" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><AgentApplications /></RoleGuard>} />
+              <Route path="/database-backup" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><DatabaseBackup /></RoleGuard>} />
+              <Route path="/admin/users" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><AdminManagement /></RoleGuard>} />
+              <Route path="/admin/ip-whitelist" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><IpWhitelist /></RoleGuard>} />
+              <Route path="/admin/commission-config" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><CommissionConfig /></RoleGuard>} />
+            </Route>
            </Routes>
             </TourProvider>
           </Suspense>

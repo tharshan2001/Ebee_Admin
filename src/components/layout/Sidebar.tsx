@@ -38,7 +38,13 @@ function useFilteredSections() {
       name: 'Orders',
       icon: ShoppingCartIcon,
       items: [
-        { name: 'Orders', href: '/orders', icon: ShoppingCartIcon },
+        {
+          name: 'Orders',
+          icon: ShoppingCartIcon,
+          children: [
+            { name: 'Orders', href: '/orders', icon: ShoppingCartIcon },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -46,8 +52,14 @@ function useFilteredSections() {
       name: 'Delivery',
       icon: Truck,
       items: [
-        { name: 'Delivery', href: '/delivery', icon: Truck },
-        { name: 'Live Tracking', href: '/tracking', icon: MapPinIcon, roles: ['SUPER_ADMIN', 'ADMIN'] },
+        {
+          name: 'Delivery',
+          icon: Truck,
+          children: [
+            { name: 'Delivery', href: '/delivery', icon: Truck },
+            { name: 'Live Tracking', href: '/tracking', icon: MapPinIcon, roles: ['SUPER_ADMIN', 'ADMIN'] },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -71,10 +83,16 @@ function useFilteredSections() {
       name: 'Accounts',
       icon: UsersIcon,
       items: [
-        { name: 'Customers', href: '/customers', icon: Handshake },
-        { name: 'Suppliers', href: '/suppliers', icon: Store },
-        { name: 'Agents', href: '/agents', icon: UserCheckIcon },
-        { name: 'Drivers', href: '/drivers', icon: Navigation },
+        {
+          name: 'Accounts',
+          icon: UsersIcon,
+          children: [
+            { name: 'Customers', href: '/customers', icon: Handshake },
+            { name: 'Suppliers', href: '/suppliers', icon: Store },
+            { name: 'Agents', href: '/agents', icon: UserCheckIcon },
+            { name: 'Drivers', href: '/drivers', icon: Navigation },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -82,7 +100,13 @@ function useFilteredSections() {
       name: 'Purchasing',
       icon: Factory,
       items: [
-        { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList },
+        {
+          name: 'Purchasing',
+          icon: Factory,
+          children: [
+            { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -90,9 +114,15 @@ function useFilteredSections() {
       name: 'Finance',
       icon: Landmark,
       items: [
-        { name: 'Commissions', href: '/commissions', icon: CreditCardIcon },
-        { name: 'Expenses', href: '/expenses', icon: Receipt },
-        { name: 'Customer Dues', href: '/customer-dues', icon: WalletIcon, roles: ['SUPER_ADMIN', 'ADMIN'] },
+        {
+          name: 'Finance',
+          icon: Landmark,
+          children: [
+            { name: 'Commissions', href: '/commissions', icon: CreditCardIcon },
+            { name: 'Expenses', href: '/expenses', icon: Receipt },
+            { name: 'Customer Dues', href: '/customer-dues', icon: WalletIcon, roles: ['SUPER_ADMIN', 'ADMIN'] },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -100,8 +130,14 @@ function useFilteredSections() {
       name: 'Tools',
       icon: RocketIcon,
       items: [
-        { name: 'Calendar', href: '/calendar', icon: Calendar },
-        { name: 'Messaging', href: '/messaging', icon: MailIcon },
+        {
+          name: 'Tools',
+          icon: RocketIcon,
+          children: [
+            { name: 'Calendar', href: '/calendar', icon: Calendar },
+            { name: 'Messaging', href: '/messaging', icon: MailIcon },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -109,10 +145,16 @@ function useFilteredSections() {
       name: 'Admin',
       icon: Shield,
       items: [
-        { name: 'DB Backup', href: '/database-backup', icon: Database },
-        { name: 'Admin Mgmt', href: '/admin/users', icon: UserCogIcon, roles: ['SUPER_ADMIN'] },
-        { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheckIcon, roles: ['SUPER_ADMIN'] },
-        { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
+        {
+          name: 'Admin',
+          icon: Shield,
+          children: [
+            { name: 'DB Backup', href: '/database-backup', icon: Database },
+            { name: 'Admin Mgmt', href: '/admin/users', icon: UserCogIcon, roles: ['SUPER_ADMIN'] },
+            { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheckIcon, roles: ['SUPER_ADMIN'] },
+            { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -127,17 +169,31 @@ function useFilteredSections() {
     })
     .map(section => ({
       ...section,
-      items: section.items.filter(item => {
-        if (!item.roles) return true
-        return item.roles.includes(role)
-      }),
+      items: section.items
+        .filter(item => {
+          if (!item.roles) return true
+          return item.roles.includes(role)
+        })
+        .map(item => {
+          if (item.children) {
+            return {
+              ...item,
+              children: item.children.filter(child => {
+                if (!child.roles) return true
+                return child.roles.includes(role)
+              }),
+            }
+          }
+          return item
+        })
+        .filter(item => !item.children || item.children.length > 0),
     }))
 }
 
 function sectionsToNavGroups(sections: Section[]): NavGroupData[] {
   return sections.map(section => {
-    const hasMultiLevel = section.items.some(i => i.children && i.children.length > 1)
-    if (hasMultiLevel) {
+    const hasNestedItems = section.items.some(i => i.children && i.children.length > 0)
+    if (hasNestedItems) {
       return {
         heading: section.name,
         items: section.items.map(item => {

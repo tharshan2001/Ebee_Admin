@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { motion, AnimatePresence } from 'motion/react'
 import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck } from 'lucide-react'
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/animate-ui/components/animate/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -275,6 +277,17 @@ export default function Sidebar() {
   const currentSection = sections.find(s => s.name === selectedSection)
   const currentItems = currentSection ? flattenSectionItems(currentSection) : []
 
+  const staggerContainer = {
+    hidden: {},
+    visible: { transition: { staggerChildren: 0.04, delayChildren: 0.1 } },
+  }
+
+  const staggerItem = {
+    hidden: { opacity: 0, x: -12 },
+    visible: { opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' as const } },
+    exit: { opacity: 0, x: -12, transition: { duration: 0.12 } },
+  }
+
   return (
     <aside className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
@@ -288,6 +301,7 @@ export default function Sidebar() {
           </button>
 
           <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
+            <TooltipProvider>
             {sections.map((section, idx) => {
               const Icon = section.icon
               const isActive = activeSection === section.name
@@ -296,21 +310,26 @@ export default function Sidebar() {
                   {idx > 0 && (
                     <div className="w-6 border-t border-border/40 my-1.5" />
                   )}
-                  <button
-                    onClick={() => handleSectionClick(section)}
-                    className={cn(
-                      'w-11 h-11 grid place-items-center rounded-lg transition-colors',
-                      isActive
-                        ? 'bg-primary/8 text-primary font-medium'
-                        : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
-                    )}
-                    title={section.name}
-                  >
-                    <Icon className="w-5 h-5" strokeWidth={2} />
-                  </button>
+                  <Tooltip side="right" sideOffset={8}>
+                    <TooltipTrigger
+                      onClick={() => handleSectionClick(section)}
+                      className={cn(
+                        'w-11 h-11 grid place-items-center rounded-lg transition-colors',
+                        isActive
+                          ? 'bg-primary/8 text-primary font-medium'
+                          : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
+                      )}
+                    >
+                      <Icon className="w-5 h-5" strokeWidth={2} />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {section.name}
+                    </TooltipContent>
+                  </Tooltip>
                 </div>
               )
             })}
+            </TooltipProvider>
           </div>
 
           <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center gap-1">
@@ -367,25 +386,48 @@ export default function Sidebar() {
 
           {/* Nav items */}
           <nav className="flex-1 px-2.5 pb-4 overflow-y-auto">
-            {currentItems.map(item => {
-              const Icon = item.icon
-              const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
-              return (
-                <button
-                  key={item.href}
-                  onClick={() => handleItemClick(item.href)}
-                  className={cn(
-                    'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
-                    isActive
-                      ? 'bg-primary/8 text-primary font-medium'
-                      : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
-                  )}
+            <AnimatePresence mode="wait">
+              {selectedSection && currentItems.length > 0 ? (
+                <motion.div
+                  key={selectedSection}
+                  variants={staggerContainer}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
                 >
-                  <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
-                  {item.name}
-                </button>
-              )
-            })}
+                  {currentItems.map(item => {
+                    const Icon = item.icon
+                    const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
+                    return (
+                      <motion.div key={item.href} variants={staggerItem}>
+                        <button
+                          onClick={() => handleItemClick(item.href)}
+                          className={cn(
+                            'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
+                            isActive
+                              ? 'bg-primary/8 text-primary font-medium'
+                              : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
+                          )}
+                        >
+                          <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
+                          {item.name}
+                        </button>
+                      </motion.div>
+                    )
+                  })}
+                </motion.div>
+              ) : (
+                <motion.p
+                  key="empty"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="px-3 text-xs text-muted-foreground/40"
+                >
+                  Select a section
+                </motion.p>
+              )}
+            </AnimatePresence>
           </nav>
 
           {/* Logout */}

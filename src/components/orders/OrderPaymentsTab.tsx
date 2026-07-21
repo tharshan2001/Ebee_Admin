@@ -1,4 +1,4 @@
-import { WalletIcon } from '@animateicons/react/lucide'
+import { Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import type { OrderResponse } from '../../services/orderService'
@@ -25,25 +25,14 @@ interface OrderPaymentsTabProps {
 export default function OrderPaymentsTab({ order }: OrderPaymentsTabProps) {
   return (
     <div className="flex-1 overflow-y-auto pb-4">
-      {/* Status section */}
       <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
         <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <WalletIcon className="h-3 w-3" /> Payment Status
-        </dt>
-        <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
-        <dd>
-          <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', PAYMENT_STATUS_STYLES[order.paymentStatus])}>
-            {order.paymentStatus === 'PAID' ? 'Paid' : order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus === 'UNPAID' ? 'Unpaid' : 'Refunded'}
-          </Badge>
-        </dd>
-      </dl>
-
-      <hr className="border-border mx-5" />
-
-      {/* Invoice section */}
-      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          Invoice
+          <Wallet className="h-3 w-3" /> PAYMENT INFO
+          <div className="ml-auto">
+            <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', PAYMENT_STATUS_STYLES[order.paymentStatus])}>
+              {order.paymentStatus === 'PAID' ? 'Paid' : order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus === 'UNPAID' ? 'Unpaid' : 'Refunded'}
+            </Badge>
+          </div>
         </dt>
         <dt className="text-sm font-medium text-muted-foreground self-center">Invoice No</dt>
         <dd className="text-sm text-foreground font-medium">INV-{order.orderNumber}</dd>
@@ -54,10 +43,9 @@ export default function OrderPaymentsTab({ order }: OrderPaymentsTabProps) {
       {order.paidAmount > 0 && (
         <>
           <hr className="border-border mx-5" />
-
           <div className="px-5 py-4">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-              <WalletIcon className="h-3 w-3" /> Payment Receive
+              <Wallet className="h-3 w-3" /> Payment Receive
             </p>
             <div className="bg-muted/50 rounded-lg p-3">
               <div className="flex justify-between items-start text-sm">
@@ -74,7 +62,6 @@ export default function OrderPaymentsTab({ order }: OrderPaymentsTabProps) {
 
       <hr className="border-border mx-5" />
 
-      {/* Summary section */}
       <div className="px-5 py-4 space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Summary</p>
         <div className="space-y-2">

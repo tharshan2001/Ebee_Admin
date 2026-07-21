@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
-import { CalendarDays, Circle, Package, Clock, CheckCircle2, Truck } from 'lucide-react'
+import { CalendarDays, Circle, Package, Clock, CheckCircle2, ExternalLink, Truck } from 'lucide-react'
 import { MapPinIcon, SearchIcon, XIcon, UserIcon, PhoneIcon } from '@animateicons/react/lucide'
 import { useTourStep } from '@/hooks/useTourStep'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -360,6 +360,38 @@ export default function Delivery() {
                     <p className="text-xs text-muted-foreground">Delivered At</p>
                     <p className="text-xs mt-0.5">{new Date(selectedDelivery.deliveredAt).toLocaleString()}</p>
                   </div>
+                )}
+                {(selectedDelivery.deliveryPhotoUrl || selectedDelivery.deliverySignatureUrl || selectedDelivery.driverNotes) && (
+                  <>
+                    <div className="mt-4 flex items-center gap-2">
+                      <Truck className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Delivery Proof</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      {selectedDelivery.deliveryPhotoUrl && (
+                        <div>
+                          <p className="text-xs text-muted-foreground">Photo</p>
+                          <a href={selectedDelivery.deliveryPhotoUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium inline-flex items-center gap-1 text-brand-green hover:underline mt-0.5">
+                            <ExternalLink className="h-3 w-3" /> View Photo
+                          </a>
+                        </div>
+                      )}
+                      {selectedDelivery.deliverySignatureUrl && (
+                        <div>
+                          <p className="text-xs text-muted-foreground">Signature</p>
+                          <a href={selectedDelivery.deliverySignatureUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium inline-flex items-center gap-1 text-brand-green hover:underline mt-0.5">
+                            <ExternalLink className="h-3 w-3" /> View Signature
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                    {selectedDelivery.driverNotes && (
+                      <div className="mt-2">
+                        <p className="text-xs text-muted-foreground">Driver Notes</p>
+                        <p className="text-xs mt-0.5">{selectedDelivery.driverNotes}</p>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
 

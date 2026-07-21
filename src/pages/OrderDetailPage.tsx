@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Wallet } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse } from '../services/customerService'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { productService, type ProductResponse } from '../services/productService'
-import { DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Undo2, UserCheck, XCircle } from 'lucide-react'
-import { ChevronRightIcon, WalletIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -29,7 +28,7 @@ function buildTabs() {
     { key: 'general' as const, label: 'General', icon: FileText },
     { key: 'agent' as const, label: 'Agent', icon: UserCheck },
     { key: 'delivery' as const, label: 'Delivery', icon: Truck },
-    { key: 'payments' as const, label: 'Payments', icon: WalletIcon },
+    { key: 'payments' as const, label: 'Payments', icon: Wallet },
   ]
 }
 
@@ -58,7 +57,6 @@ export default function OrderDetailPage() {
   const [productsById, setProductsById] = useState<Record<string, ProductResponse>>({})
   const [orderConfirm, setOrderConfirm] = useState<OrderConfirmState | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
-
   const [activeTab, setActiveTab] = useState<'general' | 'agent' | 'delivery' | 'payments'>('general')
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
 
@@ -262,7 +260,7 @@ export default function OrderDetailPage() {
       {/* Record header */}
       <div className="flex items-start justify-between shrink-0 mb-4 py-3">
         <div className="flex items-start gap-5">
-          <div className="flex size-14 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
+          <div className="flex size-20 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
             <span className="text-xl font-bold">#</span>
           </div>
           <div className="min-w-0 space-y-1">
@@ -316,14 +314,14 @@ export default function OrderDetailPage() {
         )}
       </div>
 
-      {/* Sticky footer */}
-      {activeTab === 'payments' && canRecordPayment && order && (
+      {/* Sticky Record Payment footer (Payments tab only) */}
+      {activeTab === 'payments' && canRecordPayment && (
         <div className="shrink-0 border-t border-border bg-muted/30 py-3 px-5 flex items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground mr-auto">
             Outstanding: <span className="text-destructive tabular-nums">LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
           </span>
           <Button size="sm" className="h-8 gap-1.5" onClick={() => setRecordPaymentOpen(true)}>
-            <WalletIcon className="h-4 w-4" /> Record Payment
+            <Wallet className="h-4 w-4" /> Record Payment
           </Button>
         </div>
       )}

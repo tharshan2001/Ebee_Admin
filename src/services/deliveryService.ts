@@ -14,6 +14,9 @@ export interface DeliveryResponse {
   scheduledDate: string | null;
   notes: string | null;
   deliveredAt: string | null;
+  driverNotes: string | null;
+  deliveryPhotoUrl: string | null;
+  deliverySignatureUrl: string | null;
   tripId: string | null;
   deliveryFailureReason: string | null;
 }

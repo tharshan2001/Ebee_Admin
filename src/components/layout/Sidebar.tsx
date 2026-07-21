@@ -10,14 +10,14 @@ import type { Role } from '../../types'
 interface NavItem {
   name: string
   href?: string
-  icon: React.ComponentType<{ className?: string }>
-  children?: { name: string; href: string; icon: React.ComponentType<{ className?: string }>; roles?: Role[] }[]
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
+  children?: { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; roles?: Role[] }[]
   roles?: Role[]
 }
 
 interface Section {
   name: string
-  icon: React.ComponentType<{ className?: string }>
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
   items: NavItem[]
   roles?: Role[]
 }
@@ -79,7 +79,7 @@ function useFilteredSections() {
       items: [
         {
           name: 'Accounts',
-          icon: UsersIcon,
+          icon: Users,
           children: [
             { name: 'Customers', href: '/customers', icon: Handshake },
             { name: 'Suppliers', href: '/suppliers', icon: Store },
@@ -178,7 +178,7 @@ function useFilteredSections() {
     }))
 }
 
-function flattenSectionItems(section: Section): { name: string; href: string; icon: React.ComponentType<{ className?: string }> }[] {
+function flattenSectionItems(section: Section): { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] {
   return section.items.flatMap(item => {
     if (item.children) {
       return item.children

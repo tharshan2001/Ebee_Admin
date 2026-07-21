@@ -108,12 +108,12 @@ function WorkspaceSwitcher({ selected, onSelect }: { selected?: string, onSelect
         className="flex items-center justify-between px-2 py-2 mb-4 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer transition-colors select-none group"
       >
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-[6px] bg-primary text-primary-foreground flex items-center justify-center font-semibold text-[13px] shadow-sm">
+          <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm">
             {current.charAt(0)}
           </div>
           <div className="flex flex-col overflow-hidden">
-            <span className="text-[13px] font-medium leading-none mb-1 text-foreground truncate max-w-[120px]">{current}</span>
-            <span className="text-[11px] text-muted-foreground leading-none">Pro Plan</span>
+            <span className="text-sm font-medium leading-none mb-1 text-foreground truncate max-w-[120px]">{current}</span>
+            <span className="text-xs text-muted-foreground leading-none">Pro Plan</span>
           </div>
         </div>
         <ChevronDown className="w-4 h-4 text-muted-foreground/50 group-hover:text-foreground/70 transition-colors shrink-0" strokeWidth={1.5} />
@@ -127,14 +127,14 @@ function WorkspaceSwitcher({ selected, onSelect }: { selected?: string, onSelect
               <div 
                 key={ws}
                 onClick={() => { handleSelect(ws); setIsOpen(false); }}
-                className={`px-3 py-2 mx-1 text-[13px] rounded-md cursor-pointer transition-colors ${current === ws ? 'bg-primary/10 text-primary font-medium' : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                className={`px-3 py-2 mx-1 text-sm rounded-md cursor-pointer transition-colors ${current === ws ? 'bg-primary/10 text-primary font-medium' : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'}`}
               >
                 {ws}
               </div>
             ))}
             <div className="h-px bg-border/50 my-1 mx-2" />
-            <div className="px-3 py-2 mx-1 text-[13px] text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5 rounded-md cursor-pointer flex items-center gap-2 transition-colors">
-              <span className="text-[16px] leading-none mb-0.5">+</span> Create Workspace
+            <div className="px-3 py-2 mx-1 text-sm text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5 rounded-md cursor-pointer flex items-center gap-2 transition-colors">
+              <span className="text-base leading-none mb-0.5">+</span> Create Workspace
             </div>
           </div>
         </>
@@ -156,7 +156,15 @@ function NavItem({
 }) {
   const isActive = activeId === item.id;
   const hasChildren = !!item.children;
-  const [isOpen, setIsOpen] = useState(false);
+  const childIsActive = hasChildren && item.children!.some(c => c.id === activeId);
+  const [isOpen, setIsOpen] = useState(() => {
+    if (hasChildren && item.children!.some(c => c.id === activeId)) return true;
+    return false;
+  });
+
+  React.useEffect(() => {
+    if (childIsActive) setIsOpen(true);
+  }, [childIsActive, activeId]);
 
   const handleClick = () => {
     if (hasChildren) {
@@ -169,10 +177,11 @@ function NavItem({
   return (
     <div className="flex flex-col w-full">
       <div 
-        className={`group flex items-center justify-between px-2.5 py-[7px] rounded-[6px] cursor-pointer transition-all duration-200 select-none
+        className={`group flex items-center justify-between px-2.5 rounded-lg cursor-pointer transition-all duration-200 select-none
+          ${level === 0 ? 'py-3' : 'py-1.5'}
           ${isActive 
-            ? 'bg-black/5 dark:bg-white/10 text-foreground font-medium' 
-            : 'text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5 hover:text-foreground/90'
+            ? 'bg-primary/8 text-primary font-medium' 
+            : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
           }
         `}
         style={{ paddingLeft: `${level * 12 + 10}px` }}
@@ -180,24 +189,24 @@ function NavItem({
       >
         <div className="flex items-center gap-2.5">
           <item.icon 
-            className={`w-[16px] h-[16px] transition-colors
-              ${isActive ? 'text-foreground' : 'text-muted-foreground/70 group-hover:text-foreground/70'}
+            className={`w-5 h-5 transition-colors
+              ${isActive ? 'text-primary' : level > 0 ? 'text-muted-foreground/60 group-hover:text-foreground/60' : 'text-muted-foreground/70 group-hover:text-foreground/70'}
             `} 
             strokeWidth={1.5} 
           />
-          <span className="text-[13px] tracking-wide truncate">
+          <span className={`text-sm tracking-wide truncate ${level > 0 && !isActive ? 'text-muted-foreground/80' : ''}`}>
             {item.title}
           </span>
         </div>
         
         <div className="flex items-center gap-2">
           {item.shortcut && (
-             <kbd className="hidden group-hover:inline-flex items-center justify-center h-5 px-1.5 text-[10px] font-medium font-mono text-muted-foreground/60 bg-background/50 border border-border/50 rounded-[4px] shadow-xs">
+             <kbd className="hidden group-hover:inline-flex items-center justify-center h-5 px-1.5 text-xs font-medium font-mono text-muted-foreground/60 bg-background/50 border border-border/50 rounded shadow-xs">
                {item.shortcut}
              </kbd>
           )}
           {item.badge && (
-            <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-medium rounded-full bg-primary/10 text-primary">
+            <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-medium rounded-full bg-primary/10 text-primary">
               {item.badge}
             </span>
           )}
@@ -265,35 +274,39 @@ export function SidebarNav({
   if (collapsed) {
     return (
       <div className={`flex flex-col w-[80px] h-full bg-card/50 border-r border-border/50 py-3 items-center font-sans ${className}`}>
-        <div className="w-9 h-9 rounded-[6px] bg-primary text-primary-foreground flex items-center justify-center font-semibold text-[13px] shadow-sm mb-5">
+        <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm mb-5">
           {currentId.charAt(0).toUpperCase()}
         </div>
 
-        <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col gap-1 items-center">
+        <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
           {navGroups.map((group, idx) => {
             const firstItem = group.items[0];
             const Icon = firstItem?.icon;
             const isSingle = group.items.length === 1 && !group.items[0].children;
             const groupHasActive = group.items.some(i => i.id === currentId || i.children?.some(c => c.id === currentId));
             return (
-              <button
-                key={idx}
-                onClick={() => {
-                  if (isSingle) {
-                    handleSelect(group.items[0].id);
-                  } else if (onToggleCollapse) {
-                    onToggleCollapse();
-                  }
-                }}
-                className={`w-11 h-11 grid place-items-center rounded-lg transition-colors ${
-                  groupHasActive
-                    ? 'bg-primary/10 text-primary font-medium'
-                    : 'text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5 hover:text-foreground/90'
-                }`}
-                title={group.heading || firstItem?.title}
-              >
-                {Icon && <Icon className="w-[18px] h-[18px]" strokeWidth={1.5} />}
-              </button>
+              <React.Fragment key={idx}>
+                {idx > 0 && (
+                  <div className="w-6 border-t border-border/40 my-1.5" />
+                )}
+                <button
+                  onClick={() => {
+                    if (isSingle) {
+                      handleSelect(group.items[0].id);
+                    } else if (onToggleCollapse) {
+                      onToggleCollapse();
+                    }
+                  }}
+                  className={`w-11 h-11 grid place-items-center rounded-lg transition-colors ${
+                    groupHasActive
+                      ? 'bg-primary/8 text-primary font-medium'
+                      : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
+                  }`}
+                  title={group.heading || firstItem?.title}
+                >
+                  {Icon && <Icon className="w-[18px] h-[18px]" strokeWidth={1.5} />}
+                </button>
+              </React.Fragment>
             );
           })}
         </div>
@@ -315,17 +328,12 @@ export function SidebarNav({
   }
 
   return (
-    <div className={`flex flex-col w-[260px] h-full bg-card/50 border-r border-border/50 p-3 font-sans ${className}`}>
+    <div className={`flex flex-col w-[260px] h-full bg-card/50 border-r border-border/50 px-3 py-4 font-sans ${className}`}>
       <WorkspaceSwitcher selected={activeWorkspace} onSelect={onWorkspaceSelect} />
 
-      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col gap-4 mt-2">
+      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col mt-2">
         {navGroups.map((group, idx) => (
-          <div key={idx} className="flex flex-col gap-0.5">
-            {group.heading && (
-              <span className="px-2.5 mb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/50 uppercase">
-                {group.heading}
-              </span>
-            )}
+          <div key={idx} className="flex flex-col gap-px">
             {group.items.map(item => (
               <NavItem 
                 key={item.id} 
@@ -460,12 +468,12 @@ export default function SidebarNavPreview() {
                 <Search className="w-[18px] h-[18px] text-muted-foreground/70 mr-3 shrink-0" strokeWidth={1.5} />
                 <input 
                   autoFocus
-                  className="flex-1 bg-transparent py-4 outline-none text-[14px] text-foreground placeholder:text-muted-foreground/50"
+                  className="flex-1 bg-transparent py-4 outline-none text-sm text-foreground placeholder:text-muted-foreground/50"
                   placeholder="Search projects, docs, or actions..."
                 />
                 <kbd 
                   onClick={() => setIsSearchOpen(false)}
-                  className="hidden sm:inline-flex items-center justify-center h-5 px-1.5 ml-2 text-[10px] font-medium font-mono text-muted-foreground/70 bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/10 rounded-[4px] cursor-pointer hover:text-foreground hover:bg-black/10 dark:hover:bg-white/20 transition-colors"
+                  className="hidden sm:inline-flex items-center justify-center h-5 px-1.5 ml-2 text-xs font-medium font-mono text-muted-foreground/70 bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/10 rounded cursor-pointer hover:text-foreground hover:bg-black/10 dark:hover:bg-white/20 transition-colors"
                 >
                   ESC
                 </kbd>
@@ -478,7 +486,7 @@ export default function SidebarNavPreview() {
               </div>
               <div className="p-2 py-8 flex flex-col items-center justify-center">
                  <Command className="w-6 h-6 text-muted-foreground/30 mb-2" strokeWidth={1.5} />
-                 <p className="text-[13px] text-muted-foreground font-medium">Type a command or search...</p>
+                 <p className="text-sm text-muted-foreground font-medium">Type a command or search...</p>
               </div>
             </div>
           </div>

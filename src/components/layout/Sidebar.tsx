@@ -38,13 +38,7 @@ function useFilteredSections() {
       name: 'Orders',
       icon: ShoppingCartIcon,
       items: [
-        {
-          name: 'Orders',
-          icon: ShoppingCartIcon,
-          children: [
-            { name: 'Orders', href: '/orders', icon: ShoppingCartIcon },
-          ],
-        },
+        { name: 'Orders', href: '/orders', icon: ShoppingCartIcon },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -100,13 +94,7 @@ function useFilteredSections() {
       name: 'Purchasing',
       icon: Factory,
       items: [
-        {
-          name: 'Purchasing',
-          icon: Factory,
-          children: [
-            { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList },
-          ],
-        },
+        { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -255,13 +243,13 @@ export default function Sidebar({ collapsed, onToggleCollapse }: { collapsed: bo
         if (item.href) {
           if (item.href === '/') {
             if (location.pathname === '/') return item.href
-          } else if (location.pathname.startsWith(item.href)) {
+          } else if (location.pathname === item.href || location.pathname.startsWith(item.href + '/')) {
             return item.href
           }
         }
         if (item.children) {
           for (const child of item.children) {
-            if (location.pathname.startsWith(child.href)) {
+            if (location.pathname === child.href || location.pathname.startsWith(child.href + '/')) {
               return child.href
             }
           }

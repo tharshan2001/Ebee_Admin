@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings } from 'lucide-react'
+import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { CreditCardIcon, WalletIcon, UserCogIcon, ShoppingCartIcon, MailIcon, RocketIcon, BoxesIcon, UsersIcon, UserCheckIcon, MapPinIcon, ShieldCheckIcon } from '@animateicons/react/lucide'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -294,13 +294,20 @@ export default function Sidebar() {
             })}
           </div>
 
-          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center">
+          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center gap-1">
             <button
               onClick={() => { navigate('/settings'); setSelectedSection(null) }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
               title="Settings"
             >
               <Settings className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+            <button
+              onClick={() => setSelectedSection(null)}
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
+              title="Close panel"
+            >
+              {selectedSection ? <PanelLeftClose className="w-5 h-5" strokeWidth={1.5} /> : <PanelLeftOpen className="w-5 h-5" strokeWidth={1.5} />}
             </button>
           </div>
         </div>

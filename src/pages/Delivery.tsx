@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { DndContext, DragEndEvent, DragOverlay, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
+import { DndContext, DragEndEvent, DragStartEvent, DragOverlay, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
@@ -25,6 +25,7 @@ import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-t
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { useDeliveryFeed } from '../hooks/useDeliveryFeed'
+import { isValidTransition, allowedNextStatuses } from '../lib/deliveryStateMachine'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string; color: string }> = {
   PENDING: { label: 'Pending', variant: 'warning', dot: 'bg-gray-400', color: 'bg-gray-100' },
@@ -89,17 +90,27 @@ interface DroppableColumnProps {
   config: typeof STATUS_CONFIG[DeliveryStatus]
   onCardClick: (d: DeliveryResponse) => void
   activeDragId: string | null
+  draggedFrom: DeliveryStatus | null
 }
 
-function DroppableColumn({ status, items, config, onCardClick, activeDragId }: DroppableColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({ id: status })
+function DroppableColumn({ status, items, config, onCardClick, activeDragId, draggedFrom }: DroppableColumnProps) {
+  // Disable drops that violate the state machine. Drag a card onto its
+  // own column, onto a terminal-state column, or any other invalid
+  // target and the drop will simply not register.
+  const isValidTarget =
+    draggedFrom !== null && isValidTransition(draggedFrom, status)
+  const { setNodeRef, isOver } = useDroppable({
+    id: status,
+    disabled: !isValidTarget,
+  })
 
   return (
     <Card
       ref={setNodeRef}
       className={cn(
         "flex flex-col overflow-hidden transition-colors",
-        isOver && "ring-2 ring-primary ring-offset-1 bg-primary/5"
+        isOver && isValidTarget && "ring-2 ring-primary ring-offset-1 bg-primary/5",
+        draggedFrom !== null && !isValidTarget && "opacity-40"
       )}
     >
       <div className={cn('px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border', config.color)}>
@@ -151,6 +162,11 @@ export default function Delivery() {
   const [failureReason, setFailureReason] = useState('')
   const [showFailureDialog, setShowFailureDialog] = useState(false)
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
+  const draggedDelivery = useMemo(
+    () => (activeDragId ? deliveries.find(d => d.orderId === activeDragId) ?? null : null),
+    [activeDragId, deliveries]
+  )
+  const draggedFrom = draggedDelivery?.status ?? null
   const selectedDriverName = useMemo(() => {
     const driver = availableDrivers.find(d => d.userId === selectedDriverId)
     return driver ? `${driver.firstName} ${driver.lastName} — ${driver.licenseNumber}` : ''
@@ -313,12 +329,27 @@ export default function Delivery() {
         d.orderId === deliveryId ? { ...d, status: newStatus } : d
       ))
     } catch (err: unknown) {
+      // Should be unreachable in normal use because invalid drop targets
+      // are disabled by the state machine, but show a useful message if
+      // the API still rejects (e.g. server-side race).
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || "Couldn't update status")
+      const apiMessage = axiosErr.response?.data?.message
+      if (apiMessage) {
+        toast.error(apiMessage)
+      } else {
+        const allowed = allowedNextStatuses(delivery.status)
+          .map(s => STATUS_CONFIG[s].label)
+          .join(' or ')
+        toast.error(
+          allowed
+            ? `Can't move from ${STATUS_CONFIG[delivery.status].label} to ${STATUS_CONFIG[newStatus].label}. Next: ${allowed}.`
+            : `${STATUS_CONFIG[delivery.status].label} is final.`
+        )
+      }
     }
   }
 
-  const handleDragStart = (event: { active: { id: string } }) => {
+  const handleDragStart = (event: DragStartEvent) => {
     setActiveDragId(event.active.id as string)
   }
 
@@ -416,6 +447,7 @@ export default function Delivery() {
                     config={config}
                     onCardClick={(d) => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
                     activeDragId={activeDragId}
+                    draggedFrom={draggedFrom}
                   />
                 )
               })}

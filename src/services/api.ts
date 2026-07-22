@@ -1,7 +1,16 @@
 import axios, { type AxiosResponse, type AxiosError } from 'axios';
 import { toast } from '@/lib/toast';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+if (import.meta.env.DEV && !import.meta.env.VITE_API_URL) {
+  // Vite injects .env.development at startup; this branch only fires
+  // if someone deleted both .env and .env.development. Loud warning
+  // beats a silent baseURL of `undefined` that axios would treat as
+  // a relative URL pointing at the dev server.
+  console.warn(
+    '[Ebee] VITE_API_URL is not set; falling back to "/api". Copy .env.example to .env.local to set it explicitly.'
+  );
+}
 
 const api = axios.create({
   baseURL: API_BASE_URL,

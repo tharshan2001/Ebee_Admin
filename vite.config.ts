@@ -67,11 +67,11 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://localhost:8085',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:8085',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://localhost:8085',
+        target: process.env.VITE_WS_PROXY_TARGET || 'ws://localhost:8085',
         ws: true,
       },
     },

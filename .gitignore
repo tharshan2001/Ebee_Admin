@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 
+# Per-developer and per-environment env overrides. The committed
+# .env, .env.development, .env.production, and .env.example are
+# shared defaults and are NOT gitignored.
+.env
+.env.local
+.env.*.local
+
 # Playwright
 e2e/.auth/
 test-results/

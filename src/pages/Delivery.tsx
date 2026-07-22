@@ -227,7 +227,7 @@ export default function Delivery() {
           title=""
           illustration={<DeliveryTruckIllustration className="h-36 w-auto" />}
         >
-          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4 px-6 pb-2">
             <motion.div variants={staggerItem}>
               <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={Package} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total" value={deliveries.length} />
             </motion.div>

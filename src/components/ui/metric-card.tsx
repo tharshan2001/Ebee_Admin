@@ -20,7 +20,7 @@ function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, clas
 
   return (
     <Card className={cn(
-      isLight && "bg-transparent backdrop-blur-[1px] border border-white/20",
+      isLight && "bg-transparent backdrop-blur-[1px] border border-gray-200",
       className,
     )}>
       <CardContent className={cn("flex items-start gap-3", size === "default" ? "p-5" : "p-4")}>
@@ -32,10 +32,10 @@ function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, clas
         </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className={cn("truncate", isLight ? "text-white/70" : "text-muted-foreground", size === "default" ? "text-sm" : "text-xs")}>{label}</p>
-          <p className={cn("font-semibold tracking-tight tabular-nums truncate", isLight ? "text-white" : "text-foreground", size === "default" ? "mt-0.5 text-2xl" : "mt-0.5 text-xl")}>{value}</p>
+          <p className={cn("truncate", isLight ? "text-foreground/70" : "text-muted-foreground", size === "default" ? "text-sm" : "text-xs")}>{label}</p>
+          <p className={cn("font-semibold tracking-tight tabular-nums truncate", isLight ? "text-foreground" : "text-foreground", size === "default" ? "mt-0.5 text-2xl" : "mt-0.5 text-xl")}>{value}</p>
           {subtitle && (
-            <p className={cn("mt-0.5 text-[10px] truncate", isLight ? "text-white/50" : "text-muted-foreground")}>{subtitle}</p>
+            <p className={cn("mt-0.5 text-[10px] truncate", isLight ? "text-muted-foreground" : "text-muted-foreground")}>{subtitle}</p>
           )}
           {trend && (
             <p className={cn("mt-0.5 flex items-center gap-1 text-xs", trend.direction === "up" ? "text-emerald-400" : "text-red-300")}>

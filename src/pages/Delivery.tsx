@@ -241,11 +241,16 @@ export default function Delivery() {
     if (!pendingAssignDelivery || !selectedDriverId) return
     setAssigning(true)
     try {
+      const selectedDriver = availableDrivers.find(d => d.userId === selectedDriverId)
       await deliveryService.assignDriver(pendingAssignDelivery.orderId, selectedDriverId)
       toast.success('Driver assigned')
       setShowAssignDialog(false)
       setPendingAssignDelivery(null)
-      fetchDeliveries()
+      setDeliveries(prev => prev.map(d =>
+        d.orderId === pendingAssignDelivery.orderId
+          ? { ...d, status: 'ASSIGNED' as DeliveryStatus, driverId: selectedDriverId, driverName: selectedDriver ? `${selectedDriver.firstName} ${selectedDriver.lastName}` : d.driverName }
+          : d
+      ))
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't assign driver")
@@ -260,7 +265,9 @@ export default function Delivery() {
       await deliveryService.updateStatus(selectedDelivery.orderId, status, reason)
       toast.success(`Status updated to ${STATUS_CONFIG[status].label}`)
       closeModal()
-      fetchDeliveries()
+      setDeliveries(prev => prev.map(d =>
+        d.orderId === selectedDelivery.orderId ? { ...d, status } : d
+      ))
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update status")
@@ -288,7 +295,9 @@ export default function Delivery() {
     try {
       await deliveryService.updateStatus(deliveryId, newStatus)
       toast.success(`Moved to ${STATUS_CONFIG[newStatus].label}`)
-      fetchDeliveries()
+      setDeliveries(prev => prev.map(d =>
+        d.orderId === deliveryId ? { ...d, status: newStatus } : d
+      ))
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update status")

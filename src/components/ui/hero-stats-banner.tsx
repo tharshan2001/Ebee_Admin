@@ -14,11 +14,12 @@ function HeroStatsBanner({ title, subtitle, cta, illustration, children, classNa
   return (
     <div className={cn('relative rounded-[20px] border border-emerald-200/50 bg-gradient-to-b from-emerald-50/80 via-white to-white', className)}>
       {illustration && (
-        <div className="absolute left-[17%] top-0 bottom-0 flex items-center pointer-events-none z-0" aria-hidden="true">
+        <div className="absolute left-[17%] top-auto bottom-8 flex items-end pointer-events-none z-0" aria-hidden="true">
           {illustration}
         </div>
       )}
       <img src="/forklift.png" alt="" aria-hidden="true" className="absolute right-[5%] bottom-0 h-[70%] w-auto pointer-events-none z-0" />
+      <img src="/boxes.png" alt="" aria-hidden="true" className="absolute left-1/2 bottom-0 -translate-x-1/2 h-[90%] w-auto pointer-events-none z-0" />
 
       {/* Content */}
       <div className="relative z-10 p-3 flex flex-col gap-3">

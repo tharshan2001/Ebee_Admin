@@ -66,6 +66,27 @@ Body:
 | `PATCH succeeded` but no broadcast | Server hasn't picked up the new listener bean — restart the JVM |
 | `Unauthenticated CONNECT did not receive CONNECTED` in curl version | Expected: the SockJS XHR transport bypasses the `ChannelInterceptor` for some flows (known issue, see `WebSocketAuthInterceptor`) |
 | `Broken JSON encoding` from `xhr_send` | The frame body wasn't valid JSON — re-check the `python3 -c` invocation in the script |
+| `[Violation] Permissions policy violation: unload` in browser console after editing the patch | Vite's running dev server has the pre-bundled sockjs-client in memory; it only re-bundles on `package.json` change or restart. After editing `scripts/patch-sockjs.mjs` or `vite/sockjs-permissions-patch.ts`, restart Vite (`Ctrl+C` then `npm run dev`) to pick up the new bundle. The URL hash will change (`?v=ceb96ba2` → `?v=c76ff8ec`) which forces the browser to load the patched version. |
+
+## Why the sockjs-client patch needs a Vite restart
+
+Vite pre-bundles `sockjs-client` once on server start and serves the
+bundled copy (`/node_modules/.vite/deps/sockjs-client.js?v=<hash>`)
+with `Cache-Control: max-age=31536000,immutable`. The browser caches
+that URL for a year and won't re-fetch even when the underlying file
+changes. Three layers of patching work together, but **only on a
+fresh Vite start** does the patched source reach the browser:
+
+1. `scripts/patch-sockjs.mjs` (`postinstall`) — mutates
+   `node_modules/sockjs-client/lib/utils/event.js` for non-Vite
+   consumers (production builds, scripts, Playwright).
+2. `vite/sockjs-permissions-patch.ts` — Vite plugin that
+   `transform`s the same source during Vite's load phase. This
+   catches the dev server case that the postinstall misses.
+3. **Vite restart** — neither layer can force the running server to
+   re-bundle an already-optimized dep. Restarting Vite causes the
+   pre-bundle to be rebuilt from the patched source, producing a
+   new content hash that the browser will fetch.
 
 ## Why not Playwright?
 

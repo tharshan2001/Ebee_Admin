@@ -20,7 +20,7 @@ function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, clas
 
   return (
     <Card className={cn(
-      isLight && "bg-white/15 backdrop-blur-sm border-white/20",
+      isLight && "bg-transparent backdrop-blur-[1px] border border-white/20",
       className,
     )}>
       <CardContent className={cn("flex items-start gap-3", size === "default" ? "p-5" : "p-4")}>

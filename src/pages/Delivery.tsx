@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
+import { DndContext, DragEndEvent, DragOverlay, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
+import { CSS } from '@dnd-kit/utilities'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
-import { CalendarDays, Circle, Package, Clock, CheckCircle2, ExternalLink, Truck } from 'lucide-react'
+import { CalendarDays, Circle, Package, Clock, CheckCircle2, ExternalLink, Truck, GripVertical } from 'lucide-react'
 import { MapPinIcon, SearchIcon, XIcon, UserIcon, PhoneIcon } from '@animateicons/react/lucide'
 import { useTourStep } from '@/hooks/useTourStep'
 import { Button } from '@/components/ui/button'
@@ -35,6 +37,93 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
 
 const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'FAILED_PERMANENT')
 
+interface DraggableCardProps {
+  delivery: DeliveryResponse
+  isActive: boolean
+  onClick: () => void
+}
+
+function DraggableDeliveryCard({ delivery, isActive, onClick }: DraggableCardProps) {
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+    id: delivery.orderId,
+  })
+
+  const style = transform ? {
+    transform: CSS.Translate.toString(transform),
+    opacity: isActive ? 0.5 : 1,
+  } : undefined
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ ...style, willChange: 'transform' }}
+      {...listeners}
+      {...attributes}
+      data-testid={`delivery-card-${delivery.orderNumber}`}
+      className={cn(
+        "rounded-lg border border-border p-2.5 cursor-grab active:cursor-grabbing hover:border-foreground/30 transition-colors bg-card relative z-10",
+        isActive && "invisible"
+      )}
+      onClick={onClick}
+    >
+      <div className="flex items-center gap-1.5 mb-1.5">
+        <GripVertical className="h-3 w-3 text-muted-foreground/40 shrink-0" />
+        <p className="text-xs font-medium text-foreground truncate flex-1">{delivery.customerName || '—'}</p>
+      </div>
+      <p className="text-[10px] tabular-nums text-muted-foreground font-mono ml-4">{delivery.orderNumber}</p>
+      <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground truncate ml-4">
+        {delivery.driverName && <span>{delivery.driverName}</span>}
+        {delivery.driverName && (delivery.district || delivery.scheduledDate) && <span className="text-muted-foreground/40">·</span>}
+        {delivery.district && <span>{delivery.district}</span>}
+        {delivery.district && delivery.scheduledDate && <span className="text-muted-foreground/40">·</span>}
+        {delivery.scheduledDate && <span>{delivery.scheduledDate}</span>}
+      </div>
+    </div>
+  )
+}
+
+interface DroppableColumnProps {
+  status: DeliveryStatus
+  items: DeliveryResponse[]
+  config: typeof STATUS_CONFIG[DeliveryStatus]
+  onCardClick: (d: DeliveryResponse) => void
+  activeDragId: string | null
+}
+
+function DroppableColumn({ status, items, config, onCardClick, activeDragId }: DroppableColumnProps) {
+  const { setNodeRef, isOver } = useDroppable({ id: status })
+
+  return (
+    <Card
+      ref={setNodeRef}
+      className={cn(
+        "flex flex-col overflow-hidden transition-colors",
+        isOver && "ring-2 ring-primary ring-offset-1 bg-primary/5"
+      )}
+    >
+      <div className={cn('px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border', config.color)}>
+        <div className="flex items-center gap-2">
+          <span className={cn('h-2 w-2 rounded-full', config.dot)} />
+          <span className="text-xs font-semibold text-foreground">{config.label}</span>
+        </div>
+        <Badge variant="secondary" className="text-xs h-5 px-1.5">{items.length}</Badge>
+      </div>
+      <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
+        {items.length === 0 ? (
+          <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground/50">—</p></div>
+        ) : items.map((d) => (
+          <DraggableDeliveryCard
+            key={d.orderId}
+            delivery={d}
+            isActive={activeDragId === d.orderId}
+            onClick={() => onCardClick(d)}
+          />
+        ))}
+      </div>
+    </Card>
+  )
+}
+
 export default function Delivery() {
   useTourStep('/delivery')
   const navigate = useNavigate()
@@ -54,11 +143,13 @@ export default function Delivery() {
     return null
   }, [deliveryId, mode, deliveries])
   const [showAssignDialog, setShowAssignDialog] = useState(false)
+  const [pendingAssignDelivery, setPendingAssignDelivery] = useState<DeliveryResponse | null>(null)
   const [availableDrivers, setAvailableDrivers] = useState<DriverResponse[]>([])
   const [selectedDriverId, setSelectedDriverId] = useState('')
   const [assigning, setAssigning] = useState(false)
   const [failureReason, setFailureReason] = useState('')
   const [showFailureDialog, setShowFailureDialog] = useState(false)
+  const [activeDragId, setActiveDragId] = useState<string | null>(null)
   const selectedDriverName = useMemo(() => {
     const driver = availableDrivers.find(d => d.userId === selectedDriverId)
     return driver ? `${driver.firstName} ${driver.lastName} — ${driver.licenseNumber}` : ''
@@ -147,13 +238,13 @@ export default function Delivery() {
   }
 
   const handleAssignDriver = async () => {
-    if (!selectedDelivery || !selectedDriverId) return
+    if (!pendingAssignDelivery || !selectedDriverId) return
     setAssigning(true)
     try {
-      await deliveryService.assignDriver(selectedDelivery.orderId, selectedDriverId)
+      await deliveryService.assignDriver(pendingAssignDelivery.orderId, selectedDriverId)
       toast.success('Driver assigned')
       setShowAssignDialog(false)
-      closeModal()
+      setPendingAssignDelivery(null)
       fetchDeliveries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
@@ -174,6 +265,38 @@ export default function Delivery() {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update status")
     }
+  }
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event
+    setActiveDragId(null)
+
+    if (!over) return
+
+    const deliveryId = active.id as string
+    const newStatus = over.id as DeliveryStatus
+
+    const delivery = deliveries.find(d => d.orderId === deliveryId)
+    if (!delivery || delivery.status === newStatus) return
+
+    if (newStatus === 'ASSIGNED' && delivery.status === 'PENDING') {
+      setPendingAssignDelivery(delivery)
+      openAssignDriver()
+      return
+    }
+
+    try {
+      await deliveryService.updateStatus(deliveryId, newStatus)
+      toast.success(`Moved to ${STATUS_CONFIG[newStatus].label}`)
+      fetchDeliveries()
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || "Couldn't update status")
+    }
+  }
+
+  const handleDragStart = (event: { active: { id: string } }) => {
+    setActiveDragId(event.active.id as string)
   }
 
   const pendingCount = deliveries.filter(d => d.status === 'PENDING').length
@@ -253,45 +376,50 @@ export default function Delivery() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full">
-            {KANBAN_STATUSES.map((status) => {
-              const items = groupedDeliveries.get(status) || []
-              const config = STATUS_CONFIG[status]
-              return (
-                <Card key={status} className="flex flex-col overflow-hidden">
-                  <div className={cn('px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border', config.color)}> 
-                    <div className="flex items-center gap-2">
-                      <span className={cn('h-2 w-2 rounded-full', config.dot)} />
-                      <span className="text-xs font-semibold text-foreground">{config.label}</span>
+          <DndContext
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full">
+              {KANBAN_STATUSES.map((status) => {
+                const items = groupedDeliveries.get(status) || []
+                const config = STATUS_CONFIG[status]
+                return (
+                  <DroppableColumn
+                    key={status}
+                    status={status}
+                    items={items}
+                    config={config}
+                    onCardClick={(d) => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
+                    activeDragId={activeDragId}
+                  />
+                )
+              })}
+            </div>
+            <DragOverlay className="z-[9999]">
+              {activeDragId ? (() => {
+                const delivery = deliveries.find(d => d.orderId === activeDragId)
+                if (!delivery) return null
+                return (
+                  <div className="rounded-lg border border-border p-2.5 bg-card shadow-lg">
+                    <div className="flex items-center gap-1.5 mb-1.5">
+                      <GripVertical className="h-3 w-3 text-muted-foreground/40 shrink-0" />
+                      <p className="text-xs font-medium text-foreground truncate flex-1">{delivery.customerName || '—'}</p>
                     </div>
-                    <Badge variant="secondary" className="text-xs h-5 px-1.5">{items.length}</Badge>
+                    <p className="text-[10px] tabular-nums text-muted-foreground font-mono ml-4">{delivery.orderNumber}</p>
+                    <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground truncate ml-4">
+                      {delivery.driverName && <span>{delivery.driverName}</span>}
+                      {delivery.driverName && (delivery.district || delivery.scheduledDate) && <span className="text-muted-foreground/40">·</span>}
+                      {delivery.district && <span>{delivery.district}</span>}
+                      {delivery.district && delivery.scheduledDate && <span className="text-muted-foreground/40">·</span>}
+                      {delivery.scheduledDate && <span>{delivery.scheduledDate}</span>}
+                    </div>
                   </div>
-                  <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
-                    {items.length === 0 ? (
-                      <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground/50">—</p></div>
-                    ) : items.map((d) => (
-                      <div
-                        key={d.orderId}
-                        data-testid={`delivery-card-${d.orderNumber}`}
-                        className="rounded-lg border border-border p-2.5 hover:border-foreground/30 cursor-pointer transition-colors bg-card"
-                        onClick={() => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
-                      >
-                        <p className="text-xs font-medium text-foreground truncate">{d.customerName || '—'}</p>
-                        <p className="text-[10px] tabular-nums text-muted-foreground font-mono mt-0.5">{d.orderNumber}</p>
-                        <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground truncate">
-                          {d.driverName && <span>{d.driverName}</span>}
-                          {d.driverName && (d.district || d.scheduledDate) && <span className="text-muted-foreground/40">·</span>}
-                          {d.district && <span>{d.district}</span>}
-                          {d.district && d.scheduledDate && <span className="text-muted-foreground/40">·</span>}
-                          {d.scheduledDate && <span>{d.scheduledDate}</span>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              )
-            })}
-          </div>
+                )
+              })() : null}
+            </DragOverlay>
+          </DndContext>
         )}
       </div>
 
@@ -475,7 +603,7 @@ export default function Delivery() {
           </div>
           <div className="px-6 py-5 space-y-4">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Driver for <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span></Label>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Driver for <span className="font-medium text-foreground">{pendingAssignDelivery?.orderNumber}</span></Label>
               <Select value={selectedDriverId} onValueChange={(v) => setSelectedDriverId(v ?? '')}>
                 <SelectTrigger className="h-9 text-sm" data-testid="driver-select">
                   {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}

@@ -24,6 +24,7 @@ import { HeroStatsBanner } from '@/components/ui/hero-stats-banner'
 import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-truck'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
+import { useDeliveryFeed } from '../hooks/useDeliveryFeed'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string; color: string }> = {
   PENDING: { label: 'Pending', variant: 'warning', dot: 'bg-gray-400', color: 'bg-gray-100' },
@@ -192,6 +193,19 @@ export default function Delivery() {
     load()
     return () => { cancelled = true }
   }, [])
+
+  useDeliveryFeed(useCallback((event) => {
+    setDeliveries(prev => {
+      const idx = prev.findIndex(d => d.orderId === event.orderId)
+      if (idx < 0) return prev
+      const next = [...prev]
+      next[idx] = {
+        ...next[idx],
+        status: event.newStatus as DeliveryStatus,
+      }
+      return next
+    })
+  }, []))
 
   const districts = useMemo(() => {
     const set = new Set(deliveries.map(d => d.district))

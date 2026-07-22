@@ -14,13 +14,13 @@ function HeroStatsBanner({ title, subtitle, cta, illustration, children, classNa
   return (
     <div className={cn('relative rounded-[20px]', className)} style={{ background: 'linear-gradient(3deg, rgba(222, 126, 0, 0.7) 2%, rgba(253, 187, 45, 0.75) 84%)' }}>
       {illustration && (
-        <div className="absolute left-0 right-0 top-auto bottom-0 flex items-end justify-center pointer-events-none z-0" aria-hidden="true">
+        <div className="absolute left-[15%] top-auto bottom-0 flex items-end justify-start pointer-events-none z-0" aria-hidden="true">
           {illustration}
         </div>
       )}
 
       {/* Content */}
-      <div className="relative z-10 p-6 flex flex-col gap-5">
+      <div className="relative z-10 p-4 flex flex-col gap-4">
         {/* Text + CTA */}
         <div className="flex items-start gap-4 pl-52">
           <div className="max-w-md">

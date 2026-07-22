@@ -225,7 +225,7 @@ export default function Delivery() {
         {/* Stats Banner */}
         <HeroStatsBanner
           title=""
-          illustration={<DeliveryTruckIllustration className="h-20 w-auto" />}
+          illustration={<DeliveryTruckIllustration className="h-36 w-auto" />}
         >
           <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <motion.div variants={staggerItem}>

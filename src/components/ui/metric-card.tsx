@@ -20,10 +20,11 @@ function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, clas
 
   return (
     <Card className={cn(
-      isLight && "bg-transparent backdrop-blur-[1px] border border-gray-200 shadow-sm",
+      isLight && "bg-transparent backdrop-blur-[1px] border border-gray-200 shadow-sm relative overflow-hidden",
       className,
     )}>
-      <CardContent className={cn("flex items-start gap-3 bg-gray-100/50 backdrop-blur-sm rounded-lg", size === "default" ? "p-5" : "p-4")}>
+      {isLight && <div className="absolute inset-0 bg-gray-100/50 backdrop-blur-sm rounded-xl z-0" />}
+      <CardContent className={cn("flex items-start gap-3 relative z-10", size === "default" ? "p-5" : "p-4")}>
         {variant === "squircle" ? (
           <Icon />
         ) : (

@@ -54,6 +54,17 @@ export default defineConfig({
     global: 'globalThis',
   },
   server: {
+    // Override Vite's default `Cache-Control: max-age=31536000, immutable`
+    // for pre-bundled deps in .vite/deps/. The `immutable` directive
+    // pins the browser to a single bundle hash even after we re-bundle
+    // (e.g. after restarting Vite with a patched sockjs-client), which
+    // is what kept the Permissions-Policy 'unload' warning visible
+    // in the console. Vite's sirv-based `send()` first sets
+    // `Cache-Control: max-age=31536000, immutable`, then applies
+    // these user headers on top — last write wins, so this overrides.
+    headers: {
+      'Cache-Control': 'no-cache',
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8085',

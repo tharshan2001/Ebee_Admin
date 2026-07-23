@@ -225,11 +225,15 @@ export default function ProductDetailPage() {
 
 <div className="flex-1 min-h-0 flex flex-col">
         {/* Image in top right */}
-        <div className="flex size-80 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0 mr-auto ml-4 mt-2">
+        <div className="bg-gray-100 rounded-xl overflow-hidden border border-gray-100 mt-2 max-h-64">
           {product.imageUrls.length > 0 ? (
-            <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
+            <div className="w-full h-full flex items-center justify-center p-4">
+              <img src={product.imageUrls[0]} alt={product.name} className="max-h-56 max-w-full object-contain rounded-lg" />
+            </div>
           ) : (
-            <Package size={40} strokeWidth={1.75} />
+            <div className="w-full h-32 flex items-center justify-center">
+              <Package size={40} strokeWidth={1.75} className="text-gray-400" />
+            </div>
           )}
         </div>
 

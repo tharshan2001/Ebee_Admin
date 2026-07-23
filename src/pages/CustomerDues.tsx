@@ -54,6 +54,8 @@ export default function CustomerDues() {
   const [payingOrder, setPayingOrder] = useState<OrderResponse | null>(null)
   const [showSinglePayment, setShowSinglePayment] = useState(false)
   const [payAllMethod, setPayAllMethod] = useState<PaymentMethod>('CASH')
+  const [dataInconsistency, setDataInconsistency] = useState(false)
+  const [recalculating, setRecalculating] = useState(false)
 
   useEffect(() => {
     loadCustomers()
@@ -91,9 +93,11 @@ export default function CustomerDues() {
     setSelectedCustomer(customer)
     setShowOrders(true)
     setOrdersLoading(true)
+    setDataInconsistency(false)
     try {
       const data = await orderService.getOrdersByCustomerId(customer.id, 'UNPAID,PARTIALLY_PAID')
       if (data.length === 0 && customer.outstandingBalance > 0) {
+        setDataInconsistency(true)
         const all = await orderService.getOrdersByCustomerId(customer.id)
         setOrders(all)
       } else {
@@ -103,6 +107,22 @@ export default function CustomerDues() {
       toast.error("Couldn't load orders")
     } finally {
       setOrdersLoading(false)
+    }
+  }
+
+  const handleRecalculate = async () => {
+    if (!selectedCustomer) return
+    setRecalculating(true)
+    try {
+      const updated = await customerService.recalculateCustomerOutstanding(selectedCustomer.id)
+      setSelectedCustomer(updated)
+      setDataInconsistency(false)
+      toast.success(`Outstanding balance corrected to ${formatCurrency(updated.outstandingBalance)}`)
+      loadCustomers()
+    } catch {
+      toast.error("Failed to recalculate outstanding balance")
+    } finally {
+      setRecalculating(false)
     }
   }
 
@@ -265,6 +285,16 @@ export default function CustomerDues() {
               Outstanding: {formatCurrency(selectedCustomer?.outstandingBalance ?? 0)}
             </DialogDescription>
           </DialogHeader>
+          {dataInconsistency && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+              <p className="font-medium">Data inconsistency detected</p>
+              <p className="mt-1">Customer outstanding shows {formatCurrency(selectedCustomer?.outstandingBalance ?? 0)} but all orders are paid. Click Fix to recalculate.</p>
+              <Button size="sm" variant="outline" className="mt-2" onClick={handleRecalculate} disabled={recalculating}>
+                {recalculating ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+                Fix
+              </Button>
+            </div>
+          )}
           {ordersLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />

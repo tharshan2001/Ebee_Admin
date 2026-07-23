@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, type ElementType } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Edit3, Package, Wallet2, Boxes, SquareStack, History, Info } from 'lucide-react'
+import { Edit3, Package, Wallet2, SquareStack, History, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
@@ -59,7 +59,6 @@ interface TabConfig {
 function buildTabs(hasInventory: boolean): TabConfig[] {
   const tabs: TabConfig[] = [
     { key: 'pricing', label: 'Pricing', icon: Wallet2 },
-    { key: 'inventory-details', label: 'Inventory', icon: Boxes },
   ]
   if (hasInventory) {
     tabs.push(
@@ -225,11 +224,15 @@ export default function ProductDetailPage() {
     <div className="h-full flex flex-col">
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-3">
-        <div className="flex items-center gap-1.5 text-sm">
-          <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">
-            <ChevronRightIcon size={14} className="rotate-180" />
+        <div className="flex items-center gap-2">
+          <button onClick={() => navigate('/products')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
+            <ChevronRightIcon size={16} className="rotate-180" />
           </button>
-          <span className="text-foreground">{product.name}</span>
+          <div className="flex items-center gap-1.5 text-sm">
+            <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">Products</button>
+            <ChevronRightIcon size={12} className="text-muted-foreground/40" />
+            <span className="text-foreground font-medium">{product.name}</span>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" className="h-8 gap-1 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
@@ -240,6 +243,8 @@ export default function ProductDetailPage() {
           </Button>
         </div>
       </div>
+
+      <hr className="border-border/50 mb-4" />
 
       <div className="flex-1 min-h-0 flex flex-col">
         {/* Two column layout: Image left, Metadata right */}
@@ -319,36 +324,6 @@ export default function ProductDetailPage() {
           </div>
         )}
 
-        {/* Inventory Details */}
-        {activeTab === 'inventory-details' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Inventory</p>
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                { label: 'Total', value: inv?.quantity ?? 0, color: 'text-foreground' },
-                { label: 'Available', value: inv?.availableQuantity ?? 0, color: 'text-emerald-600' },
-                { label: 'Reserved', value: inv?.reservedQuantity ?? 0, color: 'text-amber-600' },
-              ].map((item) => (
-                <div key={item.label} className="border border-border/60 rounded-lg p-4 text-center">
-                  <p className={cn('text-2xl font-bold tabular-nums', item.color)}>{item.value}</p>
-                  <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">{item.label}</p>
-                </div>
-              ))}
-              <div className={cn('border rounded-lg p-4 text-center', inv?.isLowStock ? 'border-destructive/30 bg-destructive/5' : 'border-border/60')}>
-                <p className={cn('text-2xl font-bold', inv?.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
-                  {inv?.isLowStock ? 'Low' : 'OK'}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">Status</p>
-              </div>
-            </div>
-            <hr className="border-border/40 my-3" />
-            <div className="flex items-center gap-6 text-xs text-muted-foreground">
-              <span>Reorder <span className="text-foreground font-semibold">{inv?.reorderLevel != null ? String(inv.reorderLevel) : '—'}</span></span>
-              <span>Location <span className="text-foreground font-semibold">{inv?.warehouseLocation || '—'}</span></span>
-            </div>
-          </div>
-        )}
-
         {/* Cost Layers (FIFO) */}
         {activeTab === 'cost-layers' && (
           <div className="flex-1 min-h-0 flex flex-col">
@@ -398,6 +373,26 @@ export default function ProductDetailPage() {
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 overflow-y-auto">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Stock History</p>
+              {inv && (
+                <div className="grid grid-cols-4 gap-2 pb-4">
+                  {[
+                    { label: 'Total', value: inv.quantity, color: 'text-foreground' },
+                    { label: 'Available', value: inv.availableQuantity, color: 'text-emerald-600' },
+                    { label: 'Reserved', value: inv.reservedQuantity, color: 'text-amber-600' },
+                  ].map((item) => (
+                    <div key={item.label} className="border border-border/60 rounded-lg p-3 text-center">
+                      <p className={cn('text-xl font-bold tabular-nums', item.color)}>{item.value}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wide">{item.label}</p>
+                    </div>
+                  ))}
+                  <div className={cn('border rounded-lg p-3 text-center', inv.isLowStock ? 'border-destructive/30 bg-destructive/5' : 'border-border/60')}>
+                    <p className={cn('text-xl font-bold', inv.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
+                      {inv.isLowStock ? 'Low' : 'OK'}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wide">Status</p>
+                  </div>
+                </div>
+              )}
               {stockLoading ? (
                 <div className="space-y-2">{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}</div>
               ) : stockHistory.length === 0 ? (

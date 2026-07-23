@@ -131,6 +131,16 @@ export const customerService = {
     const response = await api.patch<ApiResponse<CustomerResponse>>(`/customers/${customerId}/credit-limit`, { creditLimit });
     return response.data.data!;
   },
+
+  recalculateAllOutstanding: async (): Promise<string> => {
+    const response = await api.post<ApiResponse<null>>('/customers/recalculate-outstanding');
+    return response.data.message;
+  },
+
+  recalculateCustomerOutstanding: async (customerId: string): Promise<CustomerResponse> => {
+    const response = await api.post<ApiResponse<CustomerResponse>>(`/customers/${customerId}/recalculate-outstanding`);
+    return response.data.data!;
+  },
 };
 
 export interface CustomerPaymentResponse {

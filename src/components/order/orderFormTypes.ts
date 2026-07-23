@@ -8,6 +8,7 @@ export interface OrderLine {
   productItemCode?: string
   productName?: string
   unitPrice?: number
+  imageUrl?: string
   quantity: number
   comboId?: string
   comboName?: string
@@ -43,6 +44,4 @@ export interface OrderFormProps {
   initialPaymentMethod?: PaymentMethod
   showDiscounts?: boolean
   showNotes?: boolean
-  summaryInSheet?: boolean
-  variant?: 'default' | 'pos'
 }

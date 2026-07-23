@@ -715,7 +715,7 @@ export default function Orders() {
           {(searchParams.get('sort') && searchParams.get('sort') !== 'desc') || periodFilter ? (
             <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
           ) : null}
-          <Button onClick={() => navigate('/orders/new')} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
+          <Button onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'create'); return next })} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
             <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>

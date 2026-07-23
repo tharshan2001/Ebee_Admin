@@ -372,20 +372,20 @@ export default function ProductDetailPage() {
         {activeTab === 'stock-history' && (
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 overflow-y-auto">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3 sticky top-0 bg-background z-10">Stock History</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3 sticky top-0 z-10">Stock History</p>
               {inv && (
-                <div className="grid grid-cols-4 gap-2 pb-4 sticky top-5 bg-background z-10">
+                <div className="grid grid-cols-4 gap-2 pb-4 sticky top-5 z-10">
                   {[
                     { label: 'Total', value: inv.quantity, color: 'text-foreground' },
                     { label: 'Available', value: inv.availableQuantity, color: 'text-emerald-600' },
                     { label: 'Reserved', value: inv.reservedQuantity, color: 'text-amber-600' },
                   ].map((item) => (
-                    <div key={item.label} className="border border-border/60 rounded-lg p-3 text-center">
+                    <div key={item.label} className="border border-border/60 rounded-lg p-3 text-center bg-background">
                       <p className={cn('text-xl font-bold tabular-nums', item.color)}>{item.value}</p>
                       <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wide">{item.label}</p>
                     </div>
                   ))}
-                  <div className={cn('border rounded-lg p-3 text-center', inv.isLowStock ? 'border-destructive/30 bg-destructive/5' : 'border-border/60')}>
+                  <div className={cn('border rounded-lg p-3 text-center bg-background', inv.isLowStock ? 'border-destructive/30 bg-destructive/5' : 'border-border/60')}>
                     <p className={cn('text-xl font-bold', inv.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
                       {inv.isLowStock ? 'Low' : 'OK'}
                     </p>

@@ -372,9 +372,9 @@ export default function ProductDetailPage() {
         {activeTab === 'stock-history' && (
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 overflow-y-auto">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Stock History</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3 sticky top-0 bg-background z-10">Stock History</p>
               {inv && (
-                <div className="grid grid-cols-4 gap-2 pb-4">
+                <div className="grid grid-cols-4 gap-2 pb-4 sticky top-5 bg-background z-10">
                   {[
                     { label: 'Total', value: inv.quantity, color: 'text-foreground' },
                     { label: 'Available', value: inv.availableQuantity, color: 'text-emerald-600' },

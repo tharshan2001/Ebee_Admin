@@ -206,7 +206,7 @@ export default function ProductDetailPage() {
   return (
     <div className="h-full flex flex-col">
       {/* Top bar */}
-      <div className="flex items-center justify-between shrink-0 mb-2">
+      <div className="flex items-center justify-between shrink-0 mb-4">
         <div className="flex items-center gap-1.5 text-sm">
           <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">
             <ChevronRightIcon size={14} className="rotate-180" />
@@ -223,45 +223,32 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      <hr className="border-border mb-4" />
-
-      {/* Record header */}
-      <div className="flex items-start justify-between shrink-0 mb-4 py-3">
-        <div className="flex items-start gap-5">
-          <div className="flex size-12 items-center justify-center rounded-lg bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
-            {product.imageUrls.length > 0 ? (
-              <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
-            ) : (
-              <Package size={28} strokeWidth={1.75} />
-            )}
-          </div>
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight">{product.name}</h1>
-            <p className="text-xs text-muted-foreground font-medium">{product.itemCode} <span className="text-muted-foreground/40 mx-1.5">-</span> {product.category}</p>
-          </div>
+<div className="flex-1 min-h-0 flex flex-col">
+        {/* Image in top right */}
+        <div className="flex size-80 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0 mr-auto ml-4 mt-2">
+          {product.imageUrls.length > 0 ? (
+            <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
+          ) : (
+            <Package size={40} strokeWidth={1.75} />
+          )}
         </div>
-        <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive')}>
-          {product.isActive ? 'Active' : 'Inactive'}
-        </Badge>
-      </div>
 
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="shrink-0 mb-4">
-        <TabsList variant="default" className="ml-auto h-auto bg-muted/50 gap-1 p-1 rounded-lg">
-          {tabs.map(tab => {
-            const Icon = tab.icon
-            return (
-              <TabsTrigger key={tab.key} value={tab.key} className="gap-2 py-2 px-3 data-[active]:bg-background data-[active]:text-foreground">
-                {Icon && <Icon size={16} strokeWidth={1.75} />}
-                {tab.label}
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-      </Tabs>
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="shrink-0 mb-4">
+          <TabsList variant="default" className="ml-auto h-auto bg-muted/50 gap-1 p-1 rounded-lg">
+            {tabs.map(tab => {
+              const Icon = tab.icon
+              return (
+                <TabsTrigger key={tab.key} value={tab.key} className="gap-2 py-2 px-3 data-[active]:bg-background data-[active]:text-foreground">
+                  {Icon && <Icon size={16} strokeWidth={1.75} />}
+                  {tab.label}
+                </TabsTrigger>
+              )
+            })}
+          </TabsList>
+        </Tabs>
 
-      {/* Scrollable body */}
-      <div className="flex-1 min-h-0 flex flex-col">
+        {/* Scrollable body */}
         {/* Basic Information */}
         {activeTab === 'basic' && (
           <div className="flex-1 overflow-y-auto pb-4">

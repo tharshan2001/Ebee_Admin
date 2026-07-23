@@ -224,17 +224,50 @@ export default function ProductDetailPage() {
       </div>
 
 <div className="flex-1 min-h-0 flex flex-col">
-        {/* Image in top right */}
-        <div className="bg-gray-100 rounded-xl overflow-hidden border border-gray-100 mt-2 max-h-64">
-          {product.imageUrls.length > 0 ? (
-            <div className="w-full h-full flex items-center justify-center p-4">
-              <img src={product.imageUrls[0]} alt={product.name} className="max-h-56 max-w-full object-contain rounded-lg" />
-            </div>
-          ) : (
-            <div className="w-full h-32 flex items-center justify-center">
-              <Package size={40} strokeWidth={1.75} className="text-gray-400" />
-            </div>
-          )}
+        {/* Two column layout: Image left, Metadata right */}
+        <div className="flex gap-6 mt-2">
+          {/* Image banner - reduced width */}
+          <div className="w-1/3 bg-gray-100 rounded-xl overflow-hidden border border-gray-100 shrink-0">
+            {product.imageUrls.length > 0 ? (
+              <div className="w-full h-full flex items-center gap-2 p-4">
+                {product.imageUrls.map((url, idx) => (
+                  <img
+                    key={idx}
+                    src={url}
+                    alt={`${product.name} ${idx + 1}`}
+                    className="h-48 w-auto object-contain rounded-lg shadow-[0_4px_20px_rgba(34,197,94,0.25)] shrink-0"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="w-full h-32 flex items-center justify-center">
+                <Package size={40} strokeWidth={1.75} className="text-gray-400" />
+              </div>
+            )}
+          </div>
+
+          {/* Metadata - directly shown */}
+          <div className="flex-1 min-w-0">
+            <dl className="space-y-4">
+              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-1 flex items-center gap-2">
+                <FileText className="h-3 w-3" /> Product Information
+              </dt>
+              <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-3">
+                <dt className="text-sm font-medium text-muted-foreground">Name</dt>
+                <dd className="text-sm text-foreground font-medium">{product.name}</dd>
+                <dt className="text-sm font-medium text-muted-foreground">Item Code</dt>
+                <dd className="text-sm text-foreground font-medium font-mono tracking-wide">{product.itemCode}</dd>
+                <dt className="text-sm font-medium text-muted-foreground">Category</dt>
+                <dd className="text-sm text-foreground font-medium">{product.category}</dd>
+                <dt className="text-sm font-medium text-muted-foreground">Status</dt>
+                <dd>
+                  <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-semibold', product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive')}>
+                    {product.isActive ? 'Active' : 'Inactive'}
+                  </Badge>
+                </dd>
+              </div>
+            </dl>
+          </div>
         </div>
 
         {/* Tabs */}
@@ -251,48 +284,6 @@ export default function ProductDetailPage() {
             })}
           </TabsList>
         </Tabs>
-
-        {/* Scrollable body */}
-        {/* Basic Information */}
-        {activeTab === 'basic' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <FileText className="h-3 w-3" /> Product Information
-              </dt>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Name</dt>
-              <dd className="text-sm text-foreground font-medium">{product.name}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Item Code</dt>
-              <dd className="text-sm text-foreground font-medium font-mono tracking-wide">{product.itemCode}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Category</dt>
-              <dd className="text-sm text-foreground font-medium">{product.category}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Description</dt>
-              <dd className="text-sm text-foreground leading-relaxed">{product.description || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
-              <dd>
-                <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-semibold', product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive')}>
-                  {product.isActive ? 'Active' : 'Inactive'}
-                </Badge>
-              </dd>
-            </dl>
-            {sortedSpecs.length > 0 && (
-              <>
-                <hr className="border-border mx-5" />
-                <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-3.5 px-5 py-4">
-                  <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                    <Tag className="h-3 w-3" /> Specifications
-                  </dt>
-                  {sortedSpecs.map((spec, i) => (
-                    <div key={i} className="contents">
-                      <dt className="text-sm font-medium text-muted-foreground self-center">{spec.key}</dt>
-                      <dd className="text-sm text-foreground font-medium">{spec.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </>
-            )}
-          </div>
-        )}
 
         {/* Pricing & Discount */}
         {activeTab === 'pricing' && (

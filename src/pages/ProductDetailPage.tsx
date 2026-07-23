@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock, FileText, Tag } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -12,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse, formatDiscount } from '../services/productService'
@@ -92,8 +92,7 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [product, setProduct] = useState<ProductResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = searchParams.get('tab') || 'basic'
+  const [activeTab, setActiveTab] = useState('basic')
   const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([])
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([])
   const [layersPage, setLayersPage] = useState(0)
@@ -166,24 +165,24 @@ export default function ProductDetailPage() {
     setStockLoading(true)
     const page = activeTab === 'stock-history' ? historyPage : layersPage
     const size = 10
-    const fetch = activeTab === 'stock-history'
-      ? productService.getStockHistory(id, page, size)
-      : productService.getInventoryLayers(id, page, size)
-    fetch
-      .then((res) => {
-        if (activeTab === 'stock-history') {
+
+    if (activeTab === 'stock-history') {
+      productService.getStockHistory(id, page, size)
+        .then((res) => {
           setStockHistory(res.content)
           setHistoryTotalPages(res.totalPages)
-        } else {
+        })
+        .catch(() => setStockHistory([]))
+        .finally(() => setStockLoading(false))
+    } else {
+      productService.getInventoryLayers(id, page, size)
+        .then((res) => {
           setStockLayers(res.content)
           setLayersTotalPages(res.totalPages)
-        }
-      })
-      .catch(() => {
-        setStockHistory([])
-        setStockLayers([])
-      })
-      .finally(() => setStockLoading(false))
+        })
+        .catch(() => setStockLayers([]))
+        .finally(() => setStockLoading(false))
+    }
   }, [id, activeTab, product, historyPage, layersPage])
 
   const sortedSpecs = useMemo(() => [...(product?.specifications ?? [])].sort((a, b) => a.sortOrder - b.sortOrder), [product?.specifications])
@@ -229,7 +228,7 @@ export default function ProductDetailPage() {
       {/* Record header */}
       <div className="flex items-start justify-between shrink-0 mb-4 py-3">
         <div className="flex items-start gap-5">
-          <div className="flex size-36 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
+          <div className="flex size-12 items-center justify-center rounded-lg bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
             {product.imageUrls.length > 0 ? (
               <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="size-full object-cover" />
             ) : (
@@ -247,31 +246,19 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex shrink-0 border-b border-border/50 mb-4">
-        {tabs.map(tab => {
-          const isActive = activeTab === tab.key
-          const Icon = tab.icon
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setSearchParams({ tab: tab.key })}
-              className={cn(
-                'relative flex-1 flex items-center justify-center gap-2 py-2.5 transition-colors duration-200',
-                isActive ? 'text-brand-green-deep' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {Icon ? <Icon size={20} strokeWidth={1.75} /> : <span className="text-sm font-medium">{tab.label}</span>}
-              {isActive && (
-                <motion.div
-                  layoutId="product-tab-underline"
-                  className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand-green-deep rounded-full"
-                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                />
-              )}
-            </button>
-          )
-        })}
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="shrink-0 mb-4">
+        <TabsList variant="default" className="ml-auto h-auto bg-muted/50 gap-1 p-1 rounded-lg">
+          {tabs.map(tab => {
+            const Icon = tab.icon
+            return (
+              <TabsTrigger key={tab.key} value={tab.key} className="gap-2 py-2 px-3 data-[active]:bg-background data-[active]:text-foreground">
+                {Icon && <Icon size={16} strokeWidth={1.75} />}
+                {tab.label}
+              </TabsTrigger>
+            )
+          })}
+        </TabsList>
+      </Tabs>
 
       {/* Scrollable body */}
       <div className="flex-1 min-h-0 flex flex-col">
@@ -526,7 +513,7 @@ export default function ProductDetailPage() {
             <div className="flex gap-2 items-end">
               <div className="flex-1">
                 <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
-                <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value })}>
+                <Select value={stockAdjust.movementType} onValueChange={(value) => value && setStockAdjust({ ...stockAdjust, movementType: value })}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>

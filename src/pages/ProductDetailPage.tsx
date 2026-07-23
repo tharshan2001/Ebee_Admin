@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, type ElementType } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Plus, Edit3, Package, Wallet2, Boxes, SquareStack, History, Clock, FileText, Tag } from 'lucide-react'
+import { Edit3, Package, Wallet2, Boxes, SquareStack, History, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
@@ -10,14 +10,17 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse, formatDiscount } from '../services/productService'
 
-const currency = (n: number) =>
-  n.toLocaleString('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
+type StockMovementType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'RESERVE' | 'RELEASE'
+
+const CURRENCY_FORMATTER = new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+
+const currency = (n: number) => CURRENCY_FORMATTER.format(n)
+const formatDate = (d: string) => DATE_FORMATTER.format(new Date(d))
 
 function getPageNumbers(currentPage: number, totalPages: number): (number | string)[] {
   const pages: (number | string)[] = []
@@ -35,7 +38,7 @@ function getPageNumbers(currentPage: number, totalPages: number): (number | stri
   return pages
 }
 
-const stockAdjustTypes: Record<string, string> = {
+const STOCK_MOVEMENT_LABELS: Record<string, string> = {
   IN: 'Stock In',
   OUT: 'Stock Out',
   ADJUSTMENT: 'Adjustment',
@@ -45,26 +48,32 @@ const stockAdjustTypes: Record<string, string> = {
   RELEASE: 'Release',
 }
 
-function buildTabs(hasInv: boolean) {
-  const base: { key: string; label: string; icon: React.ElementType | null }[] = [
-    { key: 'basic', label: 'Metadata', icon: FileText },
+const DECREMENTING_MOVEMENT_TYPES = new Set(['OUT', 'RETURN', 'DAMAGE'])
+
+interface TabConfig {
+  key: string
+  label: string
+  icon: ElementType | null
+}
+
+function buildTabs(hasInventory: boolean): TabConfig[] {
+  const tabs: TabConfig[] = [
     { key: 'pricing', label: 'Pricing', icon: Wallet2 },
     { key: 'inventory-details', label: 'Inventory', icon: Boxes },
   ]
-  if (hasInv) {
-    base.push(
+  if (hasInventory) {
+    tabs.push(
       { key: 'cost-layers', label: 'Cost Layers', icon: SquareStack },
       { key: 'stock-history', label: 'History', icon: History },
     )
   }
-  base.push({ key: 'timestamps', label: 'Timestamps', icon: Clock })
-  return base
+  return tabs
 }
 
 function PaginationBar({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (p: number) => void }) {
   if (totalPages <= 0) return null
   return (
-    <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5 bg-card">
+    <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5">
       <p>Page {page + 1} of {totalPages}</p>
       <div className="flex items-center gap-1">
         <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPageChange(page - 1)} className="h-8">
@@ -87,12 +96,17 @@ function PaginationBar({ page, totalPages, onPageChange }: { page: number; total
   )
 }
 
+const EMPTY_STOCK_ADJUST = { quantity: '', movementType: 'IN' as StockMovementType, notes: '' }
+const STOCK_PAGE_SIZE = 10
+
 export default function ProductDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
+
   const [product, setProduct] = useState<ProductResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('basic')
+  const [activeTab, setActiveTab] = useState('pricing')
+
   const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([])
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([])
   const [layersPage, setLayersPage] = useState(0)
@@ -100,23 +114,30 @@ export default function ProductDetailPage() {
   const [historyPage, setHistoryPage] = useState(0)
   const [historyTotalPages, setHistoryTotalPages] = useState(0)
   const [stockLoading, setStockLoading] = useState(false)
+
   const [showStockModal, setShowStockModal] = useState(false)
-  const [stockAdjust, setStockAdjust] = useState<{ quantity: string; movementType: string; notes: string }>({ quantity: '', movementType: 'IN', notes: '' })
+  const [stockAdjust, setStockAdjust] = useState(EMPTY_STOCK_ADJUST)
   const [stockAdjusting, setStockAdjusting] = useState(false)
 
+  const closeStockModal = () => {
+    setShowStockModal(false)
+    setStockAdjust(EMPTY_STOCK_ADJUST)
+  }
+
   const handleStockAdjust = async () => {
-    if (!id || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0 || !stockAdjust.notes.trim()) return
-    const qty = parseInt(stockAdjust.quantity)
+    const quantity = parseInt(stockAdjust.quantity, 10)
+    if (!id || !stockAdjust.quantity || quantity <= 0 || !stockAdjust.notes.trim()) return
+
     setStockAdjusting(true)
     try {
       if (stockAdjust.movementType === 'RESERVE') {
-        await productService.reserveStock(id, qty)
+        await productService.reserveStock(id, quantity)
         toast.success('Stock reserved')
       } else if (stockAdjust.movementType === 'RELEASE') {
-        await productService.releaseReservedStock(id, qty)
+        await productService.releaseReservedStock(id, quantity)
         toast.success('Reservation released')
       } else {
-        const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty
+        const quantityChange = DECREMENTING_MOVEMENT_TYPES.has(stockAdjust.movementType) ? -quantity : quantity
         await productService.adjustStock({
           productId: id,
           quantityChange,
@@ -125,20 +146,21 @@ export default function ProductDetailPage() {
         })
         toast.success('Stock adjusted')
       }
-      const updated = await productService.getProductById(id)
-      setProduct(updated)
-      const [historyRes, layersRes] = await Promise.all([
-        productService.getStockHistory(id, 0, 10),
-        productService.getInventoryLayers(id, 0, 10),
+
+      const [updatedProduct, historyRes, layersRes] = await Promise.all([
+        productService.getProductById(id),
+        productService.getStockHistory(id, 0, STOCK_PAGE_SIZE),
+        productService.getInventoryLayers(id, 0, STOCK_PAGE_SIZE),
       ])
+
+      setProduct(updatedProduct)
       setStockHistory(historyRes.content)
-      setStockLayers(layersRes.content)
       setHistoryPage(0)
       setHistoryTotalPages(historyRes.totalPages)
+      setStockLayers(layersRes.content)
       setLayersPage(0)
       setLayersTotalPages(layersRes.totalPages)
-      setShowStockModal(false)
-      setStockAdjust({ quantity: '', movementType: 'IN', notes: '' })
+      closeStockModal()
     } catch {
       toast.error("Couldn't update stock")
     } finally {
@@ -159,15 +181,12 @@ export default function ProductDetailPage() {
   }, [id, navigate])
 
   useEffect(() => {
-    if (!id || !(activeTab === 'cost-layers' || activeTab === 'stock-history')) return
-    const invExists = product?.inventory != null
-    if (!invExists) return
-    setStockLoading(true)
-    const page = activeTab === 'stock-history' ? historyPage : layersPage
-    const size = 10
+    const isStockTab = activeTab === 'cost-layers' || activeTab === 'stock-history'
+    if (!id || !isStockTab || product?.inventory == null) return
 
+    setStockLoading(true)
     if (activeTab === 'stock-history') {
-      productService.getStockHistory(id, page, size)
+      productService.getStockHistory(id, historyPage, STOCK_PAGE_SIZE)
         .then((res) => {
           setStockHistory(res.content)
           setHistoryTotalPages(res.totalPages)
@@ -175,7 +194,7 @@ export default function ProductDetailPage() {
         .catch(() => setStockHistory([]))
         .finally(() => setStockLoading(false))
     } else {
-      productService.getInventoryLayers(id, page, size)
+      productService.getInventoryLayers(id, layersPage, STOCK_PAGE_SIZE)
         .then((res) => {
           setStockLayers(res.content)
           setLayersTotalPages(res.totalPages)
@@ -183,15 +202,14 @@ export default function ProductDetailPage() {
         .catch(() => setStockLayers([]))
         .finally(() => setStockLoading(false))
     }
-  }, [id, activeTab, product, historyPage, layersPage])
+  }, [id, activeTab, product?.inventory, historyPage, layersPage])
 
-  const sortedSpecs = useMemo(() => [...(product?.specifications ?? [])].sort((a, b) => a.sortOrder - b.sortOrder), [product?.specifications])
   const inv = product?.inventory
-  const tabs = useMemo(() => buildTabs(inv != null), [inv != null])
+  const tabs = useMemo(() => buildTabs(inv != null), [inv])
 
   if (loading) {
     return (
-    <div className="h-full flex flex-col">
+      <div className="h-full flex flex-col">
         <div className="flex items-center gap-3 mb-6 shrink-0">
           <Skeleton className="size-8 rounded-lg" />
           <div><Skeleton className="h-6 w-48" /><Skeleton className="h-3 w-24 mt-1" /></div>
@@ -206,7 +224,7 @@ export default function ProductDetailPage() {
   return (
     <div className="h-full flex flex-col">
       {/* Top bar */}
-      <div className="flex items-center justify-between shrink-0 mb-4">
+      <div className="flex items-center justify-between shrink-0 mb-3">
         <div className="flex items-center gap-1.5 text-sm">
           <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">
             <ChevronRightIcon size={14} className="rotate-180" />
@@ -223,11 +241,11 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-<div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 min-h-0 flex flex-col">
         {/* Two column layout: Image left, Metadata right */}
-        <div className="flex gap-6 mt-2">
-          {/* Image banner - reduced width */}
-          <div className="w-1/3 bg-gray-100 rounded-xl overflow-hidden border border-gray-100 shrink-0">
+        <div className="flex gap-6">
+          {/* Image banner */}
+          <div className="w-1/2 bg-gray-100 rounded-xl overflow-hidden border border-gray-100 shrink-0">
             {product.imageUrls.length > 0 ? (
               <div className="w-full h-full flex items-center gap-2 p-4">
                 {product.imageUrls.map((url, idx) => (
@@ -246,61 +264,56 @@ export default function ProductDetailPage() {
             )}
           </div>
 
-          {/* Metadata - directly shown */}
+          {/* Metadata */}
           <div className="flex-1 min-w-0">
-            <dl className="space-y-4">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-1 flex items-center gap-2">
-                <FileText className="h-3 w-3" /> Product Information
-              </dt>
-              <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-3">
-                <dt className="text-sm font-medium text-muted-foreground">Name</dt>
-                <dd className="text-sm text-foreground font-medium">{product.name}</dd>
-                <dt className="text-sm font-medium text-muted-foreground">Item Code</dt>
-                <dd className="text-sm text-foreground font-medium font-mono tracking-wide">{product.itemCode}</dd>
-                <dt className="text-sm font-medium text-muted-foreground">Category</dt>
-                <dd className="text-sm text-foreground font-medium">{product.category}</dd>
-                <dt className="text-sm font-medium text-muted-foreground">Status</dt>
-                <dd>
-                  <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-semibold', product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive')}>
-                    {product.isActive ? 'Active' : 'Inactive'}
-                  </Badge>
-                </dd>
-              </div>
-            </dl>
+            <div className="flex items-center gap-2 pb-4">
+              <Info className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Info</span>
+            </div>
+            <div className="grid grid-cols-[140px_1fr] gap-x-6 gap-y-2.5">
+              <span className="text-sm text-muted-foreground">Name</span>
+              <span className="text-sm text-foreground font-medium">{product.name}</span>
+              <span className="text-sm text-muted-foreground">Item Code</span>
+              <span className="text-sm text-foreground font-medium font-mono tracking-wide">{product.itemCode}</span>
+              <span className="text-sm text-muted-foreground">Category</span>
+              <span className="text-sm text-foreground font-medium">{product.category}</span>
+              <span className="text-sm text-muted-foreground">Status</span>
+              <span>
+                <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-semibold', product.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive')}>
+                  {product.isActive ? 'Active' : 'Inactive'}
+                </Badge>
+              </span>
+            </div>
+            <hr className="border-border/40 my-3" />
+            <div className="flex items-center gap-6 text-xs text-muted-foreground">
+              <span>Created <span className="text-foreground font-medium">{formatDate(product.createdAt)}</span></span>
+              <span>Updated <span className="text-foreground font-medium">{formatDate(product.updatedAt)}</span></span>
+            </div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="shrink-0 mb-4">
-          <TabsList variant="default" className="ml-auto h-auto bg-muted/50 gap-1 p-1 rounded-lg">
-            {tabs.map(tab => {
-              const Icon = tab.icon
-              return (
-                <TabsTrigger key={tab.key} value={tab.key} className="gap-2 py-2 px-3 data-[active]:bg-background data-[active]:text-foreground">
-                  {Icon && <Icon size={16} strokeWidth={1.75} />}
-                  {tab.label}
-                </TabsTrigger>
-              )
-            })}
-          </TabsList>
-        </Tabs>
+        <hr className="border-border/50 my-4" />
+
+        <div className="flex gap-4 flex-1 min-h-0">
+          {/* Tab Content */}
+          <div className="flex-1 min-h-0 flex flex-col min-w-0">
 
         {/* Pricing & Discount */}
         {activeTab === 'pricing' && (
           <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <Wallet2 className="h-3 w-3" /> Pricing Details
-              </dt>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Cost Price</dt>
+            <dl className="grid grid-cols-[160px_1fr] gap-x-6 gap-y-3 px-1 py-1">
+              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Pricing</dt>
+              <dt className="text-sm text-muted-foreground">Cost Price</dt>
               <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.costPrice)}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Base Price</dt>
+              <dt className="text-sm text-muted-foreground">Base Price</dt>
               <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.price)}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Discount</dt>
-              <dd className="text-sm text-foreground font-medium">{product.discountValue != null && product.discountType != null ? formatDiscount(product.discountType, product.discountValue) : <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Max Discount</dt>
-              <dd className="text-sm text-foreground font-medium">{product.maxDiscountValue != null && product.maxDiscountType != null ? formatDiscount(product.maxDiscountType, product.maxDiscountValue) : <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Effective Price</dt>
+              <hr className="col-span-2 border-border/40" />
+              <dt className="text-sm text-muted-foreground">Discount</dt>
+              <dd className="text-sm text-foreground font-medium">{product.discountValue != null && product.discountType != null ? formatDiscount(product.discountType, product.discountValue) : <span className="text-muted-foreground/40">—</span>}</dd>
+              <dt className="text-sm text-muted-foreground">Max Discount</dt>
+              <dd className="text-sm text-foreground font-medium">{product.maxDiscountValue != null && product.maxDiscountType != null ? formatDiscount(product.maxDiscountType, product.maxDiscountValue) : <span className="text-muted-foreground/40">—</span>}</dd>
+              <hr className="col-span-2 border-border/40" />
+              <dt className="text-sm text-muted-foreground">Effective Price</dt>
               <dd className="text-sm text-foreground font-bold tabular-nums">{currency(product.effectivePrice ?? product.price)}</dd>
             </dl>
           </div>
@@ -309,43 +322,29 @@ export default function ProductDetailPage() {
         {/* Inventory Details */}
         {activeTab === 'inventory-details' && (
           <div className="flex-1 overflow-y-auto pb-4">
-            <div className="px-5 pt-5 pb-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                <Boxes className="h-3 w-3" /> Inventory
-              </p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Inventory</p>
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { label: 'Total', value: inv?.quantity ?? 0, color: 'text-foreground' },
+                { label: 'Available', value: inv?.availableQuantity ?? 0, color: 'text-emerald-600' },
+                { label: 'Reserved', value: inv?.reservedQuantity ?? 0, color: 'text-amber-600' },
+              ].map((item) => (
+                <div key={item.label} className="border border-border/60 rounded-lg p-4 text-center">
+                  <p className={cn('text-2xl font-bold tabular-nums', item.color)}>{item.value}</p>
+                  <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">{item.label}</p>
+                </div>
+              ))}
+              <div className={cn('border rounded-lg p-4 text-center', inv?.isLowStock ? 'border-destructive/30 bg-destructive/5' : 'border-border/60')}>
+                <p className={cn('text-2xl font-bold', inv?.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
+                  {inv?.isLowStock ? 'Low' : 'OK'}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wide">Status</p>
+              </div>
             </div>
-            <div className="grid grid-cols-4 gap-2 px-5">
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <p className="text-2xl font-bold text-foreground">{inv?.quantity ?? 0}</p>
-                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Total</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <p className="text-2xl font-bold text-emerald-600">{inv?.availableQuantity ?? 0}</p>
-                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Available</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <p className="text-2xl font-bold text-amber-600">{inv?.reservedQuantity ?? 0}</p>
-                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Reserved</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className={cn('p-4 text-center', inv?.isLowStock && 'bg-destructive/5')}>
-                  <p className={cn('text-2xl font-bold', inv?.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
-                    {inv?.isLowStock ? 'Low' : 'OK'}
-                  </p>
-                  <p className="text-xs font-medium text-muted-foreground mt-1 uppercase tracking-wide">Status</p>
-                </CardContent>
-              </Card>
-            </div>
-            <div className="flex items-center gap-5 px-5 py-3.5 border-t border-border/50 mt-5">
-              <span className="text-xs font-medium text-muted-foreground">Reorder <span className="text-foreground font-semibold">{inv?.reorderLevel != null ? String(inv.reorderLevel) : '—'}</span></span>
-              <span className="text-muted-foreground/20">|</span>
-              <span className="text-xs font-medium text-muted-foreground">Location <span className="text-foreground font-semibold">{inv?.warehouseLocation || '—'}</span></span>
+            <hr className="border-border/40 my-3" />
+            <div className="flex items-center gap-6 text-xs text-muted-foreground">
+              <span>Reorder <span className="text-foreground font-semibold">{inv?.reorderLevel != null ? String(inv.reorderLevel) : '—'}</span></span>
+              <span>Location <span className="text-foreground font-semibold">{inv?.warehouseLocation || '—'}</span></span>
             </div>
           </div>
         )}
@@ -354,39 +353,33 @@ export default function ProductDetailPage() {
         {activeTab === 'cost-layers' && (
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 overflow-y-auto">
-              <div className="px-5 pt-5 pb-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                  <SquareStack className="h-3 w-3" /> Cost Layers
-                </p>
-              </div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Cost Layers</p>
               {stockLoading ? (
-                <div className="space-y-2 px-5"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /></div>
+                <div className="space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-6 w-full" />)}</div>
               ) : stockLayers.length === 0 ? (
-                <p className="text-sm text-muted-foreground px-5">No cost layers yet</p>
+                <p className="text-sm text-muted-foreground">No cost layers yet</p>
               ) : (
-                <div className="bg-card border border-border rounded-xl overflow-hidden mx-5">
+                <div className="border border-border/60 rounded-xl overflow-hidden">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="text-muted-foreground border-b">
-                        <th className="text-left py-3 px-5 font-medium">#</th>
-                        <th className="text-right py-3 px-5 font-medium">Qty</th>
-                        <th className="text-right py-3 px-5 font-medium">Remaining</th>
-                        <th className="text-right py-3 px-5 font-medium">Unit Cost</th>
-                        <th className="text-right py-3 px-5 font-medium">Total</th>
-                        <th className="text-right py-3 px-5 font-medium">Received</th>
+                      <tr className="text-muted-foreground border-b border-border/60">
+                        <th className="text-left py-2.5 px-4 font-medium">#</th>
+                        <th className="text-right py-2.5 px-4 font-medium">Qty</th>
+                        <th className="text-right py-2.5 px-4 font-medium">Remaining</th>
+                        <th className="text-right py-2.5 px-4 font-medium">Unit Cost</th>
+                        <th className="text-right py-2.5 px-4 font-medium">Total</th>
+                        <th className="text-right py-2.5 px-4 font-medium">Received</th>
                       </tr>
                     </thead>
                     <tbody>
                       {stockLayers.map((layer, i) => (
-                        <tr key={layer.id} className="border-b border-border/50 hover:bg-muted/30">
-                          <td className="py-2.5 px-5 text-muted-foreground">{i + 1}</td>
-                          <td className="text-right py-2.5 px-5 tabular-nums">{layer.quantity}</td>
-                          <td className="text-right py-2.5 px-5 tabular-nums font-medium">{layer.remainingQuantity}</td>
-                          <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost)}</td>
-                          <td className="text-right py-2.5 px-5 tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</td>
-                          <td className="text-right py-2.5 px-5 tabular-nums text-muted-foreground">
-                            {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(layer.receivedAt))}
-                          </td>
+                        <tr key={layer.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
+                          <td className="py-2 px-4 text-muted-foreground">{i + 1}</td>
+                          <td className="text-right py-2 px-4 tabular-nums">{layer.quantity}</td>
+                          <td className="text-right py-2 px-4 tabular-nums font-medium">{layer.remainingQuantity}</td>
+                          <td className="text-right py-2 px-4 tabular-nums">{currency(layer.unitCost)}</td>
+                          <td className="text-right py-2 px-4 tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</td>
+                          <td className="text-right py-2 px-4 tabular-nums text-muted-foreground">{formatDate(layer.receivedAt)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -404,48 +397,38 @@ export default function ProductDetailPage() {
         {activeTab === 'stock-history' && (
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 overflow-y-auto">
-              <div className="px-5 pt-5 pb-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                  <History className="h-3 w-3" /> Stock History
-                </p>
-              </div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Stock History</p>
               {stockLoading ? (
-                <div className="space-y-2 px-5">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-8 w-full rounded-xl" />
-                  ))}
-                </div>
+                <div className="space-y-2">{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}</div>
               ) : stockHistory.length === 0 ? (
                 <div className="text-center py-16">
-                  <Package className="size-10 text-muted-foreground/30 mx-auto mb-3" />
+                  <Package className="size-8 text-muted-foreground/20 mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground">No stock history yet</p>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-xl border border-border/50 mx-5">
+                <div className="border border-border/60 rounded-xl overflow-hidden">
                   <table className="w-full">
                     <tbody className="[&_tr:last-child]:border-0">
                       {stockHistory.map((movement) => {
                         const isIn = movement.quantityChange > 0
-                        const typeLabel = stockAdjustTypes[movement.movementType] || movement.movementType
+                        const typeLabel = STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType
                         return (
-                          <tr key={movement.id} className="group border-b border-border/50 hover:bg-muted/30">
-                            <td className="px-6 py-4 text-xs text-muted-foreground text-right shrink-0 w-[120px] whitespace-nowrap">
-                              {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(movement.createdAt))}
+                          <tr key={movement.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
+                            <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap w-[110px]">
+                              {formatDate(movement.createdAt)}
                             </td>
-                            <td className={`px-6 py-4 text-sm font-semibold tabular-nums text-right ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
+                            <td className={cn('px-4 py-3 text-sm font-semibold tabular-nums text-right', isIn ? 'text-emerald-600' : 'text-destructive')}>
                               {isIn ? '+' : ''}{movement.quantityChange}
                             </td>
-                            <td className="px-6 py-4">
-                              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${
-                                isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
-                              }`}>
+                            <td className="px-4 py-3">
+                              <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded-md', isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
                                 {typeLabel}
                               </span>
                             </td>
-                            <td className="px-6 py-4 text-sm text-foreground truncate">
+                            <td className="px-4 py-3 text-sm text-foreground truncate">
                               {movement.createdByName || <span className="text-muted-foreground/30">—</span>}
                             </td>
-                            <td className="px-6 py-4 text-sm text-muted-foreground truncate max-w-[200px]">
+                            <td className="px-4 py-3 text-sm text-muted-foreground truncate max-w-[200px]">
                               {movement.notes || <span className="text-muted-foreground/30">—</span>}
                             </td>
                           </tr>
@@ -462,24 +445,27 @@ export default function ProductDetailPage() {
           </div>
         )}
 
-        {/* Timestamps */}
-        {activeTab === 'timestamps' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <Clock className="h-3 w-3" /> Timestamps
-              </dt>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Created</dt>
-              <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(product.createdAt))}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Updated</dt>
-              <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(product.updatedAt))}</dd>
-            </dl>
-          </div>
-        )}
+        </div>
+
+          {/* Vertical Tabs */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="shrink-0">
+            <TabsList variant="default" className="flex-col h-auto bg-transparent gap-0.5 p-0.5 w-10">
+              {tabs.map(tab => {
+                const Icon = tab.icon
+                return (
+                  <TabsTrigger key={tab.key} value={tab.key} className="justify-center py-2 px-2 w-full data-[active]:bg-background data-[active]:text-foreground rounded-lg">
+                    {Icon && <Icon size={18} strokeWidth={1.75} />}
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </Tabs>
+
+        </div>
       </div>
 
       {/* Stock adjustment modal */}
-      <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) { setShowStockModal(false); setStockAdjust({ quantity: '', movementType: 'IN', notes: '' }) } }}>
+      <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) closeStockModal() }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -495,7 +481,7 @@ export default function ProductDetailPage() {
             <div className="flex gap-2 items-end">
               <div className="flex-1">
                 <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
-                <Select value={stockAdjust.movementType} onValueChange={(value) => value && setStockAdjust({ ...stockAdjust, movementType: value })}>
+                <Select value={stockAdjust.movementType} onValueChange={(value) => value && setStockAdjust({ ...stockAdjust, movementType: value as StockMovementType })}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -532,7 +518,7 @@ export default function ProductDetailPage() {
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => { setShowStockModal(false); setStockAdjust({ quantity: '', movementType: 'IN', notes: '' }) }}>
+              <Button variant="outline" onClick={closeStockModal}>
                 Cancel
               </Button>
               <Button onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.notes.trim()}>

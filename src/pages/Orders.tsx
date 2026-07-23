@@ -96,6 +96,7 @@ export default function Orders() {
   const [totalPagesState, setTotalPagesState] = useState(1);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [periodFilter, setPeriodFilter] = useState('');
+  const [searchOrderInput, setSearchOrderInput] = useState('');
   const [searchOrder, setSearchOrder] = useState('');
   
   const [aggregateStats, setAggregateStats] = useState<OrderSummary | null>(null);
@@ -204,6 +205,14 @@ export default function Orders() {
     }, 300);
     return () => clearTimeout(timer);
   }, [agentSearch]);
+
+  // Debounced search order filter
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchOrder(searchOrderInput);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchOrderInput]);
 
   // Debounced search for customers
   useEffect(() => {
@@ -636,8 +645,8 @@ export default function Orders() {
             <Input
               type="text"
               placeholder="Search orders..."
-              value={searchOrder}
-              onChange={(e) => setSearchOrder(e.target.value)}
+              value={searchOrderInput}
+              onChange={(e) => setSearchOrderInput(e.target.value)}
               className="pl-8 h-8 text-sm"
             />
           </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { FileText } from 'lucide-react'
+import { FileText, Loader2 } from 'lucide-react'
 import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon, KeyRoundIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -38,6 +38,7 @@ export default function Agents() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedAgent, setSelectedAgent] = useState<AgentResponse | null>(null)
+  const [searchInput, setSearchInput] = useState(search)
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -124,8 +125,15 @@ export default function Agents() {
   }
 
   const handleSearchChange = (value: string) => {
-    updateSearchParams({ search: value || undefined, page: undefined })
+    setSearchInput(value)
   }
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      updateSearchParams({ search: searchInput || undefined, page: undefined })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, updateSearchParams])
 
   const setAgentPage = (page: number) => {
     updateSearchParams({ page: page > 1 ? String(page) : undefined })
@@ -175,10 +183,13 @@ export default function Agents() {
             <Input
               type="text"
               placeholder="Search by code, phone, or NIC..."
-              className="w-full pl-8 h-8 text-sm"
-              value={search}
+              className="w-full pl-8 h-8 text-sm pr-8"
+              value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
             />
+            {searchInput !== search && (
+              <Loader2 className="absolute right-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground animate-spin" />
+            )}
           </div>
           <Button
             variant="outline"

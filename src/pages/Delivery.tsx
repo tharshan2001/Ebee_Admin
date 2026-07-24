@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { DndContext, DragEndEvent, DragStartEvent, DragOverlay, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
@@ -182,9 +182,9 @@ export default function Delivery() {
     }, { replace: true })
   }, [setSearchParams])
 
-  const fetchDeliveries = async () => {
-    setLoading(true)
+  const fetchDeliveries = useCallback(async () => {
     try {
+      setLoading(true)
       const data = await deliveryService.getDeliveries()
       setDeliveries(data)
     } catch {
@@ -192,33 +192,17 @@ export default function Delivery() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const loadDeliveriesRef = useRef<(() => Promise<void>) | null>(null)
+  }, [])
 
   useEffect(() => {
-    let cancelled = false
-    const load = async () => {
-      setLoading(true)
-      try {
-        const data = await deliveryService.getDeliveries()
-        if (!cancelled) setDeliveries(data)
-      } catch {
-        if (!cancelled) toast.error("Couldn't load deliveries")
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    loadDeliveriesRef.current = load
-    load()
-    return () => { cancelled = true }
-  }, [])
+    fetchDeliveries()
+  }, [fetchDeliveries])
 
   useOrderFeed(useCallback((event) => {
     if (event.newStatus === 'SHIPPED') {
-      loadDeliveriesRef.current?.()
+      fetchDeliveries()
     }
-  }, []))
+  }, [fetchDeliveries]))
 
   useDeliveryFeed(useCallback((event) => {
     setDeliveries(prev => {

@@ -124,16 +124,6 @@ export default function Orders() {
   const currentUser = useAuthStore(s => s.user);
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
-  useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
-    setOrders(prev => {
-      const idx = prev.findIndex(o => o.id === event.orderId);
-      if (idx < 0) return prev;
-      const next = [...prev];
-      next[idx] = { ...next[idx], status: event.newStatus as OrderStatus };
-      return next;
-    });
-  }, []));
-
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
   const [searchingAgents, setSearchingAgents] = useState(false);
@@ -357,6 +347,20 @@ export default function Orders() {
   useEffect(() => {
     fetchOrders(parseInt(pageParam), statusParam, sortParam); // eslint-disable-line react-hooks/set-state-in-effect
   }, [pageParam, statusParam, sortParam, fetchOrders])
+
+  useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
+    if (event.created) {
+      fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
+      return;
+    }
+    setOrders(prev => {
+      const idx = prev.findIndex(o => o.id === event.orderId);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      next[idx] = { ...next[idx], status: event.newStatus as OrderStatus };
+      return next;
+    });
+  }, [fetchOrders, currentPage, searchParams, sortOrder]));
 
   useEffect(() => {
     let cancelled = false;
@@ -587,12 +591,6 @@ export default function Orders() {
       setOrders(prevOrders);
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
       toast.error(message);
-    }
-  };
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
-      toast.error(message);
-    } finally {
-      setOrderConfirm(null);
     }
   };
 

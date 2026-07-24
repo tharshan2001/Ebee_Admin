@@ -288,20 +288,27 @@ export function TruckRouteDemo({ className }: TruckRouteDemoProps) {
 
       const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.13, 2.7), dark);
       chassis.position.y = 0.21;
+      chassis.castShadow = true;
+      chassis.receiveShadow = true;
       truckGroup.add(chassis);
 
       const cab = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.62, 0.88), orange);
       cab.position.set(0, 0.58, 0.9);
+      cab.castShadow = true;
+      cab.receiveShadow = true;
       truckGroup.add(cab);
 
       const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.36, 0.04), glass);
       windshield.position.set(0, 0.66, 1.33);
+      windshield.castShadow = true;
       truckGroup.add(windshield);
 
       const decalMat = new THREE.MeshStandardMaterial({ map: buildDecalTexture(driver.color), roughness: 0.6 });
       const cargoMats: THREE.Material[] = [decalMat, decalMat, white, white, white, white];
       const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.0, 1.6), cargoMats);
       cargo.position.set(0, 0.75, -0.42);
+      cargo.castShadow = true;
+      cargo.receiveShadow = true;
       truckGroup.add(cargo);
 
       const beeL = buildBeeIcon();

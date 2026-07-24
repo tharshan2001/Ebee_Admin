@@ -8,13 +8,233 @@ import {
   MapMarker,
   MarkerContent,
   MarkerPopup,
-  MarkerTooltip,
   MarkerLabel,
   MapControls,
   useMap,
   type MapRef,
 } from '@/components/ui/map';
 import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
+
+const ANIMATION_DURATION = 2000;
+const HEADING_SMOOTHING = 0.12;
+const MIN_MOVEMENT_THRESHOLD = 0.00001;
+
+function shortestAngleDifference(current: number, target: number): number {
+  return ((target - current + 540) % 360) - 180;
+}
+
+function calculateBearing(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const lat1Rad = (lat1 * Math.PI) / 180;
+  const lat2Rad = (lat2 * Math.PI) / 180;
+
+  const y = Math.sin(dLng) * Math.cos(lat2Rad);
+  const x =
+    Math.cos(lat1Rad) * Math.sin(lat2Rad) -
+    Math.sin(lat1Rad) * Math.cos(lat2Rad) * Math.cos(dLng);
+
+  const bearing = (Math.atan2(y, x) * 180) / Math.PI;
+  return (bearing + 360) % 360;
+}
+
+interface VehicleState {
+  driverId: string;
+  driverName: string;
+  currentLat: number;
+  currentLng: number;
+  targetLat: number;
+  targetLng: number;
+  currentHeading: number;
+  targetHeading: number;
+  animationStartTime: number;
+  lastUpdateTime: number;
+  photoUrl?: string;
+  speed: number | null;
+}
+
+function useVehicleAnimation(
+  locations: { driverId: string; driverName: string; latitude: number; longitude: number; bearing: number | null; speed: number | null; photoUrl?: string }[],
+  simulating: boolean,
+  demoRoute: { lat: number; lng: number }[],
+  demoStateRef: React.MutableRefObject<{ routeIndex: number; progress: number; currentPos: { lat: number; lng: number }; bearing: number }>
+) {
+  const vehicleStatesRef = useRef<globalThis.Map<string, VehicleState>>(new globalThis.Map());
+  const [renderedStates, setRenderedStates] = useState<globalThis.Map<string, VehicleState>>(new globalThis.Map());
+  const animFrameRef = useRef<number | null>(null);
+  const lastGpsUpdateRef = useRef<globalThis.Map<string, number>>(new globalThis.Map());
+  const demoRouteRef = useRef(demoRoute);
+
+  useEffect(() => {
+    const now = performance.now();
+
+    locations.forEach((loc) => {
+      const existing = vehicleStatesRef.current.get(loc.driverId);
+
+      if (existing) {
+        const movement = Math.hypot(
+          loc.latitude - existing.targetLat,
+          loc.longitude - existing.targetLng
+        );
+
+        if (movement > MIN_MOVEMENT_THRESHOLD) {
+          existing.targetLat = loc.latitude;
+          existing.targetLng = loc.longitude;
+          existing.animationStartTime = now;
+          lastGpsUpdateRef.current.set(loc.driverId, now);
+
+          if (loc.bearing !== null && loc.bearing !== undefined) {
+            existing.targetHeading = loc.bearing;
+          } else {
+            existing.targetHeading = calculateBearing(
+              existing.currentLat,
+              existing.currentLng,
+              loc.latitude,
+              loc.longitude
+            );
+          }
+          existing.speed = loc.speed;
+        }
+      } else {
+        vehicleStatesRef.current.set(loc.driverId, {
+          driverId: loc.driverId,
+          driverName: loc.driverName,
+          currentLat: loc.latitude,
+          currentLng: loc.longitude,
+          targetLat: loc.latitude,
+          targetLng: loc.longitude,
+          currentHeading: loc.bearing ?? 0,
+          targetHeading: loc.bearing ?? 0,
+          animationStartTime: now,
+          lastUpdateTime: now,
+          photoUrl: loc.photoUrl,
+          speed: loc.speed,
+        });
+        lastGpsUpdateRef.current.set(loc.driverId, now);
+      }
+    });
+
+    const removeIds = Array.from(vehicleStatesRef.current.keys()).filter(
+      (id) => !locations.find((l) => l.driverId === id)
+    );
+    removeIds.forEach((id) => {
+      vehicleStatesRef.current.delete(id);
+      lastGpsUpdateRef.current.delete(id);
+    });
+  }, [locations]);
+
+  useEffect(() => {
+    const animate = (timestamp: number) => {
+      let hasActiveAnimation = false;
+      const duration = Math.min(Math.max(ANIMATION_DURATION, 1000), 10000);
+
+      if (simulating && demoRouteRef.current.length > 0) {
+        const demoState = demoStateRef.current;
+        const route = demoRouteRef.current;
+        const speed = 0.004;
+
+        const from = route[demoState.routeIndex];
+        const to = route[(demoState.routeIndex + 1) % route.length];
+
+        demoState.progress += speed;
+
+        if (demoState.progress >= 1) {
+          demoState.progress = 0;
+          demoState.routeIndex = (demoState.routeIndex + 1) % route.length;
+        }
+
+        demoState.currentPos.lat = from.lat + (to.lat - from.lat) * demoState.progress;
+        demoState.currentPos.lng = from.lng + (to.lng - from.lng) * demoState.progress;
+
+        const dLat = to.lat - from.lat;
+        const dLng = to.lng - from.lng;
+        demoState.bearing = (Math.atan2(dLng, dLat) * 180) / Math.PI;
+
+        const demoVehicle = vehicleStatesRef.current.get('demo-driver');
+        if (demoVehicle) {
+          const movement = Math.hypot(
+            demoState.currentPos.lat - demoVehicle.targetLat,
+            demoState.currentPos.lng - demoVehicle.targetLng
+          );
+
+          if (movement > MIN_MOVEMENT_THRESHOLD) {
+            demoVehicle.targetLat = demoState.currentPos.lat;
+            demoVehicle.targetLng = demoState.currentPos.lng;
+            demoVehicle.animationStartTime = timestamp;
+            demoVehicle.targetHeading = (demoState.bearing + 360) % 360;
+            demoVehicle.speed = 30;
+          }
+        } else {
+          vehicleStatesRef.current.set('demo-driver', {
+            driverId: 'demo-driver',
+            driverName: 'Demo Driver',
+            currentLat: demoState.currentPos.lat,
+            currentLng: demoState.currentPos.lng,
+            targetLat: demoState.currentPos.lat,
+            targetLng: demoState.currentPos.lng,
+            currentHeading: demoState.bearing,
+            targetHeading: demoState.bearing,
+            animationStartTime: timestamp,
+            lastUpdateTime: timestamp,
+            photoUrl: undefined,
+            speed: 30,
+          });
+        }
+      }
+
+      vehicleStatesRef.current.forEach((state) => {
+        const elapsed = timestamp - state.animationStartTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easedProgress = 1 - Math.pow(1 - progress, 3);
+
+        const needsAnimation =
+          Math.abs(state.targetLat - state.currentLat) > MIN_MOVEMENT_THRESHOLD ||
+          Math.abs(state.targetLng - state.currentLng) > MIN_MOVEMENT_THRESHOLD ||
+          Math.abs(shortestAngleDifference(state.currentHeading, state.targetHeading)) > 0.5;
+
+        if (needsAnimation && progress < 1) {
+          hasActiveAnimation = true;
+
+          state.currentLat =
+            state.currentLat + (state.targetLat - state.currentLat) * easedProgress;
+          state.currentLng =
+            state.currentLng + (state.targetLng - state.currentLng) * easedProgress;
+
+          const headingDiff = shortestAngleDifference(
+            state.currentHeading,
+            state.targetHeading
+          );
+          state.currentHeading =
+            (state.currentHeading + headingDiff * HEADING_SMOOTHING + 360) % 360;
+        } else if (progress >= 1) {
+          state.currentLat = state.targetLat;
+          state.currentLng = state.targetLng;
+          state.currentHeading = state.targetHeading;
+        }
+      });
+
+      setRenderedStates(new globalThis.Map(vehicleStatesRef.current));
+
+      if (hasActiveAnimation || simulating) {
+        animFrameRef.current = requestAnimationFrame(animate);
+      }
+    };
+
+    animFrameRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+      }
+    };
+  }, [simulating]);
+
+  return renderedStates;
+}
 
 const TILE_STYLES = {
   default: undefined,
@@ -39,54 +259,34 @@ function getInitials(name: string): string {
   return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
-
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const sec = Math.floor(diff / 1000);
-  if (sec < 5) return 'just now';
-  if (sec < 60) return `${sec}s ago`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ago`;
-  return formatTime(iso);
-}
-
 function MapController({
-  locations,
   flyTarget,
+  simulating,
 }: {
-  locations: { driverId: string; latitude: number; longitude: number }[];
   flyTarget: { latitude: number; longitude: number } | null;
+  simulating: boolean;
 }) {
   const { map, isLoaded } = useMap();
 
   useEffect(() => {
-    if (!map || !isLoaded) return;
+    if (!map || !isLoaded || !flyTarget) return;
 
-    if (flyTarget) {
+    if (simulating) {
+      map.easeTo({
+        center: [flyTarget.longitude, flyTarget.latitude],
+        zoom: 16,
+        duration: 150,
+        essential: true,
+      });
+    } else {
       map.flyTo({
         center: [flyTarget.longitude, flyTarget.latitude],
         zoom: 16,
         duration: 1000,
+        essential: true,
       });
-      return;
     }
-
-    if (locations.length === 0) return;
-
-    const lngs = locations.map((l) => l.longitude);
-    const lats = locations.map((l) => l.latitude);
-
-    map.fitBounds(
-      [
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)],
-      ],
-      { padding: 80, maxZoom: 16 }
-    );
-  }, [locations, flyTarget, map, isLoaded]);
+  }, [flyTarget, simulating, map, isLoaded]);
 
   return null;
 }
@@ -101,18 +301,18 @@ export default function Tracking() {
   const mapRef = useRef<MapRef>(null);
   const selectedStyle = TILE_STYLES[tileStyle];
   const is3D = tileStyle === 'openstreetmap3d';
-  const demoIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const selectedDriver = useMemo(
-    () => locations.find(l => l.driverId === selectedDriverId) || null,
-    [locations, selectedDriverId]
-  );
+  const demoStateRef = useRef({
+    routeIndex: 0,
+    progress: 0,
+    currentPos: { lat: 0, lng: 0 },
+    bearing: 0,
+  });
 
   const demoRoute = useMemo(() => {
     const baseLat = 6.9271;
     const baseLng = 79.8612;
     const pts: { lat: number; lng: number }[] = [];
-    const N = 40;
+    const N = 120;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2;
       const r = 0.003 + Math.sin(a * 3) * 0.0008;
@@ -124,15 +324,24 @@ export default function Tracking() {
     return pts;
   }, []);
 
-  const handleDriverClick = useCallback((loc: {
-    driverId: string;
-    driverName: string;
-    latitude: number;
-    longitude: number;
-  }) => {
-    setFlyTarget({ latitude: loc.latitude, longitude: loc.longitude });
-    setSelectedDriverId(loc.driverId);
-  }, []);
+  const allLocations = useMemo(() => {
+    return locations;
+  }, [locations]);
+
+  const animatedVehicles = useVehicleAnimation(allLocations, simulating, demoRoute, demoStateRef);
+
+  const selectedDriver = useMemo(
+    () => selectedDriverId ? animatedVehicles.get(selectedDriverId) || null : null,
+    [animatedVehicles, selectedDriverId]
+  );
+
+  const handleDriverClick = useCallback((driverId: string) => {
+    const state = animatedVehicles.get(driverId);
+    if (state) {
+      setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
+      setSelectedDriverId(driverId);
+    }
+  }, [animatedVehicles]);
 
   useEffect(() => {
     if (!is3D) return;
@@ -140,44 +349,12 @@ export default function Tracking() {
   }, [is3D]);
 
   useEffect(() => {
-    if (!simulating) {
-      if (demoIntervalRef.current) {
-        clearInterval(demoIntervalRef.current);
-        demoIntervalRef.current = null;
-      }
-      return;
+    if (simulating && demoRoute.length > 0) {
+      demoStateRef.current.currentPos = { ...demoRoute[0] };
+      demoStateRef.current.routeIndex = 0;
+      demoStateRef.current.progress = 0;
     }
-
-    const idxRef = { current: 0 };
-
-    demoIntervalRef.current = setInterval(() => {
-      idxRef.current = (idxRef.current + 1) % demoRoute.length;
-      const newFix = demoRoute[idxRef.current];
-      setFlyTarget({ latitude: newFix.lat, longitude: newFix.lng });
-    }, 2000);
-
-    return () => {
-      if (demoIntervalRef.current) {
-        clearInterval(demoIntervalRef.current);
-      }
-    };
   }, [simulating, demoRoute]);
-
-  const displayLocations = useMemo(() => {
-    if (simulating && flyTarget) {
-      return [{
-        driverId: 'demo-driver',
-        driverName: 'Demo Driver',
-        latitude: flyTarget.latitude,
-        longitude: flyTarget.longitude,
-        accuracy: null,
-        bearing: 45,
-        speed: 30,
-        recordedAt: new Date().toISOString(),
-      }];
-    }
-    return locations;
-  }, [simulating, flyTarget, locations]);
 
   return (
     <div className="flex flex-col h-full">
@@ -200,7 +377,7 @@ export default function Tracking() {
           </span>
         </div>
         <span className="text-sm text-muted-foreground">
-          {locations.length} driver{locations.length !== 1 ? 's' : ''}
+          {simulating ? 1 : locations.length} driver{(simulating ? 1 : locations.length) !== 1 ? 's' : ''}
         </span>
         <div className="ml-auto flex items-center gap-2">
           <select
@@ -247,47 +424,48 @@ export default function Tracking() {
             }
           >
             <MapControls showZoom showCompass />
-            <MapController locations={displayLocations} flyTarget={flyTarget} />
+            <MapController flyTarget={flyTarget} simulating={simulating} />
 
-            {displayLocations.map((loc) => (
+            {Array.from(animatedVehicles.values()).map((vehicle) => (
               <MapMarker
-                key={loc.driverId}
-                longitude={loc.longitude}
-                latitude={loc.latitude}
-                onClick={() => handleDriverClick(loc)}
-                rotation={loc.bearing || 0}
+                key={vehicle.driverId}
+                longitude={vehicle.currentLng}
+                latitude={vehicle.currentLat}
+                onClick={() => handleDriverClick(vehicle.driverId)}
                 rotationAlignment="map"
                 pitchAlignment="map"
               >
                 <MarkerContent>
-                  <TruckMarker3D heading={loc.bearing || 0} size={128} />
+                  <div
+                    className="relative"
+                    style={{
+                      width: 128,
+                      height: 128,
+                      transform: `rotate(${vehicle.currentHeading}deg)`,
+                      transition: 'transform 0.1s linear',
+                    }}
+                  >
+                    <TruckMarker3D size={128} />
+                  </div>
                   <MarkerLabel position="bottom">
-                    {loc.driverName}
+                    {vehicle.driverName}
                   </MarkerLabel>
                 </MarkerContent>
-                <MarkerTooltip>
-                  {loc.driverName} — {timeAgo(loc.recordedAt)}
-                </MarkerTooltip>
                 <MarkerPopup>
                   <div className="text-sm leading-relaxed min-w-[180px]">
-                    <p className="font-semibold text-base mb-1">{loc.driverName}</p>
+                    <p className="font-semibold text-base mb-1">{vehicle.driverName}</p>
                     <p className="text-muted-foreground">
-                      Lat: {loc.latitude.toFixed(5)}
+                      Lat: {vehicle.currentLat.toFixed(5)}
                       <br />
-                      Lng: {loc.longitude.toFixed(5)}
+                      Lng: {vehicle.currentLng.toFixed(5)}
                     </p>
-                    {loc.speed !== null && (
+                    {vehicle.speed !== null && (
                       <p className="text-muted-foreground">
-                        Speed: {loc.speed.toFixed(1)} m/s
+                        Speed: {vehicle.speed.toFixed(1)} km/h
                       </p>
                     )}
-                    {loc.bearing !== null && (
-                      <p className="text-muted-foreground">
-                        Bearing: {loc.bearing.toFixed(0)}°
-                      </p>
-                    )}
-                    <p className="text-muted-foreground mt-1">
-                      Updated: {formatTime(loc.recordedAt)}
+                    <p className="text-muted-foreground">
+                      Heading: {vehicle.currentHeading.toFixed(0)}°
                     </p>
                   </div>
                 </MarkerPopup>
@@ -307,24 +485,24 @@ export default function Tracking() {
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 mb-2">
                 Active Drivers
               </p>
-              {displayLocations.length === 0 && (
+              {animatedVehicles.size === 0 && (
                 <p className="text-xs text-muted-foreground/40">No drivers online</p>
               )}
-              {displayLocations.map((loc) => {
-                const hue = hashToHue(loc.driverId);
+              {Array.from(animatedVehicles.values()).map((vehicle) => {
+                const hue = hashToHue(vehicle.driverId);
                 return (
                   <button
-                    key={loc.driverId}
-                    onClick={() => handleDriverClick(loc)}
+                    key={vehicle.driverId}
+                    onClick={() => handleDriverClick(vehicle.driverId)}
                     className={cn(
                       'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-accent transition-colors mb-1',
-                      selectedDriverId === loc.driverId && 'bg-accent'
+                      selectedDriverId === vehicle.driverId && 'bg-accent'
                     )}
                   >
-                    {loc.photoUrl ? (
+                    {vehicle.photoUrl ? (
                       <img
-                        src={loc.photoUrl}
-                        alt={loc.driverName}
+                        src={vehicle.photoUrl}
+                        alt={vehicle.driverName}
                         className="w-7 h-7 rounded-full object-cover shrink-0"
                       />
                     ) : (
@@ -332,13 +510,13 @@ export default function Tracking() {
                         className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
                         style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
                       >
-                        {getInitials(loc.driverName)}
+                        {getInitials(vehicle.driverName)}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium truncate">{loc.driverName}</p>
+                      <p className="text-xs font-medium truncate">{vehicle.driverName}</p>
                       <p className="text-[10px] text-muted-foreground">
-                        {timeAgo(loc.recordedAt)}
+                        {vehicle.speed !== null ? `${vehicle.speed.toFixed(0)} km/h` : '—'}
                       </p>
                     </div>
                   </button>
@@ -360,14 +538,16 @@ export default function Tracking() {
         <div className="bg-card border rounded-xl px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Heading</p>
           <p className="text-xl font-extrabold tabular-nums">
-            {selectedDriver?.bearing?.toFixed(0) || '—'}
+            {selectedDriver ? selectedDriver.currentHeading.toFixed(0) : '—'}
             <span className="text-xs font-semibold text-muted-foreground ml-0.5">°</span>
           </p>
         </div>
         <div className="bg-card border rounded-xl px-4 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Last ping</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Position</p>
           <p className="text-xl font-extrabold tabular-nums text-muted-foreground">
-            {selectedDriver ? timeAgo(selectedDriver.recordedAt) : '—'}
+            {selectedDriver
+              ? `${selectedDriver.currentLat.toFixed(4)}, ${selectedDriver.currentLng.toFixed(4)}`
+              : '—'}
           </p>
         </div>
       </div>

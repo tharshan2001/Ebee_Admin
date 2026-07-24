@@ -5,7 +5,6 @@ import * as THREE from "three";
 export type TruckPerspective = "iso" | "front" | "side";
 
 interface TruckMarker3DProps {
-  heading?: number;
   size?: number;
   perspective?: TruckPerspective;
 }
@@ -268,7 +267,6 @@ function buildTruck(): THREE.Group {
 }
 
 function renderTruckToImage(
-  heading: number,
   size: number,
   perspective: TruckPerspective
 ): string {
@@ -320,7 +318,6 @@ function renderTruckToImage(
   scene.add(shadow);
 
   const truck = buildTruck();
-  truck.rotation.y = THREE.MathUtils.degToRad(heading);
   scene.add(truck);
 
   renderer.render(scene, camera);
@@ -345,11 +342,10 @@ function renderTruckToImage(
 }
 
 export function TruckMarker3D({
-  heading = 0,
   size = 72,
   perspective = "iso",
 }: TruckMarker3DProps) {
-  const imageUrl = renderTruckToImage(heading, size, perspective);
+  const imageUrl = renderTruckToImage(size, perspective);
 
   return (
     <img

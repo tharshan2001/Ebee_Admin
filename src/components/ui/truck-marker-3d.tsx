@@ -3,10 +3,22 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
+export type TruckPerspective = "iso" | "front" | "side";
+
 interface TruckMarker3DProps {
   heading?: number;
   size?: number;
+  perspective?: TruckPerspective;
 }
+
+const CAMERA_PRESETS: Record<
+  TruckPerspective,
+  { position: [number, number, number]; frustum: number }
+> = {
+  iso: { position: [3.4, 3.1, 3.4], frustum: 2.8 },
+  front: { position: [0, 0.95, 4.6], frustum: 1.9 },
+  side: { position: [4.6, 0.95, 0], frustum: 2.1 },
+};
 
 function buildDecalTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -29,7 +41,11 @@ function buildDecalTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(c);
 }
 
-export function TruckMarker3D({ heading = 0, size = 72 }: TruckMarker3DProps) {
+export function TruckMarker3D({
+  heading = 0,
+  size = 72,
+  perspective = "iso",
+}: TruckMarker3DProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const targetHeading = useRef(heading);
   const currentHeading = useRef(heading);
@@ -44,9 +60,11 @@ export function TruckMarker3D({ heading = 0, size = 72 }: TruckMarker3DProps) {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const { position, frustum } = CAMERA_PRESETS[perspective];
+
     const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-2.8, 2.8, 2.8, -2.8, 0.1, 20);
-    camera.position.set(3.4, 3.1, 3.4);
+    const camera = new THREE.OrthographicCamera(-frustum, frustum, frustum, -frustum, 0.1, 20);
+    camera.position.set(...position);
     camera.lookAt(0, 0.5, 0);
 
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -141,7 +159,7 @@ export function TruckMarker3D({ heading = 0, size = 72 }: TruckMarker3DProps) {
       });
       wheels.current = [];
     };
-  }, [size]);
+  }, [size, perspective]);
 
   return (
     <canvas

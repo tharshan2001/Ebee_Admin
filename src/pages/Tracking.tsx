@@ -1,63 +1,41 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useDriverTracking } from '@/hooks/useDriverTracking';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { PlayIcon, PauseIcon, ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { PlayIcon, PauseIcon } from 'lucide-react';
 
-const WORLD_SCALE = 0.06;
-const EARTH_R = 6371000;
+const TILE_STYLES = {
+  default: undefined,
+  openstreetmap: 'https://tiles.openfreemap.org/styles/bright',
+  openstreetmap3d: 'https://tiles.openfreemap.org/styles/liberty',
+} as const;
 
-function project(lat: number, lng: number, origin: { lat: number; lng: number } | null) {
-  if (!origin) return { x: 0, z: 0 };
-  const dLat = (lat - origin.lat) * Math.PI / 180;
-  const dLng = (lng - origin.lng) * Math.PI / 180;
-  const x = dLng * Math.cos(origin.lat * Math.PI / 180) * EARTH_R;
-  const z = -dLat * EARTH_R;
-  return { x: x * WORLD_SCALE, z: z * WORLD_SCALE };
-}
+type TileStyle = keyof typeof TILE_STYLES;
 
-function shortestAngleLerp(a: number, b: number, t: number) {
-  let diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  return a + diff * t;
-}
+const SRI_LANKA_CENTER: [number, number] = [80.7718, 7.8731];
+const DEFAULT_ZOOM = 8;
 
-function makeGridTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#F1F0EB';
-  ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = '#E2E0D8';
-  ctx.lineWidth = 2;
-  for (let i = 0; i <= 512; i += 64) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, 512);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(512, i);
-    ctx.stroke();
+function hashToHue(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = id.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(40, 40);
-  return tex;
+  return ((hash % 360) + 360) % 360;
 }
 
-function makeShadowBlob() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
-  g.addColorStop(0, 'rgba(0,0,0,0.28)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
+function getInitials(name: string): string {
+  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const sec = Math.floor(diff / 1000);
+  if (sec < 5) return 'just now';
+  if (sec < 60) return `${sec}s ago`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 function makeDecalTexture() {
@@ -155,10 +133,10 @@ function buildTruck() {
 }
 
 interface TrackingState {
-  current: THREE.Vector3;
+  current: { x: number; y: number };
   heading: number;
-  interpFrom: THREE.Vector3;
-  interpTo: THREE.Vector3;
+  interpFrom: { x: number; y: number };
+  interpTo: { x: number; y: number };
   headingFrom: number;
   headingTo: number;
   t0: number;
@@ -169,54 +147,28 @@ interface TrackingState {
   hasFix: boolean;
 }
 
-function hashToHue(id: string): number {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = id.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return ((hash % 360) + 360) % 360;
-}
-
-function getInitials(name: string): string {
-  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-}
-
-function formatTime(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
-
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const sec = Math.floor(diff / 1000);
-  if (sec < 5) return 'just now';
-  if (sec < 60) return `${sec}s ago`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ago`;
-  return formatTime(iso);
-}
-
 export default function Tracking() {
-  const navigate = useNavigate();
-  const viewportRef = useRef<HTMLDivElement>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const threeContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { locations, connected } = useDriverTracking();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [camMode, setCamMode] = useState<'chase' | 'top' | 'orbit'>('chase');
+  const [tileStyle, setTileStyle] = useState<TileStyle>('default');
   const [simulating, setSimulating] = useState(false);
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [hudSpeed, setHudSpeed] = useState(0);
   const [hudHeading, setHudHeading] = useState('—');
-  const [hudCoord, setHudCoord] = useState('--.-----, --.-----');
   const [statSpeed, setStatSpeed] = useState(0);
   const [statDist, setStatDist] = useState(0);
   const [statPing, setStatPing] = useState('—');
+  const [mapReady, setMapReady] = useState(false);
+  const [camMode, setCamMode] = useState<'chase' | 'top' | 'orbit'>('chase');
 
   const stateRef = useRef<TrackingState>({
-    current: new THREE.Vector3(0, 0, 0),
+    current: { x: 0, y: 0 },
     heading: 0,
-    interpFrom: new THREE.Vector3(0, 0, 0),
-    interpTo: new THREE.Vector3(0, 0, 0),
+    interpFrom: { x: 0, y: 0 },
+    interpTo: { x: 0, y: 0 },
     headingFrom: 0,
     headingTo: 0,
     t0: 0,
@@ -228,7 +180,7 @@ export default function Tracking() {
   });
 
   const originRef = useRef<{ lat: number; lng: number } | null>(null);
-  const breadcrumbPtsRef = useRef<THREE.Vector3[]>([]);
+  const breadcrumbPtsRef = useRef<{ x: number; y: number }[]>([]);
   const truckRef = useRef<{ group: THREE.Group; wheels: THREE.Group[]; beacon: THREE.Mesh } | null>(null);
   const shadowBlobRef = useRef<THREE.Mesh | null>(null);
   const breadcrumbGroupRef = useRef<THREE.Group | null>(null);
@@ -237,10 +189,21 @@ export default function Tracking() {
   const lastPingAtRef = useRef<number | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const cameraRef = useRef<THREE.OrthographicCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const controlsRef = useRef<OrbitControls | null>(null);
   const simIndexRef = useRef(0);
+  const mapRef = useRef<{
+    project: (lngLat: { lng: number; lat: number }) => { x: number; y: number };
+    getZoom: () => number;
+    getCenter: () => { lng: number; lat: number };
+    getBearing: () => number;
+    getPitch: () => number;
+    setPitch: (pitch: number) => void;
+    setBearing: (bearing: number) => void;
+    flyTo: (options: unknown) => void;
+  } | null>(null);
+  const is3D = tileStyle === 'openstreetmap3d';
+  const isOrbit = camMode === 'orbit';
 
   const selectedDriver = useMemo(
     () => locations.find(l => l.driverId === selectedDriverId) || null,
@@ -267,49 +230,50 @@ export default function Tracking() {
     if (selectedDriverId && driverId !== selectedDriverId) return;
 
     const state = stateRef.current;
-    const p = project(lat, lng, originRef.current);
-    const newPos = new THREE.Vector3(p.x, 0, p.z);
+    const map = mapRef.current;
 
-    if (!state.hasFix) {
-      originRef.current = { lat, lng };
-      state.current.copy(newPos);
-      state.interpFrom.copy(newPos);
-      state.interpTo.copy(newPos);
-      state.hasFix = true;
-      state.lastFixTime = Date.now();
-      lastPingAtRef.current = Date.now();
+    if (!map || !state.hasFix) {
+      if (!state.hasFix) {
+        originRef.current = { lat, lng };
+        state.current = { x: 0, y: 0 };
+        state.interpFrom = { x: 0, y: 0 };
+        state.interpTo = { x: 0, y: 0 };
+        state.hasFix = true;
+        state.lastFixTime = Date.now();
+        lastPingAtRef.current = Date.now();
+      }
       return;
     }
 
+    const projected = map.project({ lng, lat });
+    const newPos = { x: projected.x, y: projected.y };
     const now = Date.now();
     const dx = newPos.x - state.current.x;
-    const dz = newPos.z - state.current.z;
-    const distScene = Math.sqrt(dx * dx + dz * dz);
-    const distMeters = distScene / WORLD_SCALE;
+    const dy = newPos.y - state.current.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
     const dtSec = Math.max(0.4, (now - (state.lastFixTime || now)) / 1000);
-    const speed = (distMeters / dtSec) * 3.6;
+    const speed = (dist / dtSec) * 3.6;
 
-    if (distScene > 0.001) {
-      state.headingTo = Math.atan2(dx, dz);
+    if (dist > 0.5) {
+      state.headingTo = Math.atan2(dx, -dy);
     }
-    state.interpFrom.copy(state.current);
-    state.interpTo.copy(newPos);
+    state.interpFrom = { ...state.current };
+    state.interpTo = newPos;
     state.headingFrom = state.heading;
     state.t0 = performance.now();
     state.duration = Math.min(4000, Math.max(600, dtSec * 1000));
     state.speedKmh = speed;
-    state.totalDist += distMeters;
+    state.totalDist += dist;
     state.lastFixTime = now;
     lastPingAtRef.current = now;
 
-    breadcrumbPtsRef.current.push(newPos.clone());
+    breadcrumbPtsRef.current.push(newPos);
     updateBreadcrumb();
 
     setHudSpeed(speed);
     const deg = ((state.headingTo * 180 / Math.PI) + 360) % 360;
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     setHudHeading(dirs[Math.round(deg / 45) % 8]);
-    setHudCoord(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
     setStatSpeed(speed);
     setStatDist(state.totalDist);
   }, [selectedDriverId]);
@@ -317,27 +281,18 @@ export default function Tracking() {
   const updateBreadcrumb = useCallback(() => {
     const group = breadcrumbGroupRef.current;
     const pts = breadcrumbPtsRef.current;
-    if (!group || pts.length === 0) return;
+    if (!group || pts.length < 2) return;
 
     if (breadcrumbLineRef.current) {
       group.remove(breadcrumbLineRef.current);
       breadcrumbLineRef.current.geometry.dispose();
     }
 
-    const geo = new THREE.BufferGeometry().setFromPoints(
-      pts.map(p => new THREE.Vector3(p.x, 0.02, p.z))
-    );
+    const threePts = pts.map(p => new THREE.Vector3(p.x, p.y, 0.5));
+    const geo = new THREE.BufferGeometry().setFromPoints(threePts);
     const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xff5a1f }));
     group.add(line);
     breadcrumbLineRef.current = line;
-
-    const dot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.06, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xff5a1f })
-    );
-    const last = pts[pts.length - 1];
-    dot.position.set(last.x, 0.06, last.z);
-    group.add(dot);
   }, []);
 
   const startSimulation = useCallback(() => {
@@ -360,86 +315,113 @@ export default function Tracking() {
   }, []);
 
   useEffect(() => {
-    if (selectedDriver && selectedDriverId) {
-      handleLocationUpdate(selectedDriver.latitude, selectedDriver.longitude, selectedDriverId);
+    if (!mapContainerRef.current) return;
+
+    let map: unknown;
+    let mapLibreModule: typeof import('maplibre-gl');
+
+    async function initMap() {
+      mapLibreModule = await import('maplibre-gl');
+      await import('maplibre-gl/dist/maplibre-gl.css');
+
+      const style = TILE_STYLES[tileStyle];
+      map = new mapLibreModule.default({
+        container: mapContainerRef.current!,
+        style: style as string || 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+        center: [SRI_LANKA_CENTER[0], SRI_LANKA_CENTER[1]],
+        zoom: DEFAULT_ZOOM,
+        pitch: is3D ? 60 : 0,
+      });
+
+      mapRef.current = {
+        project: (lngLat: { lng: number; lat: number }) => {
+          return (map as { project: (lngLat: { lng: number; lat: number }) => { x: number; y: number } }).project(lngLat);
+        },
+        getZoom: () => (map as { getZoom: () => number }).getZoom(),
+        getCenter: () => (map as { getCenter: () => { lng: number; lat: number } }).getCenter(),
+        getBearing: () => (map as { getBearing: () => number }).getBearing(),
+        getPitch: () => (map as { getPitch: () => number }).getPitch(),
+        setPitch: (p: number) => (map as { setPitch: (p: number) => void }).setPitch(p),
+        setBearing: (b: number) => (map as { setBearing: (b: number) => void }).setBearing(b),
+        flyTo: (o: unknown) => (map as { flyTo: (o: unknown) => void }).flyTo(o),
+      };
+
+      (map as { on: (e: string, cb: () => void) => void }).on('load', () => {
+        setMapReady(true);
+      });
     }
-  }, [selectedDriver, selectedDriverId, handleLocationUpdate]);
+
+    initMap();
+
+    return () => {
+      (map as { remove?: () => void })?.remove?.();
+      mapRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
-    if (!viewportRef.current || !canvasRef.current) return;
+    const map = mapRef.current;
+    if (!map) return;
+    if (is3D) {
+      map.setPitch(60);
+    } else {
+      map.setPitch(0);
+    }
+  }, [is3D]);
 
-    const viewport = viewportRef.current;
+  useEffect(() => {
+    if (!threeContainerRef.current || !canvasRef.current || !mapReady) return;
+
+    const container = threeContainerRef.current;
     const canvas = canvasRef.current;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xfafaf8);
-    scene.fog = new THREE.Fog(0xfafaf8, 26, 78);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(
-      45,
-      viewport.clientWidth / viewport.clientHeight,
+    const camera = new THREE.OrthographicCamera(
+      -container.clientWidth / 2,
+      container.clientWidth / 2,
+      container.clientHeight / 2,
+      -container.clientHeight / 2,
       0.1,
-      500
+      2000
     );
-    camera.position.set(-6, 5, 9);
+    camera.position.z = 1000;
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     rendererRef.current = renderer;
-
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xddd7cf, 0.65));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.0);
-    sun.position.set(12, 18, 8);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -20;
-    sun.shadow.camera.right = 20;
-    sun.shadow.camera.top = 20;
-    sun.shadow.camera.bottom = -20;
-    scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(400, 400),
-      new THREE.MeshStandardMaterial({ map: makeGridTexture(), roughness: 1, metalness: 0 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const shadowBlob = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.6, 3.6),
-      new THREE.MeshBasicMaterial({ map: makeShadowBlob(), transparent: true, depthWrite: false })
-    );
-    shadowBlob.rotation.x = -Math.PI / 2;
-    shadowBlob.position.y = 0.015;
-    scene.add(shadowBlob);
-    shadowBlobRef.current = shadowBlob;
 
     const truck = buildTruck();
     scene.add(truck.group);
     truckRef.current = truck;
 
+    const shadowBlob = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.6, 3.6),
+      new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+      })
+    );
+    shadowBlob.position.z = -0.5;
+    scene.add(shadowBlob);
+    shadowBlobRef.current = shadowBlob;
+
     const breadcrumbGroup = new THREE.Group();
     scene.add(breadcrumbGroup);
     breadcrumbGroupRef.current = breadcrumbGroup;
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enabled = false;
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controlsRef.current = controls;
-
     const handleResize = () => {
-      const w = viewport.clientWidth;
-      const h = viewport.clientHeight;
-      camera.aspect = w / h;
+      camera.left = -container.clientWidth / 2;
+      camera.right = container.clientWidth / 2;
+      camera.top = container.clientHeight / 2;
+      camera.bottom = -container.clientHeight / 2;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(container.clientWidth, container.clientHeight);
     };
     window.addEventListener('resize', handleResize);
 
@@ -451,45 +433,43 @@ export default function Tracking() {
 
       const state = stateRef.current;
       const truck = truckRef.current;
-      const shadowBlob = shadowBlobRef.current;
+      const map = mapRef.current;
 
-      if (state.hasFix && truck) {
+      if (state.hasFix && truck && map) {
+        const zoom = map.getZoom();
+        const scale = Math.pow(2, zoom - 10);
         const t = Math.min(1, (now - state.t0) / state.duration);
-        state.current.lerpVectors(state.interpFrom, state.interpTo, t);
-        state.heading = shortestAngleLerp(state.headingFrom, state.headingTo, Math.min(1, t * 1.4));
-        truck.group.position.copy(state.current);
-        truck.group.rotation.y = state.heading;
-        if (shadowBlob) {
-          shadowBlob.position.x = state.current.x;
-          shadowBlob.position.z = state.current.z;
+
+        state.current.x = state.interpFrom.x + (state.interpTo.x - state.interpFrom.x) * t;
+        state.current.y = state.interpFrom.y + (state.interpTo.y - state.interpFrom.y) * t;
+
+        const angleDiff = state.headingTo - state.headingFrom;
+        state.heading = state.headingFrom + angleDiff * Math.min(1, t * 1.4);
+
+        truck.group.position.x = state.current.x * scale;
+        truck.group.position.y = state.current.y * scale;
+        truck.group.rotation.z = state.heading;
+
+        if (shadowBlobRef.current) {
+          shadowBlobRef.current.position.x = state.current.x * scale;
+          shadowBlobRef.current.position.y = state.current.y * scale;
         }
 
         const wheelSpin = (state.speedKmh / 3.6) * dt / 0.42;
         truck.wheels.forEach(w => (w.rotation.x -= wheelSpin));
+
+        if (breadcrumbLineRef.current) {
+          const pts = breadcrumbPtsRef.current;
+          const threePts = pts.map(p => new THREE.Vector3(p.x * scale, p.y * scale, 0.5));
+          const geo = new THREE.BufferGeometry().setFromPoints(threePts);
+          breadcrumbLineRef.current.geometry.dispose();
+          breadcrumbLineRef.current.geometry = geo;
+        }
       }
 
       if (truck) {
         const mat = truck.beacon.material as THREE.MeshStandardMaterial;
         mat.emissiveIntensity = 0.5 + Math.sin(now / 180) * 0.5;
-      }
-
-      const pos = truck?.group.position || new THREE.Vector3();
-      if (camMode === 'chase') {
-        const back = new THREE.Vector3(Math.sin(stateRef.current.heading), 0, Math.cos(stateRef.current.heading)).multiplyScalar(-6);
-        const desired = new THREE.Vector3(pos.x, 3.6, pos.z).add(back).add(new THREE.Vector3(0, 1.4, 0));
-        camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
-        camera.lookAt(pos.x, 1.0, pos.z);
-      } else if (camMode === 'top') {
-        const desired = new THREE.Vector3(pos.x, 16, pos.z + 0.01);
-        camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
-        camera.up.set(0, 0, -1);
-        camera.lookAt(pos.x, 0, pos.z);
-      } else {
-        camera.up.set(0, 1, 0);
-        if (controlsRef.current) {
-          controlsRef.current.target.lerp(new THREE.Vector3(pos.x, 1, pos.z), 0.1);
-          controlsRef.current.update();
-        }
       }
 
       renderer.render(scene, camera);
@@ -501,13 +481,7 @@ export default function Tracking() {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       renderer.dispose();
     };
-  }, [camMode]);
-
-  useEffect(() => {
-    if (controlsRef.current) {
-      controlsRef.current.enabled = camMode === 'orbit';
-    }
-  }, [camMode]);
+  }, [mapReady]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -529,7 +503,7 @@ export default function Tracking() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 py-2 border-b shrink-0 bg-white/80 backdrop-blur-sm">
+      <div className="flex items-center gap-4 px-4 py-2 border-b shrink-0 bg-white/80">
         <button
           onClick={() => setSidebarOpen(o => !o)}
           className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
@@ -550,6 +524,33 @@ export default function Tracking() {
         <span className="text-sm text-muted-foreground">
           {locations.length} driver{locations.length !== 1 ? 's' : ''} active
         </span>
+        <div className="ml-auto flex items-center gap-2">
+          <select
+            value={tileStyle}
+            onChange={(e) => setTileStyle(e.target.value as TileStyle)}
+            className="bg-background text-foreground rounded-md border px-2 py-1 text-xs font-medium shadow-sm"
+          >
+            <option value="default">Default (Carto)</option>
+            <option value="openstreetmap">OpenStreetMap</option>
+            <option value="openstreetmap3d">OpenStreetMap 3D</option>
+          </select>
+          <div className="flex bg-white/88 backdrop-blur-sm rounded-lg shadow-sm p-0.5 gap-0.5">
+            {(['chase', 'top', 'orbit'] as const).map(mode => (
+              <button
+                key={mode}
+                onClick={() => setCamMode(mode)}
+                className={cn(
+                  'px-2.5 py-1 rounded-md text-xs font-semibold transition-colors capitalize',
+                  camMode === mode
+                    ? 'bg-[#FF5A1F] text-white'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+        </div>
         <Button
           variant="outline"
           size="sm"
@@ -572,7 +573,13 @@ export default function Tracking() {
 
       <div className="flex-1 relative flex">
         <div className="flex-1 relative">
-          <div ref={viewportRef} className="absolute inset-0">
+          <div ref={mapContainerRef} className="absolute inset-0" />
+
+          <div
+            ref={threeContainerRef}
+            className="absolute inset-0 pointer-events-none"
+            style={{ zIndex: 10 }}
+          >
             <canvas ref={canvasRef} className="w-full h-full" />
           </div>
 
@@ -584,24 +591,6 @@ export default function Tracking() {
               <span className="font-bold text-foreground">{hudSpeed.toFixed(0)}</span> km/h
             </div>
             <div>Heading <span className="font-bold text-foreground">{hudHeading}</span></div>
-            <div className="font-mono text-[10px] text-muted-foreground/70">{hudCoord}</div>
-          </div>
-
-          <div className="absolute top-3 right-3 flex bg-white/88 backdrop-blur-sm rounded-lg shadow-sm p-1 gap-0.5">
-            {(['chase', 'top', 'orbit'] as const).map(mode => (
-              <button
-                key={mode}
-                onClick={() => setCamMode(mode)}
-                className={cn(
-                  'px-3 py-1.5 rounded-md text-xs font-semibold transition-colors capitalize',
-                  camMode === mode
-                    ? 'bg-[#FF5A1F] text-white'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {mode}
-              </button>
-            ))}
           </div>
         </div>
 
@@ -670,7 +659,7 @@ export default function Tracking() {
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Distance</p>
           <p className="text-xl font-extrabold tabular-nums">
             {statDist.toFixed(0)}
-            <span className="text-xs font-semibold text-muted-foreground ml-0.5">m</span>
+            <span className="text-xs font-semibold text-muted-foreground ml-0.5">px</span>
           </p>
         </div>
         <div className="bg-card border rounded-xl px-4 py-3">

@@ -8,7 +8,7 @@ const STOMP_TOPIC = '/topic/orders';
 export interface OrderStatusChangedEvent {
   orderId: string;
   orderNumber: string;
-  previousStatus: string;
+  previousStatus: string | null;
   newStatus: string;
   agentName: string | null;
   customerName: string | null;
@@ -16,6 +16,7 @@ export interface OrderStatusChangedEvent {
   total: number;
   paidAmount: number;
   occurredAt: string;
+  created: boolean;
 }
 
 function getAuthToken(): string | null {
@@ -32,8 +33,12 @@ export function useOrderFeed(onUpdate: (event: OrderStatusChangedEvent) => void)
 
   useEffect(() => {
     const token = getAuthToken();
-    if (!token) return;
+    if (!token) {
+      console.warn('[useOrderFeed] No auth token, skipping');
+      return;
+    }
 
+    console.log('[useOrderFeed] Connecting to', WS_URL);
     const client = new Client({
       webSocketFactory: () => new SockJS(WS_URL),
       reconnectDelay: 5000,
@@ -43,18 +48,20 @@ export function useOrderFeed(onUpdate: (event: OrderStatusChangedEvent) => void)
         Authorization: `Bearer ${token}`,
       },
       onConnect: () => {
+        console.log('[useOrderFeed] Connected, subscribing to', STOMP_TOPIC);
         setConnected(true);
         client.subscribe(STOMP_TOPIC, (message) => {
           try {
             const event: OrderStatusChangedEvent = JSON.parse(message.body);
+            console.log('[useOrderFeed] Received:', event);
             onUpdateRef.current(event);
-          } catch {
-            // silent
+          } catch (e) {
+            console.error('[useOrderFeed] Parse error:', e);
           }
         });
       },
-      onDisconnect: () => setConnected(false),
-      onStompError: () => setConnected(false),
+      onDisconnect: () => { console.log('[useOrderFeed] Disconnected'); setConnected(false); },
+      onStompError: (frame) => { console.error('[useOrderFeed] STOMP error:', frame.headers['message']); setConnected(false); },
     });
 
     client.activate();

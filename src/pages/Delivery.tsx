@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { DndContext, DragEndEvent, DragStartEvent, DragOverlay, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
@@ -25,6 +25,7 @@ import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-t
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { useDeliveryFeed } from '../hooks/useDeliveryFeed'
+import { useOrderFeed } from '../hooks/useOrderFeed'
 import { isValidTransition, allowedNextStatuses } from '../lib/deliveryStateMachine'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string; color: string }> = {
@@ -193,6 +194,8 @@ export default function Delivery() {
     }
   }
 
+  const loadDeliveriesRef = useRef<(() => Promise<void>) | null>(null)
+
   useEffect(() => {
     let cancelled = false
     const load = async () => {
@@ -206,9 +209,16 @@ export default function Delivery() {
         if (!cancelled) setLoading(false)
       }
     }
+    loadDeliveriesRef.current = load
     load()
     return () => { cancelled = true }
   }, [])
+
+  useOrderFeed(useCallback((event) => {
+    if (event.newStatus === 'SHIPPED') {
+      loadDeliveriesRef.current?.()
+    }
+  }, []))
 
   useDeliveryFeed(useCallback((event) => {
     setDeliveries(prev => {

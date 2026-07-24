@@ -218,9 +218,14 @@ export default function Delivery() {
       next[idx] = {
         ...next[idx],
         status: event.newStatus as DeliveryStatus,
+        driverId: event.driverId ?? next[idx].driverId,
+        driverName: event.driverName ?? next[idx].driverName,
+        deliveryFailureReason: event.reason ?? next[idx].deliveryFailureReason,
       }
       return next
     })
+    const label = STATUS_CONFIG[event.newStatus as DeliveryStatus]?.label || event.newStatus
+    toast.info(`${event.orderNumber} → ${label}`)
   }, []))
 
   const districts = useMemo(() => {

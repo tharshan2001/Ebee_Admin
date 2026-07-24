@@ -350,6 +350,7 @@ export default function Orders() {
 
   useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
     if (event.created) {
+      toast.info(`New order ${event.orderNumber}`);
       fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
       return;
     }
@@ -360,6 +361,7 @@ export default function Orders() {
       next[idx] = { ...next[idx], status: event.newStatus as OrderStatus };
       return next;
     });
+    toast.info(`${event.orderNumber} → ${event.newStatus}`);
   }, [fetchOrders, currentPage, searchParams, sortOrder]));
 
   useEffect(() => {

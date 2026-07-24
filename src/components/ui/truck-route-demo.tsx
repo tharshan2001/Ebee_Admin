@@ -609,7 +609,9 @@ export function TruckRouteDemo({ className }: TruckRouteDemoProps) {
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <Card className="relative overflow-hidden p-0" style={{ height: 520 }}>
-        <canvas ref={canvasRef} className="w-full h-full" />
+        <div ref={containerRef} className="w-full h-full">
+          <canvas ref={canvasRef} className="w-full h-full block" />
+        </div>
 
         <div className="absolute top-3 left-3 bg-white/88 backdrop-blur-sm rounded-xl shadow-md px-4 py-3 text-xs text-muted-foreground leading-relaxed min-w-[160px]">
           <div className="font-bold text-foreground mb-1">{hud.driver}</div>

@@ -101,7 +101,16 @@ export function DriverTrackerMap({
             <FollowTruck lng={position.lng} lat={position.lat} />
             <MapMarker longitude={position.lng} latitude={position.lat}>
               <MarkerContent>
-                <TruckMarker3D heading={heading} size={128} />
+                <div
+                  style={{
+                    width: 128,
+                    height: 128,
+                    transform: `rotate(${heading}deg)`,
+                    transition: 'transform 0.1s linear',
+                  }}
+                >
+                  <TruckMarker3D size={128} />
+                </div>
               </MarkerContent>
               <MarkerPopup>
                 <div className="space-y-1 text-sm">

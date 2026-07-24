@@ -13,13 +13,14 @@ interface TopicSubscription {
 
 let client: Client | null = null;
 let subscriptions: TopicSubscription[] = [];
-let connectionPromise: Promise<void> | null = null;
+let connectResolvers: Array<() => void> = [];
+let connectRejecters: Array<(err: Error) => void> = [];
 
 function getToken(): string | null {
   return (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ as string | null;
 }
 
-function getClient(): Client {
+function ensureClient(): Client {
   if (client) return client;
 
   client = new Client({
@@ -39,6 +40,10 @@ function getClient(): Client {
           sub.subscription = client!.subscribe(sub.topic, sub.callback);
         }
       }
+      const resolvers = connectResolvers;
+      connectResolvers = [];
+      connectRejecters = [];
+      resolvers.forEach((r) => r());
     },
     onDisconnect: () => {
       console.log('[stomp] Disconnected');
@@ -47,7 +52,10 @@ function getClient(): Client {
       }
     },
     onStompError: (frame) => {
-      console.error('[stomp] Error:', frame.headers['message']);
+      console.error('[stomp] Error:', frame.headers['message'], frame.body);
+    },
+    onWebSocketClose: () => {
+      console.log('[stomp] WebSocket closed');
     },
   });
 
@@ -55,38 +63,45 @@ function getClient(): Client {
 }
 
 export function connect(): Promise<void> {
-  if (client?.active) return Promise.resolve();
-  if (connectionPromise) return connectionPromise;
+  const c = ensureClient();
 
-  connectionPromise = new Promise<void>((resolve) => {
-    const c = getClient();
-    const originalOnConnect = c.onConnect;
-    c.onConnect = (frame) => {
-      originalOnConnect?.(frame);
-      resolve();
-    };
+  if (c.connected) return Promise.resolve();
+
+  if (c.active) {
+    return new Promise<void>((resolve) => connectResolvers.push(resolve));
+  }
+
+  return new Promise<void>((resolve, reject) => {
+    connectResolvers.push(resolve);
+    connectRejecters.push(reject);
     c.activate();
   });
-
-  return connectionPromise;
 }
 
 export function subscribe(topic: string, callback: MessageCallback): () => void {
   const entry: TopicSubscription = { topic, callback, subscription: null };
   subscriptions.push(entry);
 
-  if (client?.active) {
-    entry.subscription = client.subscribe(topic, callback);
+  const c = client;
+  if (c?.connected) {
+    entry.subscription = c.subscribe(topic, callback);
+  } else if (c && !c.active) {
+    connect().then(() => {
+      if (entry.subscription) return;
+      if (!subscriptions.includes(entry)) return;
+      entry.subscription = c.subscribe(topic, callback);
+    }).catch(() => {});
   }
 
   return () => {
     entry.subscription?.unsubscribe();
     subscriptions = subscriptions.filter(s => s !== entry);
 
-    if (subscriptions.length === 0 && client?.active) {
+    if (subscriptions.length === 0 && client) {
       client.deactivate();
       client = null;
-      connectionPromise = null;
+      connectResolvers = [];
+      connectRejecters = [];
     }
   };
 }

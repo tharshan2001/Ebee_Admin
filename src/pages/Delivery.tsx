@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { DndContext, DragEndEvent, DragStartEvent, DragOverlay, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
@@ -44,9 +44,11 @@ interface DraggableCardProps {
   delivery: DeliveryResponse
   isActive: boolean
   onClick: () => void
+  isNew?: boolean
+  isUpdated?: boolean
 }
 
-function DraggableDeliveryCard({ delivery, isActive, onClick }: DraggableCardProps) {
+function DraggableDeliveryCard({ delivery, isActive, onClick, isNew, isUpdated }: DraggableCardProps) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: delivery.orderId,
   })
@@ -57,7 +59,7 @@ function DraggableDeliveryCard({ delivery, isActive, onClick }: DraggableCardPro
   } : undefined
 
   return (
-    <div
+    <motion.div
       ref={setNodeRef}
       style={{ ...style, willChange: 'transform' }}
       {...listeners}
@@ -65,7 +67,9 @@ function DraggableDeliveryCard({ delivery, isActive, onClick }: DraggableCardPro
       data-testid={`delivery-card-${delivery.orderNumber}`}
       className={cn(
         "rounded-lg border border-border p-2.5 cursor-grab active:cursor-grabbing hover:border-foreground/30 transition-colors bg-card relative z-10",
-        isActive && "invisible"
+        isActive && "invisible",
+        isNew && "animate-row-enter animate-highlight-new",
+        isUpdated && "animate-highlight-update"
       )}
       onClick={onClick}
     >
@@ -81,7 +85,7 @@ function DraggableDeliveryCard({ delivery, isActive, onClick }: DraggableCardPro
         {delivery.district && delivery.scheduledDate && <span className="text-muted-foreground/40">·</span>}
         {delivery.scheduledDate && <span>{delivery.scheduledDate}</span>}
       </div>
-    </div>
+    </motion.div>
   )
 }
 
@@ -92,9 +96,11 @@ interface DroppableColumnProps {
   onCardClick: (d: DeliveryResponse) => void
   activeDragId: string | null
   draggedFrom: DeliveryStatus | null
+  animatedDeliveryIds: Set<string>
+  updatedDeliveryIds: Set<string>
 }
 
-function DroppableColumn({ status, items, config, onCardClick, activeDragId, draggedFrom }: DroppableColumnProps) {
+function DroppableColumn({ status, items, config, onCardClick, activeDragId, draggedFrom, animatedDeliveryIds, updatedDeliveryIds }: DroppableColumnProps) {
   // Disable drops that violate the state machine. Drag a card onto its
   // own column, onto a terminal-state column, or any other invalid
   // target and the drop will simply not register.
@@ -130,6 +136,8 @@ function DroppableColumn({ status, items, config, onCardClick, activeDragId, dra
             delivery={d}
             isActive={activeDragId === d.orderId}
             onClick={() => onCardClick(d)}
+            isNew={animatedDeliveryIds.has(d.orderId)}
+            isUpdated={updatedDeliveryIds.has(d.orderId)}
           />
         ))}
       </div>
@@ -146,6 +154,14 @@ export default function Delivery() {
 
   const [deliveries, setDeliveries] = useState<DeliveryResponse[]>([])
   const [loading, setLoading] = useState(true)
+  const [animatedDeliveryIds, setAnimatedDeliveryIds] = useState<Set<string>>(new Set())
+  const [updatedDeliveryIds, setUpdatedDeliveryIds] = useState<Set<string>>(new Set())
+  const animatedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+
+  useEffect(() => () => {
+    animatedTimersRef.current.forEach(t => clearTimeout(t))
+    animatedTimersRef.current.clear()
+  }, [])
   const [districtFilter, setDistrictFilter] = useState('')
   const [unassignedOnly, setUnassignedOnly] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -205,6 +221,21 @@ export default function Delivery() {
   }, [fetchDeliveries]))
 
   useDeliveryFeed(useCallback((event) => {
+    setAnimatedDeliveryIds(prev => {
+      const next = new Set(prev)
+      next.add(event.orderId)
+      return next
+    })
+    const enterTid = setTimeout(() => {
+      setAnimatedDeliveryIds(prev => {
+        const next = new Set(prev)
+        next.delete(event.orderId)
+        return next
+      })
+      animatedTimersRef.current.delete(event.orderId)
+    }, 2000)
+    animatedTimersRef.current.set(event.orderId, enterTid)
+
     setDeliveries(prev => {
       const idx = prev.findIndex(d => d.orderId === event.orderId)
       if (idx < 0) return prev
@@ -218,6 +249,20 @@ export default function Delivery() {
       }
       return next
     })
+    setUpdatedDeliveryIds(prev => {
+      const next = new Set(prev)
+      next.add(event.orderId)
+      return next
+    })
+    const updateTid = setTimeout(() => {
+      setUpdatedDeliveryIds(prev => {
+        const next = new Set(prev)
+        next.delete(event.orderId)
+        return next
+      })
+      animatedTimersRef.current.delete(`${event.orderId}-update`)
+    }, 1500)
+    animatedTimersRef.current.set(`${event.orderId}-update`, updateTid)
     const label = STATUS_CONFIG[event.newStatus as DeliveryStatus]?.label || event.newStatus
     toast.info(`${event.orderNumber} → ${label}`)
   }, []))
@@ -447,6 +492,8 @@ export default function Delivery() {
                     onCardClick={(d) => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
                     activeDragId={activeDragId}
                     draggedFrom={draggedFrom}
+                    animatedDeliveryIds={animatedDeliveryIds}
+                    updatedDeliveryIds={updatedDeliveryIds}
                   />
                 )
               })}

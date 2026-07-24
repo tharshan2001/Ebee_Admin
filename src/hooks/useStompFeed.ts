@@ -4,9 +4,14 @@ import { subscribe, connect } from '@/lib/stompClient';
 export function useStompFeed<T>(topic: string, parse: (body: string) => T, onMessage: (event: T) => void) {
   const [connected, setConnected] = useState(false);
   const onMessageRef = useRef(onMessage);
+  const parseRef = useRef(parse);
 
   useEffect(() => {
     onMessageRef.current = onMessage;
+  });
+
+  useEffect(() => {
+    parseRef.current = parse;
   });
 
   useEffect(() => {
@@ -15,11 +20,13 @@ export function useStompFeed<T>(topic: string, parse: (body: string) => T, onMes
     connect().then(() => {
       if (cancelled) return;
       setConnected(true);
+    }).catch((err) => {
+      console.error(`[useStompFeed] Connect failed for ${topic}:`, err);
     });
 
     const unsubscribe = subscribe(topic, (message) => {
       try {
-        const event = parse(message.body);
+        const event = parseRef.current(message.body);
         onMessageRef.current(event);
       } catch (e) {
         console.error(`[useStompFeed] Parse error on ${topic}:`, e);
@@ -31,7 +38,7 @@ export function useStompFeed<T>(topic: string, parse: (body: string) => T, onMes
       unsubscribe();
       setConnected(false);
     };
-  }, [topic, parse]);
+  }, [topic]);
 
   return { connected };
 }

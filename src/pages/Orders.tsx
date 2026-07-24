@@ -104,6 +104,14 @@ export default function Orders() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
+  const [animatedOrderIds, setAnimatedOrderIds] = useState<Set<string>>(new Set());
+  const [updatedOrderIds, setUpdatedOrderIds] = useState<Set<string>>(new Set());
+  const animatedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => () => {
+    animatedTimersRef.current.forEach(t => clearTimeout(t));
+    animatedTimersRef.current.clear();
+  }, []);
 
   const [formData, setFormData] = useState({
     agentCode: '',
@@ -351,6 +359,20 @@ export default function Orders() {
   useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
     if (event.created) {
       toast.info(`New order ${event.orderNumber}`);
+      setAnimatedOrderIds(prev => {
+        const next = new Set(prev);
+        next.add(event.orderId);
+        return next;
+      });
+      const tid = setTimeout(() => {
+        setAnimatedOrderIds(prev => {
+          const next = new Set(prev);
+          next.delete(event.orderId);
+          return next;
+        });
+        animatedTimersRef.current.delete(event.orderId);
+      }, 2000);
+      animatedTimersRef.current.set(event.orderId, tid);
       fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
       return;
     }
@@ -361,6 +383,20 @@ export default function Orders() {
       next[idx] = { ...next[idx], status: event.newStatus as OrderStatus };
       return next;
     });
+    setUpdatedOrderIds(prev => {
+      const next = new Set(prev);
+      next.add(event.orderId);
+      return next;
+    });
+    const tid = setTimeout(() => {
+      setUpdatedOrderIds(prev => {
+        const next = new Set(prev);
+        next.delete(event.orderId);
+        return next;
+      });
+      animatedTimersRef.current.delete(event.orderId);
+    }, 1500);
+    animatedTimersRef.current.set(event.orderId, tid);
     toast.info(`${event.orderNumber} → ${event.newStatus}`);
   }, [fetchOrders, currentPage, searchParams, sortOrder]));
 
@@ -775,7 +811,11 @@ export default function Orders() {
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
                 {filteredOrders.map(order => (
-                  <TableRow key={order.id} className="group">
+                  <TableRow key={order.id} className={cn(
+                    "group",
+                    animatedOrderIds.has(order.id) && 'animate-row-enter animate-highlight-new',
+                    updatedOrderIds.has(order.id) && 'animate-highlight-update'
+                  )}>
                     <TableCell className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
                     </TableCell>

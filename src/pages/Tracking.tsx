@@ -260,7 +260,7 @@ export default function Tracking() {
                 pitchAlignment="map"
               >
                 <MarkerContent>
-                  <TruckMarker3D heading={loc.bearing || 0} size={64} />
+                  <TruckMarker3D heading={loc.bearing || 0} size={96} />
                   <MarkerLabel position="bottom">
                     {loc.driverName}
                   </MarkerLabel>

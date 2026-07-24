@@ -31,6 +31,7 @@ const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'))
 const Categories = lazy(() => import('./pages/Categories'))
 const Messaging = lazy(() => import('./pages/Messaging'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
+const DriverLiveTracking = lazy(() => import('./pages/DriverLiveTracking'))
 const Drivers = lazy(() => import('./pages/Drivers'))
 const Expenses = lazy(() => import('./pages/Expenses'))
 const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
@@ -99,6 +100,7 @@ const pageNames: Record<string, string> = {
   '/expenses': 'Expenses',
   '/delivery': 'Delivery',
   '/tracking': 'Live Tracking',
+  '/driver-tracking': 'Bee Driver',
   '/drivers': 'Drivers',
   '/commissions': 'Commissions',
   '/messaging': 'Messaging',
@@ -125,6 +127,7 @@ const pageSubtitles: Record<string, string> = {
   '/expenses': 'Manage expense submissions and approvals',
   '/delivery': 'Assign and track deliveries',
   '/tracking': 'Live driver locations on map',
+  '/driver-tracking': '3D truck route tracking',
   '/drivers': 'Manage driver profiles and availability',
   '/commissions': 'Track agent commissions and payouts',
   '/messaging': 'Send broadcasts to agents and customers',
@@ -203,6 +206,7 @@ function App() {
               <Route path="/customers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Customers /></RoleGuard>} />
               <Route path="/delivery" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Delivery /></RoleGuard>} />
               <Route path="/tracking" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Tracking /></RoleGuard>} />
+              <Route path="/driver-tracking" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><DriverLiveTracking /></RoleGuard>} />
               <Route path="/commissions/:agentId" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Commissions /></RoleGuard>} />
               <Route path="/commissions" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Commissions /></RoleGuard>} />
               <Route path="/expenses" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Expenses /></RoleGuard>} />

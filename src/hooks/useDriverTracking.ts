@@ -7,6 +7,10 @@ import { trackingService } from '../services/trackingService';
 const WS_URL = `${window.location.origin}/ws`;
 const STOMP_TOPIC = '/topic/driver-locations';
 
+function getAuthToken(): string | null {
+  return (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ as string | null;
+}
+
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocation[]>([]);
   const [connected, setConnected] = useState(false);
@@ -26,11 +30,17 @@ export function useDriverTracking() {
   useEffect(() => {
     fetchInitial();
 
+    const token = getAuthToken();
+    if (!token) return;
+
     const client = new Client({
       webSocketFactory: () => new SockJS(WS_URL),
       reconnectDelay: 5000,
       heartbeatIncoming: 10000,
       heartbeatOutgoing: 10000,
+      connectHeaders: {
+        Authorization: `Bearer ${token}`,
+      },
       onConnect: () => {
         setConnected(true);
         client.subscribe(STOMP_TOPIC, (message) => {

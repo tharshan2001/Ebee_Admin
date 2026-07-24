@@ -151,19 +151,19 @@ function renderTruckToImage(
 
   const decalMat = new THREE.MeshStandardMaterial({ map: buildDecalTexture(), roughness: 0.6 });
   const cargoMats: THREE.Material[] = [decalMat, decalMat, white, white, white, white];
-  const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.0, 1.6), cargoMats);
-  cargo.position.set(0, 0.75, -0.42);
+  const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.0, 2.2), cargoMats);
+  cargo.position.set(0, 0.75, -0.7);
   cargo.castShadow = true;
   group.add(cargo);
 
   const beeL = buildBeeIcon();
-  beeL.position.set(-0.35, 0.8, -1.23);
+  beeL.position.set(-0.35, 0.8, -1.75);
   beeL.rotation.y = Math.PI / 2;
   beeL.scale.set(0.8, 0.8, 0.8);
   group.add(beeL);
 
   const beeR = buildBeeIcon();
-  beeR.position.set(0.35, 0.8, -1.23);
+  beeR.position.set(0.35, 0.8, -1.75);
   beeR.rotation.y = -Math.PI / 2;
   beeR.scale.set(0.8, 0.8, 0.8);
   group.add(beeR);
@@ -196,15 +196,15 @@ function renderTruckToImage(
 
   [-0.4, 0.4].forEach((x) => {
     const t = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), tailMat);
-    t.position.set(x, 0.56, -1.22);
+    t.position.set(x, 0.56, -1.85);
     group.add(t);
   });
 
   const underGlow = new THREE.Mesh(
-    new THREE.BoxGeometry(0.8, 0.02, 2.0),
+    new THREE.BoxGeometry(0.8, 0.02, 2.6),
     new THREE.MeshStandardMaterial({ color: 0xff5a1f, emissive: 0xff5a1f, emissiveIntensity: 0.3 })
   );
-  underGlow.position.set(0, 0.08, -0.1);
+  underGlow.position.set(0, 0.08, -0.35);
   group.add(underGlow);
 
   const wheelPositions: [number, number, number][] = [

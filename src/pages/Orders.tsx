@@ -32,6 +32,7 @@ import { staggerContainer } from '../lib/animation'
 import { useAuthStore } from '@/stores/authStore'
 import { useTourStep } from '@/hooks/useTourStep'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
+import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },

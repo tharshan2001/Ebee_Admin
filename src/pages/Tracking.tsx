@@ -14,7 +14,7 @@ import {
   useMap,
   type MapRef,
 } from '@/components/ui/map';
-import { TruckMarker3D, type TruckPerspective } from '@/components/ui/truck-marker-3d';
+import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
 const TILE_STYLES = {
   default: undefined,
@@ -23,7 +23,6 @@ const TILE_STYLES = {
 } as const;
 
 type TileStyle = keyof typeof TILE_STYLES;
-type Perspective = TruckPerspective;
 
 const SRI_LANKA_CENTER: [number, number] = [79.8612, 6.9271];
 const DEFAULT_ZOOM = 12;
@@ -96,7 +95,6 @@ export default function Tracking() {
   const { locations, connected } = useDriverTracking();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [tileStyle, setTileStyle] = useState<TileStyle>('openstreetmap3d');
-  const [perspective, setPerspective] = useState<Perspective>('iso');
   const [simulating, setSimulating] = useState(false);
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -214,15 +212,6 @@ export default function Tracking() {
             <option value="openstreetmap">OpenStreetMap</option>
             <option value="openstreetmap3d">OpenStreetMap 3D</option>
           </select>
-          <select
-            value={perspective}
-            onChange={(e) => setPerspective(e.target.value as Perspective)}
-            className="bg-background text-foreground rounded-md border px-2 py-1 text-xs font-medium shadow-sm"
-          >
-            <option value="iso">Isometric</option>
-            <option value="front">Front</option>
-            <option value="side">Side</option>
-          </select>
           <Button
             variant="outline"
             size="sm"
@@ -271,7 +260,7 @@ export default function Tracking() {
                 pitchAlignment="map"
               >
                 <MarkerContent>
-                  <TruckMarker3D heading={loc.bearing || 0} size={128} perspective={perspective} />
+                  <TruckMarker3D heading={loc.bearing || 0} size={128} />
                   <MarkerLabel position="bottom">
                     {loc.driverName}
                   </MarkerLabel>

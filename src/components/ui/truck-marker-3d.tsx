@@ -18,8 +18,8 @@ const CAMERA_PRESETS: Record<
   }
 > = {
   iso: {
-    position: [4.8, 5.2, 5.8],
-    frustum: 3.25,
+    position: [4.8, 6.8, 5.8],
+    frustum: 3.5,
   },
   front: {
     position: [0, 1.25, 5.8],
@@ -169,82 +169,83 @@ function buildTruck(): THREE.Group {
 
   const truck = new THREE.Group();
 
-  // Chassis
-  addBox(truck, new THREE.BoxGeometry(1.18, 0.16, 3.45), darkPlastic, [0, 0.28, 0]);
-
-  [-1, 1].forEach((side) => {
-    addBox(truck, new THREE.BoxGeometry(0.08, 0.12, 3.1), darkPlastic, [side * 0.52, 0.36, 0]);
-  });
-
-  // Cab
+  // Cab (front of truck, facing -Z to match map convention)
   const cab = new THREE.Group();
 
-  addBox(cab, new THREE.BoxGeometry(1.18, 0.76, 0.95), whiteBody, [0, 0.78, 1.04]);
-  addBox(cab, new THREE.BoxGeometry(1.12, 0.12, 0.82), whitePanel, [0, 1.19, 1.04]);
-  addBox(cab, new THREE.BoxGeometry(1.1, 0.38, 0.34), whiteBody, [0, 0.61, 1.47], [-Math.PI / 16, 0, 0]);
-  addBox(cab, new THREE.BoxGeometry(0.94, 0.34, 0.035), glass, [0, 0.91, 1.49], [-Math.PI / 12, 0, 0]);
-  addBox(cab, new THREE.BoxGeometry(0.025, 0.31, 0.045), darkPlastic, [0, 0.91, 1.515], [-Math.PI / 12, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(1.18, 0.75, 0.95), whiteBody, [0, 0.78, -1.08]);
+  addBox(cab, new THREE.BoxGeometry(1.12, 0.12, 0.82), whitePanel, [0, 1.18, -1.08]);
+  addBox(cab, new THREE.BoxGeometry(1.1, 0.38, 0.36), whiteBody, [0, 0.62, -1.5], [Math.PI / 12, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(0.94, 0.36, 0.04), glass, [0, 0.91, -1.51], [Math.PI / 12, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(0.025, 0.32, 0.05), darkPlastic, [0, 0.91, -1.535], [Math.PI / 12, 0, 0]);
 
   [-1, 1].forEach((side) => {
-    addBox(cab, new THREE.BoxGeometry(0.035, 0.35, 0.48), glass, [side * 0.595, 0.91, 1.04]);
-    addBox(cab, new THREE.BoxGeometry(0.045, 0.035, 0.5), darkPlastic, [side * 0.615, 0.72, 1.04]);
-    addBox(cab, new THREE.BoxGeometry(0.012, 0.5, 0.42), darkPlastic, [side * 0.601, 0.55, 0.86]);
-    addBox(cab, new THREE.BoxGeometry(0.025, 0.035, 0.13), darkPlastic, [side * 0.615, 0.73, 0.82]);
+    addBox(cab, new THREE.BoxGeometry(0.04, 0.36, 0.48), glass, [side * 0.6, 0.91, -1.08]);
+    addBox(cab, new THREE.BoxGeometry(0.025, 0.035, 0.13), darkPlastic, [side * 0.62, 0.72, -0.88]);
   });
 
-  addBox(cab, new THREE.BoxGeometry(0.86, 0.24, 0.055), darkPlastic, [0, 0.49, 1.65]);
-
+  addBox(cab, new THREE.BoxGeometry(0.82, 0.22, 0.06), darkPlastic, [0, 0.49, -1.66]);
   for (let i = -2; i <= 2; i++) {
-    addBox(cab, new THREE.BoxGeometry(0.68, 0.018, 0.065), chrome, [0, 0.44 + i * 0.045, 1.685]);
+    addBox(cab, new THREE.BoxGeometry(0.68, 0.018, 0.07), chrome, [0, 0.45 + i * 0.045, -1.7]);
   }
-
-  addBox(cab, new THREE.BoxGeometry(0.2, 0.1, 0.075), chrome, [0, 0.51, 1.7]);
-  addBox(cab, new THREE.BoxGeometry(1.22, 0.16, 0.18), darkPlastic, [0, 0.29, 1.61]);
-  addBox(cab, new THREE.BoxGeometry(0.82, 0.025, 0.19), chrome, [0, 0.34, 1.71]);
+  addBox(cab, new THREE.BoxGeometry(1.2, 0.15, 0.18), darkPlastic, [0, 0.29, -1.62]);
 
   [-1, 1].forEach((side) => {
-    addBox(cab, new THREE.BoxGeometry(0.23, 0.12, 0.065), headlight, [side * 0.41, 0.53, 1.69]);
-    addBox(cab, new THREE.BoxGeometry(0.075, 0.12, 0.07), indicator, [side * 0.535, 0.53, 1.68]);
-    addBox(cab, new THREE.BoxGeometry(0.16, 0.035, 0.04), darkPlastic, [side * 0.67, 0.9, 1.18]);
-    addBox(cab, new THREE.BoxGeometry(0.06, 0.18, 0.13), darkPlastic, [side * 0.76, 0.92, 1.18]);
-    addBox(cab, new THREE.BoxGeometry(0.025, 0.12, 0.08), glass, [side * 0.795, 0.92, 1.18]);
+    addBox(cab, new THREE.BoxGeometry(0.23, 0.13, 0.07), headlight, [side * 0.4, 0.53, -1.7]);
+    addBox(cab, new THREE.BoxGeometry(0.07, 0.13, 0.07), indicator, [side * 0.53, 0.53, -1.7]);
+    addBox(cab, new THREE.BoxGeometry(0.18, 0.04, 0.04), darkPlastic, [side * 0.68, 0.9, -1.2]);
+    addBox(cab, new THREE.BoxGeometry(0.06, 0.18, 0.13), darkPlastic, [side * 0.78, 0.92, -1.2]);
   });
 
   truck.add(cab);
 
-  // Cargo Bed
-  const bed = new THREE.Group();
+  // Cargo Box (rear of truck, at +Z)
+  const cargo = new THREE.Group();
 
-  addBox(bed, new THREE.BoxGeometry(1.2, 0.1, 2.05), whitePanel, [0, 0.47, -0.55]);
-  addBox(bed, new THREE.BoxGeometry(1.06, 0.035, 1.88), darkPlastic, [0, 0.54, -0.55]);
+  addBox(cargo, new THREE.BoxGeometry(1.24, 1.35, 2.25), whiteBody, [0, 1.08, 0.55]);
+  addBox(cargo, new THREE.BoxGeometry(1.28, 0.1, 2.3), whitePanel, [0, 1.78, 0.55]);
+  addBox(cargo, new THREE.BoxGeometry(1.16, 0.12, 2.18), darkPlastic, [0, 0.4, 0.55]);
 
   [-1, 1].forEach((side) => {
-    addBox(bed, new THREE.BoxGeometry(0.075, 0.52, 2.08), whiteBody, [side * 0.59, 0.73, -0.55]);
-    addBox(bed, new THREE.BoxGeometry(0.11, 0.09, 2.12), whitePanel, [side * 0.59, 1.01, -0.55]);
-    addBox(bed, new THREE.BoxGeometry(0.085, 0.08, 1.92), darkPlastic, [side * 0.625, 0.52, -0.55]);
+    for (let i = -5; i <= 5; i++) {
+      addBox(
+        cargo,
+        new THREE.BoxGeometry(0.018, 1.16, 0.025),
+        whitePanel,
+        [side * 0.631, 1.1, 0.55 + i * 0.19]
+      );
+    }
   });
 
-  addBox(bed, new THREE.BoxGeometry(1.2, 0.52, 0.08), whiteBody, [0, 0.73, -1.62]);
-  addBox(bed, new THREE.BoxGeometry(1.25, 0.09, 0.12), whitePanel, [0, 1.01, -1.62]);
-  addBox(bed, new THREE.BoxGeometry(1.22, 0.14, 0.18), darkPlastic, [0, 0.35, -1.66]);
-  addBox(bed, new THREE.BoxGeometry(1.14, 0.08, 0.08), darkPlastic, [0, 1.18, 0.43]);
-  addBox(bed, new THREE.BoxGeometry(0.08, 0.6, 0.08), darkPlastic, [-0.52, 0.86, 0.43]);
-  addBox(bed, new THREE.BoxGeometry(0.08, 0.6, 0.08), darkPlastic, [0.52, 0.86, 0.43]);
-
-  truck.add(bed);
-
-  // Rear Lights
   [-1, 1].forEach((side) => {
-    addBox(truck, new THREE.BoxGeometry(0.14, 0.18, 0.06), tailLight, [side * 0.46, 0.56, -1.67]);
-    addBox(truck, new THREE.BoxGeometry(0.08, 0.08, 0.065), indicator, [side * 0.46, 0.73, -1.68]);
+    addBox(cargo, new THREE.BoxGeometry(0.06, 0.08, 2.28), chrome, [side * 0.645, 1.7, 0.55]);
   });
+
+  addBox(cargo, new THREE.BoxGeometry(1.22, 1.32, 0.08), whitePanel, [0, 1.08, -0.58]);
+  addBox(cargo, new THREE.BoxGeometry(1.2, 1.27, 0.06), whiteBody, [0, 1.08, 1.7]);
+  addBox(cargo, new THREE.BoxGeometry(0.025, 1.12, 0.08), darkPlastic, [0, 1.08, 1.74]);
+
+  [-1, 1].forEach((side) => {
+    for (let i = 0; i < 3; i++) {
+      addBox(
+        cargo,
+        new THREE.BoxGeometry(0.05, 0.08, 0.08),
+        chrome,
+        [side * 0.52, 0.65 + i * 0.4, 1.78]
+      );
+    }
+  });
+
+  truck.add(cargo);
+
+  // Chassis
+  addBox(truck, new THREE.BoxGeometry(1.16, 0.16, 3.55), darkPlastic, [0, 0.28, 0]);
 
   // Wheels
   const wheelPositions: [number, number, number][] = [
-    [-0.63, 0.31, 1.04],
-    [0.63, 0.31, 1.04],
-    [-0.63, 0.31, -0.91],
-    [0.63, 0.31, -0.91],
+    [-0.62, 0.32, -1.05],
+    [0.62, 0.32, -1.05],
+    [-0.62, 0.32, 0.95],
+    [0.62, 0.32, 0.95],
   ];
 
   wheelPositions.forEach(([x, y, z]) => {
@@ -253,15 +254,14 @@ function buildTruck(): THREE.Group {
 
     addCylinder(wheel, new THREE.CylinderGeometry(0.25, 0.25, 0.2, 24), blackRubber, [0, 0, 0], [0, 0, Math.PI / 2]);
     addCylinder(wheel, new THREE.CylinderGeometry(0.14, 0.14, 0.215, 16), chrome, [0, 0, 0], [0, 0, Math.PI / 2]);
-    addCylinder(wheel, new THREE.CylinderGeometry(0.075, 0.075, 0.23, 12), darkPlastic, [0, 0, 0], [0, 0, Math.PI / 2]);
-    addCylinder(wheel, new THREE.CylinderGeometry(0.035, 0.035, 0.24, 10), chrome, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(wheel, new THREE.CylinderGeometry(0.06, 0.06, 0.23, 12), darkPlastic, [0, 0, 0], [0, 0, Math.PI / 2]);
 
     truck.add(wheel);
   });
 
-  // Wheel Arch Fenders
+  // Rear Lights (at cargo doors, +Z)
   [-1, 1].forEach((side) => {
-    addBox(truck, new THREE.BoxGeometry(0.08, 0.32, 0.58), whiteBody, [side * 0.61, 0.53, 1.04]);
+    addBox(truck, new THREE.BoxGeometry(0.15, 0.16, 0.06), tailLight, [side * 0.46, 0.55, 1.76]);
   });
 
   return truck;

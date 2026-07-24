@@ -124,6 +124,16 @@ export default function Orders() {
   const currentUser = useAuthStore(s => s.user);
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
+  useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
+    setOrders(prev => {
+      const idx = prev.findIndex(o => o.id === event.orderId);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      next[idx] = { ...next[idx], status: event.newStatus as OrderStatus };
+      return next;
+    });
+  }, []));
+
   const [agentSearch, setAgentSearch] = useState('');
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
   const [searchingAgents, setSearchingAgents] = useState(false);
@@ -556,17 +566,29 @@ export default function Orders() {
 
   const handleOrderConfirm = async () => {
     if (!orderConfirm) return;
+    const prevOrders = orders;
     try {
       if (orderConfirm.action === 'status' && orderConfirm.status) {
+        setOrders(prev => prev.map(o =>
+          o.id === orderConfirm.orderId ? { ...o, status: orderConfirm.status! } : o
+        ));
+        setOrderConfirm(null);
         await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
-        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success(`Status → ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
+        setOrders(prev => prev.map(o =>
+          o.id === orderConfirm.orderId ? { ...o, status: 'CANCELLED' as OrderStatus } : o
+        ));
+        setOrderConfirm(null);
         await orderService.cancelOrder(orderConfirm.orderId);
-        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success('Order cancelled');
       }
     } catch (err: unknown) {
+      setOrders(prevOrders);
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
+      toast.error(message);
+    }
+  };
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
       toast.error(message);
     } finally {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Wallet } from 'lucide-react'
@@ -23,6 +23,7 @@ import OrderDeliveryTab from '@/components/orders/OrderDeliveryTab'
 import OrderPaymentsTab from '@/components/orders/OrderPaymentsTab'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/OrderConfirmDialog'
+import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
 function buildTabs() {
   return [
@@ -62,6 +63,13 @@ export default function OrderDetailPage() {
   const activeTab = (searchParams.get('tab') as 'general' | 'agent' | 'delivery' | 'payments') || 'general'
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
 
+  useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
+    setOrder(prev => {
+      if (!prev || prev.id !== event.orderId) return prev;
+      return { ...prev, status: event.newStatus as OrderStatus };
+    });
+  }, []));
+
   useEffect(() => {
     if (!id) return
     setLoading(true)
@@ -91,12 +99,15 @@ export default function OrderDetailPage() {
 
   const handleStatusChange = async (newStatus: OrderStatus) => {
     if (!order) return
+    const prevOrder = order
+    setOrder({ ...order, status: newStatus })
     setActionLoading('status')
     try {
       const updated = await orderService.updateOrderStatus(order.id, newStatus)
       setOrder(updated)
       toast.success(`${updated.orderNumber} → ${newStatus}`)
     } catch {
+      setOrder(prevOrder)
       toast.error("Couldn't update status")
     } finally {
       setActionLoading(null)
@@ -105,12 +116,15 @@ export default function OrderDetailPage() {
 
   const handleCancelOrder = async () => {
     if (!order) return
+    const prevOrder = order
+    setOrder({ ...order, status: 'CANCELLED' })
     setActionLoading('cancel')
     try {
       const updated = await orderService.cancelOrder(order.id)
       setOrder(updated)
       toast.success(`${updated.orderNumber} cancelled`)
     } catch {
+      setOrder(prevOrder)
       toast.error("Couldn't cancel order")
     } finally {
       setActionLoading(null)
@@ -120,12 +134,15 @@ export default function OrderDetailPage() {
 
   const handleReturnOrder = async () => {
     if (!order) return
+    const prevOrder = order
+    setOrder({ ...order, status: 'RETURNED' })
     setActionLoading('return')
     try {
       const updated = await orderService.returnOrder(order.id)
       setOrder(updated)
       toast.success(`${updated.orderNumber} returned`)
     } catch {
+      setOrder(prevOrder)
       toast.error("Couldn't return order")
     } finally {
       setActionLoading(null)

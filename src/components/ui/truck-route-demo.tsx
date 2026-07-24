@@ -210,11 +210,16 @@ export function TruckRouteDemo({ className }: TruckRouteDemoProps) {
 
     let state = driversRef.current.get(driverId);
     if (!state) {
+      const driver = DEMO_DRIVERS.find(d => d.id === driverId);
+      const route = driver ? getDriverRoute(driver) : BASE_ROUTE;
+      const firstPt = route[0];
+      const firstPos = project(firstPt.lat, firstPt.lng, origin);
+
       state = {
-        current: new THREE.Vector3(0, 0, 0),
+        current: new THREE.Vector3(firstPos.x, 0, firstPos.z),
         heading: 0,
-        interpFrom: new THREE.Vector3(0, 0, 0),
-        interpTo: new THREE.Vector3(0, 0, 0),
+        interpFrom: new THREE.Vector3(firstPos.x, 0, firstPos.z),
+        interpTo: new THREE.Vector3(firstPos.x, 0, firstPos.z),
         headingFrom: 0,
         headingTo: 0,
         t0: 0,
@@ -499,6 +504,9 @@ export function TruckRouteDemo({ className }: TruckRouteDemoProps) {
           wheels.forEach((w) => {
             w.rotation.x = state.wheelRotation;
           });
+        } else {
+          // Show trucks at initial positions even before simulation starts
+          truckGroup.position.set(state.current.x, state.current.y, state.current.z);
         }
 
         beacon.material.emissiveIntensity = 0.5 + Math.sin(now / 180) * 0.5;
@@ -549,6 +557,9 @@ export function TruckRouteDemo({ className }: TruckRouteDemoProps) {
           camera.up.set(0, 0, -1);
           camera.lookAt(selectedState.current.x, 0, selectedState.current.z);
         }
+      } else {
+        // Before simulation starts, look at origin where trucks are positioned
+        camera.lookAt(0, 0, 0);
       }
 
       renderer.render(scene, camera);

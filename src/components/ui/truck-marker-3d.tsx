@@ -177,17 +177,6 @@ function renderTruckToImage(
     group.add(mirror);
   });
 
-  const beaconBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.06, 10), dark);
-  beaconBase.position.set(0, 0.95, 1.3);
-  group.add(beaconBase);
-
-  const beacon = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.07, 0.07, 0.12, 10),
-    new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xffb020, emissiveIntensity: 1.0 })
-  );
-  beacon.position.set(0, 1.04, 1.3);
-  group.add(beacon);
-
   [-0.4, 0.4].forEach((x) => {
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), headMat);
     h.position.set(x, 0.38, 1.34);

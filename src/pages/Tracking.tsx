@@ -14,6 +14,7 @@ import {
   useMap,
   type MapRef,
 } from '@/components/ui/map';
+import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
 const TILE_STYLES = {
   default: undefined,
@@ -50,24 +51,6 @@ function timeAgo(iso: string): string {
   const min = Math.floor(sec / 60);
   if (min < 60) return `${min}m ago`;
   return formatTime(iso);
-}
-
-function TruckMarkerSVG({ heading = 0 }: { heading?: number }) {
-  return (
-    <div className="relative w-12 h-12" style={{ transform: `rotate(${heading}deg)` }}>
-      <svg viewBox="0 0 48 48" className="w-full h-full drop-shadow-lg">
-        <rect x="10" y="16" width="28" height="18" rx="3" fill="#FF5A1F" />
-        <rect x="10" y="10" width="14" height="10" rx="2" fill="#FF5A1F" />
-        <rect x="10" y="10" width="14" height="6" rx="1" fill="#1B2733" opacity="0.7" />
-        <rect x="24" y="18" width="10" height="8" rx="1" fill="#FFF3B0" opacity="0.7" />
-        <circle cx="16" cy="36" r="5" fill="#232323" />
-        <circle cx="32" cy="36" r="5" fill="#232323" />
-        <circle cx="16" cy="36" r="2.5" fill="#FF5A1F" />
-        <circle cx="32" cy="36" r="2.5" fill="#FF5A1F" />
-      </svg>
-      <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-amber-400 animate-pulse" style={{ boxShadow: '0 0 8px 3px rgba(255,176,32,0.7)' }} />
-    </div>
-  );
 }
 
 function MapController({
@@ -277,7 +260,7 @@ export default function Tracking() {
                 pitchAlignment="map"
               >
                 <MarkerContent>
-                  <TruckMarkerSVG heading={loc.bearing || 0} />
+                  <TruckMarker3D heading={loc.bearing || 0} size={64} />
                   <MarkerLabel position="bottom">
                     {loc.driverName}
                   </MarkerLabel>

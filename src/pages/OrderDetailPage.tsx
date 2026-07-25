@@ -235,11 +235,11 @@ export default function OrderDetailPage() {
     <div className="h-full flex flex-col">
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <button onClick={() => navigate('/orders')} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" aria-label="Back to orders">
+        <div className="flex items-center gap-3 min-w-0">
+          <button onClick={() => navigate('/orders')} className="text-muted-foreground hover:text-foreground transition-colors shrink-0 mt-0.5" aria-label="Back to orders">
             <ChevronRightIcon size={14} className="rotate-180" />
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-semibold text-foreground truncate">{order.orderNumber}</h1>
               <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium shrink-0', statusMeta.color)}>
@@ -252,7 +252,7 @@ export default function OrderDetailPage() {
                 <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
               )}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               Placed {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.createdAt))}
             </p>
           </div>

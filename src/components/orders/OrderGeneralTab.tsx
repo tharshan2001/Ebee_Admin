@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { Calendar, Clipboard, Package, Phone, Mail, User, ChevronDown } from 'lucide-react'
+import { Clipboard, Package, Phone, Mail, User, ChevronDown, ChevronUp } from 'lucide-react'
 import type { OrderResponse, ProductResponse } from '../../services/orderService'
 import type { CustomerResponse } from '../../services/customerService'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,9 @@ interface OrderGeneralTabProps {
 }
 
 export default function OrderGeneralTab({ order, productsById, orderCustomer, navigate }: OrderGeneralTabProps) {
+  const [showAllItems, setShowAllItems] = useState(false)
+  const shouldCollapse = order.items.length > 2
+  const visibleItems = shouldCollapse && !showAllItems ? order.items.slice(0, 2) : order.items
   const stats = useMemo(() => {
     const totalOriginal = order.items.reduce((sum, item) => {
       const viewProduct = productsById[item.productId]
@@ -62,7 +65,7 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
       ) : (
         <div className="px-5 pb-4 space-y-2">
           <p className="text-xs font-medium text-muted-foreground mb-3">Items ({order.items.length})</p>
-          {order.items.map((item) => {
+          {visibleItems.map((item) => {
             const viewProduct = productsById[item.productId]
             const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0
             const hasDiscount = serverHasDiscount || (viewProduct?.price != null && item.unitPrice < viewProduct.price)
@@ -104,6 +107,18 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
               </div>
             )
           })}
+          {shouldCollapse && (
+            <button
+              onClick={() => setShowAllItems(!showAllItems)}
+              className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showAllItems ? (
+                <>Show less <ChevronUp className="h-3.5 w-3.5" /></>
+              ) : (
+                <>Show all {order.items.length} items <ChevronDown className="h-3.5 w-3.5" /></>
+              )}
+            </button>
+          )}
         </div>
       )}
 

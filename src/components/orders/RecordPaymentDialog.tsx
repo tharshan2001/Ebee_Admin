@@ -27,7 +27,7 @@ export default function RecordPaymentDialog({ open, onOpenChange, order, onRecor
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const isCheque = method === 'CHEQUE'
-  const isBankTransfer = method === 'BANK_TRANSFER'
+  const isProofRequired = method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT'
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -52,11 +52,11 @@ export default function RecordPaymentDialog({ open, onOpenChange, order, onRecor
     const parsed = parseFloat(amount)
     if (parsed <= 0) return
     if (isCheque && !chequeNumber.trim()) return
-    if (isBankTransfer && !proofFile) return
+    if (isProofRequired && !proofFile) return
     setLoading(true)
     try {
       let proofUrl: string | undefined
-      if (isBankTransfer && proofFile) {
+      if (isProofRequired && proofFile) {
         setUploadingProof(true)
         proofUrl = await orderService.uploadPaymentProof(proofFile)
         setUploadingProof(false)
@@ -72,7 +72,7 @@ export default function RecordPaymentDialog({ open, onOpenChange, order, onRecor
     }
   }
 
-  const canSubmit = amount && parseFloat(amount) > 0 && (!isCheque || chequeNumber.trim()) && (!isBankTransfer || proofFile) && !uploadingProof
+  const canSubmit = amount && parseFloat(amount) > 0 && (!isCheque || chequeNumber.trim()) && (!isProofRequired || proofFile) && !uploadingProof
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -112,7 +112,7 @@ export default function RecordPaymentDialog({ open, onOpenChange, order, onRecor
               />
             </div>
           )}
-          {isBankTransfer && (
+          {isProofRequired && (
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Bank Transfer Proof (Slip/Receipt) *</Label>
               <input

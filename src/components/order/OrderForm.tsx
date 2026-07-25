@@ -322,6 +322,7 @@ export default function OrderForm({
     if (!isDirect && !currentFormData.agentCode) errors.agent = 'Please select an agent'
     if (!currentFormData.paymentMethod) errors.paymentMethod = 'Please select a payment method'
     if (currentFormData.paymentMethod === 'BANK_TRANSFER' && !proofFile) errors.paymentMethod = 'Bank transfer proof (slip/receipt) is required'
+    if (currentFormData.paymentMethod === 'CARD_PAYMENT' && !proofFile) errors.paymentMethod = 'Card payment proof (slip/receipt) is required'
     if (!currentFormData.customerPhoneNumber.trim()) {
       errors.customerPhone = 'Please enter a customer phone number'
     } else if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
@@ -376,7 +377,7 @@ export default function OrderForm({
     try {
       setSubmitting(true)
       let proofFileUrl: string | undefined
-      if (currentFormData.paymentMethod === 'BANK_TRANSFER' && proofFile) {
+      if ((currentFormData.paymentMethod === 'BANK_TRANSFER' || currentFormData.paymentMethod === 'CARD_PAYMENT') && proofFile) {
         proofFileUrl = await orderService.uploadPaymentProof(proofFile)
       }
       const request: CreateOrderRequest = {
@@ -614,9 +615,9 @@ export default function OrderForm({
                     <Input type="text" value={formData.chequeNumber || ''} onChange={(e) => setFormData({ ...formData, chequeNumber: e.target.value })} placeholder="Enter cheque number" className="h-9 text-sm" />
                   </div>
                 )}
-                {formData.paymentMethod === 'BANK_TRANSFER' && (
+                {(formData.paymentMethod === 'BANK_TRANSFER' || formData.paymentMethod === 'CARD_PAYMENT') && (
                   <div className="mt-3 max-w-xs">
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Bank Transfer Proof (Slip/Receipt) *</Label>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Proof (Slip/Receipt) *</Label>
                     <input ref={proofFileInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => {
                       const file = e.target.files?.[0]
                       if (!file) return

@@ -224,7 +224,7 @@ export default function OrderDetailPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <h1 className="text-sm font-semibold text-foreground truncate">{order.orderNumber}</h1>
+            <h1 onClick={() => navigate('/orders')} className="text-sm font-semibold text-foreground truncate cursor-pointer hover:text-foreground/80 transition-colors">{order.orderNumber}</h1>
             <p className="text-xs text-muted-foreground truncate">
               {orderCustomer ? (
                 <button onClick={() => navigate(`/customers/${orderCustomer.id}`)} className="hover:text-foreground transition-colors underline underline-offset-2 decoration-dotted">

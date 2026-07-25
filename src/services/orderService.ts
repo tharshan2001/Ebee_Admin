@@ -15,12 +15,24 @@ export interface OrderItemRequest {
   discountValue?: number;
 }
 
-export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT';
+export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT' | 'CHEQUE';
 export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'REFUNDED';
 
 export interface RecordPaymentRequest {
   amount: number;
   paymentMethod: PaymentMethod;
+  chequeNumber?: string;
+  proofFileUrl?: string;
+}
+
+export interface PaymentResponse {
+  id: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  chequeNumber: string | null;
+  proofFileUrl: string | null;
+  recordedByName: string | null;
+  createdAt: string;
 }
 
 export interface CreateOrderRequest {
@@ -28,6 +40,8 @@ export interface CreateOrderRequest {
   customerPhoneNumber: string;
   paymentMethod: PaymentMethod;
   paidAmount?: number;
+  chequeNumber?: string;
+  proofFileUrl?: string;
   notes?: string;
   items: OrderItemRequest[];
 }
@@ -163,6 +177,11 @@ export const orderService = {
     return response.data.data!;
   },
 
+  getPaymentHistory: async (id: string): Promise<PaymentResponse[]> => {
+    const response = await api.get<ApiResponse<PaymentResponse[]>>(`/orders/${id}/payments`);
+    return response.data.data ?? [];
+  },
+
   cancelOrder: async (id: string): Promise<OrderResponse> => {
     const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/cancel`);
     return response.data.data!;
@@ -192,6 +211,13 @@ export const orderService = {
       responseType: 'blob',
     });
     return response.data;
+  },
+
+  uploadPaymentProof: async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post<ApiResponse<{ url: string }>>('/uploads/payment-proof', formData);
+    return response.data.data!.url;
   },
 };
 

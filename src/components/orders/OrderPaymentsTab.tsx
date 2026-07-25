@@ -1,7 +1,9 @@
+import { useState, useEffect } from 'react'
 import { Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import type { OrderResponse } from '../../services/orderService'
+import { Skeleton } from '@/components/ui/skeleton'
+import { orderService, type OrderResponse, type PaymentResponse, type PaymentMethod } from '../../services/orderService'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: 'Cash',
@@ -9,6 +11,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   BANK_TRANSFER: 'Bank Transfer',
   CREDIT: 'Credit',
   CARD_PAYMENT: 'Card Payment',
+  CHEQUE: 'Cheque',
 }
 
 const PAYMENT_STATUS_STYLES: Record<string, string> = {
@@ -23,6 +26,16 @@ interface OrderPaymentsTabProps {
 }
 
 export default function OrderPaymentsTab({ order }: OrderPaymentsTabProps) {
+  const [payments, setPayments] = useState<PaymentResponse[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    orderService.getPaymentHistory(order.id)
+      .then(setPayments)
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [order.id])
+
   return (
     <div className="flex-1 overflow-y-auto pb-4">
       <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
@@ -40,25 +53,46 @@ export default function OrderPaymentsTab({ order }: OrderPaymentsTabProps) {
         <dd className="text-sm text-foreground font-semibold tabular-nums">LKR {order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</dd>
       </dl>
 
-      {order.paidAmount > 0 && (
-        <>
-          <hr className="border-border mx-5" />
-          <div className="px-5 py-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Wallet className="h-3 w-3" /> Payment Receive
-            </p>
-            <div className="bg-muted/50 rounded-lg p-3">
-              <div className="flex justify-between items-start text-sm">
-                <div className="space-y-1">
-                  <div className="text-foreground font-medium">{order.paidAt ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.paidAt)) : '—'}</div>
-                  <div className="text-xs text-muted-foreground">{PAYMENT_METHOD_LABELS[order.paymentMethod ?? ''] || order.paymentMethod || '—'}</div>
-                </div>
-                <span className="font-semibold text-emerald-600 tabular-nums">LKR {order.paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-              </div>
-            </div>
+      {/* Payment History */}
+      <hr className="border-border mx-5" />
+      <div className="px-5 py-4">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+          <Wallet className="h-3 w-3" /> Payment History
+        </p>
+        {loading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-16 w-full rounded-lg" />
+            <Skeleton className="h-16 w-full rounded-lg" />
           </div>
-        </>
-      )}
+        ) : payments.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No payments recorded yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {payments.map((p) => (
+              <div key={p.id} className="bg-muted/50 rounded-lg p-3">
+                <div className="flex justify-between items-start text-sm">
+                  <div className="space-y-1">
+                    <div className="text-foreground font-medium">
+                      {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(p.createdAt))}
+                    </div>
+                    <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      {PAYMENT_METHOD_LABELS[p.paymentMethod] || p.paymentMethod}
+                      {p.chequeNumber && <span className="text-muted-foreground/60">· Chq #{p.chequeNumber}</span>}
+                    </div>
+                    {p.proofFileUrl && (
+                      <a href={p.proofFileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">View Proof</a>
+                    )}
+                    {p.recordedByName && (
+                      <div className="text-[10px] text-muted-foreground/60">by {p.recordedByName}</div>
+                    )}
+                  </div>
+                  <span className="font-semibold text-emerald-600 tabular-nums">LKR {p.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <hr className="border-border mx-5" />
 

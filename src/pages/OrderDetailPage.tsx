@@ -151,10 +151,10 @@ export default function OrderDetailPage() {
     }
   }
 
-  const handleRecordPayment = async (amount: number, method: PaymentMethod) => {
+  const handleRecordPayment = async (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string) => {
     if (!order) return
     try {
-      const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method })
+      const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl })
       setOrder(updated)
       setRecordPaymentOpen(false)
       toast.success(`LKR ${amount.toLocaleString()} recorded`)

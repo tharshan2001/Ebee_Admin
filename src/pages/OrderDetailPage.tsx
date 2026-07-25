@@ -235,12 +235,12 @@ export default function OrderDetailPage() {
     <div className="h-full flex flex-col">
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-2">
-        <div className="flex items-center gap-3 min-w-0">
-          <button onClick={() => navigate('/orders')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0" aria-label="Back to orders">
+        <div className="flex items-start gap-3 min-w-0">
+          <button onClick={() => navigate('/orders')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to orders">
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
-          <h1 className="text-sm font-semibold text-foreground truncate shrink-0">{order.orderNumber}</h1>
           <div className="min-w-0 space-y-0.5">
+            <h1 className="text-sm font-semibold text-foreground truncate">{order.orderNumber}</h1>
             <p className="text-xs text-muted-foreground truncate">
               {orderCustomer ? (
                 <button onClick={() => navigate(`/customers/${orderCustomer.id}`)} className="hover:text-foreground transition-colors underline underline-offset-2 decoration-dotted">

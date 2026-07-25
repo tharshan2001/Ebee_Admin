@@ -192,6 +192,13 @@ type MapProps = {
   onViewportChange?: (viewport: MapViewport) => void;
   /** Show a loading indicator on the map */
   loading?: boolean;
+  /**
+   * Show the MapLibre/OpenFreeMap attribution control and style-logo marks
+   * (default: true). Disable to hide the developer mark and "Improve this map"
+   * link — note that open-source map licenses still require attribution in
+   * your app's about/credits page.
+   */
+  showAttribution?: boolean;
 } & Omit<MapLibreGL.MapOptions, "container" | "style">;
 
 function DefaultLoader() {
@@ -227,6 +234,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     viewport,
     onViewportChange,
     loading = false,
+    showAttribution = true,
     ...props
   },
   ref,
@@ -282,9 +290,9 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       container: containerRef.current,
       style: initialStyle,
       renderWorldCopies: false,
-      attributionControl: {
-        compact: true,
-      },
+      ...(showAttribution
+        ? { attributionControl: { compact: true } as MapLibreGL.AttributionControlOptions }
+        : { attributionControl: false }),
       ...props,
       ...viewport,
     });
@@ -390,7 +398,11 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     <MapContext.Provider value={contextValue}>
       <div
         ref={containerRef}
-        className={cn("relative h-full w-full", className)}
+        className={cn(
+          "relative h-full w-full",
+          !showAttribution && "[&_.maplibregl-ctrl-attrib]:hidden [&_.maplibregl-ctrl-logo]:hidden",
+          className
+        )}
       >
         {(!isLoaded || loading) && <DefaultLoader />}
         {/* SSR-safe: children render only when map is loaded on client */}

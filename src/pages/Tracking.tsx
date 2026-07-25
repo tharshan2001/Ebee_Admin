@@ -566,6 +566,7 @@ export default function Tracking() {
             center={SRI_LANKA_CENTER}
             zoom={DEFAULT_ZOOM}
             className="h-full w-full"
+            showAttribution={false}
             styles={
               selectedStyle
                 ? { light: selectedStyle, dark: selectedStyle }

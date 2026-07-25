@@ -293,7 +293,7 @@ export default function OrderDetailPage() {
       </div>
 
       {/* Status Stepper */}
-      <div className="shrink-0 mb-2">
+      <div className="shrink-0 flex justify-center mb-2">
         <OrderStatusStepper currentStatus={order.status} />
       </div>
 

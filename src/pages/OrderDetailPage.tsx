@@ -228,7 +228,11 @@ export default function OrderDetailPage() {
               <h1 className="text-sm font-semibold text-foreground truncate">{order.orderNumber}</h1>
             </div>
             <p className="text-xs text-muted-foreground truncate">
-              {order.customerName}
+              {orderCustomer ? (
+                <button onClick={() => navigate(`/customers/${orderCustomer.id}`)} className="hover:text-foreground transition-colors underline underline-offset-2 decoration-dotted">
+                  {order.customerName}
+                </button>
+              ) : order.customerName}
               {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
                 <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
               )}

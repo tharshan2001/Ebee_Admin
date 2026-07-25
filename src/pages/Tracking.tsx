@@ -482,9 +482,6 @@ export default function Tracking() {
                       <TruckMarker3D size={128} />
                     </div>
                   </div>
-                  <MarkerLabel position="bottom">
-                    {vehicle.driverName}
-                  </MarkerLabel>
                 </MarkerContent>
                 <MarkerPopup>
                   <div className="text-sm leading-relaxed min-w-[200px]">

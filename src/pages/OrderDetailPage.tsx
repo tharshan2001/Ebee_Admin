@@ -276,6 +276,11 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
+      {/* Status Stepper */}
+      <div className="shrink-0 mb-2">
+        <OrderStatusStepper currentStatus={order.status} />
+      </div>
+
       <hr className="border-border mb-4" />
 
       {/* Record header */}
@@ -297,11 +302,6 @@ export default function OrderDetailPage() {
         <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', statusMeta.color)}>
           {statusMeta.label}
         </Badge>
-      </div>
-
-      {/* Status Stepper */}
-      <div className="shrink-0 mb-4">
-        <OrderStatusStepper currentStatus={order.status} />
       </div>
 
       {/* Tabs */}

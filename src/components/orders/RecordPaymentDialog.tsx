@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { toast } from '@/lib/toast'
+import { UploadIcon, XIcon } from 'lucide-react'
+import orderService from '../../services/orderService'
 import type { OrderResponse, PaymentMethod } from '../../services/orderService'
 
 interface RecordPaymentDialogProps {
@@ -13,8 +15,8 @@ interface RecordPaymentDialogProps {
   onOpenChange: (open: boolean) => void
   order: OrderResponse
   customerAdvanceBalance?: number
-  onRecordPayment: (amount: number, method: PaymentMethod) => Promise<void>
-  onUseAdvance: (amount: number) => Promise<void>
+  onRecordPayment: (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string) => Promise<void>
+  onUseAdvance?: (amount: number) => Promise<void>
 }
 
 const METHODS_REQUIRING_PROOF = ['BANK_TRANSFER', 'CARD_PAYMENT'] as const
@@ -39,6 +41,8 @@ export default function RecordPaymentDialog({
   const [method, setMethod] = useState<PaymentMethod>('CASH')
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [chequeNumber, setChequeNumber] = useState('')
+  const [proofPreview, setProofPreview] = useState<string | null>(null)
+  const [uploadingProof, setUploadingProof] = useState(false)
   const [loading, setLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -48,13 +52,35 @@ export default function RecordPaymentDialog({
       setMethod('CASH')
       setProofFile(null)
       setChequeNumber('')
+      setProofPreview(null)
     }
   }, [open])
 
   const requiresProof = METHODS_REQUIRING_PROOF.includes(method as 'BANK_TRANSFER' | 'CARD_PAYMENT')
   const requiresCheque = method === 'CHEQUE'
   const isCredit = method === 'CREDIT'
+  const isBankTransfer = method === 'BANK_TRANSFER'
   const parsedAmount = parseFloat(amount) || 0
+  const maxAmount = isCredit ? customerAdvanceBalance : order.outstandingBalance
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setProofFile(file)
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader()
+      reader.onload = () => setProofPreview(reader.result as string)
+      reader.readAsDataURL(file)
+    } else {
+      setProofPreview(null)
+    }
+  }
+
+  const removeProof = () => {
+    setProofFile(null)
+    setProofPreview(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
 
   const handleSubmit = async () => {
     if (isCredit) {
@@ -66,6 +92,7 @@ export default function RecordPaymentDialog({
         toast.error('Amount exceeds available advance balance')
         return
       }
+      if (!onUseAdvance) return
       setLoading(true)
       try {
         await onUseAdvance(parsedAmount)
@@ -96,15 +123,23 @@ export default function RecordPaymentDialog({
 
     setLoading(true)
     try {
-      await onRecordPayment(parsedAmount, method)
+      let proofUrl: string | undefined
+      if (isBankTransfer && proofFile) {
+        setUploadingProof(true)
+        proofUrl = await orderService.uploadPaymentProof(proofFile)
+        setUploadingProof(false)
+      }
+      await onRecordPayment(parsedAmount, method, requiresCheque ? chequeNumber.trim() : undefined, proofUrl)
       setAmount('')
       setMethod('CASH')
       setProofFile(null)
       setChequeNumber('')
+      removeProof()
     } catch {
       // error handled by parent
     } finally {
       setLoading(false)
+      setUploadingProof(false)
     }
   }
 
@@ -118,7 +153,11 @@ export default function RecordPaymentDialog({
     onOpenChange(isOpen)
   }
 
-  const maxAmount = isCredit ? customerAdvanceBalance : order.outstandingBalance
+  const canSubmit = amount && parseFloat(amount) > 0 &&
+    (!isCredit || (parsedAmount <= customerAdvanceBalance && onUseAdvance)) &&
+    (!requiresCheque || chequeNumber.trim()) &&
+    (!requiresProof || proofFile) &&
+    !uploadingProof
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -132,7 +171,7 @@ export default function RecordPaymentDialog({
         <div className="space-y-4">
           <div>
             <Label htmlFor="payment-method" className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
-            <Select value={method} onValueChange={(v) => setMethod(v as PaymentMethod)}>
+            <Select value={method} onValueChange={(v) => { setMethod(v as PaymentMethod); removeProof() }}>
               <SelectTrigger id="payment-method" className="h-9 text-sm">
                 <SelectValue />
               </SelectTrigger>
@@ -158,34 +197,41 @@ export default function RecordPaymentDialog({
           )}
 
           {requiresProof && (
-            <div className="space-y-2">
-              <Label htmlFor="proof-upload" className="text-xs text-muted-foreground mb-1.5 block">
-                Payment Receipt/Proof *
-              </Label>
-              <div className="border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-primary/50 transition-colors cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                <input
-                  ref={fileInputRef}
-                  id="proof-upload"
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) setProofFile(file)
-                  }}
-                />
-                {proofFile ? (
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-sm text-emerald-600 font-medium">{proofFile.name}</span>
-                    <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setProofFile(null) }}>Remove</Button>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Bank Transfer Proof (Slip/Receipt) *</Label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+              {!proofFile ? (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full border border-dashed border-border rounded-lg p-4 flex flex-col items-center gap-1.5 hover:bg-muted/50 transition-colors"
+                >
+                  <UploadIcon className="h-5 w-5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Click to upload slip or receipt</span>
+                  <span className="text-[10px] text-muted-foreground/70">JPG, PNG, or PDF (max 10MB)</span>
+                </button>
+              ) : (
+                <div className="border border-border rounded-lg p-3 flex items-center gap-3">
+                  {proofPreview ? (
+                    <img src={proofPreview} alt="Proof preview" className="h-12 w-12 rounded object-cover" />
+                  ) : (
+                    <div className="h-12 w-12 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground">PDF</div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate">{proofFile.name}</p>
+                    <p className="text-[10px] text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
                   </div>
-                ) : (
-                  <div className="text-sm text-muted-foreground">
-                    <p>Click to upload receipt or proof</p>
-                    <p className="text-xs mt-1">JPG, PNG, PDF accepted</p>
-                  </div>
-                )}
-              </div>
+                  <Button variant="ghost" size="icon" className="size-7" onClick={removeProof}>
+                    <XIcon className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 
@@ -194,10 +240,11 @@ export default function RecordPaymentDialog({
               <Label htmlFor="cheque-number" className="text-xs text-muted-foreground mb-1.5 block">Cheque Number *</Label>
               <Input
                 id="cheque-number"
+                type="text"
                 value={chequeNumber}
                 onChange={(e) => setChequeNumber(e.target.value)}
                 placeholder="Enter cheque number"
-                className="h-9 text-sm"
+                className="h-8 text-sm"
               />
             </div>
           )}
@@ -233,9 +280,9 @@ export default function RecordPaymentDialog({
           <Button variant="outline" onClick={() => handleClose(false)}>Cancel</Button>
           <Button
             onClick={handleSubmit}
-            disabled={loading || !amount || parsedAmount <= 0 || parsedAmount > maxAmount || (requiresProof && !proofFile) || (requiresCheque && !chequeNumber.trim())}
+            disabled={!canSubmit || loading}
           >
-            {loading ? (isCredit ? 'Applying...' : 'Recording...') : (isCredit ? 'Apply Advance' : 'Record Payment')}
+            {uploadingProof ? 'Uploading proof...' : loading ? (isCredit ? 'Applying...' : 'Recording...') : (isCredit ? 'Apply Advance' : 'Record Payment')}
           </Button>
         </DialogFooter>
       </DialogContent>

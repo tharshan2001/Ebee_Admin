@@ -58,6 +58,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   BANK_TRANSFER: 'Bank Transfer',
   CREDIT: 'Credit',
   CARD_PAYMENT: 'Card Payment',
+  CHEQUE: 'Cheque',
 };
 
 const ITEMS_PER_PAGE = 10
@@ -118,6 +119,7 @@ export default function Orders() {
     customerPhoneNumber: '',
     paymentMethod: '' as PaymentMethod | '',
     paidAmount: '',
+    chequeNumber: '',
     notes: '',
   });
   const [isDirectOrder, setIsDirectOrder] = useState(false);
@@ -417,7 +419,7 @@ export default function Orders() {
   }
 
   const openCreateModal = async () => {
-    setFormData({ agentCode: '', customerPhoneNumber: '', paymentMethod: '', paidAmount: '', notes: '' });
+    setFormData({ agentCode: '', customerPhoneNumber: '', paymentMethod: '', paidAmount: '', chequeNumber: '', notes: '' });
     setAgentSearch('');
     setCustomerSearch('');
     setSearchedAgents([]);
@@ -583,6 +585,7 @@ export default function Orders() {
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
         paymentMethod: currentFormData.paymentMethod as PaymentMethod,
         ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
+        ...(currentFormData.paymentMethod === 'CHEQUE' && currentFormData.chequeNumber ? { chequeNumber: currentFormData.chequeNumber } : {}),
         notes: currentFormData.notes || undefined,
         items: requestItems,
       };

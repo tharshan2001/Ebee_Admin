@@ -6,11 +6,6 @@ export interface OrderItemRequest {
   quantity: number;
   comboId?: string;
   applyFreeProductAsDiscount?: boolean;
-  /**
-   * Optional per-item discount applied at order time. Must be within the
-   * product's maxDiscount cap. Both fields must be set together, or both
-   * omitted for no discount.
-   */
   discountType?: 'PERCENTAGE' | 'FIXED';
   discountValue?: number;
 }
@@ -21,8 +16,18 @@ export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'REFUNDED';
 export interface RecordPaymentRequest {
   amount: number;
   paymentMethod: PaymentMethod;
-  proofFileUrl?: string;
   chequeNumber?: string;
+  proofFileUrl?: string;
+}
+
+export interface PaymentResponse {
+  id: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  chequeNumber: string | null;
+  proofFileUrl: string | null;
+  recordedByName: string | null;
+  createdAt: string;
 }
 
 export interface CreateOrderRequest {
@@ -30,6 +35,8 @@ export interface CreateOrderRequest {
   customerPhoneNumber: string;
   paymentMethod: PaymentMethod;
   paidAmount?: number;
+  chequeNumber?: string;
+  proofFileUrl?: string;
   notes?: string;
   items: OrderItemRequest[];
 }
@@ -105,16 +112,6 @@ export interface PageResponse<T> {
   last: boolean;
 }
 
-export interface PaymentResponse {
-  id: string;
-  amount: number;
-  paymentMethod: PaymentMethod;
-  chequeNumber: string | null;
-  proofFileUrl: string | null;
-  recordedByName: string | null;
-  createdAt: string;
-}
-
 export const orderService = {
   createOrder: async (data: CreateOrderRequest): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>('/orders', data);
@@ -175,6 +172,11 @@ export const orderService = {
     return response.data.data!;
   },
 
+  getPaymentHistory: async (id: string): Promise<PaymentResponse[]> => {
+    const response = await api.get<ApiResponse<PaymentResponse[]>>(`/orders/${id}/payments`);
+    return response.data.data ?? [];
+  },
+
   cancelOrder: async (id: string): Promise<OrderResponse> => {
     const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/cancel`);
     return response.data.data!;
@@ -211,9 +213,11 @@ export const orderService = {
     return response.data;
   },
 
-  getPaymentHistory: async (orderId: string): Promise<PaymentResponse[]> => {
-    const response = await api.get<ApiResponse<PaymentResponse[]>>(`/orders/${orderId}/payments`);
-    return response.data.data ?? [];
+  uploadPaymentProof: async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post<ApiResponse<{ url: string }>>('/uploads/payment-proof', formData);
+    return response.data.data!.url;
   },
 };
 

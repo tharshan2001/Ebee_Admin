@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Wallet, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { orderService, type OrderResponse, type PaymentResponse } from '../../services/orderService'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -81,8 +81,9 @@ export default function OrderPaymentsTab({ order, customerAdvanceBalance = 0, on
         </p>
 
         {loadingPayments ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <div className="space-y-2">
+            <Skeleton className="h-16 w-full rounded-lg" />
+            <Skeleton className="h-16 w-full rounded-lg" />
           </div>
         ) : payments.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">No payments recorded</p>
@@ -109,6 +110,9 @@ export default function OrderPaymentsTab({ order, customerAdvanceBalance = 0, on
                         <Badge variant="outline" className="text-[10px] px-1.5 py-0">CHEQUE: {payment.chequeNumber}</Badge>
                       )}
                     </div>
+                    {payment.proofFileUrl && (
+                      <a href={payment.proofFileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">View Proof</a>
+                    )}
                     {payment.recordedByName && (
                       <div className="text-xs text-muted-foreground">by {payment.recordedByName}</div>
                     )}

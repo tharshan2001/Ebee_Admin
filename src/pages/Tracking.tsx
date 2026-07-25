@@ -125,6 +125,8 @@ function useVehicleAnimation(
       vehicleStatesRef.current.delete(id);
       lastGpsUpdateRef.current.delete(id);
     });
+
+    setRenderedStates(new globalThis.Map(vehicleStatesRef.current));
   }, [locations]);
 
   useEffect(() => {

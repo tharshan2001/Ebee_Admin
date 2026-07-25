@@ -903,6 +903,14 @@ export default function Orders() {
                             <span className="text-[9px] text-muted-foreground">Ship</span>
                           </div>
                         )}
+                        {order.status === 'SHIPPED' && isAdmin && (
+                          <div className="flex flex-col items-center gap-0.5">
+                            <Button size="icon-sm" onClick={() => handleStatusChange(order.id, 'DELIVERED')} data-testid="row-deliver-button">
+                              <CheckCircle className="size-3.5" />
+                            </Button>
+                            <span className="text-[9px] text-muted-foreground">Deliver</span>
+                          </div>
+                        )}
                         <div className="flex flex-col items-center gap-0.5">
                           <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
                             <ExternalLinkIcon className="size-3.5" />

@@ -465,10 +465,10 @@ export default function Tracking() {
                   <div
                     className="relative flex items-center justify-center"
                     style={{
-                      width: 96,
-                      height: 96,
-                      marginLeft: -48,
-                      marginTop: -48,
+                      width: 128,
+                      height: 128,
+                      marginLeft: -64,
+                      marginTop: -64,
                     }}
                   >
                     <div
@@ -479,7 +479,7 @@ export default function Tracking() {
                         transition: 'transform 0.15s ease-out',
                       }}
                     >
-                      <TruckMarker3D size={96} />
+                      <TruckMarker3D size={128} />
                     </div>
                   </div>
                   <MarkerLabel position="bottom">

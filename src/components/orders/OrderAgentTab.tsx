@@ -1,6 +1,7 @@
 import type { NavigateFunction } from 'react-router-dom'
 import { UserCheck, ChevronDown, Phone, Mail } from 'lucide-react'
-import type { OrderResponse, AgentResponse } from '../../services/orderService'
+import type { OrderResponse } from '../../services/orderService'
+import type { AgentResponse } from '../../services/agentService'
 
 interface OrderAgentTabProps {
   order: OrderResponse

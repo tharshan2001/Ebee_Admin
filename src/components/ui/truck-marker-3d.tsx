@@ -48,10 +48,11 @@ function buildShadowTexture(): THREE.CanvasTexture {
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
 
-  const gradient = ctx.createRadialGradient(128, 128, 15, 128, 128, 120);
-  gradient.addColorStop(0, "rgba(0, 0, 0, 0.38)");
-  gradient.addColorStop(0.5, "rgba(0, 0, 0, 0.18)");
-  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+  const gradient = ctx.createRadialGradient(128, 128, 5, 128, 128, 140);
+  gradient.addColorStop(0, "rgba(234, 179, 8, 0.45)");
+  gradient.addColorStop(0.3, "rgba(250, 204, 21, 0.28)");
+  gradient.addColorStop(0.6, "rgba(253, 224, 71, 0.12)");
+  gradient.addColorStop(1, "rgba(254, 240, 138, 0)");
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 256, 256);
@@ -86,12 +87,17 @@ function createMaterials() {
     roughness: 0.95,
   });
 
-  const glass = new THREE.MeshStandardMaterial({
-    color: 0x172c3f,
-    roughness: 0.12,
-    metalness: 0.65,
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: 0x7dd3fc,
+    roughness: 0.04,
+    metalness: 0.45,
+    transmission: 0.6,
+    thickness: 0.4,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.8,
+    envMapIntensity: 2.5,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
   });
 
   const chrome = new THREE.MeshStandardMaterial({
@@ -101,22 +107,25 @@ function createMaterials() {
   });
 
   const headlight = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xffffff,
-    emissiveIntensity: 1.4,
-    roughness: 0.15,
+    color: 0xfffbea,
+    emissive: 0xfff5cc,
+    emissiveIntensity: 1.8,
+    roughness: 0.1,
+    metalness: 0.1,
   });
 
   const indicator = new THREE.MeshStandardMaterial({
-    color: 0xffa000,
-    emissive: 0xff7a00,
-    emissiveIntensity: 0.9,
+    color: 0xffb300,
+    emissive: 0xffa000,
+    emissiveIntensity: 1.2,
+    roughness: 0.2,
   });
 
   const tailLight = new THREE.MeshStandardMaterial({
-    color: 0xdc2626,
-    emissive: 0x7f1d1d,
-    emissiveIntensity: 0.8,
+    color: 0xef4444,
+    emissive: 0xdc2626,
+    emissiveIntensity: 2.5,
+    roughness: 0.15,
   });
 
   return {
@@ -318,7 +327,7 @@ function renderTruckToImage(
   scene.add(fillLight);
 
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.2, 4.2),
+    new THREE.PlaneGeometry(5.5, 5.5),
     new THREE.MeshBasicMaterial({
       map: buildShadowTexture(),
       transparent: true,
@@ -328,6 +337,10 @@ function renderTruckToImage(
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.015;
   scene.add(shadow);
+
+  const tailGlow = new THREE.PointLight(0xdc2626, 3, 2.5, 2);
+  tailGlow.position.set(0, 0.55, 1.76);
+  scene.add(tailGlow);
 
   const truck = buildTruck();
   // Rotate the truck so its front (cab at -Z) points "up" in the rendered

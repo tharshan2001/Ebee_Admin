@@ -207,10 +207,11 @@ function buildShadowTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(128, 128, 15, 128, 128, 120);
-  g.addColorStop(0, 'rgba(0,0,0,0.38)');
-  g.addColorStop(0.5, 'rgba(0,0,0,0.18)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
+  const g = ctx.createRadialGradient(128, 128, 5, 128, 128, 140);
+  g.addColorStop(0, 'rgba(234, 179, 8, 0.45)');
+  g.addColorStop(0.3, 'rgba(250, 204, 21, 0.28)');
+  g.addColorStop(0.6, 'rgba(253, 224, 71, 0.12)');
+  g.addColorStop(1, 'rgba(254, 240, 138, 0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
@@ -218,26 +219,30 @@ function buildShadowTexture() {
   return t;
 }
 
-const shadow = new THREE.Mesh(
-  new THREE.PlaneGeometry(4.2, 4.2),
-  new THREE.MeshBasicMaterial({ map: buildShadowTexture(), transparent: true, depthWrite: false })
-);
-shadow.rotation.x = -Math.PI / 2;
-shadow.position.y = 0.015;
-scene.add(shadow);
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.5, 5.5),
+    new THREE.MeshBasicMaterial({ map: buildShadowTexture(), transparent: true, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.015;
+  scene.add(shadow);
 
-// Materials
+  const tailGlow = new THREE.PointLight(0xdc2626, 3, 2.5, 2);
+  tailGlow.position.set(0, 0.55, 1.76);
+  scene.add(tailGlow);
+
+  // Materials
 function createMaterials() {
   return {
     whiteBody:   new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, metalness: 0.08 }),
     whitePanel:  new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.42, metalness: 0.05 }),
     darkPlastic: new THREE.MeshStandardMaterial({ color: 0x17202b, roughness: 0.78, metalness: 0.05 }),
     blackRubber: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 }),
-    glass:       new THREE.MeshStandardMaterial({ color: 0x172c3f, roughness: 0.12, metalness: 0.65, transparent: true, opacity: 0.9 }),
+    glass:       new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, roughness: 0.04, metalness: 0.45, transmission: 0.6, thickness: 0.4, transparent: true, opacity: 0.8, envMapIntensity: 2.5, clearcoat: 1, clearcoatRoughness: 0.03 }),
     chrome:      new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.2, metalness: 0.9 }),
-    headlight:   new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.4, roughness: 0.15 }),
-    indicator:   new THREE.MeshStandardMaterial({ color: 0xffa000, emissive: 0xff7a00, emissiveIntensity: 0.9 }),
-    tailLight:   new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.8 }),
+    headlight:   new THREE.MeshStandardMaterial({ color: 0xfffbea, emissive: 0xfff5cc, emissiveIntensity: 1.8, roughness: 0.1, metalness: 0.1 }),
+    indicator:   new THREE.MeshStandardMaterial({ color: 0xffb300, emissive: 0xffa000, emissiveIntensity: 1.2, roughness: 0.2 }),
+    tailLight:   new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 2.5, roughness: 0.15 }),
   };
 }
 

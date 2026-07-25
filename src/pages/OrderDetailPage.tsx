@@ -249,10 +249,12 @@ export default function OrderDetailPage() {
                   {order.customerName}
                 </button>
               ) : order.customerName}
-              {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
-                <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
-              )}
             </p>
+            {(order.customerPhone || orderCustomer?.phoneNumber) && (
+              <p className="text-xs text-muted-foreground truncate">
+                {order.customerPhone || orderCustomer?.phoneNumber}
+              </p>
+            )}
             <p className="text-[11px] text-muted-foreground">
               Placed {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.createdAt))}
             </p>

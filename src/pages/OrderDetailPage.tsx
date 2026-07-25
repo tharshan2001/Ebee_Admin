@@ -209,7 +209,7 @@ export default function OrderDetailPage() {
   const canProcess = order.status === 'CONFIRMED'
   const canShip = order.status === 'PROCESSING'
   const canCancel = order.status === 'PENDING'
-  const canReturn = order.status === 'SHIPPED' && isAdmin
+  const canReturn = order.status !== 'CANCELLED' && order.status !== 'RETURNED' && isAdmin
   const canRecordPayment = isAdmin && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED' && order.status !== 'RETURNED'
   const primaryAction = canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : null
   const primaryActionLabel = canConfirm ? 'Confirm' : canProcess ? 'Process' : canShip ? 'Ship' : null

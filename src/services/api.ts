@@ -121,10 +121,6 @@ api.interceptors.response.use(
             }
           } catch (refreshError) {
             processQueue(refreshError, null);
-            if (isLoggedIn()) {
-              toast.error('Session expired. Refresh to continue.');
-              return Promise.reject(refreshError);
-            }
             const w = window as unknown as Record<string, unknown>;
             w.__AUTH_TOKEN__ = null;
             w.__AUTH_ROLE__ = null;

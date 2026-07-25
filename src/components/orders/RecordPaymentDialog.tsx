@@ -56,10 +56,9 @@ export default function RecordPaymentDialog({
     }
   }, [open])
 
-  const requiresProof = METHODS_REQUIRING_PROOF.includes(method as 'BANK_TRANSFER' | 'CARD_PAYMENT')
+  const isProofRequired = METHODS_REQUIRING_PROOF.includes(method as 'BANK_TRANSFER' | 'CARD_PAYMENT')
   const requiresCheque = method === 'CHEQUE'
   const isCredit = method === 'CREDIT'
-  const isBankTransfer = method === 'BANK_TRANSFER'
   const parsedAmount = parseFloat(amount) || 0
   const maxAmount = isCredit ? customerAdvanceBalance : order.outstandingBalance
 
@@ -111,7 +110,7 @@ export default function RecordPaymentDialog({
       return
     }
 
-    if (requiresProof && !proofFile) {
+    if (isProofRequired && !proofFile) {
       toast.error('Receipt/proof is required for ' + METHOD_LABELS[method])
       return
     }
@@ -124,7 +123,7 @@ export default function RecordPaymentDialog({
     setLoading(true)
     try {
       let proofUrl: string | undefined
-      if (isBankTransfer && proofFile) {
+      if (isProofRequired && proofFile) {
         setUploadingProof(true)
         proofUrl = await orderService.uploadPaymentProof(proofFile)
         setUploadingProof(false)
@@ -156,7 +155,7 @@ export default function RecordPaymentDialog({
   const canSubmit = amount && parseFloat(amount) > 0 &&
     (!isCredit || (parsedAmount <= customerAdvanceBalance && onUseAdvance)) &&
     (!requiresCheque || chequeNumber.trim()) &&
-    (!requiresProof || proofFile) &&
+    (!isProofRequired || proofFile) &&
     !uploadingProof
 
   return (
@@ -196,7 +195,7 @@ export default function RecordPaymentDialog({
             </div>
           )}
 
-          {requiresProof && (
+          {isProofRequired && (
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Bank Transfer Proof (Slip/Receipt) *</Label>
               <input

@@ -242,9 +242,6 @@ export default function OrderDetailPage() {
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-semibold text-foreground truncate">{order.orderNumber}</h1>
-              <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium shrink-0', statusMeta.color)}>
-                {statusMeta.label}
-              </Badge>
             </div>
             <p className="text-xs text-muted-foreground truncate">
               {order.customerName}

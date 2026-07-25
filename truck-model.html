@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ebee Truck 3D Model</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #f0f2f5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #header {
+    padding: clamp(10px, 3vw, 20px) 16px 6px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  #header h1 {
+    font-size: clamp(17px, 5vw, 22px);
+    font-weight: 700;
+    color: #1a1a2e;
+    line-height: 1.2;
+  }
+
+  #header p {
+    font-size: clamp(11px, 3vw, 13px);
+    color: #888;
+    margin-top: 2px;
+  }
+
+  #canvas-container {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    position: relative;
+  }
+
+  canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    cursor: grab;
+  }
+
+  canvas:active { cursor: grabbing; }
+
+  #controls {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: clamp(8px, 2vw, 16px) 12px clamp(10px, 3vw, 24px);
+    flex-shrink: 0;
+  }
+
+  .btn {
+    padding: clamp(6px, 1.8vw, 8px) clamp(12px, 3.5vw, 20px);
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: #374151;
+    font-size: clamp(11px, 3vw, 13px);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .btn:hover { background: #f9fafb; border-color: #9ca3af; }
+  .btn.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+  .btn:active { transform: scale(0.96); }
+
+  #info {
+    text-align: center;
+    padding: 0 0 clamp(6px, 2vw, 12px);
+    font-size: clamp(9px, 2.5vw, 11px);
+    color: #9ca3af;
+    flex-shrink: 0;
+  }
+
+  @media (max-height: 500px) {
+    #header { padding-top: 6px; padding-bottom: 2px; }
+    #header h1 { font-size: 15px; }
+    #header p { display: none; }
+    #controls { padding: 6px 12px 10px; }
+    #info { display: none; }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .btn { padding: 10px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Ebee Delivery Truck</h1>
+  <p>Drag to rotate · Pinch to zoom</p>
+</div>
+
+<div id="canvas-container"></div>
+
+<div id="controls">
+  <button class="btn active" data-view="iso">Isometric</button>
+  <button class="btn" data-view="front">Front</button>
+  <button class="btn" data-view="side">Side</button>
+  <button class="btn" data-view="top">Top</button>
+</div>
+
+<div id="info">Three.js r170 · Procedural geometry</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const VIEWS = {
+  iso:   { position: [4.8, 6.8, 5.8], target: [0, 0.58, 0] },
+  front: { position: [0, 1.25, 5.8],  target: [0, 0.58, 0] },
+  side:  { position: [6.2, 1.45, 0],  target: [0, 0.58, 0] },
+  top:   { position: [0.01, 8.5, 0.01], target: [0, 0.58, 0] },
+};
+
+const container = document.getElementById('canvas-container');
+let currentView = 'iso';
+
+// Scene
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f2f5);
+
+// Camera
+const frustum = 3.5;
+const camera = new THREE.OrthographicCamera(-frustum, frustum, frustum, -frustum, 0.1, 30);
+camera.position.set(...VIEWS.iso.position);
+camera.lookAt(0, 0.58, 0);
+
+// Renderer
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+container.appendChild(renderer.domElement);
+
+function resize() {
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  if (w === 0 || h === 0) return;
+
+  renderer.setSize(w, h, false);
+  const aspect = w / h;
+  camera.left   = -frustum * aspect;
+  camera.right  =  frustum * aspect;
+  camera.top    =  frustum;
+  camera.bottom = -frustum;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(container);
+
+// Controls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0.58, 0);
+controls.enablePan = false;
+controls.minZoom = 0.5;
+controls.maxZoom = 3;
+controls.update();
+
+// Lights
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c0ca, 1.15));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+keyLight.position.set(5, 9, 6);
+keyLight.castShadow = true;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xffffff, 0.65);
+fillLight.position.set(-5, 4, -4);
+scene.add(fillLight);
+
+// Ground shadow
+function buildShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 15, 128, 128, 120);
+  g.addColorStop(0, 'rgba(0,0,0,0.38)');
+  g.addColorStop(0.5, 'rgba(0,0,0,0.18)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+}
+
+const shadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.2, 4.2),
+  new THREE.MeshBasicMaterial({ map: buildShadowTexture(), transparent: true, depthWrite: false })
+);
+shadow.rotation.x = -Math.PI / 2;
+shadow.position.y = 0.015;
+scene.add(shadow);
+
+// Materials
+function createMaterials() {
+  return {
+    whiteBody:   new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, metalness: 0.08 }),
+    whitePanel:  new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.42, metalness: 0.05 }),
+    darkPlastic: new THREE.MeshStandardMaterial({ color: 0x17202b, roughness: 0.78, metalness: 0.05 }),
+    blackRubber: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 }),
+    glass:       new THREE.MeshStandardMaterial({ color: 0x172c3f, roughness: 0.12, metalness: 0.65, transparent: true, opacity: 0.9 }),
+    chrome:      new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.2, metalness: 0.9 }),
+    headlight:   new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.4, roughness: 0.15 }),
+    indicator:   new THREE.MeshStandardMaterial({ color: 0xffa000, emissive: 0xff7a00, emissiveIntensity: 0.9 }),
+    tailLight:   new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.8 }),
+  };
+}
+
+function addBox(parent, geo, mat, pos, rot) {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(...pos);
+  if (rot) mesh.rotation.set(...rot);
+  parent.add(mesh);
+}
+
+function addCylinder(parent, geo, mat, pos, rot) {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(...pos);
+  if (rot) mesh.rotation.set(...rot);
+  parent.add(mesh);
+}
+
+function buildTruck() {
+  const m = createMaterials();
+  const truck = new THREE.Group();
+
+  const cab = new THREE.Group();
+  addBox(cab, new THREE.BoxGeometry(1.18, 0.75, 0.95), m.whiteBody, [0, 0.78, -1.08]);
+  addBox(cab, new THREE.BoxGeometry(1.12, 0.12, 0.82), m.whitePanel, [0, 1.18, -1.08]);
+  addBox(cab, new THREE.BoxGeometry(1.1, 0.38, 0.36), m.whiteBody, [0, 0.62, -1.5], [Math.PI / 12, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(0.94, 0.36, 0.04), m.glass, [0, 0.91, -1.51], [Math.PI / 12, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(0.025, 0.32, 0.05), m.darkPlastic, [0, 0.91, -1.535], [Math.PI / 12, 0, 0]);
+
+  [-1, 1].forEach(side => {
+    addBox(cab, new THREE.BoxGeometry(0.04, 0.36, 0.48), m.glass, [side * 0.6, 0.91, -1.08]);
+    addBox(cab, new THREE.BoxGeometry(0.025, 0.035, 0.13), m.darkPlastic, [side * 0.62, 0.72, -0.88]);
+  });
+
+  addBox(cab, new THREE.BoxGeometry(0.82, 0.22, 0.06), m.darkPlastic, [0, 0.49, -1.66]);
+  for (let i = -2; i <= 2; i++) {
+    addBox(cab, new THREE.BoxGeometry(0.68, 0.018, 0.07), m.chrome, [0, 0.45 + i * 0.045, -1.7]);
+  }
+  addBox(cab, new THREE.BoxGeometry(1.2, 0.15, 0.18), m.darkPlastic, [0, 0.29, -1.62]);
+
+  [-1, 1].forEach(side => {
+    addBox(cab, new THREE.BoxGeometry(0.23, 0.13, 0.07), m.headlight, [side * 0.4, 0.53, -1.7]);
+    addBox(cab, new THREE.BoxGeometry(0.07, 0.13, 0.07), m.indicator, [side * 0.53, 0.53, -1.7]);
+    addBox(cab, new THREE.BoxGeometry(0.18, 0.04, 0.04), m.darkPlastic, [side * 0.68, 0.9, -1.2]);
+    addBox(cab, new THREE.BoxGeometry(0.06, 0.18, 0.13), m.darkPlastic, [side * 0.78, 0.92, -1.2]);
+  });
+  truck.add(cab);
+
+  const cargo = new THREE.Group();
+  addBox(cargo, new THREE.BoxGeometry(1.24, 1.35, 2.25), m.whiteBody, [0, 1.08, 0.55]);
+  addBox(cargo, new THREE.BoxGeometry(1.28, 0.1, 2.3), m.whitePanel, [0, 1.78, 0.55]);
+  addBox(cargo, new THREE.BoxGeometry(1.16, 0.12, 2.18), m.darkPlastic, [0, 0.4, 0.55]);
+
+  [-1, 1].forEach(side => {
+    for (let i = -5; i <= 5; i++) {
+      addBox(cargo, new THREE.BoxGeometry(0.018, 1.16, 0.025), m.whitePanel, [side * 0.631, 1.1, 0.55 + i * 0.19]);
+    }
+  });
+  [-1, 1].forEach(side => {
+    addBox(cargo, new THREE.BoxGeometry(0.06, 0.08, 2.28), m.chrome, [side * 0.645, 1.7, 0.55]);
+  });
+  addBox(cargo, new THREE.BoxGeometry(1.22, 1.32, 0.08), m.whitePanel, [0, 1.08, -0.58]);
+  addBox(cargo, new THREE.BoxGeometry(1.2, 1.27, 0.06), m.whiteBody, [0, 1.08, 1.7]);
+  addBox(cargo, new THREE.BoxGeometry(0.025, 1.12, 0.08), m.darkPlastic, [0, 1.08, 1.74]);
+
+  [-1, 1].forEach(side => {
+    for (let i = 0; i < 3; i++) {
+      addBox(cargo, new THREE.BoxGeometry(0.05, 0.08, 0.08), m.chrome, [side * 0.52, 0.65 + i * 0.4, 1.78]);
+    }
+  });
+  truck.add(cargo);
+
+  addBox(truck, new THREE.BoxGeometry(1.16, 0.16, 3.55), m.darkPlastic, [0, 0.28, 0]);
+
+  [[-0.62, 0.32, -1.05], [0.62, 0.32, -1.05], [-0.62, 0.32, 0.95], [0.62, 0.32, 0.95]].forEach(([x, y, z]) => {
+    const w = new THREE.Group();
+    w.position.set(x, y, z);
+    addCylinder(w, new THREE.CylinderGeometry(0.25, 0.25, 0.2, 24), m.blackRubber, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(w, new THREE.CylinderGeometry(0.14, 0.14, 0.215, 16), m.chrome, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(w, new THREE.CylinderGeometry(0.06, 0.06, 0.23, 12), m.darkPlastic, [0, 0, 0], [0, 0, Math.PI / 2]);
+    truck.add(w);
+  });
+
+  [-1, 1].forEach(side => {
+    addBox(truck, new THREE.BoxGeometry(0.15, 0.16, 0.06), m.tailLight, [side * 0.46, 0.55, 1.76]);
+  });
+
+  return truck;
+}
+
+const truck = buildTruck();
+scene.add(truck);
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// View buttons
+document.querySelectorAll('.btn[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelector('.btn.active').classList.remove('active');
+    btn.classList.add('active');
+    currentView = btn.dataset.view;
+    const v = VIEWS[currentView];
+    camera.position.set(...v.position);
+    controls.target.set(...v.target);
+    controls.update();
+  });
+});
+</script>
+</body>
+</html>

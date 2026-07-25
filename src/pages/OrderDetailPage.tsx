@@ -23,6 +23,7 @@ import OrderDeliveryTab from '@/components/orders/OrderDeliveryTab'
 import OrderPaymentsTab from '@/components/orders/OrderPaymentsTab'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/OrderConfirmDialog'
+import OrderStatusStepper from '@/components/orders/OrderStatusStepper'
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
 function buildTabs() {
@@ -223,11 +224,12 @@ export default function OrderDetailPage() {
   const canConfirm = order.status === 'PENDING'
   const canProcess = order.status === 'CONFIRMED'
   const canShip = order.status === 'PROCESSING'
+  const canDeliver = order.status === 'SHIPPED' && isAdmin
   const canCancel = order.status === 'PENDING'
   const canReturn = order.status === 'SHIPPED' && isAdmin
   const canRecordPayment = isAdmin && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED' && order.status !== 'RETURNED'
-  const primaryAction = canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : null
-  const primaryActionLabel = canConfirm ? 'Confirm' : canProcess ? 'Process' : canShip ? 'Ship' : null
+  const primaryAction = canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : canDeliver ? 'DELIVERED' : null
+  const primaryActionLabel = canConfirm ? 'Confirm' : canProcess ? 'Process' : canShip ? 'Ship' : canDeliver ? 'Deliver' : null
 
   return (
     <div className="h-full flex flex-col">
@@ -293,7 +295,7 @@ export default function OrderDetailPage() {
       <hr className="border-border mb-4" />
 
       {/* Record header */}
-      <div className="flex items-start justify-between shrink-0 mb-4 py-3">
+      <div className="flex items-start justify-between shrink-0 mb-3 py-3">
         <div className="flex items-start gap-5">
           <div className="flex size-20 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
             <span className="text-xl font-bold">#</span>
@@ -311,6 +313,11 @@ export default function OrderDetailPage() {
         <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', statusMeta.color)}>
           {statusMeta.label}
         </Badge>
+      </div>
+
+      {/* Status Stepper */}
+      <div className="shrink-0 mb-4">
+        <OrderStatusStepper currentStatus={order.status} />
       </div>
 
       {/* Tabs */}

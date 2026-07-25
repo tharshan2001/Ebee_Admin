@@ -144,67 +144,6 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
           </div>
         </div>
       )}
-
-      {/* Customer section */}
-      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <User className="h-3 w-3" /> CUSTOMER INFO
-          <button
-            onClick={() => orderCustomer?.id && navigate(`/customers/${orderCustomer.id}`)}
-            className="ml-auto flex items-center gap-1 text-sm font-medium text-foreground hover:text-primary transition-colors"
-          >
-            {customerName}
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-        </dt>
-        {customerPhone && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
-            <dd className="text-sm text-foreground font-medium">
-              <a href={`tel:${customerPhone}`} className="inline-flex items-center gap-1.5 hover:text-primary transition-colors">
-                <Phone className="h-3 w-3" /> {customerPhone}
-              </a>
-            </dd>
-          </>
-        )}
-        {customerEmail && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
-            <dd className="text-sm text-foreground font-medium">
-              <a href={`mailto:${customerEmail}`} className="inline-flex items-center gap-1.5 hover:text-primary transition-colors">
-                <Mail className="h-3 w-3" /> {customerEmail}
-              </a>
-            </dd>
-          </>
-        )}
-        {addressFields && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-start pt-0.5">Address</dt>
-            <dd className="text-sm text-foreground font-medium">
-              {(() => {
-                const street = addressFields.find(f => f.label === 'Street')?.value
-                const line2 = addressFields.find(f => f.label === 'Line 2')?.value
-                const city = addressFields.find(f => f.label === 'City')?.value
-                const district = addressFields.find(f => f.label === 'District')?.value
-                const postalCode = addressFields.find(f => f.label === 'Postal Code')?.value
-                const country = addressFields.find(f => f.label === 'Country')?.value
-                return (
-                  <>
-                    <p>{[street, line2].filter(Boolean).join(', ')}</p>
-                    <p className="text-muted-foreground">{city}{district ? `, ${district}` : ''}{postalCode ? ` ${postalCode}` : ''}{country ? `, ${country}` : ''}</p>
-                  </>
-                )
-              })()}
-            </dd>
-          </>
-        )}
-        {order.notes && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Notes</dt>
-            <dd className="text-sm text-muted-foreground">{order.notes}</dd>
-          </>
-        )}
-      </dl>
     </div>
   )
 }

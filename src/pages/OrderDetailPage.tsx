@@ -235,6 +235,7 @@ export default function OrderDetailPage() {
               {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
                 <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
               )}
+              <span className="ml-1.5">· Placed {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.createdAt))}</span>
             </p>
           </div>
         </div>

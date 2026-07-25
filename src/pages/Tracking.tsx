@@ -479,7 +479,7 @@ export default function Tracking() {
                         transition: 'transform 0.15s ease-out',
                       }}
                     >
-                      <TruckMarker3D size={128} />
+                      <TruckMarker3D size={128} perspective={viewMode === 'chase3d' ? 'back' : undefined} />
                     </div>
                   </div>
                 </MarkerContent>

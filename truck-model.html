@@ -116,6 +116,7 @@
 
 <div id="controls">
   <button class="btn active" data-view="iso">Isometric</button>
+  <button class="btn" data-view="back">Back</button>
   <button class="btn" data-view="front">Front</button>
   <button class="btn" data-view="side">Side</button>
   <button class="btn" data-view="top">Top</button>
@@ -138,6 +139,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const VIEWS = {
   iso:   { position: [4.8, 6.8, 5.8], target: [0, 0.58, 0] },
+  back:  { position: [0, 2.2, 6.2],   target: [0, 0.58, 0] },
   front: { position: [0, 1.25, 5.8],  target: [0, 0.58, 0] },
   side:  { position: [6.2, 1.45, 0],  target: [0, 0.58, 0] },
   top:   { position: [0.01, 8.5, 0.01], target: [0, 0.58, 0] },

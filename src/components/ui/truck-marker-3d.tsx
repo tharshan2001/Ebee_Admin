@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { useEffect, useState } from "react";
 import { useMap } from "@/components/ui/map";
 
-export type TruckPerspective = "iso" | "front" | "side" | "top";
+export type TruckPerspective = "iso" | "front" | "side" | "top" | "back";
 
 interface TruckMarker3DProps {
   size?: number;
@@ -32,6 +32,10 @@ const CAMERA_PRESETS: Record<
   },
   top: {
     position: [0.01, 8.5, 0.01],
+    frustum: 2.6,
+  },
+  back: {
+    position: [0, 2.2, 6.2],
     frustum: 2.6,
   },
 };

@@ -1,8 +1,10 @@
 "use client";
 
 import * as THREE from "three";
+import { useEffect, useState } from "react";
+import { useMap } from "@/components/ui/map";
 
-export type TruckPerspective = "iso" | "front" | "side";
+export type TruckPerspective = "iso" | "front" | "side" | "top";
 
 interface TruckMarker3DProps {
   size?: number;
@@ -28,7 +30,17 @@ const CAMERA_PRESETS: Record<
     position: [6.2, 1.45, 0],
     frustum: 2.45,
   },
+  top: {
+    position: [0.01, 8.5, 0.01],
+    frustum: 2.6,
+  },
 };
+
+function pickPerspectiveFromPitch(pitch: number): TruckPerspective {
+  if (pitch < 15) return "top";
+  if (pitch < 45) return "iso";
+  return "iso";
+}
 
 function buildShadowTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -343,9 +355,38 @@ function renderTruckToImage(
 
 export function TruckMarker3D({
   size = 72,
-  perspective = "iso",
+  perspective,
 }: TruckMarker3DProps) {
-  const imageUrl = renderTruckToImage(size, perspective);
+  const { map } = useMap();
+  const [resolvedPerspective, setResolvedPerspective] = useState<TruckPerspective>(
+    perspective ?? "iso"
+  );
+  const [imageUrl, setImageUrl] = useState<string>("");
+
+  useEffect(() => {
+    if (!map) return;
+    const updatePerspective = () => {
+      const pitch = map.getPitch();
+      const next = perspective ?? pickPerspectiveFromPitch(pitch);
+      setResolvedPerspective((prev) => (prev === next ? prev : next));
+    };
+    updatePerspective();
+    map.on("pitch", updatePerspective);
+    map.on("move", updatePerspective);
+    return () => {
+      map.off("pitch", updatePerspective);
+      map.off("move", updatePerspective);
+    };
+  }, [map, perspective]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setImageUrl(renderTruckToImage(size, resolvedPerspective));
+  }, [size, resolvedPerspective]);
+
+  if (!imageUrl) {
+    return <div style={{ width: size, height: size }} />;
+  }
 
   return (
     <img

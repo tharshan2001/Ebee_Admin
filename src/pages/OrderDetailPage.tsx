@@ -275,11 +275,13 @@ export default function OrderDetailPage() {
             </Button>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="ghost" className="h-8 w-8 p-0 rounded-md" aria-label="More options">
-                <MoreVertical size={14} />
-              </Button>
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger
+              render={
+                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 rounded-md" aria-label="More options">
+                  <MoreVertical size={14} />
+                </Button>
+              }
+            />
             <DropdownMenuContent align="end">
               {canCancel && (
                 <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>

@@ -145,8 +145,8 @@ export default function ProductList() {
     ])
       .then(([history, layers]) => {
         if (!cancelled) {
-          setStockHistory(history);
-          setStockLayers(layers);
+          setStockHistory(history.content);
+          setStockLayers(layers.content);
         }
       })
       .catch(() => {
@@ -260,7 +260,7 @@ export default function ProductList() {
       const updated = await productService.getProductById(selectedProduct.id);
       setSelectedProduct(updated);
       const history = await productService.getStockHistory(selectedProduct.id);
-      setStockHistory(history);
+      setStockHistory(history.content);
       setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
 
       const params = { page: currentPage - 1, size: pageSize, search: search || undefined };

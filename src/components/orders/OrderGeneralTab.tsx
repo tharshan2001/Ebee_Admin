@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 import { Clipboard, Package, Phone, Mail, User, ChevronDown, ChevronUp } from 'lucide-react'
-import type { OrderResponse, ProductResponse } from '../../services/orderService'
+import type { OrderResponse } from '../../services/orderService'
+import type { ProductResponse } from '../../services/productService'
 import type { CustomerResponse } from '../../services/customerService'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -74,7 +75,7 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
               <div key={item.id} className="border border-border rounded-lg p-3 flex items-center gap-4">
                 <div className="size-12 rounded-md overflow-hidden shrink-0 bg-muted flex items-center justify-center">
                   {viewProduct ? (
-                    <ImageWithFallback src={viewProduct.imageUrls[0]} alt={viewProduct.productName} className="size-full object-cover" fallbackClassName="size-5 text-muted-foreground/40" />
+                    <ImageWithFallback src={viewProduct.imageUrls[0]} alt={viewProduct.name} className="size-full object-cover" fallbackClassName="size-5 text-muted-foreground/40" />
                   ) : (
                     <Package className="size-5 text-muted-foreground/40" />
                   )}

@@ -1,7 +1,8 @@
 import { ExternalLink, Phone, Truck, UserCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import type { OrderResponse, DriverResponse } from '../../services/orderService'
+import type { OrderResponse } from '../../services/orderService'
+import type { DriverResponse } from '../../services/driverService'
 import type { CustomerResponse } from '../../services/customerService'
 
 interface OrderDeliveryTabProps {

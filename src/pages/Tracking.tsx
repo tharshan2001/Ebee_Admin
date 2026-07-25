@@ -191,6 +191,7 @@ function useVehicleAnimation(
             lastUpdateTime: timestamp,
             photoUrl: undefined,
             speed: 30,
+            accuracy: 5,
           });
         }
       }
@@ -587,26 +588,29 @@ export default function Tracking() {
                 latitude={vehicle.currentLat}
                 onClick={() => handleDriverClick(vehicle.driverId)}
                 rotationAlignment="map"
-                pitchAlignment="map"
-                offset={[-48, -96]}
+                pitchAlignment="viewport"
+                offset={[0, 0]}
               >
                 <MarkerContent>
                   <div
-                    className="relative flex items-end justify-center"
+                    className="relative flex items-center justify-center"
                     style={{
                       width: 96,
                       height: 96,
+                      marginLeft: -48,
+                      marginTop: -48,
                     }}
                   >
                     <div
-                      className="absolute inset-0 flex items-end justify-center"
+                      className="relative"
                       style={{
-                        transform: `rotate(${vehicle.currentHeading}deg)`,
-                        transformOrigin: '50% 85%',
-                        transition: 'transform 0.1s linear',
+                        transform: `rotate(${-vehicle.currentHeading}deg)`,
+                        transformOrigin: 'center center',
+                        transition: 'transform 0.15s ease-out',
                       }}
                     >
                       <TruckMarker3D size={96} />
+                    </div>
                   </div>
                   <MarkerLabel position="bottom">
                     {vehicle.driverName}

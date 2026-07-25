@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useDriverTracking } from '@/hooks/useDriverTracking';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { PlayIcon, PauseIcon } from 'lucide-react';
+import { PlayIcon, PauseIcon, EyeIcon, PlaneIcon, CrosshairIcon } from 'lucide-react';
 import {
   Map,
   MapMarker,
@@ -53,12 +53,14 @@ interface VehicleState {
   targetHeading: number;
   animationStartTime: number;
   lastUpdateTime: number;
+  recordedAt?: string;
   photoUrl?: string;
   speed: number | null;
+  accuracy: number | null;
 }
 
 function useVehicleAnimation(
-  locations: { driverId: string; driverName: string; latitude: number; longitude: number; bearing: number | null; speed: number | null; photoUrl?: string }[],
+  locations: { driverId: string; driverName: string; latitude: number; longitude: number; bearing: number | null; speed: number | null; accuracy?: number | null; recordedAt?: string; photoUrl?: string }[],
   simulating: boolean,
   demoRoute: { lat: number; lng: number }[],
   demoStateRef: React.MutableRefObject<{ routeIndex: number; progress: number; currentPos: { lat: number; lng: number }; bearing: number }>
@@ -98,6 +100,9 @@ function useVehicleAnimation(
             );
           }
           existing.speed = loc.speed;
+          existing.accuracy = loc.accuracy ?? existing.accuracy;
+          existing.recordedAt = loc.recordedAt;
+          existing.lastUpdateTime = now;
         }
       } else {
         vehicleStatesRef.current.set(loc.driverId, {
@@ -111,8 +116,10 @@ function useVehicleAnimation(
           targetHeading: loc.bearing ?? 0,
           animationStartTime: now,
           lastUpdateTime: now,
+          recordedAt: loc.recordedAt,
           photoUrl: loc.photoUrl,
           speed: loc.speed,
+          accuracy: loc.accuracy ?? null,
         });
         lastGpsUpdateRef.current.set(loc.driverId, now);
       }
@@ -261,34 +268,113 @@ function getInitials(name: string): string {
   return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
-function MapController({
+type CameraMode = 'free' | 'top' | 'chase';
+
+const TOP_VIEW_CONFIG = { pitch: 0, bearing: 0, zoom: 14 };
+const CHASE_VIEW_CONFIG = { pitch: 65, zoom: 17, followBearing: true };
+
+function CameraController({
   flyTarget,
   simulating,
+  cameraMode,
+  chaseTarget,
+  selectedDriver,
 }: {
   flyTarget: { latitude: number; longitude: number } | null;
   simulating: boolean;
+  cameraMode: CameraMode;
+  chaseTarget: { lat: number; lng: number; heading: number } | null;
+  selectedDriver: boolean;
 }) {
   const { map, isLoaded } = useMap();
+  const lastChasePosRef = useRef<{ lat: number; lng: number } | null>(null);
+  const isUserInteractingRef = useRef(false);
 
   useEffect(() => {
-    if (!map || !isLoaded || !flyTarget) return;
+    if (!map || !isLoaded) return;
+    const onStart = () => { isUserInteractingRef.current = true; };
+    const onEnd = () => { isUserInteractingRef.current = false; };
+    map.on('mousedown', onStart);
+    map.on('touchstart', onStart);
+    map.on('mouseup', onEnd);
+    map.on('touchend', onEnd);
+    map.on('wheel', onStart);
+    return () => {
+      map.off('mousedown', onStart);
+      map.off('touchstart', onStart);
+      map.off('mouseup', onEnd);
+      map.off('touchend', onEnd);
+      map.off('wheel', onStart);
+    };
+  }, [map, isLoaded]);
 
-    if (simulating) {
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+    if (cameraMode !== 'top') return;
+
+    const current = { bearing: map.getBearing(), pitch: map.getPitch(), zoom: map.getZoom() };
+    const needsChange =
+      Math.abs(current.pitch - TOP_VIEW_CONFIG.pitch) > 1 ||
+      Math.abs(current.bearing - TOP_VIEW_CONFIG.bearing) > 1;
+
+    if (needsChange) {
       map.easeTo({
-        center: [flyTarget.longitude, flyTarget.latitude],
-        zoom: 16,
-        duration: 150,
-        essential: true,
-      });
-    } else {
-      map.flyTo({
-        center: [flyTarget.longitude, flyTarget.latitude],
-        zoom: 16,
-        duration: 1000,
+        pitch: TOP_VIEW_CONFIG.pitch,
+        bearing: TOP_VIEW_CONFIG.bearing,
+        duration: 800,
         essential: true,
       });
     }
-  }, [flyTarget, simulating, map, isLoaded]);
+  }, [cameraMode, map, isLoaded]);
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+    if (cameraMode !== 'top' || !flyTarget) return;
+
+    map.easeTo({
+      center: [flyTarget.longitude, flyTarget.latitude],
+      zoom: Math.max(map.getZoom(), TOP_VIEW_CONFIG.zoom),
+      duration: simulating ? 150 : 600,
+      essential: true,
+    });
+  }, [flyTarget, cameraMode, simulating, map, isLoaded]);
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+    if (cameraMode !== 'chase' || !chaseTarget || !selectedDriver) return;
+
+    if (isUserInteractingRef.current) return;
+
+    const center: [number, number] = [chaseTarget.lng, chaseTarget.lat];
+    const bearing = CHASE_VIEW_CONFIG.followBearing ? -chaseTarget.heading : map.getBearing();
+
+    const movement = lastChasePosRef.current
+      ? Math.hypot(
+          chaseTarget.lat - lastChasePosRef.current.lat,
+          chaseTarget.lng - lastChasePosRef.current.lng
+        )
+      : Infinity;
+
+    const shouldAnimate = movement > 0.00002;
+
+    if (shouldAnimate) {
+      map.easeTo({
+        center,
+        bearing,
+        pitch: CHASE_VIEW_CONFIG.pitch,
+        zoom: CHASE_VIEW_CONFIG.zoom,
+        duration: simulating ? 100 : 400,
+        essential: true,
+      });
+      lastChasePosRef.current = { lat: chaseTarget.lat, lng: chaseTarget.lng };
+    }
+  }, [chaseTarget, cameraMode, selectedDriver, simulating, map, isLoaded]);
+
+  useEffect(() => {
+    if (cameraMode !== 'chase') {
+      lastChasePosRef.current = null;
+    }
+  }, [cameraMode]);
 
   return null;
 }
@@ -300,6 +386,7 @@ export default function Tracking() {
   const [simulating, setSimulating] = useState(false);
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [cameraMode, setCameraMode] = useState<CameraMode>('free');
   const mapRef = useRef<MapRef>(null);
   const selectedStyle = TILE_STYLES[tileStyle];
   const is3D = tileStyle === 'openstreetmap3d';
@@ -342,8 +429,28 @@ export default function Tracking() {
     if (state) {
       setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
       setSelectedDriverId(driverId);
+      setCameraMode('chase');
     }
   }, [animatedVehicles]);
+
+  const chaseTarget = useMemo(() => {
+    if (cameraMode !== 'chase' || !selectedDriver) return null;
+    return {
+      lat: selectedDriver.currentLat,
+      lng: selectedDriver.currentLng,
+      heading: selectedDriver.currentHeading,
+    };
+  }, [cameraMode, selectedDriver]);
+
+  const handleCameraModeChange = useCallback((mode: CameraMode) => {
+    setCameraMode(mode);
+    if (mode === 'top' && selectedDriver) {
+      const state = animatedVehicles.get(selectedDriver.driverId);
+      if (state) {
+        setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
+      }
+    }
+  }, [selectedDriver, animatedVehicles]);
 
   useEffect(() => {
     if (!is3D) return;
@@ -382,6 +489,45 @@ export default function Tracking() {
           {simulating ? 1 : locations.length} driver{(simulating ? 1 : locations.length) !== 1 ? 's' : ''}
         </span>
         <div className="ml-auto flex items-center gap-2">
+          <div className="flex items-center bg-muted/50 rounded-md p-0.5" data-testid="camera-mode-group">
+            <button
+              onClick={() => handleCameraModeChange('free')}
+              className={cn(
+                'flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors',
+                cameraMode === 'free' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'
+              )}
+              data-testid="camera-mode-free"
+              title="Free view (manual control)"
+            >
+              <EyeIcon className="h-3.5 w-3.5" /> Free
+            </button>
+            <button
+              onClick={() => handleCameraModeChange('top')}
+              disabled={!selectedDriver}
+              className={cn(
+                'flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors',
+                cameraMode === 'top' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                !selectedDriver && 'opacity-40 cursor-not-allowed'
+              )}
+              data-testid="camera-mode-top"
+              title="Top view (bird's eye, follows selected driver)"
+            >
+              <PlaneIcon className="h-3.5 w-3.5" /> Top
+            </button>
+            <button
+              onClick={() => handleCameraModeChange('chase')}
+              disabled={!selectedDriver}
+              className={cn(
+                'flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors',
+                cameraMode === 'chase' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                !selectedDriver && 'opacity-40 cursor-not-allowed'
+              )}
+              data-testid="camera-mode-chase"
+              title="Chase view (follows behind selected driver, bearing-locked)"
+            >
+              <CrosshairIcon className="h-3.5 w-3.5" /> Chase
+            </button>
+          </div>
           <select
             value={tileStyle}
             onChange={(e) => setTileStyle(e.target.value as TileStyle)}
@@ -426,7 +572,13 @@ export default function Tracking() {
             }
           >
             <MapControls showZoom showCompass />
-            <MapController flyTarget={flyTarget} simulating={simulating} />
+            <CameraController
+              flyTarget={flyTarget}
+              simulating={simulating}
+              cameraMode={cameraMode}
+              chaseTarget={chaseTarget}
+              selectedDriver={!!selectedDriver}
+            />
 
             {Array.from(animatedVehicles.values()).map((vehicle) => (
               <MapMarker
@@ -436,39 +588,58 @@ export default function Tracking() {
                 onClick={() => handleDriverClick(vehicle.driverId)}
                 rotationAlignment="map"
                 pitchAlignment="map"
+                offset={[-48, -96]}
               >
                 <MarkerContent>
                   <div
-                    className="relative"
+                    className="relative flex items-end justify-center"
                     style={{
-                      width: 128,
-                      height: 128,
-                      transform: `rotate(${vehicle.currentHeading}deg)`,
-                      transition: 'transform 0.1s linear',
+                      width: 96,
+                      height: 96,
                     }}
                   >
-                    <TruckMarker3D size={128} />
+                    <div
+                      className="absolute inset-0 flex items-end justify-center"
+                      style={{
+                        transform: `rotate(${vehicle.currentHeading}deg)`,
+                        transformOrigin: '50% 85%',
+                        transition: 'transform 0.1s linear',
+                      }}
+                    >
+                      <TruckMarker3D size={96} />
                   </div>
                   <MarkerLabel position="bottom">
                     {vehicle.driverName}
                   </MarkerLabel>
                 </MarkerContent>
                 <MarkerPopup>
-                  <div className="text-sm leading-relaxed min-w-[180px]">
-                    <p className="font-semibold text-base mb-1">{vehicle.driverName}</p>
-                    <p className="text-muted-foreground">
-                      Lat: {vehicle.currentLat.toFixed(5)}
-                      <br />
-                      Lng: {vehicle.currentLng.toFixed(5)}
-                    </p>
-                    {vehicle.speed !== null && (
-                      <p className="text-muted-foreground">
-                        Speed: {vehicle.speed.toFixed(1)} km/h
-                      </p>
+                  <div className="text-sm leading-relaxed min-w-[200px]">
+                    <p className="font-semibold text-base mb-2">{vehicle.driverName}</p>
+                    <div className="grid grid-cols-[80px_1fr] gap-y-1 text-xs">
+                      <span className="text-muted-foreground">Lat</span>
+                      <span className="font-mono tabular-nums">{vehicle.currentLat.toFixed(6)}</span>
+                      <span className="text-muted-foreground">Lng</span>
+                      <span className="font-mono tabular-nums">{vehicle.currentLng.toFixed(6)}</span>
+                      <span className="text-muted-foreground">Heading</span>
+                      <span className="font-mono tabular-nums">{vehicle.currentHeading.toFixed(0)}°</span>
+                      {vehicle.speed !== null && (
+                        <>
+                          <span className="text-muted-foreground">Speed</span>
+                          <span className="font-mono tabular-nums">{(vehicle.speed * 3.6).toFixed(1)} km/h</span>
+                        </>
+                      )}
+                    </div>
+                    {vehicle.driverId === selectedDriverId && cameraMode !== 'free' && (
+                      <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs">
+                        <span className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          cameraMode === 'chase' ? 'bg-blue-500 animate-pulse' : 'bg-emerald-500 animate-pulse'
+                        )} />
+                        <span className="font-medium">
+                          {cameraMode === 'chase' ? 'Chase view active' : 'Top view active'}
+                        </span>
+                      </div>
                     )}
-                    <p className="text-muted-foreground">
-                      Heading: {vehicle.currentHeading.toFixed(0)}°
-                    </p>
                   </div>
                 </MarkerPopup>
               </MapMarker>
@@ -518,7 +689,7 @@ export default function Tracking() {
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium truncate">{vehicle.driverName}</p>
                       <p className="text-[10px] text-muted-foreground">
-                        {vehicle.speed !== null ? `${vehicle.speed.toFixed(0)} km/h` : '—'}
+                        {vehicle.speed !== null ? `${(vehicle.speed * 3.6).toFixed(0)} km/h` : '—'}
                       </p>
                     </div>
                   </button>
@@ -529,11 +700,13 @@ export default function Tracking() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 px-4 py-3 border-t bg-white shrink-0">
+      <div className="grid grid-cols-4 gap-3 px-4 py-3 border-t bg-white shrink-0">
         <div className="bg-card border rounded-xl px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Speed</p>
           <p className="text-xl font-extrabold tabular-nums">
-            {selectedDriver?.speed?.toFixed(0) || (simulating ? '30' : '0')}
+            {selectedDriver?.speed !== null && selectedDriver?.speed !== undefined
+              ? (selectedDriver.speed * 3.6).toFixed(0)
+              : (simulating ? '30' : '0')}
             <span className="text-xs font-semibold text-muted-foreground ml-0.5">km/h</span>
           </p>
         </div>
@@ -550,6 +723,17 @@ export default function Tracking() {
             {selectedDriver
               ? `${selectedDriver.currentLat.toFixed(4)}, ${selectedDriver.currentLng.toFixed(4)}`
               : '—'}
+          </p>
+        </div>
+        <div className="bg-card border rounded-xl px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Accuracy</p>
+          <p className="text-xl font-extrabold tabular-nums">
+            {selectedDriver?.accuracy !== null && selectedDriver?.accuracy !== undefined
+              ? `±${selectedDriver.accuracy.toFixed(0)}`
+              : (simulating ? '±5' : '—')}
+            {selectedDriver?.accuracy !== null && selectedDriver?.accuracy !== undefined && (
+              <span className="text-xs font-semibold text-muted-foreground ml-0.5">m</span>
+            )}
           </p>
         </div>
       </div>

@@ -330,6 +330,10 @@ function renderTruckToImage(
   scene.add(shadow);
 
   const truck = buildTruck();
+  // Rotate the truck so its front (cab at -Z) points "up" in the rendered
+  // image. This way, CSS `rotate(heading)` on the marker aligns the truck's
+  // front with the heading direction on the map.
+  truck.rotation.y = Math.PI / 2;
   scene.add(truck);
 
   renderer.render(scene, camera);

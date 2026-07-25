@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useDriverTracking } from '@/hooks/useDriverTracking';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { PlayIcon, PauseIcon, EyeIcon, PlaneIcon, CrosshairIcon } from 'lucide-react';
+import { PlayIcon, PauseIcon } from 'lucide-react';
 import {
   Map,
   MapMarker,
@@ -254,6 +254,14 @@ const TILE_STYLES = {
 
 type TileStyle = keyof typeof TILE_STYLES;
 
+type ViewMode = 'chase3d' | 'top' | 'free';
+
+const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; description: string }[] = [
+  { value: 'chase3d', label: 'Chase (3D)', description: 'OpenStreetMap 3D — follows behind the selected driver with bearing lock' },
+  { value: 'top', label: 'Top (2D)', description: 'OpenStreetMap — bird\'s eye view, north-up' },
+  { value: 'free', label: 'Free', description: 'Manual control — pan, zoom, and rotate freely' },
+];
+
 const SRI_LANKA_CENTER: [number, number] = [79.8612, 6.9271];
 const DEFAULT_ZOOM = 12;
 
@@ -383,12 +391,21 @@ function CameraController({
 export default function Tracking() {
   const { locations, connected } = useDriverTracking();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [tileStyle, setTileStyle] = useState<TileStyle>('openstreetmap3d');
+  const [viewMode, setViewMode] = useState<ViewMode>('chase3d');
   const [simulating, setSimulating] = useState(false);
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [cameraMode, setCameraMode] = useState<CameraMode>('free');
   const mapRef = useRef<MapRef>(null);
+
+  // Derive tile style and camera mode from the unified view mode
+  const tileStyle: TileStyle =
+    viewMode === 'chase3d' ? 'openstreetmap3d' :
+    viewMode === 'top' ? 'openstreetmap' :
+    'openstreetmap';
+  const cameraMode: CameraMode =
+    viewMode === 'chase3d' ? 'chase' :
+    viewMode === 'top' ? 'top' :
+    'free';
   const selectedStyle = TILE_STYLES[tileStyle];
   const is3D = tileStyle === 'openstreetmap3d';
   const demoStateRef = useRef({
@@ -430,7 +447,7 @@ export default function Tracking() {
     if (state) {
       setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
       setSelectedDriverId(driverId);
-      setCameraMode('chase');
+      setViewMode('chase3d');
     }
   }, [animatedVehicles]);
 
@@ -443,9 +460,9 @@ export default function Tracking() {
     };
   }, [cameraMode, selectedDriver]);
 
-  const handleCameraModeChange = useCallback((mode: CameraMode) => {
-    setCameraMode(mode);
-    if (mode === 'top' && selectedDriver) {
+  const handleViewModeChange = useCallback((mode: ViewMode) => {
+    setViewMode(mode);
+    if ((mode === 'top' || mode === 'chase3d') && selectedDriver) {
       const state = animatedVehicles.get(selectedDriver.driverId);
       if (state) {
         setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
@@ -490,54 +507,38 @@ export default function Tracking() {
           {simulating ? 1 : locations.length} driver{(simulating ? 1 : locations.length) !== 1 ? 's' : ''}
         </span>
         <div className="ml-auto flex items-center gap-2">
-          <div className="flex items-center bg-muted/50 rounded-md p-0.5" data-testid="camera-mode-group">
-            <button
-              onClick={() => handleCameraModeChange('free')}
-              className={cn(
-                'flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors',
-                cameraMode === 'free' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              )}
-              data-testid="camera-mode-free"
-              title="Free view (manual control)"
+          <div className="relative">
+            <select
+              value={viewMode}
+              onChange={(e) => handleViewModeChange(e.target.value as ViewMode)}
+              disabled={viewMode !== 'free' && !selectedDriver}
+              className="appearance-none bg-background text-foreground rounded-md border pl-2 pr-7 py-1 text-xs font-medium shadow-sm cursor-pointer hover:border-foreground/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              data-testid="view-mode-select"
+              title={VIEW_MODE_OPTIONS.find(o => o.value === viewMode)?.description}
             >
-              <EyeIcon className="h-3.5 w-3.5" /> Free
-            </button>
-            <button
-              onClick={() => handleCameraModeChange('top')}
-              disabled={!selectedDriver}
-              className={cn(
-                'flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors',
-                cameraMode === 'top' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                !selectedDriver && 'opacity-40 cursor-not-allowed'
-              )}
-              data-testid="camera-mode-top"
-              title="Top view (bird's eye, follows selected driver)"
+              {VIEW_MODE_OPTIONS.map((opt) => {
+                const requiresDriver = opt.value !== 'free';
+                return (
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    disabled={requiresDriver && !selectedDriver}
+                  >
+                    {opt.label}
+                  </option>
+                );
+              })}
+            </select>
+            <svg
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-3 w-3 pointer-events-none text-muted-foreground"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
             >
-              <PlaneIcon className="h-3.5 w-3.5" /> Top
-            </button>
-            <button
-              onClick={() => handleCameraModeChange('chase')}
-              disabled={!selectedDriver}
-              className={cn(
-                'flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors',
-                cameraMode === 'chase' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                !selectedDriver && 'opacity-40 cursor-not-allowed'
-              )}
-              data-testid="camera-mode-chase"
-              title="Chase view (follows behind selected driver, bearing-locked)"
-            >
-              <CrosshairIcon className="h-3.5 w-3.5" /> Chase
-            </button>
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
           </div>
-          <select
-            value={tileStyle}
-            onChange={(e) => setTileStyle(e.target.value as TileStyle)}
-            className="bg-background text-foreground rounded-md border px-2 py-1 text-xs font-medium shadow-sm"
-          >
-            <option value="default">Default (Carto)</option>
-            <option value="openstreetmap">OpenStreetMap</option>
-            <option value="openstreetmap3d">OpenStreetMap 3D</option>
-          </select>
           <Button
             variant="outline"
             size="sm"
@@ -634,14 +635,14 @@ export default function Tracking() {
                         </>
                       )}
                     </div>
-                    {vehicle.driverId === selectedDriverId && cameraMode !== 'free' && (
+                    {vehicle.driverId === selectedDriverId && viewMode !== 'free' && (
                       <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs">
                         <span className={cn(
                           'h-1.5 w-1.5 rounded-full',
-                          cameraMode === 'chase' ? 'bg-blue-500 animate-pulse' : 'bg-emerald-500 animate-pulse'
+                          viewMode === 'chase3d' ? 'bg-blue-500 animate-pulse' : 'bg-emerald-500 animate-pulse'
                         )} />
                         <span className="font-medium">
-                          {cameraMode === 'chase' ? 'Chase view active' : 'Top view active'}
+                          {viewMode === 'chase3d' ? 'Chase view (3D) active' : 'Top view active'}
                         </span>
                       </div>
                     )}

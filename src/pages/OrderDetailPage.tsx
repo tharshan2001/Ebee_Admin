@@ -235,11 +235,24 @@ export default function OrderDetailPage() {
     <div className="h-full flex flex-col">
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-2">
-        <div className="flex items-center gap-1.5 text-sm">
-          <button onClick={() => navigate('/orders')} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Back to orders">
+        <div className="flex items-center gap-2 min-w-0">
+          <button onClick={() => navigate('/orders')} className="text-muted-foreground hover:text-foreground transition-colors shrink-0" aria-label="Back to orders">
             <ChevronRightIcon size={14} className="rotate-180" />
           </button>
-          <span className="text-foreground font-semibold">Orders</span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-semibold text-foreground truncate">{order.orderNumber}</h1>
+              <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium shrink-0', statusMeta.color)}>
+                {statusMeta.label}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground truncate">
+              {order.customerName}
+              {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
+                <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
+              )}
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-md" onClick={() => window.print()}>
@@ -298,27 +311,6 @@ export default function OrderDetailPage() {
       </div>
 
       <hr className="border-border mb-4" />
-
-      {/* Record header */}
-      <div className="flex items-start justify-between shrink-0 mb-3 py-3">
-        <div className="flex items-start gap-5">
-          <div className="flex size-20 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
-            <span className="text-xl font-bold">#</span>
-          </div>
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight">{order.orderNumber}</h1>
-            <p className="text-xs text-muted-foreground font-medium">
-              {order.customerName}
-              {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
-                <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
-              )}
-            </p>
-          </div>
-        </div>
-        <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', statusMeta.color)}>
-          {statusMeta.label}
-        </Badge>
-      </div>
 
       {/* Tabs */}
       <div className="flex shrink-0 border-b border-border/50 mb-4">

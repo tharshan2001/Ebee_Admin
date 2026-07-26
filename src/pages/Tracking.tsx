@@ -134,35 +134,32 @@ function useVehicleAnimation(
   }, [locations]);
 
   useEffect(() => {
+    let rafId: number;
+
     const animate = (timestamp: number) => {
-      let hasActiveAnimation = false;
       const duration = Math.min(Math.max(ANIMATION_DURATION, 1000), 10000);
+      const now = performance.now();
+      let hasActiveAnimation = false;
 
       vehicleStatesRef.current.forEach((state) => {
-        const elapsed = timestamp - state.animationStartTime;
+        const elapsed = now - state.animationStartTime;
         const progress = Math.min(elapsed / duration, 1);
-        const easedProgress = 1 - Math.pow(1 - progress, 3);
 
         const needsAnimation =
           Math.abs(state.targetLat - state.currentLat) > MIN_MOVEMENT_THRESHOLD ||
           Math.abs(state.targetLng - state.currentLng) > MIN_MOVEMENT_THRESHOLD ||
           Math.abs(shortestAngleDifference(state.currentHeading, state.targetHeading)) > 0.5;
 
-        if (needsAnimation && progress < 1) {
+        if (needsAnimation) {
           hasActiveAnimation = true;
+          const easedProgress = 1 - Math.pow(1 - progress, 3);
 
-          state.currentLat =
-            state.currentLat + (state.targetLat - state.currentLat) * easedProgress;
-          state.currentLng =
-            state.currentLng + (state.targetLng - state.currentLng) * easedProgress;
+          state.currentLat += (state.targetLat - state.currentLat) * easedProgress;
+          state.currentLng += (state.targetLng - state.currentLng) * easedProgress;
 
-          const headingDiff = shortestAngleDifference(
-            state.currentHeading,
-            state.targetHeading
-          );
-          state.currentHeading =
-            (state.currentHeading + headingDiff * HEADING_SMOOTHING + 360) % 360;
-        } else if (progress >= 1) {
+          const headingDiff = shortestAngleDifference(state.currentHeading, state.targetHeading);
+          state.currentHeading = (state.currentHeading + headingDiff * HEADING_SMOOTHING + 360) % 360;
+        } else {
           state.currentLat = state.targetLat;
           state.currentLng = state.targetLng;
           state.currentHeading = state.targetHeading;
@@ -170,18 +167,13 @@ function useVehicleAnimation(
       });
 
       setRenderedStates(new globalThis.Map(vehicleStatesRef.current));
-
-      if (hasActiveAnimation) {
-        animFrameRef.current = requestAnimationFrame(animate);
-      }
+      rafId = requestAnimationFrame(animate);
     };
 
-    animFrameRef.current = requestAnimationFrame(animate);
+    rafId = requestAnimationFrame(animate);
 
     return () => {
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
+      cancelAnimationFrame(rafId);
     };
   }, []);
 

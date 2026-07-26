@@ -105,3 +105,10 @@ export function subscribe(topic: string, callback: MessageCallback): () => void 
     }
   };
 }
+
+export function send(destination: string, body?: string): void {
+  const c = client;
+  if (c?.connected) {
+    c.publish({ destination, body });
+  }
+}

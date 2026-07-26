@@ -91,13 +91,21 @@ export function subscribe(topic: string, callback: MessageCallback): () => void 
 
   const c = client;
   if (c?.connected) {
-    entry.subscription = c.subscribe(topic, callback);
+    entry.subscription = c.subscribe(topic, (msg) => {
+      console.log('[stomp] Message on', topic, ':', msg.body?.substring(0, 100));
+      callback(msg);
+    });
   } else if (c && !c.active) {
     connect().then(() => {
       if (entry.subscription) return;
       if (!subscriptions.includes(entry)) return;
-      entry.subscription = c.subscribe(topic, callback);
-    }).catch(() => {});
+      entry.subscription = c.subscribe(topic, (msg) => {
+        console.log('[stomp] Message on', topic, ':', msg.body?.substring(0, 100));
+        callback(msg);
+      });
+    }).catch((err) => {
+      console.error('[stomp] Subscribe error for', topic, ':', err);
+    });
   }
 
   return () => {

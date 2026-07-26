@@ -37,7 +37,11 @@ function ensureClient(): Client {
       console.log('[stomp] Connected');
       for (const sub of subscriptions) {
         if (!sub.subscription && sub.topic) {
-          sub.subscription = client!.subscribe(sub.topic, sub.callback);
+          console.log('[stomp] Subscribing to:', sub.topic);
+          sub.subscription = client!.subscribe(sub.topic, (msg) => {
+            console.log('[stomp] Message on', sub.topic, ':', msg.body?.substring(0, 100));
+            sub.callback(msg);
+          });
         }
       }
       const resolvers = connectResolvers;
@@ -52,10 +56,13 @@ function ensureClient(): Client {
       }
     },
     onStompError: (frame) => {
-      console.error('[stomp] Error:', frame.headers['message'], frame.body);
+      console.error('[stomp] STOMP Error:', frame.headers['message'], frame.body);
     },
-    onWebSocketClose: () => {
-      console.log('[stomp] WebSocket closed');
+    onWebSocketClose: (evt) => {
+      console.log('[stomp] WebSocket closed:', evt?.code, evt?.reason);
+    },
+    onWebSocketError: (evt) => {
+      console.error('[stomp] WebSocket error:', evt);
     },
   });
 
@@ -109,6 +116,10 @@ export function subscribe(topic: string, callback: MessageCallback): () => void 
 export function send(destination: string, body?: string): void {
   const c = client;
   if (c?.connected) {
-    c.publish({ destination, body });
+    c.publish({
+      destination,
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
   }
 }

@@ -17,11 +17,12 @@ export function useDriverTracking() {
     const unsubSnapshot = subscribe(STOMP_SNAPSHOT_TOPIC, (message) => {
       try {
         const batch: DriverLocation[] = JSON.parse(message.body);
+        console.log('[useDriverTracking] Snapshot received:', batch.length, 'drivers');
         if (!cancelled && Array.isArray(batch)) {
           setLocations(batch);
         }
-      } catch {
-        // silent
+      } catch (e) {
+        console.error('[useDriverTracking] Snapshot parse error:', e);
       }
     });
 
@@ -29,6 +30,7 @@ export function useDriverTracking() {
     const unsubLive = subscribe(STOMP_TOPIC, (message) => {
       try {
         const loc: DriverLocation = JSON.parse(message.body);
+        console.log('[useDriverTracking] Live update:', loc.driverId, loc.latitude, loc.longitude);
         if (cancelled) return;
         setLocations((prev) => {
           const existing = prev.findIndex((l) => l.driverId === loc.driverId);
@@ -39,8 +41,8 @@ export function useDriverTracking() {
           }
           return [...prev, loc];
         });
-      } catch {
-        // silent
+      } catch (e) {
+        console.error('[useDriverTracking] Live parse error:', e);
       }
     });
 

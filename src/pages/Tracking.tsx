@@ -68,6 +68,8 @@ function useVehicleAnimation(
   useEffect(() => {
     const now = performance.now();
 
+    console.log('[useVehicleAnimation] locations changed:', locations.length, locations.map(l => ({ id: l.driverId, lat: l.latitude.toFixed(5), lng: l.longitude.toFixed(5) })));
+
     locations.forEach((loc) => {
       const existing = vehicleStatesRef.current.get(loc.driverId);
 
@@ -78,6 +80,7 @@ function useVehicleAnimation(
         );
 
         if (movement > MIN_MOVEMENT_THRESHOLD) {
+          console.log('[useVehicleAnimation] Moving:', loc.driverId, 'from', existing.targetLat.toFixed(5), existing.targetLng.toFixed(5), 'to', loc.latitude.toFixed(5), loc.longitude.toFixed(5), 'dist=', movement.toFixed(6));
           existing.targetLat = loc.latitude;
           existing.targetLng = loc.longitude;
           existing.animationStartTime = now;

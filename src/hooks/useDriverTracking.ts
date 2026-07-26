@@ -1,42 +1,35 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { subscribe, connect } from '@/lib/stompClient';
+import { useState, useEffect } from 'react';
+import { subscribe, connect, send } from '@/lib/stompClient';
 import type { DriverLocation } from '../types';
-import { trackingService } from '../services/trackingService';
 
 const STOMP_TOPIC = '/topic/driver-locations';
+const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
+const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocation[]>([]);
   const [connected, setConnected] = useState(false);
 
-  const fetchInitial = useCallback(async () => {
-    try {
-      const data = await trackingService.getActiveLocations();
-      if (data.length > 0) {
-        setLocations(data);
-      }
-    } catch {
-      // silent
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchInitial();
-  }, [fetchInitial]);
-
   useEffect(() => {
     let cancelled = false;
 
-    connect().then(() => {
-      if (cancelled) return;
-      setConnected(true);
-    }).catch((err) => {
-      console.error('[useDriverTracking] Connect failed:', err);
+    // Subscribe to snapshot (batch) before connecting
+    const unsubSnapshot = subscribe(STOMP_SNAPSHOT_TOPIC, (message) => {
+      try {
+        const batch: DriverLocation[] = JSON.parse(message.body);
+        if (!cancelled && Array.isArray(batch)) {
+          setLocations(batch);
+        }
+      } catch {
+        // silent
+      }
     });
 
-    const unsubscribe = subscribe(STOMP_TOPIC, (message) => {
+    // Subscribe to live stream (single location)
+    const unsubLive = subscribe(STOMP_TOPIC, (message) => {
       try {
         const loc: DriverLocation = JSON.parse(message.body);
+        if (cancelled) return;
         setLocations((prev) => {
           const existing = prev.findIndex((l) => l.driverId === loc.driverId);
           if (existing >= 0) {
@@ -51,9 +44,19 @@ export function useDriverTracking() {
       }
     });
 
+    // Connect and request snapshot
+    connect().then(() => {
+      if (cancelled) return;
+      setConnected(true);
+      send(STOMP_SNAPSHOT_REQUEST);
+    }).catch((err) => {
+      console.error('[useDriverTracking] Connect failed:', err);
+    });
+
     return () => {
       cancelled = true;
-      unsubscribe();
+      unsubSnapshot();
+      unsubLive();
       setConnected(false);
     };
   }, []);

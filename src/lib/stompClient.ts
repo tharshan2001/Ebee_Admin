@@ -59,7 +59,18 @@ function ensureClient(): Client {
       console.error('[stomp] STOMP Error:', frame.headers['message'], frame.body);
     },
     onWebSocketClose: (evt) => {
-      console.log('[stomp] WebSocket closed:', evt?.code, evt?.reason);
+      console.log('[stomp] WebSocket closed:', evt?.code, evt?.reason, '- scheduling reconnect');
+      const c = client;
+      if (c) {
+        setTimeout(() => {
+          if (client && !client.connected && !client.active) {
+            console.log('[stomp] Reconnecting after WebSocket close');
+            client.activate();
+          } else if (client && client.active) {
+            console.log('[stomp] Client already reconnecting or connected');
+          }
+        }, 1000);
+      }
     },
     onWebSocketError: (evt) => {
       console.error('[stomp] WebSocket error:', evt);

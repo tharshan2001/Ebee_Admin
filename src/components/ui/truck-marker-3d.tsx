@@ -262,23 +262,23 @@ function buildTruck(): THREE.Group {
   truck.add(cargo);
 
   // Chassis
-  addBox(truck, new THREE.BoxGeometry(1.16, 0.16, 3.55), darkPlastic, [0, 0.28, 0]);
+  addBox(truck, new THREE.BoxGeometry(1.16, 0.16, 3.55), darkPlastic, [0, 0.38, 0]);
 
   // Wheels
   const wheelPositions: [number, number, number][] = [
-    [-0.62, 0.18, -1.05],
-    [0.62, 0.18, -1.05],
-    [-0.62, 0.18, 0.95],
-    [0.62, 0.18, 0.95],
+    [-0.62, 0.32, -1.05],
+    [0.62, 0.32, -1.05],
+    [-0.62, 0.32, 0.95],
+    [0.62, 0.32, 0.95],
   ];
 
   wheelPositions.forEach(([x, y, z]) => {
     const wheel = new THREE.Group();
     wheel.position.set(x, y, z);
 
-    addCylinder(wheel, new THREE.CylinderGeometry(0.18, 0.18, 0.3, 24), blackRubber, [0, 0, 0], [0, 0, Math.PI / 2]);
-    addCylinder(wheel, new THREE.CylinderGeometry(0.1, 0.1, 0.31, 16), chrome, [0, 0, 0], [0, 0, Math.PI / 2]);
-    addCylinder(wheel, new THREE.CylinderGeometry(0.05, 0.05, 0.32, 12), darkPlastic, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(wheel, new THREE.CylinderGeometry(0.25, 0.25, 0.2, 24), blackRubber, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(wheel, new THREE.CylinderGeometry(0.14, 0.14, 0.215, 16), chrome, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(wheel, new THREE.CylinderGeometry(0.06, 0.06, 0.23, 12), darkPlastic, [0, 0, 0], [0, 0, Math.PI / 2]);
 
     truck.add(wheel);
   });

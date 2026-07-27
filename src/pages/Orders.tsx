@@ -32,6 +32,7 @@ import { staggerContainer } from '../lib/animation'
 import { useAuthStore } from '@/stores/authStore'
 import { useTourStep } from '@/hooks/useTourStep'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
+import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },
@@ -57,6 +58,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   BANK_TRANSFER: 'Bank Transfer',
   CREDIT: 'Credit',
   CARD_PAYMENT: 'Card Payment',
+  CHEQUE: 'Cheque',
 };
 
 const ITEMS_PER_PAGE = 10
@@ -103,12 +105,21 @@ export default function Orders() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
+  const [animatedOrderIds, setAnimatedOrderIds] = useState<Set<string>>(new Set());
+  const [updatedOrderIds, setUpdatedOrderIds] = useState<Set<string>>(new Set());
+  const animatedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => () => {
+    animatedTimersRef.current.forEach(t => clearTimeout(t));
+    animatedTimersRef.current.clear();
+  }, []);
 
   const [formData, setFormData] = useState({
     agentCode: '',
     customerPhoneNumber: '',
     paymentMethod: '' as PaymentMethod | '',
     paidAmount: '',
+    chequeNumber: '',
     notes: '',
   });
   const [isDirectOrder, setIsDirectOrder] = useState(false);
@@ -347,6 +358,50 @@ export default function Orders() {
     fetchOrders(parseInt(pageParam), statusParam, sortParam); // eslint-disable-line react-hooks/set-state-in-effect
   }, [pageParam, statusParam, sortParam, fetchOrders])
 
+  useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
+    if (event.created) {
+      toast.info(`New order ${event.orderNumber}`);
+      setAnimatedOrderIds(prev => {
+        const next = new Set(prev);
+        next.add(event.orderId);
+        return next;
+      });
+      const tid = setTimeout(() => {
+        setAnimatedOrderIds(prev => {
+          const next = new Set(prev);
+          next.delete(event.orderId);
+          return next;
+        });
+        animatedTimersRef.current.delete(event.orderId);
+      }, 2000);
+      animatedTimersRef.current.set(event.orderId, tid);
+      fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
+      return;
+    }
+    setOrders(prev => {
+      const idx = prev.findIndex(o => o.id === event.orderId);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      next[idx] = { ...next[idx], status: event.newStatus as OrderStatus };
+      return next;
+    });
+    setUpdatedOrderIds(prev => {
+      const next = new Set(prev);
+      next.add(event.orderId);
+      return next;
+    });
+    const tid = setTimeout(() => {
+      setUpdatedOrderIds(prev => {
+        const next = new Set(prev);
+        next.delete(event.orderId);
+        return next;
+      });
+      animatedTimersRef.current.delete(event.orderId);
+    }, 1500);
+    animatedTimersRef.current.set(event.orderId, tid);
+    toast.info(`${event.orderNumber} → ${event.newStatus}`);
+  }, [fetchOrders, currentPage, searchParams, sortOrder]));
+
   useEffect(() => {
     let cancelled = false;
     reportService.getOrderSummary(periodFilter || undefined).then(r => {
@@ -364,7 +419,7 @@ export default function Orders() {
   }
 
   const openCreateModal = async () => {
-    setFormData({ agentCode: '', customerPhoneNumber: '', paymentMethod: '', paidAmount: '', notes: '' });
+    setFormData({ agentCode: '', customerPhoneNumber: '', paymentMethod: '', paidAmount: '', chequeNumber: '', notes: '' });
     setAgentSearch('');
     setCustomerSearch('');
     setSearchedAgents([]);
@@ -530,6 +585,7 @@ export default function Orders() {
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
         paymentMethod: currentFormData.paymentMethod as PaymentMethod,
         ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
+        ...(currentFormData.paymentMethod === 'CHEQUE' && currentFormData.chequeNumber ? { chequeNumber: currentFormData.chequeNumber } : {}),
         notes: currentFormData.notes || undefined,
         items: requestItems,
       };
@@ -555,21 +611,27 @@ export default function Orders() {
 
   const handleOrderConfirm = async () => {
     if (!orderConfirm) return;
+    const prevOrders = orders;
     try {
       if (orderConfirm.action === 'status' && orderConfirm.status) {
+        setOrders(prev => prev.map(o =>
+          o.id === orderConfirm.orderId ? { ...o, status: orderConfirm.status! } : o
+        ));
+        setOrderConfirm(null);
         await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
-        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success(`Status → ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
+        setOrders(prev => prev.map(o =>
+          o.id === orderConfirm.orderId ? { ...o, status: 'CANCELLED' as OrderStatus } : o
+        ));
+        setOrderConfirm(null);
         await orderService.cancelOrder(orderConfirm.orderId);
-        fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
         toast.success('Order cancelled');
       }
     } catch (err: unknown) {
+      setOrders(prevOrders);
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
       toast.error(message);
-    } finally {
-      setOrderConfirm(null);
     }
   };
 
@@ -752,7 +814,11 @@ export default function Orders() {
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
                 {filteredOrders.map(order => (
-                  <TableRow key={order.id} className="group">
+                  <TableRow key={order.id} className={cn(
+                    "group",
+                    animatedOrderIds.has(order.id) && 'animate-row-enter animate-highlight-new',
+                    updatedOrderIds.has(order.id) && 'animate-highlight-update'
+                  )}>
                     <TableCell className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
                     </TableCell>

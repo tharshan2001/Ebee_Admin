@@ -1,16 +1,201 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useDriverTracking } from '@/hooks/useDriverTracking';
+import { cn } from '@/lib/utils';
 import {
   Map,
   MapMarker,
   MarkerContent,
   MarkerPopup,
-  MarkerTooltip,
-  MarkerLabel,
   MapControls,
   useMap,
   type MapRef,
 } from '@/components/ui/map';
-import { useDriverTracking } from '../hooks/useDriverTracking';
+import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
+
+const MIN_MOVEMENT_THRESHOLD = 0.00001;
+const MIN_ANIM_DURATION = 300;
+const MAX_ANIM_DURATION = 1200;
+const MAX_COORD_BUFFER = 2;
+
+function calculateBearing(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const lat1Rad = (lat1 * Math.PI) / 180;
+  const lat2Rad = (lat2 * Math.PI) / 180;
+
+  const y = Math.sin(dLng) * Math.cos(lat2Rad);
+  const x =
+    Math.cos(lat1Rad) * Math.sin(lat2Rad) -
+    Math.sin(lat1Rad) * Math.cos(lat2Rad) * Math.cos(dLng);
+
+  const bearing = (Math.atan2(y, x) * 180) / Math.PI;
+  return (bearing + 360) % 360;
+}
+
+interface CoordLeg {
+  targetLat: number;
+  targetLng: number;
+  targetHeading: number;
+  duration: number;
+}
+
+interface VehicleState {
+  driverId: string;
+  driverName: string;
+  currentLat: number;
+  currentLng: number;
+  currentHeading: number;
+  legStartTime: number;
+  legStartLat: number;
+  legStartLng: number;
+  legStartHeading: number;
+  currentLeg: CoordLeg | null;
+  coordBuffer: CoordLeg[];
+  lastUpdateTime: number;
+  recordedAt?: string;
+  photoUrl?: string;
+  speed: number | null;
+  accuracy: number | null;
+}
+
+function useVehicleAnimation(
+  locations: { driverId: string; driverName: string; latitude: number; longitude: number; bearing: number | null; speed: number | null; accuracy?: number | null; recordedAt?: string; photoUrl?: string }[]
+) {
+  const vehicleStatesRef = useRef<globalThis.Map<string, VehicleState>>(new globalThis.Map());
+  const [renderedStates, setRenderedStates] = useState<globalThis.Map<string, VehicleState>>(new globalThis.Map());
+  const lastGpsUpdateRef = useRef<globalThis.Map<string, number>>(new globalThis.Map());
+
+  useEffect(() => {
+    const now = performance.now();
+
+    locations.forEach((loc) => {
+      const existing = vehicleStatesRef.current.get(loc.driverId);
+      const prevLat = existing?.currentLat ?? loc.latitude;
+      const prevLng = existing?.currentLng ?? loc.longitude;
+      const movement = Math.hypot(loc.latitude - prevLat, loc.longitude - prevLng);
+
+      if (existing) {
+        if (movement > MIN_MOVEMENT_THRESHOLD) {
+          const lastTime = lastGpsUpdateRef.current.get(loc.driverId) ?? now;
+          const timeDelta = Math.max(now - lastTime, 50);
+          const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
+
+          const newHeading = loc.bearing ?? calculateBearing(prevLat, prevLng, loc.latitude, loc.longitude);
+
+          const newLeg: CoordLeg = {
+            targetLat: loc.latitude,
+            targetLng: loc.longitude,
+            targetHeading: newHeading,
+            duration,
+          };
+
+          if (existing.currentLeg === null) {
+            existing.legStartTime = now;
+            existing.legStartLat = existing.currentLat;
+            existing.legStartLng = existing.currentLng;
+            existing.legStartHeading = existing.currentHeading;
+            existing.currentLeg = newLeg;
+          } else {
+            if (existing.coordBuffer.length < MAX_COORD_BUFFER - 1) {
+              existing.coordBuffer.push(newLeg);
+            }
+          }
+
+          lastGpsUpdateRef.current.set(loc.driverId, now);
+          existing.speed = loc.speed;
+          existing.accuracy = loc.accuracy ?? existing.accuracy;
+          existing.recordedAt = loc.recordedAt;
+          existing.lastUpdateTime = now;
+        }
+      } else {
+        vehicleStatesRef.current.set(loc.driverId, {
+          driverId: loc.driverId,
+          driverName: loc.driverName,
+          currentLat: loc.latitude,
+          currentLng: loc.longitude,
+          currentHeading: loc.bearing ?? 0,
+          legStartTime: now,
+          legStartLat: loc.latitude,
+          legStartLng: loc.longitude,
+          legStartHeading: loc.bearing ?? 0,
+          currentLeg: null,
+          coordBuffer: [],
+          lastUpdateTime: now,
+          recordedAt: loc.recordedAt,
+          photoUrl: loc.photoUrl,
+          speed: loc.speed,
+          accuracy: loc.accuracy ?? null,
+        });
+        lastGpsUpdateRef.current.set(loc.driverId, now);
+      }
+    });
+
+    const removeIds = Array.from(vehicleStatesRef.current.keys()).filter(
+      (id) => !locations.find((l) => l.driverId === id)
+    );
+    removeIds.forEach((id) => {
+      vehicleStatesRef.current.delete(id);
+      lastGpsUpdateRef.current.delete(id);
+    });
+
+    setRenderedStates(new globalThis.Map(vehicleStatesRef.current));
+  }, [locations]);
+
+  useEffect(() => {
+    let rafId: number;
+
+    const animate = () => {
+      const now = performance.now();
+
+      vehicleStatesRef.current.forEach((state) => {
+        if (state.currentLeg === null) return;
+
+        const leg = state.currentLeg;
+        const elapsed = now - state.legStartTime;
+        const progress = Math.min(elapsed / leg.duration, 1);
+        const easedProgress = 1 - Math.pow(1 - progress, 3);
+
+        state.currentLat = state.legStartLat + (leg.targetLat - state.legStartLat) * easedProgress;
+        state.currentLng = state.legStartLng + (leg.targetLng - state.legStartLng) * easedProgress;
+
+        const headingDiff = ((leg.targetHeading - state.legStartHeading + 540) % 360) - 180;
+        state.currentHeading = (state.legStartHeading + headingDiff * easedProgress + 360) % 360;
+
+        if (progress >= 1) {
+          state.currentLat = leg.targetLat;
+          state.currentLng = leg.targetLng;
+          state.currentHeading = leg.targetHeading;
+
+          const nextLeg = state.coordBuffer.shift() ?? null;
+          if (nextLeg) {
+            state.legStartTime = now;
+            state.legStartLat = state.currentLat;
+            state.legStartLng = state.currentLng;
+            state.legStartHeading = state.currentHeading;
+            state.currentLeg = nextLeg;
+          } else {
+            state.currentLeg = null;
+          }
+        }
+      });
+
+      setRenderedStates(new globalThis.Map(vehicleStatesRef.current));
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return renderedStates;
+}
 
 const TILE_STYLES = {
   default: undefined,
@@ -20,8 +205,15 @@ const TILE_STYLES = {
 
 type TileStyle = keyof typeof TILE_STYLES;
 
-const SRI_LANKA_CENTER: [number, number] = [80.7718, 7.8731];
-const DEFAULT_ZOOM = 8;
+type ViewMode = 'chase3d' | 'top';
+
+const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; description: string }[] = [
+  { value: 'chase3d', label: 'Chase (3D)', description: 'OpenStreetMap 3D — follows behind the selected driver with bearing lock' },
+  { value: 'top', label: 'Top (2D)', description: 'OpenStreetMap — bird\'s eye view, north-up' },
+];
+
+const SRI_LANKA_CENTER: [number, number] = [79.8612, 6.9271];
+const DEFAULT_ZOOM = 12;
 
 function hashToHue(id: string): number {
   let hash = 0;
@@ -32,79 +224,116 @@ function hashToHue(id: string): number {
 }
 
 function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
-function formatTime(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-}
+type CameraMode = 'top' | 'chase';
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const sec = Math.floor(diff / 1000);
-  if (sec < 5) return 'just now';
-  if (sec < 60) return `${sec}s ago`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ago`;
-  return formatTime(iso);
-}
+const TOP_VIEW_CONFIG = { pitch: 0, bearing: 0, zoom: 14 };
+const CHASE_VIEW_CONFIG = { pitch: 65, zoom: 17, followBearing: true };
 
-function MapController({
-  locations,
+function CameraController({
   flyTarget,
+  cameraMode,
+  chaseTarget,
+  selectedDriverId,
 }: {
-  locations: { driverId: string; latitude: number; longitude: number }[];
   flyTarget: { latitude: number; longitude: number } | null;
+  cameraMode: CameraMode;
+  chaseTarget: { lat: number; lng: number; heading: number } | null;
+  selectedDriverId: string | null;
 }) {
   const { map, isLoaded } = useMap();
-  const prevDriverIds = useRef<string>('');
+  const isUserInteractingRef = useRef(false);
+  const interactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastChasedDriverIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!map || !isLoaded) return;
 
+    const markInteracting = () => {
+      isUserInteractingRef.current = true;
+      if (interactionTimeoutRef.current) clearTimeout(interactionTimeoutRef.current);
+    };
+    const onEnd = () => {
+      isUserInteractingRef.current = false;
+    };
+    const onWheel = () => {
+      markInteracting();
+      interactionTimeoutRef.current = setTimeout(() => {
+        isUserInteractingRef.current = false;
+      }, 300);
+    };
+
+    map.on('mousedown', markInteracting);
+    map.on('touchstart', markInteracting);
+    map.on('mouseup', onEnd);
+    map.on('touchend', onEnd);
+    map.on('wheel', onWheel);
+
+    return () => {
+      map.off('mousedown', markInteracting);
+      map.off('touchstart', markInteracting);
+      map.off('mouseup', onEnd);
+      map.off('touchend', onEnd);
+      map.off('wheel', onWheel);
+      if (interactionTimeoutRef.current) clearTimeout(interactionTimeoutRef.current);
+    };
+  }, [map, isLoaded]);
+
+  useEffect(() => {
+    if (!map || !isLoaded || cameraMode !== 'top') return;
+
     if (flyTarget) {
-      map.flyTo({
+      map.easeTo({
         center: [flyTarget.longitude, flyTarget.latitude],
-        zoom: 14,
-        duration: 1000,
+        zoom: TOP_VIEW_CONFIG.zoom,
+        pitch: TOP_VIEW_CONFIG.pitch,
+        bearing: TOP_VIEW_CONFIG.bearing,
+        duration: 600,
+        essential: true,
       });
+    } else {
+      const current = { bearing: map.getBearing(), pitch: map.getPitch() };
+      if (
+        Math.abs(current.pitch - TOP_VIEW_CONFIG.pitch) > 1 ||
+        Math.abs(current.bearing - TOP_VIEW_CONFIG.bearing) > 1
+      ) {
+        map.easeTo({
+          pitch: TOP_VIEW_CONFIG.pitch,
+          bearing: TOP_VIEW_CONFIG.bearing,
+          duration: 800,
+          essential: true,
+        });
+      }
+    }
+  }, [flyTarget, cameraMode, map, isLoaded]);
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+
+    if (cameraMode !== 'chase' || !chaseTarget || !selectedDriverId) {
+      lastChasedDriverIdRef.current = null;
       return;
     }
+    if (isUserInteractingRef.current) return;
 
-    const ids = locations.map((l) => l.driverId).sort().join(',');
-    if (ids === prevDriverIds.current) return;
-    prevDriverIds.current = ids;
+    const bearing = CHASE_VIEW_CONFIG.followBearing ? chaseTarget.heading : map.getBearing();
+    const isNewTarget = lastChasedDriverIdRef.current !== selectedDriverId;
+    lastChasedDriverIdRef.current = selectedDriverId;
 
-    if (locations.length === 0) return;
-    if (locations.length === 1) {
-      map.flyTo({
-        center: [locations[0].longitude, locations[0].latitude],
-        zoom: 14,
-        duration: 1000,
-      });
-      return;
-    }
+    // Uber/PickMe style: smooth gentle easing, longer duration for continuous feel
+    const duration = isNewTarget ? 800 : 1500; // Initial 800ms, then gentle 1500ms follows
 
-    const lngs = locations.map((l) => l.longitude);
-    const lats = locations.map((l) => l.latitude);
-    map.fitBounds(
-      [
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)],
-      ],
-      { padding: 50, maxZoom: 14 },
-    );
-  }, [locations, flyTarget, map, isLoaded]);
+    map.easeTo({
+      center: [chaseTarget.lng, chaseTarget.lat],
+      bearing,
+      pitch: CHASE_VIEW_CONFIG.pitch,
+      zoom: CHASE_VIEW_CONFIG.zoom,
+      duration,
+      essential: true,
+    });
+  }, [chaseTarget, cameraMode, selectedDriverId, map, isLoaded]);
 
   return null;
 }
@@ -112,92 +341,240 @@ function MapController({
 export default function Tracking() {
   const { locations, connected } = useDriverTracking();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [flyTarget, setFlyTarget] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-  const [tileStyle, setTileStyle] = useState<TileStyle>('default');
+  const [viewMode, setViewMode] = useState<ViewMode>('chase3d');
+  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
+  const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
   const mapRef = useRef<MapRef>(null);
+
+  const tileStyle: TileStyle =
+    viewMode === 'chase3d' ? 'openstreetmap3d' : 'openstreetmap';
+  const cameraMode: CameraMode =
+    viewMode === 'chase3d' ? 'chase' : 'top';
   const selectedStyle = TILE_STYLES[tileStyle];
-  const is3D = tileStyle === 'openstreetmap3d';
 
+  const allLocations = useMemo(() => locations, [locations]);
+
+  const animatedVehicles = useVehicleAnimation(allLocations);
+
+  // Auto-select first driver when locations become available
   useEffect(() => {
-    mapRef.current?.easeTo({ pitch: is3D ? 60 : 0, duration: 500 });
-  }, [is3D]);
+    if (!selectedDriverId && locations.length > 0) {
+      const firstDriver = locations[0];
+      const state = animatedVehicles.get(firstDriver.driverId);
+      if (state) {
+        setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
+        setSelectedDriverId(firstDriver.driverId);
+      }
+    }
+  }, [locations, selectedDriverId, animatedVehicles]);
 
-  const handleDriverClick = useCallback((loc: {
-    driverId: string;
-    driverName: string;
-    latitude: number;
-    longitude: number;
-  }) => {
-    setFlyTarget({ latitude: loc.latitude, longitude: loc.longitude });
-  }, []);
+  const selectedDriver = useMemo(
+    () => selectedDriverId ? animatedVehicles.get(selectedDriverId) || null : null,
+    [animatedVehicles, selectedDriverId]
+  );
+
+  const handleDriverClick = useCallback((driverId: string) => {
+    const state = animatedVehicles.get(driverId);
+    if (state) {
+      setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
+      setSelectedDriverId(driverId);
+      setViewMode('chase3d');
+    }
+  }, [animatedVehicles]);
+
+  const chaseTarget = useMemo(() => {
+    if (cameraMode !== 'chase' || !selectedDriver) return null;
+    return {
+      lat: selectedDriver.currentLat,
+      lng: selectedDriver.currentLng,
+      heading: selectedDriver.currentHeading,
+    };
+  }, [cameraMode, selectedDriver]);
+
+  const handleViewModeChange = useCallback((mode: ViewMode) => {
+    setViewMode(mode);
+    if ((mode === 'top' || mode === 'chase3d') && selectedDriver) {
+      const state = animatedVehicles.get(selectedDriver.driverId);
+      if (state) {
+        setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
+      }
+    }
+  }, [selectedDriver, animatedVehicles]);
 
   return (
-    <div className="flex flex-col h-full relative">
-      {/* Top bar */}
-      <div className="flex items-center gap-4 px-4 py-2 bg-white/80 backdrop-blur-sm border-b shrink-0">
+    <div className="flex flex-col h-full">
+      <div className="flex items-center gap-4 px-4 py-2 border-b shrink-0 bg-white">
         <button
-          onClick={() => setSidebarOpen((o) => !o)}
+          onClick={() => setSidebarOpen(o => !o)}
           className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           {sidebarOpen ? 'Hide' : 'Show'} Drivers
         </button>
         <div className="flex items-center gap-2">
           <span
-            className={`h-2.5 w-2.5 rounded-full ${
+            className={cn(
+              'h-2.5 w-2.5 rounded-full',
               connected ? 'bg-green-500 animate-pulse' : 'bg-red-400'
-            }`}
+            )}
           />
           <span className="text-sm font-medium text-gray-700">
-            {connected ? 'Live' : 'Disconnected'}
+            {connected ? 'Live' : 'Offline'}
           </span>
         </div>
         <span className="text-sm text-muted-foreground">
-          {locations.length} driver{locations.length !== 1 ? 's' : ''} active
+          {locations.length} driver{locations.length !== 1 ? 's' : ''}
         </span>
-        <div className="ml-auto">
-          <select
-            value={tileStyle}
-            onChange={(e) => setTileStyle(e.target.value as TileStyle)}
-            className="bg-background text-foreground rounded-md border px-2 py-1 text-xs font-medium shadow-sm"
-          >
-            <option value="default">Default (Carto)</option>
-            <option value="openstreetmap">OpenStreetMap</option>
-            <option value="openstreetmap3d">OpenStreetMap 3D</option>
-          </select>
+        <div className="ml-auto flex items-center gap-2">
+          <div className="relative">
+            <select
+              value={viewMode}
+              onChange={(e) => handleViewModeChange(e.target.value as ViewMode)}
+              disabled={!selectedDriver}
+              className="appearance-none bg-background text-foreground rounded-md border pl-2 pr-7 py-1 text-xs font-medium shadow-sm cursor-pointer hover:border-foreground/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              data-testid="view-mode-select"
+              title={VIEW_MODE_OPTIONS.find(o => o.value === viewMode)?.description}
+            >
+              {VIEW_MODE_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    disabled={!selectedDriver}
+                  >
+                    {opt.label}
+                  </option>
+              ))}
+            </select>
+            <svg
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-3 w-3 pointer-events-none text-muted-foreground"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
         </div>
       </div>
 
-      {/* Map + Sidebar */}
       <div className="flex-1 relative flex">
-        {/* Driver list sidebar */}
+        <div className="flex-1 relative">
+          <Map
+            ref={mapRef}
+            center={SRI_LANKA_CENTER}
+            zoom={DEFAULT_ZOOM}
+            className="h-full w-full"
+            showAttribution={false}
+            styles={
+              selectedStyle
+                ? { light: selectedStyle, dark: selectedStyle }
+                : undefined
+            }
+          >
+            <MapControls showZoom showCompass />
+            <CameraController
+              flyTarget={flyTarget}
+              cameraMode={cameraMode}
+              chaseTarget={chaseTarget}
+              selectedDriverId={selectedDriverId}
+            />
+
+            {Array.from(animatedVehicles.values()).map((vehicle) => (
+              <MapMarker
+                key={vehicle.driverId}
+                longitude={vehicle.currentLng}
+                latitude={vehicle.currentLat}
+                onClick={() => handleDriverClick(vehicle.driverId)}
+                rotationAlignment="map"
+                pitchAlignment="viewport"
+                offset={[0, 0]}
+              >
+                <MarkerContent>
+                  <div
+                    className="relative flex items-center justify-center"
+                    style={{
+                      width: 128,
+                      height: 128,
+                      marginLeft: -64,
+                      marginTop: -64,
+                    }}
+                  >
+                    <div
+                      className="relative"
+                      style={{
+                        transform: `rotate(${vehicle.currentHeading}deg)`,
+                        transformOrigin: 'center center',
+                        transition: 'transform 0.08s linear',
+                      }}
+                    >
+                      <TruckMarker3D size={128} perspective={viewMode === 'chase3d' ? 'back' : undefined} />
+                    </div>
+                  </div>
+                </MarkerContent>
+                <MarkerPopup>
+                  <div className="text-sm leading-relaxed min-w-[200px]">
+                    <p className="font-semibold text-base mb-2">{vehicle.driverName}</p>
+                    <div className="grid grid-cols-[80px_1fr] gap-y-1 text-xs">
+                      <span className="text-muted-foreground">Lat</span>
+                      <span className="font-mono tabular-nums">{vehicle.currentLat.toFixed(6)}</span>
+                      <span className="text-muted-foreground">Lng</span>
+                      <span className="font-mono tabular-nums">{vehicle.currentLng.toFixed(6)}</span>
+                      <span className="text-muted-foreground">Heading</span>
+                      <span className="font-mono tabular-nums">{(vehicle.currentHeading ?? 0).toFixed(0)}°</span>
+                      {vehicle.speed !== null && (
+                        <>
+                          <span className="text-muted-foreground">Speed</span>
+                          <span className="font-mono tabular-nums">{(vehicle.speed * 3.6).toFixed(1)} km/h</span>
+                        </>
+                      )}
+                    </div>
+                    {vehicle.driverId === selectedDriverId && (
+                      <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs">
+                        <span className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          viewMode === 'chase3d' ? 'bg-blue-500 animate-pulse' : 'bg-emerald-500 animate-pulse'
+                        )} />
+                        <span className="font-medium">
+                          {viewMode === 'chase3d' ? 'Chase view (3D) active' : 'Top view active'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </MarkerPopup>
+              </MapMarker>
+            ))}
+          </Map>
+        </div>
+
         <div
-          className={`h-full bg-white/90 backdrop-blur-md border-r transition-all duration-300 overflow-y-auto shrink-0 ${
+          className={cn(
+            'h-full bg-white/95 backdrop-blur-md border-r transition-all duration-300 overflow-y-auto shrink-0',
             sidebarOpen ? 'w-56 opacity-100' : 'w-0 opacity-0 overflow-hidden'
-          }`}
+          )}
         >
           {sidebarOpen && (
             <div className="p-3 space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60 mb-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 mb-2">
                 Active Drivers
               </p>
-              {locations.length === 0 && (
+              {animatedVehicles.size === 0 && (
                 <p className="text-xs text-muted-foreground/40">No drivers online</p>
               )}
-              {locations.map((loc) => {
-                const hue = hashToHue(loc.driverId);
+              {Array.from(animatedVehicles.values()).map((vehicle) => {
+                const hue = hashToHue(vehicle.driverId);
                 return (
                   <button
-                    key={loc.driverId}
-                    onClick={() => handleDriverClick(loc)}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-accent transition-colors"
+                    key={vehicle.driverId}
+                    onClick={() => handleDriverClick(vehicle.driverId)}
+                    className={cn(
+                      'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-accent transition-colors mb-1',
+                      selectedDriverId === vehicle.driverId && 'bg-accent'
+                    )}
                   >
-                    {loc.photoUrl ? (
+                    {vehicle.photoUrl ? (
                       <img
-                        src={loc.photoUrl}
-                        alt={loc.driverName}
+                        src={vehicle.photoUrl}
+                        alt={vehicle.driverName}
                         className="w-7 h-7 rounded-full object-cover shrink-0"
                       />
                     ) : (
@@ -205,13 +582,13 @@ export default function Tracking() {
                         className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
                         style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
                       >
-                        {getInitials(loc.driverName)}
+                        {getInitials(vehicle.driverName)}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{loc.driverName}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {timeAgo(loc.recordedAt)}
+                      <p className="text-xs font-medium truncate">{vehicle.driverName}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {vehicle.speed !== null ? `${(vehicle.speed * 3.6).toFixed(0)} km/h` : '—'}
                       </p>
                     </div>
                   </button>
@@ -220,84 +597,43 @@ export default function Tracking() {
             </div>
           )}
         </div>
+      </div>
 
-        {/* Map */}
-        <div className="flex-1 relative">
-          <Map
-            ref={mapRef}
-            center={SRI_LANKA_CENTER}
-            zoom={DEFAULT_ZOOM}
-            className="h-full w-full"
-            styles={
-              selectedStyle
-                ? { light: selectedStyle, dark: selectedStyle }
-                : undefined
-            }
-          >
-            <MapControls showZoom showCompass />
-            <MapController locations={locations} flyTarget={flyTarget} />
-            {locations.map((loc) => {
-              const hue = hashToHue(loc.driverId);
-              return (
-                <MapMarker
-                  key={loc.driverId}
-                  longitude={loc.longitude}
-                  latitude={loc.latitude}
-                >
-                  <MarkerContent>
-                    {loc.photoUrl ? (
-                      <img
-                        src={loc.photoUrl}
-                        alt={loc.driverName}
-                        className="w-9 h-9 rounded-full border-2 border-white shadow-lg object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="flex items-center justify-center w-9 h-9 rounded-full border-2 border-white shadow-lg text-white text-xs font-bold"
-                        style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
-                      >
-                        {getInitials(loc.driverName)}
-                      </div>
-                    )}
-                    <MarkerLabel position="bottom">
-                      {loc.driverName}
-                    </MarkerLabel>
-                  </MarkerContent>
-                  <MarkerTooltip>
-                    {loc.driverName} — {formatTime(loc.recordedAt)}
-                  </MarkerTooltip>
-                  <MarkerPopup>
-                    <div className="text-sm leading-relaxed min-w-[180px]">
-                      <p className="font-semibold text-base mb-1">{loc.driverName}</p>
-                      <p className="text-muted-foreground">
-                        Lat: {loc.latitude.toFixed(5)}
-                        <br />
-                        Lng: {loc.longitude.toFixed(5)}
-                      </p>
-                      {loc.speed !== null && (
-                        <p className="text-muted-foreground">
-                          Speed: {loc.speed.toFixed(1)} m/s
-                        </p>
-                      )}
-                      {loc.bearing !== null && (
-                        <p className="text-muted-foreground">
-                          Bearing: {loc.bearing.toFixed(0)}°
-                        </p>
-                      )}
-                      {loc.accuracy !== null && (
-                        <p className="text-muted-foreground">
-                          Accuracy: ±{loc.accuracy.toFixed(1)}m
-                        </p>
-                      )}
-                      <p className="text-muted-foreground mt-1">
-                        Updated: {formatTime(loc.recordedAt)}
-                      </p>
-                    </div>
-                  </MarkerPopup>
-                </MapMarker>
-              );
-            })}
-          </Map>
+      <div className="grid grid-cols-4 gap-3 px-4 py-3 border-t bg-white shrink-0">
+        <div className="bg-card border rounded-xl px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Speed</p>
+          <p className="text-xl font-extrabold tabular-nums">
+            {selectedDriver?.speed !== null && selectedDriver?.speed !== undefined
+              ? (selectedDriver.speed * 3.6).toFixed(0)
+              : '0'}
+            <span className="text-xs font-semibold text-muted-foreground ml-0.5">km/h</span>
+          </p>
+        </div>
+        <div className="bg-card border rounded-xl px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Heading</p>
+          <p className="text-xl font-extrabold tabular-nums">
+            {selectedDriver ? (selectedDriver.currentHeading ?? 0).toFixed(0) : '—'}
+            <span className="text-xs font-semibold text-muted-foreground ml-0.5">°</span>
+          </p>
+        </div>
+        <div className="bg-card border rounded-xl px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Position</p>
+          <p className="text-xl font-extrabold tabular-nums text-muted-foreground">
+            {selectedDriver
+              ? `${selectedDriver.currentLat.toFixed(4)}, ${selectedDriver.currentLng.toFixed(4)}`
+              : '—'}
+          </p>
+        </div>
+        <div className="bg-card border rounded-xl px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Accuracy</p>
+          <p className="text-xl font-extrabold tabular-nums">
+            {selectedDriver?.accuracy !== null && selectedDriver?.accuracy !== undefined
+              ? `±${selectedDriver.accuracy.toFixed(0)}`
+              : '—'}
+            {selectedDriver?.accuracy !== null && selectedDriver?.accuracy !== undefined && (
+              <span className="text-xs font-semibold text-muted-foreground ml-0.5">m</span>
+            )}
+          </p>
         </div>
       </div>
     </div>

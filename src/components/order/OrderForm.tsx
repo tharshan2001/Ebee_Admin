@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import { ArrowLeft, Package, Loader2, MinusIcon, PlusIcon, XIcon, Tag, Shield, ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
+import { ArrowLeft, Package, Loader2, MinusIcon, PlusIcon, XIcon, Tag, Shield, ChevronDownIcon, ChevronRightIcon, UploadIcon } from 'lucide-react'
 import { WalletIcon, UserIcon, UsersIcon, CheckIcon, ShoppingCartIcon, TrendingDownIcon, SearchIcon } from '@animateicons/react/lucide'
 import type { OrderLine, SearchResult, OrderFormProps } from './orderFormTypes'
 
@@ -39,10 +39,13 @@ export default function OrderForm({
     customerPhoneNumber: initialCustomerPhone || '',
     paymentMethod: (initialPaymentMethod || '') as PaymentMethod | '',
     paidAmount: '',
+    chequeNumber: '',
     notes: '',
   })
   const [isDirectOrder, setIsDirectOrder] = useState(false)
   const [orderLines, setOrderLines] = useState<OrderLine[]>([])
+  const [proofFile, setProofFile] = useState<File | null>(null)
+  const proofFileInputRef = useRef<HTMLInputElement>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const orderLinesRef = useRef(orderLines)
@@ -318,6 +321,8 @@ export default function OrderForm({
 
     if (!isDirect && !currentFormData.agentCode) errors.agent = 'Please select an agent'
     if (!currentFormData.paymentMethod) errors.paymentMethod = 'Please select a payment method'
+    if (currentFormData.paymentMethod === 'BANK_TRANSFER' && !proofFile) errors.paymentMethod = 'Bank transfer proof (slip/receipt) is required'
+    if (currentFormData.paymentMethod === 'CARD_PAYMENT' && !proofFile) errors.paymentMethod = 'Card payment proof (slip/receipt) is required'
     if (!currentFormData.customerPhoneNumber.trim()) {
       errors.customerPhone = 'Please enter a customer phone number'
     } else if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
@@ -371,11 +376,17 @@ export default function OrderForm({
 
     try {
       setSubmitting(true)
+      let proofFileUrl: string | undefined
+      if ((currentFormData.paymentMethod === 'BANK_TRANSFER' || currentFormData.paymentMethod === 'CARD_PAYMENT') && proofFile) {
+        proofFileUrl = await orderService.uploadPaymentProof(proofFile)
+      }
       const request: CreateOrderRequest = {
         ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
         customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
         paymentMethod: currentFormData.paymentMethod as PaymentMethod,
         ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
+        ...(currentFormData.paymentMethod === 'CHEQUE' && currentFormData.chequeNumber ? { chequeNumber: currentFormData.chequeNumber } : {}),
+        ...(proofFileUrl ? { proofFileUrl } : {}),
         notes: currentFormData.notes || undefined,
         items,
       }
@@ -584,6 +595,7 @@ export default function OrderForm({
                         <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
                         <SelectItem value="CREDIT">Credit</SelectItem>
                         <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                        <SelectItem value="CHEQUE">Cheque</SelectItem>
                       </SelectContent>
                     </Select>
                     {fieldErrors.paymentMethod && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.paymentMethod}</p>}
@@ -595,6 +607,38 @@ export default function OrderForm({
                   <div className="mt-3 max-w-xs">
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Paid Amount (optional)</Label>
                     <Input type="number" min="0" step="0.01" value={formData.paidAmount} onChange={(e) => setFormData({ ...formData, paidAmount: e.target.value })} placeholder="Enter upfront payment" className="h-9 text-sm" />
+                  </div>
+                )}
+                {formData.paymentMethod === 'CHEQUE' && (
+                  <div className="mt-3 max-w-xs">
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Cheque Number *</Label>
+                    <Input type="text" value={formData.chequeNumber || ''} onChange={(e) => setFormData({ ...formData, chequeNumber: e.target.value })} placeholder="Enter cheque number" className="h-9 text-sm" />
+                  </div>
+                )}
+                {(formData.paymentMethod === 'BANK_TRANSFER' || formData.paymentMethod === 'CARD_PAYMENT') && (
+                  <div className="mt-3 max-w-xs">
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Proof (Slip/Receipt) *</Label>
+                    <input ref={proofFileInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      setProofFile(file)
+                    }} />
+                    {!proofFile ? (
+                      <button type="button" onClick={() => proofFileInputRef.current?.click()} className="w-full border border-dashed border-border rounded-lg p-3 flex flex-col items-center gap-1 hover:bg-muted/50 transition-colors">
+                        <UploadIcon className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-[11px] text-muted-foreground">Click to upload slip or receipt</span>
+                      </button>
+                    ) : (
+                      <div className="border border-border rounded-lg p-2 flex items-center gap-2">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium truncate">{proofFile.name}</p>
+                          <p className="text-[10px] text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
+                        </div>
+                        <Button type="button" variant="ghost" size="icon" className="size-6" onClick={() => { setProofFile(null); if (proofFileInputRef.current) proofFileInputRef.current.value = '' }}>
+                          <XIcon className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>

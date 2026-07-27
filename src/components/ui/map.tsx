@@ -22,8 +22,8 @@ import { XIcon, MinusIcon, PlusIcon } from '@animateicons/react/lucide';
 import { cn } from "@/lib/utils";
 
 const defaultStyles = {
-  dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-  light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+  dark: "https://demotiles.maplibre.org/style-dark.json",
+  light: "https://demotiles.maplibre.org/style.json",
 };
 
 // A tile-less, dependency-free style with a transparent background. Use it for
@@ -192,6 +192,13 @@ type MapProps = {
   onViewportChange?: (viewport: MapViewport) => void;
   /** Show a loading indicator on the map */
   loading?: boolean;
+  /**
+   * Show the MapLibre/OpenFreeMap attribution control and style-logo marks
+   * (default: true). Disable to hide the developer mark and "Improve this map"
+   * link — note that open-source map licenses still require attribution in
+   * your app's about/credits page.
+   */
+  showAttribution?: boolean;
 } & Omit<MapLibreGL.MapOptions, "container" | "style">;
 
 function DefaultLoader() {
@@ -227,6 +234,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     viewport,
     onViewportChange,
     loading = false,
+    showAttribution = true,
     ...props
   },
   ref,
@@ -282,9 +290,9 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       container: containerRef.current,
       style: initialStyle,
       renderWorldCopies: false,
-      attributionControl: {
-        compact: true,
-      },
+      ...(showAttribution
+        ? { attributionControl: { compact: true } as MapLibreGL.AttributionControlOptions }
+        : { attributionControl: false }),
       ...props,
       ...viewport,
     });
@@ -312,6 +320,26 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     map.on("load", loadHandler);
     map.on("styledata", styleDataHandler);
     map.on("move", handleMove);
+    map.on("styleimagemissing", (e) => {
+      const missingId = (e as { imageId?: string }).imageId;
+      if (!missingId) return;
+      if (map.hasImage(missingId)) {
+        const img = map.getImage(missingId);
+        if (img && img.data && img.width > 0 && img.height > 0) return;
+      }
+      const size = 20;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#888888";
+      ctx.fill();
+      const imageData = ctx.getImageData(0, 0, size, size);
+      map.addImage(missingId, { data: imageData, width: size, height: size }, { pixelRatio: 1 });
+    });
     setMapInstance(map);
 
     return () => {
@@ -390,7 +418,11 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     <MapContext.Provider value={contextValue}>
       <div
         ref={containerRef}
-        className={cn("relative h-full w-full", className)}
+        className={cn(
+          "relative h-full w-full",
+          !showAttribution && "[&_.maplibregl-ctrl-attrib]:hidden [&_.maplibregl-ctrl-logo]:hidden",
+          className
+        )}
       >
         {(!isLoaded || loading) && <DefaultLoader />}
         {/* SSR-safe: children render only when map is loaded on client */}

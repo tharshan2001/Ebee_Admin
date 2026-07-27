@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { Calendar, Clipboard, Package, Phone, Mail, User, ChevronDown } from 'lucide-react'
-import type { OrderResponse, ProductResponse } from '../../services/orderService'
+import { Clipboard, Package, Phone, Mail, User, ChevronDown, ChevronUp } from 'lucide-react'
+import type { OrderResponse } from '../../services/orderService'
+import type { ProductResponse } from '../../services/productService'
 import type { CustomerResponse } from '../../services/customerService'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -16,6 +17,9 @@ interface OrderGeneralTabProps {
 }
 
 export default function OrderGeneralTab({ order, productsById, orderCustomer, navigate }: OrderGeneralTabProps) {
+  const [showAllItems, setShowAllItems] = useState(false)
+  const shouldCollapse = order.items.length > 2
+  const visibleItems = shouldCollapse && !showAllItems ? order.items.slice(0, 2) : order.items
   const stats = useMemo(() => {
     const totalOriginal = order.items.reduce((sum, item) => {
       const viewProduct = productsById[item.productId]
@@ -62,7 +66,7 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
       ) : (
         <div className="px-5 pb-4 space-y-2">
           <p className="text-xs font-medium text-muted-foreground mb-3">Items ({order.items.length})</p>
-          {order.items.map((item) => {
+          {visibleItems.map((item) => {
             const viewProduct = productsById[item.productId]
             const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0
             const hasDiscount = serverHasDiscount || (viewProduct?.price != null && item.unitPrice < viewProduct.price)
@@ -71,7 +75,7 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
               <div key={item.id} className="border border-border rounded-lg p-3 flex items-center gap-4">
                 <div className="size-12 rounded-md overflow-hidden shrink-0 bg-muted flex items-center justify-center">
                   {viewProduct ? (
-                    <ImageWithFallback src={viewProduct.imageUrls[0]} alt={viewProduct.productName} className="size-full object-cover" fallbackClassName="size-5 text-muted-foreground/40" />
+                    <ImageWithFallback src={viewProduct.imageUrls[0]} alt={viewProduct.name} className="size-full object-cover" fallbackClassName="size-5 text-muted-foreground/40" />
                   ) : (
                     <Package className="size-5 text-muted-foreground/40" />
                   )}
@@ -104,6 +108,18 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
               </div>
             )
           })}
+          {shouldCollapse && (
+            <button
+              onClick={() => setShowAllItems(!showAllItems)}
+              className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showAllItems ? (
+                <>Show less <ChevronUp className="h-3.5 w-3.5" /></>
+              ) : (
+                <>Show all {order.items.length} items <ChevronDown className="h-3.5 w-3.5" /></>
+              )}
+            </button>
+          )}
         </div>
       )}
 
@@ -129,82 +145,6 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
           </div>
         </div>
       )}
-
-      <hr className="border-border mx-5" />
-
-      {/* Timeline section */}
-      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <Calendar className="h-3 w-3" /> Timeline
-        </dt>
-        <dt className="text-sm font-medium text-muted-foreground self-center">Created</dt>
-        <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.createdAt))}</dd>
-        <dt className="text-sm font-medium text-muted-foreground self-center">Updated</dt>
-        <dd className="text-sm text-foreground font-medium">{new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.updatedAt))}</dd>
-      </dl>
-
-      <hr className="border-border mx-5" />
-
-      {/* Customer section */}
-      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <User className="h-3 w-3" /> CUSTOMER INFO
-          <button
-            onClick={() => orderCustomer?.id && navigate(`/customers/${orderCustomer.id}`)}
-            className="ml-auto flex items-center gap-1 text-sm font-medium text-foreground hover:text-primary transition-colors"
-          >
-            {customerName}
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-        </dt>
-        {customerPhone && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
-            <dd className="text-sm text-foreground font-medium">
-              <a href={`tel:${customerPhone}`} className="inline-flex items-center gap-1.5 hover:text-primary transition-colors">
-                <Phone className="h-3 w-3" /> {customerPhone}
-              </a>
-            </dd>
-          </>
-        )}
-        {customerEmail && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
-            <dd className="text-sm text-foreground font-medium">
-              <a href={`mailto:${customerEmail}`} className="inline-flex items-center gap-1.5 hover:text-primary transition-colors">
-                <Mail className="h-3 w-3" /> {customerEmail}
-              </a>
-            </dd>
-          </>
-        )}
-        {addressFields && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-start pt-0.5">Address</dt>
-            <dd className="text-sm text-foreground font-medium">
-              {(() => {
-                const street = addressFields.find(f => f.label === 'Street')?.value
-                const line2 = addressFields.find(f => f.label === 'Line 2')?.value
-                const city = addressFields.find(f => f.label === 'City')?.value
-                const district = addressFields.find(f => f.label === 'District')?.value
-                const postalCode = addressFields.find(f => f.label === 'Postal Code')?.value
-                const country = addressFields.find(f => f.label === 'Country')?.value
-                return (
-                  <>
-                    <p>{[street, line2].filter(Boolean).join(', ')}</p>
-                    <p className="text-muted-foreground">{city}{district ? `, ${district}` : ''}{postalCode ? ` ${postalCode}` : ''}{country ? `, ${country}` : ''}</p>
-                  </>
-                )
-              })()}
-            </dd>
-          </>
-        )}
-        {order.notes && (
-          <>
-            <dt className="text-sm font-medium text-muted-foreground self-center">Notes</dt>
-            <dd className="text-sm text-muted-foreground">{order.notes}</dd>
-          </>
-        )}
-      </dl>
     </div>
   )
 }

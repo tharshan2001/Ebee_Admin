@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Wallet } from 'lucide-react'
@@ -23,6 +23,8 @@ import OrderDeliveryTab from '@/components/orders/OrderDeliveryTab'
 import OrderPaymentsTab from '@/components/orders/OrderPaymentsTab'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/OrderConfirmDialog'
+import OrderStatusStepper from '@/components/orders/OrderStatusStepper'
+import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
 function buildTabs() {
   return [
@@ -63,6 +65,13 @@ export default function OrderDetailPage() {
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [customerBalance, setCustomerBalance] = useState<CustomerBalanceResponse | null>(null)
 
+  useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
+    setOrder(prev => {
+      if (!prev || prev.id !== event.orderId) return prev;
+      return { ...prev, status: event.newStatus as OrderStatus };
+    });
+  }, []));
+
   useEffect(() => {
     if (!id) return
     setLoading(true)
@@ -93,12 +102,15 @@ export default function OrderDetailPage() {
 
   const handleStatusChange = async (newStatus: OrderStatus) => {
     if (!order) return
+    const prevOrder = order
+    setOrder({ ...order, status: newStatus })
     setActionLoading('status')
     try {
       const updated = await orderService.updateOrderStatus(order.id, newStatus)
       setOrder(updated)
       toast.success(`${updated.orderNumber} → ${newStatus}`)
     } catch {
+      setOrder(prevOrder)
       toast.error("Couldn't update status")
     } finally {
       setActionLoading(null)
@@ -107,12 +119,15 @@ export default function OrderDetailPage() {
 
   const handleCancelOrder = async () => {
     if (!order) return
+    const prevOrder = order
+    setOrder({ ...order, status: 'CANCELLED' })
     setActionLoading('cancel')
     try {
       const updated = await orderService.cancelOrder(order.id)
       setOrder(updated)
       toast.success(`${updated.orderNumber} cancelled`)
     } catch {
+      setOrder(prevOrder)
       toast.error("Couldn't cancel order")
     } finally {
       setActionLoading(null)
@@ -122,12 +137,15 @@ export default function OrderDetailPage() {
 
   const handleReturnOrder = async () => {
     if (!order) return
+    const prevOrder = order
+    setOrder({ ...order, status: 'RETURNED' })
     setActionLoading('return')
     try {
       const updated = await orderService.returnOrder(order.id)
       setOrder(updated)
       toast.success(`${updated.orderNumber} returned`)
     } catch {
+      setOrder(prevOrder)
       toast.error("Couldn't return order")
     } finally {
       setActionLoading(null)
@@ -135,10 +153,10 @@ export default function OrderDetailPage() {
     }
   }
 
-  const handleRecordPayment = async (amount: number, method: PaymentMethod, proofFileUrl?: string, chequeNumber?: string) => {
+  const handleRecordPayment = async (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string) => {
     if (!order) return
     try {
-      const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method, proofFileUrl, chequeNumber })
+      const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl })
       setOrder(updated)
       setRecordPaymentOpen(false)
       toast.success(`LKR ${amount.toLocaleString()} recorded`)
@@ -207,7 +225,7 @@ export default function OrderDetailPage() {
   const canProcess = order.status === 'CONFIRMED'
   const canShip = order.status === 'PROCESSING'
   const canCancel = order.status === 'PENDING'
-  const canReturn = order.status === 'SHIPPED' && isAdmin
+  const canReturn = order.status !== 'CANCELLED' && order.status !== 'RETURNED' && isAdmin
   const canRecordPayment = isAdmin && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED' && order.status !== 'RETURNED'
   const primaryAction = canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : null
   const primaryActionLabel = canConfirm ? 'Confirm' : canProcess ? 'Process' : canShip ? 'Ship' : null
@@ -216,11 +234,28 @@ export default function OrderDetailPage() {
     <div className="h-full flex flex-col">
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-2">
-        <div className="flex items-center gap-1.5 text-sm">
-          <button onClick={() => navigate('/orders')} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Back to orders">
-            <ChevronRightIcon size={14} className="rotate-180" />
+        <div className="flex items-start gap-3 min-w-0">
+          <button onClick={() => navigate('/orders')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to orders">
+            <ChevronRightIcon size={16} className="rotate-180" />
           </button>
-          <span className="text-foreground font-semibold">Orders</span>
+          <div className="min-w-0 space-y-0.5">
+            <h1 className="text-sm font-semibold text-foreground truncate">{order.orderNumber}</h1>
+            <p className="text-xs text-muted-foreground truncate">
+              {orderCustomer ? (
+                <button onClick={() => navigate(`/customers/${orderCustomer.id}`)} className="hover:text-foreground transition-colors underline underline-offset-2 decoration-dotted">
+                  {order.customerName}
+                </button>
+              ) : order.customerName}
+            </p>
+            {(order.customerPhone || orderCustomer?.phoneNumber) && (
+              <p className="text-xs text-muted-foreground truncate">
+                {order.customerPhone || orderCustomer?.phoneNumber}
+              </p>
+            )}
+            <p className="text-[11px] text-muted-foreground">
+              Placed {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.createdAt))}
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-md" onClick={() => window.print()}>
@@ -240,11 +275,13 @@ export default function OrderDetailPage() {
             </Button>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="ghost" className="h-8 w-8 p-0 rounded-md" aria-label="More options">
-                <MoreVertical size={14} />
-              </Button>
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger
+              render={
+                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 rounded-md" aria-label="More options">
+                  <MoreVertical size={14} />
+                </Button>
+              }
+            />
             <DropdownMenuContent align="end">
               {canCancel && (
                 <DropdownMenuItem onClick={() => setOrderConfirm({ action: 'cancel' })}>
@@ -273,28 +310,12 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      <hr className="border-border mb-4" />
-
-      {/* Record header */}
-      <div className="flex items-start justify-between shrink-0 mb-4 py-3">
-        <div className="flex items-start gap-5">
-          <div className="flex size-20 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
-            <span className="text-xl font-bold">#</span>
-          </div>
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight">{order.orderNumber}</h1>
-            <p className="text-xs text-muted-foreground font-medium">
-              {order.customerName}
-              {order.customerName && (order.customerPhone || orderCustomer?.phoneNumber) && (
-                <> · {order.customerPhone || orderCustomer?.phoneNumber}</>
-              )}
-            </p>
-          </div>
-        </div>
-        <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', statusMeta.color)}>
-          {statusMeta.label}
-        </Badge>
+      {/* Status Stepper */}
+      <div className="shrink-0 flex justify-center mb-2">
+        <OrderStatusStepper currentStatus={order.status} />
       </div>
+
+      <hr className="border-border mb-4" />
 
       {/* Tabs */}
       <div className="flex shrink-0 border-b border-border/50 mb-4">

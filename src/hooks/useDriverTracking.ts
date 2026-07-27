@@ -1,80 +1,67 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { Client } from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
+import { useState, useEffect } from 'react';
+import { subscribe, connect, send } from '@/lib/stompClient';
 import type { DriverLocation } from '../types';
-import { trackingService } from '../services/trackingService';
 
-const WS_URL = `${window.location.origin}/ws`;
 const STOMP_TOPIC = '/topic/driver-locations';
-
-function getAuthToken(): string | null {
-  return (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ as string | null;
-}
+const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
+const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocation[]>([]);
   const [connected, setConnected] = useState(false);
-  const clientRef = useRef<Client | null>(null);
-
-  const fetchInitial = useCallback(async () => {
-    try {
-      const data = await trackingService.getActiveLocations();
-      if (data.length > 0) {
-        setLocations(data);
-      }
-    } catch {
-      // silent
-    }
-  }, []);
 
   useEffect(() => {
-    fetchInitial();
+    let cancelled = false;
 
-    const token = getAuthToken();
-    if (!token) return;
-
-    const client = new Client({
-      webSocketFactory: () => new SockJS(WS_URL),
-      reconnectDelay: 5000,
-      heartbeatIncoming: 10000,
-      heartbeatOutgoing: 10000,
-      connectHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-      onConnect: () => {
-        setConnected(true);
-        client.subscribe(STOMP_TOPIC, (message) => {
-          try {
-            const loc: DriverLocation = JSON.parse(message.body);
-            setLocations((prev) => {
-              const existing = prev.findIndex((l) => l.driverId === loc.driverId);
-              if (existing >= 0) {
-                const next = [...prev];
-                next[existing] = loc;
-                return next;
-              }
-              return [...prev, loc];
-            });
-          } catch {
-            // silent
-          }
-        });
-      },
-      onDisconnect: () => {
-        setConnected(false);
-      },
-      onStompError: () => {
-        setConnected(false);
-      },
+    // Subscribe to snapshot (batch) before connecting
+    const unsubSnapshot = subscribe(STOMP_SNAPSHOT_TOPIC, (message) => {
+      try {
+        const batch: DriverLocation[] = JSON.parse(message.body);
+        console.log('[useDriverTracking] Snapshot received:', batch.length, 'drivers');
+        if (!cancelled && Array.isArray(batch)) {
+          setLocations(batch);
+        }
+      } catch (e) {
+        console.error('[useDriverTracking] Snapshot parse error:', e);
+      }
     });
 
-    client.activate();
-    clientRef.current = client;
+    // Subscribe to live stream (single location)
+    const unsubLive = subscribe(STOMP_TOPIC, (message) => {
+      try {
+        const loc: DriverLocation = JSON.parse(message.body);
+        console.log('[useDriverTracking] Live update:', loc.driverId, loc.latitude, loc.longitude);
+        if (cancelled) return;
+        setLocations((prev) => {
+          const existing = prev.findIndex((l) => l.driverId === loc.driverId);
+          if (existing >= 0) {
+            const next = [...prev];
+            next[existing] = loc;
+            return next;
+          }
+          return [...prev, loc];
+        });
+      } catch (e) {
+        console.error('[useDriverTracking] Live parse error:', e);
+      }
+    });
+
+    // Connect and request snapshot
+    connect().then(() => {
+      if (cancelled) return;
+      setConnected(true);
+      send(STOMP_SNAPSHOT_REQUEST);
+    }).catch((err) => {
+      console.error('[useDriverTracking] Connect failed:', err);
+    });
 
     return () => {
-      client.deactivate();
+      cancelled = true;
+      unsubSnapshot();
+      unsubLive();
+      setConnected(false);
     };
-  }, [fetchInitial]);
+  }, []);
 
   return { locations, connected };
 }

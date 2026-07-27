@@ -6,16 +6,17 @@ import {
   MapMarker,
   MarkerContent,
   MarkerPopup,
-  MarkerLabel,
   MapControls,
   useMap,
   type MapRef,
 } from '@/components/ui/map';
 import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
-const ANIMATION_DURATION = 2000;
-const HEADING_SMOOTHING = 0.12;
 const MIN_MOVEMENT_THRESHOLD = 0.00001;
+const BEARING_DELTA_GUARD = 15;
+const MIN_ANIM_DURATION = 300;
+const MAX_ANIM_DURATION = 1200;
+const MAX_COORD_BUFFER = 2;
 
 function shortestAngleDifference(current: number, target: number): number {
   return ((target - current + 540) % 360) - 180;
@@ -40,16 +41,24 @@ function calculateBearing(
   return (bearing + 360) % 360;
 }
 
+interface CoordLeg {
+  targetLat: number;
+  targetLng: number;
+  targetHeading: number;
+  duration: number;
+}
+
 interface VehicleState {
   driverId: string;
   driverName: string;
   currentLat: number;
   currentLng: number;
-  targetLat: number;
-  targetLng: number;
   currentHeading: number;
-  targetHeading: number;
-  animationStartTime: number;
+  legStartTime: number;
+  legStartLat: number;
+  legStartLng: number;
+  currentLeg: CoordLeg | null;
+  coordBuffer: CoordLeg[];
   lastUpdateTime: number;
   recordedAt?: string;
   photoUrl?: string;
@@ -62,40 +71,51 @@ function useVehicleAnimation(
 ) {
   const vehicleStatesRef = useRef<globalThis.Map<string, VehicleState>>(new globalThis.Map());
   const [renderedStates, setRenderedStates] = useState<globalThis.Map<string, VehicleState>>(new globalThis.Map());
-  const animFrameRef = useRef<number | null>(null);
   const lastGpsUpdateRef = useRef<globalThis.Map<string, number>>(new globalThis.Map());
 
   useEffect(() => {
     const now = performance.now();
 
-    console.log('[useVehicleAnimation] locations changed:', locations.length, locations.map(l => ({ id: l.driverId, lat: l.latitude.toFixed(5), lng: l.longitude.toFixed(5) })));
-
     locations.forEach((loc) => {
       const existing = vehicleStatesRef.current.get(loc.driverId);
+      const prevLat = existing?.currentLat ?? loc.latitude;
+      const prevLng = existing?.currentLng ?? loc.longitude;
+      const movement = Math.hypot(loc.latitude - prevLat, loc.longitude - prevLng);
 
       if (existing) {
-        const movement = Math.hypot(
-          loc.latitude - existing.targetLat,
-          loc.longitude - existing.targetLng
-        );
-
         if (movement > MIN_MOVEMENT_THRESHOLD) {
-          console.log('[useVehicleAnimation] Moving:', loc.driverId, 'from', existing.targetLat.toFixed(5), existing.targetLng.toFixed(5), 'to', loc.latitude.toFixed(5), loc.longitude.toFixed(5), 'dist=', movement.toFixed(6));
-          existing.targetLat = loc.latitude;
-          existing.targetLng = loc.longitude;
-          existing.animationStartTime = now;
-          lastGpsUpdateRef.current.set(loc.driverId, now);
+          const bearingFromDelta = calculateBearing(prevLat, prevLng, loc.latitude, loc.longitude);
+          const lastTime = lastGpsUpdateRef.current.get(loc.driverId) ?? now;
+          const timeDelta = Math.max(now - lastTime, 50);
+          const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
 
+          let newHeading = bearingFromDelta;
           if (loc.bearing !== null && loc.bearing !== undefined) {
-            existing.targetHeading = loc.bearing;
-          } else {
-            existing.targetHeading = calculateBearing(
-              existing.currentLat,
-              existing.currentLng,
-              loc.latitude,
-              loc.longitude
-            );
+            const bearingDelta = Math.abs(shortestAngleDifference(existing.currentHeading, loc.bearing));
+            if (bearingDelta <= BEARING_DELTA_GUARD) {
+              newHeading = loc.bearing;
+            }
           }
+
+          const newLeg: CoordLeg = {
+            targetLat: loc.latitude,
+            targetLng: loc.longitude,
+            targetHeading: newHeading,
+            duration,
+          };
+
+          if (existing.currentLeg === null) {
+            existing.legStartTime = now;
+            existing.legStartLat = existing.currentLat;
+            existing.legStartLng = existing.currentLng;
+            existing.currentLeg = newLeg;
+          } else {
+            if (existing.coordBuffer.length < MAX_COORD_BUFFER - 1) {
+              existing.coordBuffer.push(newLeg);
+            }
+          }
+
+          lastGpsUpdateRef.current.set(loc.driverId, now);
           existing.speed = loc.speed;
           existing.accuracy = loc.accuracy ?? existing.accuracy;
           existing.recordedAt = loc.recordedAt;
@@ -107,11 +127,12 @@ function useVehicleAnimation(
           driverName: loc.driverName,
           currentLat: loc.latitude,
           currentLng: loc.longitude,
-          targetLat: loc.latitude,
-          targetLng: loc.longitude,
           currentHeading: loc.bearing ?? 0,
-          targetHeading: loc.bearing ?? 0,
-          animationStartTime: now,
+          legStartTime: now,
+          legStartLat: loc.latitude,
+          legStartLng: loc.longitude,
+          currentLeg: null,
+          coordBuffer: [],
           lastUpdateTime: now,
           recordedAt: loc.recordedAt,
           photoUrl: loc.photoUrl,
@@ -136,33 +157,37 @@ function useVehicleAnimation(
   useEffect(() => {
     let rafId: number;
 
-    const animate = (timestamp: number) => {
-      const duration = Math.min(Math.max(ANIMATION_DURATION, 1000), 10000);
+    const animate = () => {
       const now = performance.now();
-      let hasActiveAnimation = false;
 
       vehicleStatesRef.current.forEach((state) => {
-        const elapsed = now - state.animationStartTime;
-        const progress = Math.min(elapsed / duration, 1);
+        if (state.currentLeg === null) return;
 
-        const needsAnimation =
-          Math.abs(state.targetLat - state.currentLat) > MIN_MOVEMENT_THRESHOLD ||
-          Math.abs(state.targetLng - state.currentLng) > MIN_MOVEMENT_THRESHOLD ||
-          Math.abs(shortestAngleDifference(state.currentHeading, state.targetHeading)) > 0.5;
+        const leg = state.currentLeg;
+        const elapsed = now - state.legStartTime;
+        const progress = Math.min(elapsed / leg.duration, 1);
+        const easedProgress = 1 - Math.pow(1 - progress, 3);
 
-        if (needsAnimation) {
-          hasActiveAnimation = true;
-          const easedProgress = 1 - Math.pow(1 - progress, 3);
+        state.currentLat = state.legStartLat + (leg.targetLat - state.legStartLat) * easedProgress;
+        state.currentLng = state.legStartLng + (leg.targetLng - state.legStartLng) * easedProgress;
 
-          state.currentLat += (state.targetLat - state.currentLat) * easedProgress;
-          state.currentLng += (state.targetLng - state.currentLng) * easedProgress;
+        const headingDiff = shortestAngleDifference(state.currentHeading, leg.targetHeading);
+        state.currentHeading = (state.currentHeading + headingDiff * 0.15 + 360) % 360;
 
-          const headingDiff = shortestAngleDifference(state.currentHeading, state.targetHeading);
-          state.currentHeading = (state.currentHeading + headingDiff * HEADING_SMOOTHING + 360) % 360;
-        } else {
-          state.currentLat = state.targetLat;
-          state.currentLng = state.targetLng;
-          state.currentHeading = state.targetHeading;
+        if (progress >= 1) {
+          state.currentLat = leg.targetLat;
+          state.currentLng = leg.targetLng;
+          state.currentHeading = leg.targetHeading;
+
+          const nextLeg = state.coordBuffer.shift() ?? null;
+          if (nextLeg) {
+            state.legStartTime = now;
+            state.legStartLat = state.currentLat;
+            state.legStartLng = state.currentLng;
+            state.currentLeg = nextLeg;
+          } else {
+            state.currentLeg = null;
+          }
         }
       });
 
@@ -487,7 +512,7 @@ export default function Tracking() {
                       <span className="text-muted-foreground">Lng</span>
                       <span className="font-mono tabular-nums">{vehicle.currentLng.toFixed(6)}</span>
                       <span className="text-muted-foreground">Heading</span>
-                      <span className="font-mono tabular-nums">{vehicle.currentHeading.toFixed(0)}°</span>
+                      <span className="font-mono tabular-nums">{(vehicle.currentHeading ?? 0).toFixed(0)}°</span>
                       {vehicle.speed !== null && (
                         <>
                           <span className="text-muted-foreground">Speed</span>
@@ -579,7 +604,7 @@ export default function Tracking() {
         <div className="bg-card border rounded-xl px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Heading</p>
           <p className="text-xl font-extrabold tabular-nums">
-            {selectedDriver ? selectedDriver.currentHeading.toFixed(0) : '—'}
+            {selectedDriver ? (selectedDriver.currentHeading ?? 0).toFixed(0) : '—'}
             <span className="text-xs font-semibold text-muted-foreground ml-0.5">°</span>
           </p>
         </div>

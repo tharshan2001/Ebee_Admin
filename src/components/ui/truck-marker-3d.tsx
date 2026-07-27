@@ -266,10 +266,10 @@ function buildTruck(): THREE.Group {
 
   // Wheels
   const wheelPositions: [number, number, number][] = [
-    [-0.62, 0.32, -1.05],
-    [0.62, 0.32, -1.05],
-    [-0.62, 0.32, 0.95],
-    [0.62, 0.32, 0.95],
+    [-0.62, 0.25, -1.05],
+    [0.62, 0.25, -1.05],
+    [-0.62, 0.25, 0.95],
+    [0.62, 0.25, 0.95],
   ];
 
   wheelPositions.forEach(([x, y, z]) => {
@@ -339,7 +339,7 @@ function renderTruckToImage(
     })
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.015;
+  shadow.position.y = 0.07;
   scene.add(shadow);
 
   const tailGlow = new THREE.PointLight(0xdc2626, 3, 2.5, 2);
@@ -347,10 +347,10 @@ function renderTruckToImage(
   scene.add(tailGlow);
 
   const truck = buildTruck();
-  // Rotate the truck so its front (cab at -Z) points "up" in the rendered
-  // image. This way, CSS `rotate(heading)` on the marker aligns the truck's
-  // front with the heading direction on the map.
-  truck.rotation.y = Math.PI / 2;
+  // Rotate the truck so its front (cab at -Z) points north in the rendered
+  // image. CSS `rotate(-heading)` then rotates clockwise by heading degrees,
+  // correctly aligning the truck's front with the bearing direction on the map.
+  truck.rotation.y = -Math.PI / 2;
   scene.add(truck);
 
   renderer.render(scene, camera);

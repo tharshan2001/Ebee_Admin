@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { Receipt, ArrowUpRight, Loader2, History, Plus, CreditCard, SearchIcon } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -59,7 +59,7 @@ export default function CustomerAdvance() {
     loadCustomers()
   }, [])
 
-  useCustomerDuesFeed((event: CustomerDuesChangedEvent) => {
+  const handleDuesUpdate = useCallback((event: CustomerDuesChangedEvent) => {
     setBalances(prev => ({
       ...prev,
       [event.customerId]: {
@@ -69,7 +69,9 @@ export default function CustomerAdvance() {
         advanceBalance: event.advanceBalance,
       },
     }))
-  })
+  }, [])
+
+  useCustomerDuesFeed(handleDuesUpdate)
 
   const loadCustomers = async () => {
     setLoading(true)

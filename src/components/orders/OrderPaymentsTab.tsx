@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Wallet, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { orderService, type OrderResponse, type PaymentResponse } from '../../services/orderService'
 

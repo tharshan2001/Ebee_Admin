@@ -5,6 +5,14 @@ import SockJS from 'sockjs-client';
 const WS_URL = `${window.location.origin}/ws`;
 const STOMP_TOPIC = '/topic/customer-dues';
 
+interface CustomerDuesChangedMessage {
+  customerId: string;
+  customerName: string;
+  newOutstanding: number;
+  newAdvance: number;
+  changeType: string;
+}
+
 export interface CustomerDuesChangedEvent {
   customerId: string;
   customerName: string;
@@ -41,7 +49,14 @@ export function useCustomerDuesFeed(onUpdate: (event: CustomerDuesChangedEvent) 
         setConnected(true);
         client.subscribe(STOMP_TOPIC, (message) => {
           try {
-            const event: CustomerDuesChangedEvent = JSON.parse(message.body);
+            const msg: CustomerDuesChangedMessage = JSON.parse(message.body);
+            const event: CustomerDuesChangedEvent = {
+              customerId: msg.customerId,
+              customerName: msg.customerName,
+              outstandingBalance: msg.newOutstanding,
+              advanceBalance: msg.newAdvance,
+              changeType: msg.changeType as 'OUTSTANDING_CHANGED' | 'ADVANCE_CHANGED',
+            };
             onUpdateRef.current(event);
           } catch {
             // silent

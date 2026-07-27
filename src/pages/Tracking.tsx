@@ -301,7 +301,7 @@ function CameraController({
     if (isUserInteractingRef.current) return;
 
     const center: [number, number] = [chaseTarget.lng, chaseTarget.lat];
-    const bearing = CHASE_VIEW_CONFIG.followBearing ? -chaseTarget.heading : map.getBearing();
+    const bearing = CHASE_VIEW_CONFIG.followBearing ? chaseTarget.heading : map.getBearing();
 
     const movement = lastChasePosRef.current
       ? Math.hypot(
@@ -310,7 +310,7 @@ function CameraController({
         )
       : Infinity;
 
-    const shouldAnimate = movement > 0.00002;
+    const shouldAnimate = movement > 0.000005;
 
     if (shouldAnimate) {
       map.easeTo({
@@ -318,7 +318,7 @@ function CameraController({
         bearing,
         pitch: CHASE_VIEW_CONFIG.pitch,
         zoom: CHASE_VIEW_CONFIG.zoom,
-        duration: 400,
+        duration: 300,
         essential: true,
       });
       lastChasePosRef.current = { lat: chaseTarget.lat, lng: chaseTarget.lng };
@@ -486,7 +486,7 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: `rotate(${-vehicle.currentHeading}deg)`,
+                        transform: `rotate(${vehicle.currentHeading}deg)`,
                         transformOrigin: 'center center',
                         transition: 'transform 0.08s linear',
                       }}

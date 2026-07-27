@@ -266,19 +266,19 @@ function buildTruck(): THREE.Group {
 
   // Wheels
   const wheelPositions: [number, number, number][] = [
-    [-0.62, 0.25, -1.05],
-    [0.62, 0.25, -1.05],
-    [-0.62, 0.25, 0.95],
-    [0.62, 0.25, 0.95],
+    [-0.62, 0.14, -1.05],
+    [0.62, 0.14, -1.05],
+    [-0.62, 0.14, 0.95],
+    [0.62, 0.14, 0.95],
   ];
 
   wheelPositions.forEach(([x, y, z]) => {
     const wheel = new THREE.Group();
     wheel.position.set(x, y, z);
 
-    addCylinder(wheel, new THREE.CylinderGeometry(0.25, 0.25, 0.2, 24), blackRubber, [0, 0, 0], [0, 0, Math.PI / 2]);
-    addCylinder(wheel, new THREE.CylinderGeometry(0.14, 0.14, 0.215, 16), chrome, [0, 0, 0], [0, 0, Math.PI / 2]);
-    addCylinder(wheel, new THREE.CylinderGeometry(0.06, 0.06, 0.23, 12), darkPlastic, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(wheel, new THREE.CylinderGeometry(0.14, 0.14, 0.2, 24), blackRubber, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(wheel, new THREE.CylinderGeometry(0.08, 0.08, 0.215, 16), chrome, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCylinder(wheel, new THREE.CylinderGeometry(0.04, 0.04, 0.23, 12), darkPlastic, [0, 0, 0], [0, 0, Math.PI / 2]);
 
     truck.add(wheel);
   });
@@ -339,7 +339,7 @@ function renderTruckToImage(
     })
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.07;
+  shadow.position.y = 0.001;
   scene.add(shadow);
 
   const tailGlow = new THREE.PointLight(0xdc2626, 3, 2.5, 2);
@@ -347,10 +347,10 @@ function renderTruckToImage(
   scene.add(tailGlow);
 
   const truck = buildTruck();
-  // Rotate the truck so its front (cab at -Z) points north in the rendered
-  // image. CSS `rotate(-heading)` then rotates clockwise by heading degrees,
+  // Rotate the truck so its front (cab at +Z) points north in the rendered
+  // image. CSS `rotate(heading)` then rotates clockwise by heading degrees,
   // correctly aligning the truck's front with the bearing direction on the map.
-  truck.rotation.y = -Math.PI / 2;
+  truck.rotation.y = Math.PI / 2;
   scene.add(truck);
 
   renderer.render(scene, camera);

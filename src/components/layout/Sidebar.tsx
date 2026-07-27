@@ -110,7 +110,14 @@ function useFilteredSections() {
           children: [
             { name: 'Commissions', href: '/commissions', icon: CreditCard },
             { name: 'Expenses', href: '/expenses', icon: Receipt },
+          ],
+        },
+        {
+          name: 'Accounts Receivable',
+          icon: Wallet,
+          children: [
             { name: 'Customer Dues', href: '/customer-dues', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Customer Advance', href: '/customer-advance', icon: CreditCard, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],

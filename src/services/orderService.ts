@@ -15,12 +15,14 @@ export interface OrderItemRequest {
   discountValue?: number;
 }
 
-export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT';
+export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT' | 'CHEQUE';
 export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'REFUNDED';
 
 export interface RecordPaymentRequest {
   amount: number;
   paymentMethod: PaymentMethod;
+  proofFileUrl?: string;
+  chequeNumber?: string;
 }
 
 export interface CreateOrderRequest {
@@ -103,6 +105,16 @@ export interface PageResponse<T> {
   last: boolean;
 }
 
+export interface PaymentResponse {
+  id: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  chequeNumber: string | null;
+  proofFileUrl: string | null;
+  recordedByName: string | null;
+  createdAt: string;
+}
+
 export const orderService = {
   createOrder: async (data: CreateOrderRequest): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>('/orders', data);
@@ -173,6 +185,11 @@ export const orderService = {
     return response.data.data!;
   },
 
+  useAdvance: async (id: string, amount: number): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/use-advance`, { amount });
+    return response.data.data!;
+  },
+
   downloadInvoice: async (id: string): Promise<Blob> => {
     const response = await api.get(`/orders/${id}/invoice`, {
       responseType: 'blob',
@@ -192,6 +209,11 @@ export const orderService = {
       responseType: 'blob',
     });
     return response.data;
+  },
+
+  getPaymentHistory: async (orderId: string): Promise<PaymentResponse[]> => {
+    const response = await api.get<ApiResponse<PaymentResponse[]>>(`/orders/${orderId}/payments`);
+    return response.data.data ?? [];
   },
 };
 

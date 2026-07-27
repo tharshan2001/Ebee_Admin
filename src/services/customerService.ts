@@ -141,6 +141,21 @@ export const customerService = {
     const response = await api.post<ApiResponse<CustomerResponse>>(`/customers/${customerId}/recalculate-outstanding`);
     return response.data.data!;
   },
+
+  getCustomerBalance: async (customerId: string): Promise<CustomerBalanceResponse> => {
+    const response = await api.get<ApiResponse<CustomerBalanceResponse>>(`/customers/${customerId}/balance`);
+    return response.data.data!;
+  },
+
+  getAdvanceHistory: async (customerId: string, page = 0, size = 20): Promise<PageResponse<AdvanceTransactionResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<AdvanceTransactionResponse>>>(`/customers/${customerId}/advance-history?page=${page}&size=${size}`);
+    return response.data.data!;
+  },
+
+  adjustAdvance: async (customerId: string, amount: number, description: string): Promise<AdvanceTransactionResponse> => {
+    const response = await api.post<ApiResponse<AdvanceTransactionResponse>>(`/customers/${customerId}/adjust-advance`, { amount, description });
+    return response.data.data!;
+  },
 };
 
 export interface CustomerPaymentResponse {
@@ -149,6 +164,36 @@ export interface CustomerPaymentResponse {
   amountPaid: number;
   ordersSettled: number;
   customerRemainingBalance: number;
+}
+
+export interface CustomerBalanceResponse {
+  customerId: string;
+  customerName: string;
+  outstandingBalance: number;
+  advanceBalance: number;
+}
+
+export interface AdvanceTransactionResponse {
+  id: string;
+  customerId: string;
+  orderId: string | null;
+  amount: number;
+  balanceAfter: number;
+  transactionType: 'ADVANCE_CREDIT' | 'ADVANCE_USED' | 'MANUAL_ADJUSTMENT';
+  referenceType: 'ORDER_CANCELLED' | 'ORDER_RETURNED' | 'PAYMENT' | 'REFUND' | 'ADMIN_ADJUSTMENT';
+  referenceId: string | null;
+  description: string;
+  createdAt: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
 }
 
 export default customerService;

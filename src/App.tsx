@@ -35,6 +35,7 @@ const Drivers = lazy(() => import('./pages/Drivers'))
 const Expenses = lazy(() => import('./pages/Expenses'))
 const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
 const CustomerDues = lazy(() => import('./pages/CustomerDues'))
+const CustomerAdvance = lazy(() => import('./pages/CustomerAdvance'))
 const AgentApplications = lazy(() => import('./pages/AgentApplications'))
 const AdminManagement = lazy(() => import('./pages/AdminManagement'))
 const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
@@ -220,6 +221,7 @@ function App() {
               <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Messaging /></RoleGuard>} />
               <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Drivers /></RoleGuard>} />
               <Route path="/customer-dues" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerDues /></RoleGuard>} />
+              <Route path="/customer-advance" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerAdvance /></RoleGuard>} />
               <Route path="/agent-applications" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><AgentApplications /></RoleGuard>} />
               <Route path="/database-backup" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><DatabaseBackup /></RoleGuard>} />
               <Route path="/admin/users" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><AdminManagement /></RoleGuard>} />

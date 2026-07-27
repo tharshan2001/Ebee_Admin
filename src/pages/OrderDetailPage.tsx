@@ -5,7 +5,7 @@ import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Re
 import { toast } from '@/lib/toast'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
-import { customerService, type CustomerResponse } from '../services/customerService'
+import { customerService, type CustomerResponse, type CustomerBalanceResponse } from '../services/customerService'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { productService, type ProductResponse } from '../services/productService'
 import { Badge } from '@/components/ui/badge'
@@ -61,6 +61,7 @@ export default function OrderDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = (searchParams.get('tab') as 'general' | 'agent' | 'delivery' | 'payments') || 'general'
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
+  const [customerBalance, setCustomerBalance] = useState<CustomerBalanceResponse | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -79,6 +80,7 @@ export default function OrderDetailPage() {
       }
       if (orderData.customerId) {
         customerService.getCustomerById(orderData.customerId).then(setOrderCustomer).catch(() => {})
+        customerService.getCustomerBalance(orderData.customerId).then(setCustomerBalance).catch(() => {})
       }
       if (orderData.deliveryAssignedToId) {
         driverService.getDriverById(orderData.deliveryAssignedToId).then(setOrderDriver).catch(() => {})
@@ -133,15 +135,29 @@ export default function OrderDetailPage() {
     }
   }
 
-  const handleRecordPayment = async (amount: number, method: PaymentMethod) => {
+  const handleRecordPayment = async (amount: number, method: PaymentMethod, proofFileUrl?: string, chequeNumber?: string) => {
     if (!order) return
     try {
-      const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method })
+      const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method, proofFileUrl, chequeNumber })
       setOrder(updated)
       setRecordPaymentOpen(false)
       toast.success(`LKR ${amount.toLocaleString()} recorded`)
     } catch {
       toast.error("Couldn't record payment")
+    }
+  }
+
+  const handleUseAdvance = async (amount: number) => {
+    if (!order) return
+    try {
+      const updated = await orderService.useAdvance(order.id, amount)
+      setOrder(updated)
+      if (order.customerId) {
+        customerService.getCustomerBalance(order.customerId).then(setCustomerBalance).catch(() => {})
+      }
+      toast.success(`LKR ${amount.toLocaleString()} applied from advance`)
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't use advance")
     }
   }
 
@@ -319,7 +335,11 @@ export default function OrderDetailPage() {
           <OrderDeliveryTab order={order} orderCustomer={orderCustomer} orderDriver={orderDriver} />
         )}
         {activeTab === 'payments' && (
-          <OrderPaymentsTab order={order} />
+          <OrderPaymentsTab
+            order={order}
+            customerAdvanceBalance={customerBalance?.advanceBalance ?? 0}
+            onUseAdvance={handleUseAdvance}
+          />
         )}
       </div>
 
@@ -341,7 +361,9 @@ export default function OrderDetailPage() {
           open={recordPaymentOpen}
           onOpenChange={setRecordPaymentOpen}
           order={order}
+          customerAdvanceBalance={customerBalance?.advanceBalance ?? 0}
           onRecordPayment={handleRecordPayment}
+          onUseAdvance={handleUseAdvance}
         />
       )}
 

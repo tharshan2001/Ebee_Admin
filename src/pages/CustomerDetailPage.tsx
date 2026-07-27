@@ -1,20 +1,26 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { FileText, Wallet, Pencil, Clock, MapPin, Phone, Mail, ShoppingBag } from 'lucide-react'
+import { FileText, Wallet, Pencil, Clock, MapPin, Phone, Mail, ShoppingBag, History, Loader2 } from 'lucide-react'
 import { ChevronRightIcon, UserIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-import { customerService, type CustomerResponse } from '../services'
+import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services'
 
 function buildTabs() {
   return [
     { key: 'basic', label: 'Metadata', icon: FileText },
     { key: 'financial', label: 'Financial', icon: Wallet },
+    { key: 'advance', label: 'Advance', icon: History },
   ]
 }
+
+const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export default function CustomerDetailPage() {
   const navigate = useNavigate()
@@ -23,6 +29,13 @@ export default function CustomerDetailPage() {
   const [loading, setLoading] = useState(true)
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') || 'basic'
+  const [balance, setBalance] = useState<CustomerBalanceResponse | null>(null)
+  const [advanceHistory, setAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [showAdjust, setShowAdjust] = useState(false)
+  const [adjustAmount, setAdjustAmount] = useState('')
+  const [adjustDescription, setAdjustDescription] = useState('')
+  const [adjusting, setAdjusting] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -35,6 +48,48 @@ export default function CustomerDetailPage() {
       })
       .finally(() => setLoading(false))
   }, [id, navigate])
+
+  useEffect(() => {
+    if (!id || activeTab !== 'advance') return
+    setHistoryLoading(true)
+    Promise.all([
+      customerService.getCustomerBalance(id),
+      customerService.getAdvanceHistory(id),
+    ])
+      .then(([bal, hist]) => {
+        setBalance(bal)
+        setAdvanceHistory(hist.content)
+      })
+      .catch(() => toast.error("Couldn't load advance info"))
+      .finally(() => setHistoryLoading(false))
+  }, [id, activeTab])
+
+  const handleAdjustAdvance = async () => {
+    if (!id || !adjustAmount || !adjustDescription.trim()) return
+    const amount = parseFloat(adjustAmount)
+    if (isNaN(amount) || amount === 0) {
+      toast.error('Enter a valid amount')
+      return
+    }
+    setAdjusting(true)
+    try {
+      await customerService.adjustAdvance(id, amount, adjustDescription.trim())
+      toast.success('Advance balance adjusted')
+      setShowAdjust(false)
+      setAdjustAmount('')
+      setAdjustDescription('')
+      const [bal, hist] = await Promise.all([
+        customerService.getCustomerBalance(id),
+        customerService.getAdvanceHistory(id),
+      ])
+      setBalance(bal)
+      setAdvanceHistory(hist.content)
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't adjust advance")
+    } finally {
+      setAdjusting(false)
+    }
+  }
 
   const tabs = buildTabs()
 
@@ -191,10 +246,116 @@ export default function CustomerDetailPage() {
               <dd className={cn('text-sm font-semibold tabular-nums', customer.outstandingBalance > 0 ? 'text-destructive' : 'text-foreground')}>
                 LKR {customer.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Advance Balance</dt>
+              <dd className="text-sm font-semibold tabular-nums text-brand-green-deep">
+                LKR {(balance?.advanceBalance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </dd>
+              <dt className="text-sm font-medium text-muted-foreground self-center">Net Balance</dt>
+              <dd className={cn('text-sm font-semibold tabular-nums', ((balance?.advanceBalance ?? 0) - (balance?.outstandingBalance ?? 0)) >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
+                LKR {((balance?.advanceBalance ?? 0) - (balance?.outstandingBalance ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {((balance?.advanceBalance ?? 0) - (balance?.outstandingBalance ?? 0)) > 0 ? ' (credit)' : ((balance?.advanceBalance ?? 0) - (balance?.outstandingBalance ?? 0)) < 0 ? ' (due)' : ''}
+              </dd>
             </dl>
           </div>
         )}
+
+        {/* Advance */}
+        {activeTab === 'advance' && (
+          <div className="flex-1 overflow-y-auto pb-4">
+            {historyLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <>
+                <div className="px-5 py-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Advance Balance</p>
+                      <p className={cn('text-2xl font-bold tabular-nums', (balance?.advanceBalance ?? 0) > 0 ? 'text-brand-green-deep' : 'text-muted-foreground')}>
+                        LKR {(balance?.advanceBalance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                    <Button size="sm" onClick={() => setShowAdjust(true)}>
+                      Adjust
+                    </Button>
+                  </div>
+                </div>
+                <hr className="border-border mx-5" />
+                <div className="px-5 py-4">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <History className="h-3 w-3" /> Transaction History
+                  </p>
+                  {advanceHistory.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">No advance transactions yet</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {advanceHistory.map(tx => (
+                        <div key={tx.id} className="flex items-start justify-between p-3 rounded-lg border">
+                          <div className="space-y-0.5">
+                            <p className="text-sm font-medium">{tx.description}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(tx.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
+                              {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">Bal: {formatCurrency(tx.balanceAfter)}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* Adjust Advance Dialog */}
+      <Dialog open={showAdjust} onOpenChange={setShowAdjust}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Adjust Advance Balance</DialogTitle>
+            <DialogDescription>
+              {customer.firstName} {customer.lastName} — Current: {formatCurrency(balance?.advanceBalance ?? 0)}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="adjust-amount">Amount</Label>
+              <Input
+                id="adjust-amount"
+                type="number"
+                step="0.01"
+                value={adjustAmount}
+                onChange={e => setAdjustAmount(e.target.value)}
+                placeholder="Positive adds, negative deducts"
+              />
+              <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="adjust-description">Description</Label>
+              <Input
+                id="adjust-description"
+                value={adjustDescription}
+                onChange={e => setAdjustDescription(e.target.value)}
+                placeholder="Reason for adjustment"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAdjust(false)}>Cancel</Button>
+            <Button onClick={handleAdjustAdvance} disabled={adjusting || !adjustAmount || !adjustDescription.trim()}>
+              {adjusting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

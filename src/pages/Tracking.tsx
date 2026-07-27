@@ -13,14 +13,9 @@ import {
 import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
 const MIN_MOVEMENT_THRESHOLD = 0.00001;
-const BEARING_DELTA_GUARD = 15;
 const MIN_ANIM_DURATION = 300;
 const MAX_ANIM_DURATION = 1200;
 const MAX_COORD_BUFFER = 2;
-
-function shortestAngleDifference(current: number, target: number): number {
-  return ((target - current + 540) % 360) - 180;
-}
 
 function calculateBearing(
   lat1: number,
@@ -84,18 +79,11 @@ function useVehicleAnimation(
 
       if (existing) {
         if (movement > MIN_MOVEMENT_THRESHOLD) {
-          const bearingFromDelta = calculateBearing(prevLat, prevLng, loc.latitude, loc.longitude);
           const lastTime = lastGpsUpdateRef.current.get(loc.driverId) ?? now;
           const timeDelta = Math.max(now - lastTime, 50);
           const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
 
-          let newHeading = bearingFromDelta;
-          if (loc.bearing !== null && loc.bearing !== undefined) {
-            const bearingDelta = Math.abs(shortestAngleDifference(existing.currentHeading, loc.bearing));
-            if (bearingDelta <= BEARING_DELTA_GUARD) {
-              newHeading = loc.bearing;
-            }
-          }
+          const newHeading = loc.bearing ?? calculateBearing(prevLat, prevLng, loc.latitude, loc.longitude);
 
           const newLeg: CoordLeg = {
             targetLat: loc.latitude,
@@ -170,9 +158,6 @@ function useVehicleAnimation(
 
         state.currentLat = state.legStartLat + (leg.targetLat - state.legStartLat) * easedProgress;
         state.currentLng = state.legStartLng + (leg.targetLng - state.legStartLng) * easedProgress;
-
-        const headingDiff = shortestAngleDifference(state.currentHeading, leg.targetHeading);
-        state.currentHeading = (state.currentHeading + headingDiff * 0.15 + 360) % 360;
 
         if (progress >= 1) {
           state.currentLat = leg.targetLat;
@@ -491,14 +476,7 @@ export default function Tracking() {
                       marginTop: -64,
                     }}
                   >
-                    <div
-                      className="relative"
-                      style={{
-                        transform: `rotate(${-vehicle.currentHeading}deg)`,
-                        transformOrigin: 'center center',
-                        transition: 'transform 0.15s ease-out',
-                      }}
-                    >
+                    <div className="relative">
                       <TruckMarker3D size={128} perspective={viewMode === 'chase3d' ? 'back' : undefined} />
                     </div>
                   </div>

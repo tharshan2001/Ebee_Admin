@@ -236,38 +236,53 @@ function CameraController({
   flyTarget,
   cameraMode,
   chaseTarget,
-  selectedDriver,
+  selectedDriverId,
 }: {
   flyTarget: { latitude: number; longitude: number } | null;
   cameraMode: CameraMode;
   chaseTarget: { lat: number; lng: number; heading: number } | null;
-  selectedDriver: boolean;
+  selectedDriverId: string | null;
 }) {
   const { map, isLoaded } = useMap();
-  const lastChasePosRef = useRef<{ lat: number; lng: number } | null>(null);
   const isUserInteractingRef = useRef(false);
+  const interactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastChasedDriverIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!map || !isLoaded) return;
-    const onStart = () => { isUserInteractingRef.current = true; };
-    const onEnd = () => { isUserInteractingRef.current = false; };
-    map.on('mousedown', onStart);
-    map.on('touchstart', onStart);
+
+    const markInteracting = () => {
+      isUserInteractingRef.current = true;
+      if (interactionTimeoutRef.current) clearTimeout(interactionTimeoutRef.current);
+    };
+    const onEnd = () => {
+      isUserInteractingRef.current = false;
+    };
+    const onWheel = () => {
+      markInteracting();
+      interactionTimeoutRef.current = setTimeout(() => {
+        isUserInteractingRef.current = false;
+      }, 300);
+    };
+
+    map.on('mousedown', markInteracting);
+    map.on('touchstart', markInteracting);
     map.on('mouseup', onEnd);
     map.on('touchend', onEnd);
-    map.on('wheel', onStart);
+    map.on('wheel', onWheel);
+
     return () => {
-      map.off('mousedown', onStart);
-      map.off('touchstart', onStart);
+      map.off('mousedown', markInteracting);
+      map.off('touchstart', markInteracting);
       map.off('mouseup', onEnd);
       map.off('touchend', onEnd);
-      map.off('wheel', onStart);
+      map.off('wheel', onWheel);
+      if (interactionTimeoutRef.current) clearTimeout(interactionTimeoutRef.current);
     };
   }, [map, isLoaded]);
 
   useEffect(() => {
-    if (!map || !isLoaded) return;
-    if (cameraMode !== 'top') return;
+    if (!map || !isLoaded || cameraMode !== 'top') return;
 
     if (flyTarget) {
       map.easeTo({
@@ -292,44 +307,33 @@ function CameraController({
         });
       }
     }
-  }, [flyTarget, cameraMode, map]);
+  }, [flyTarget, cameraMode, map, isLoaded]);
 
   useEffect(() => {
     if (!map || !isLoaded) return;
-    if (cameraMode !== 'chase' || !chaseTarget || !selectedDriver) return;
 
+    if (cameraMode !== 'chase' || !chaseTarget || !selectedDriverId) {
+      lastChasedDriverIdRef.current = null;
+      return;
+    }
     if (isUserInteractingRef.current) return;
 
-    const center: [number, number] = [chaseTarget.lng, chaseTarget.lat];
     const bearing = CHASE_VIEW_CONFIG.followBearing ? chaseTarget.heading : map.getBearing();
+    const isNewTarget = lastChasedDriverIdRef.current !== selectedDriverId;
+    lastChasedDriverIdRef.current = selectedDriverId;
 
-    const movement = lastChasePosRef.current
-      ? Math.hypot(
-          chaseTarget.lat - lastChasePosRef.current.lat,
-          chaseTarget.lng - lastChasePosRef.current.lng
-        )
-      : Infinity;
+    // Uber/PickMe style: smooth gentle easing, longer duration for continuous feel
+    const duration = isNewTarget ? 800 : 1500; // Initial 800ms, then gentle 1500ms follows
 
-    const shouldAnimate = movement > 0.000005;
-
-    if (shouldAnimate) {
-      map.easeTo({
-        center,
-        bearing,
-        pitch: CHASE_VIEW_CONFIG.pitch,
-        zoom: CHASE_VIEW_CONFIG.zoom,
-        duration: 300,
-        essential: true,
-      });
-      lastChasePosRef.current = { lat: chaseTarget.lat, lng: chaseTarget.lng };
-    }
-  }, [chaseTarget, cameraMode, selectedDriver, map]);
-
-  useEffect(() => {
-    if (cameraMode !== 'chase') {
-      lastChasePosRef.current = null;
-    }
-  }, [cameraMode]);
+    map.easeTo({
+      center: [chaseTarget.lng, chaseTarget.lat],
+      bearing,
+      pitch: CHASE_VIEW_CONFIG.pitch,
+      zoom: CHASE_VIEW_CONFIG.zoom,
+      duration,
+      essential: true,
+    });
+  }, [chaseTarget, cameraMode, selectedDriverId, map, isLoaded]);
 
   return null;
 }
@@ -351,6 +355,18 @@ export default function Tracking() {
   const allLocations = useMemo(() => locations, [locations]);
 
   const animatedVehicles = useVehicleAnimation(allLocations);
+
+  // Auto-select first driver when locations become available
+  useEffect(() => {
+    if (!selectedDriverId && locations.length > 0) {
+      const firstDriver = locations[0];
+      const state = animatedVehicles.get(firstDriver.driverId);
+      if (state) {
+        setFlyTarget({ latitude: state.currentLat, longitude: state.currentLng });
+        setSelectedDriverId(firstDriver.driverId);
+      }
+    }
+  }, [locations, selectedDriverId, animatedVehicles]);
 
   const selectedDriver = useMemo(
     () => selectedDriverId ? animatedVehicles.get(selectedDriverId) || null : null,
@@ -460,7 +476,7 @@ export default function Tracking() {
               flyTarget={flyTarget}
               cameraMode={cameraMode}
               chaseTarget={chaseTarget}
-              selectedDriver={!!selectedDriver}
+              selectedDriverId={selectedDriverId}
             />
 
             {Array.from(animatedVehicles.values()).map((vehicle) => (

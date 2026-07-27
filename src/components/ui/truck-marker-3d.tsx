@@ -35,7 +35,7 @@ const CAMERA_PRESETS: Record<
     frustum: 2.6,
   },
   back: {
-    position: [0, 2.2, 6.2],
+    position: [6, 2.5, 0],
     frustum: 2.6,
   },
 };
@@ -378,27 +378,8 @@ export function TruckMarker3D({
   size = 72,
   perspective,
 }: TruckMarker3DProps) {
-  const { map } = useMap();
-  const [resolvedPerspective, setResolvedPerspective] = useState<TruckPerspective>(
-    perspective ?? "iso"
-  );
+  const resolvedPerspective = perspective ?? "top";
   const [imageUrl, setImageUrl] = useState<string>("");
-
-  useEffect(() => {
-    if (!map) return;
-    const updatePerspective = () => {
-      const pitch = map.getPitch();
-      const next = perspective ?? pickPerspectiveFromPitch(pitch);
-      setResolvedPerspective((prev) => (prev === next ? prev : next));
-    };
-    updatePerspective();
-    map.on("pitch", updatePerspective);
-    map.on("move", updatePerspective);
-    return () => {
-      map.off("pitch", updatePerspective);
-      map.off("move", updatePerspective);
-    };
-  }, [map, perspective]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

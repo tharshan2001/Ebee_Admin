@@ -22,8 +22,8 @@ import { XIcon, MinusIcon, PlusIcon } from '@animateicons/react/lucide';
 import { cn } from "@/lib/utils";
 
 const defaultStyles = {
-  dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-  light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+  dark: "https://demotiles.maplibre.org/style-dark.json",
+  light: "https://demotiles.maplibre.org/style.json",
 };
 
 // A tile-less, dependency-free style with a transparent background. Use it for
@@ -321,8 +321,12 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     map.on("styledata", styleDataHandler);
     map.on("move", handleMove);
     map.on("styleimagemissing", (e) => {
-      const missingId = e.imageId;
-      if (map.hasImage(missingId)) return;
+      const missingId = (e as { imageId?: string }).imageId;
+      if (!missingId) return;
+      if (map.hasImage(missingId)) {
+        const img = map.getImage(missingId);
+        if (img && img.data && img.width > 0 && img.height > 0) return;
+      }
       const size = 20;
       const canvas = document.createElement("canvas");
       canvas.width = size;

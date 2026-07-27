@@ -23,7 +23,7 @@ interface DriverTrackerMapProps {
   zoom?: number;
 }
 
-function FollowTruck({ lng, lat }: { lng: number; lat: number }) {
+function FollowTruck({ lng, lat, heading }: { lng: number; lat: number; heading: number }) {
   const { map, isLoaded } = useMap();
   const hasCentered = useRef(false);
 
@@ -31,42 +31,90 @@ function FollowTruck({ lng, lat }: { lng: number; lat: number }) {
     if (!isLoaded || !map) return;
     map.easeTo({
       center: [lng, lat],
-      duration: hasCentered.current ? 900 : 0,
-      zoom: hasCentered.current ? map.getZoom() : 15,
+      bearing: -heading,
+      pitch: 60,
+      duration: hasCentered.current ? 500 : 0,
+      zoom: hasCentered.current ? map.getZoom() : 16,
     });
     hasCentered.current = true;
-  }, [map, isLoaded, lng, lat]);
+  }, [map, isLoaded, lng, lat, heading]);
 
   return null;
 }
 
 function useSimulatedFeed(active: boolean, onFix: (fix: LocationFix) => void) {
+  const onFixRef = useRef(onFix);
+  onFixRef.current = onFix;
+
   useEffect(() => {
     if (!active) return;
-    const baseLat = 6.9271;
-    const baseLng = 79.8612;
-    const N = 40;
-    let i = 0;
+
+    const route = [
+      { lat: 6.9271, lng: 79.8612 },
+      { lat: 6.9280, lng: 79.8620 },
+      { lat: 6.9295, lng: 79.8635 },
+      { lat: 6.9310, lng: 79.8650 },
+      { lat: 6.9320, lng: 79.8665 },
+      { lat: 6.9325, lng: 79.8680 },
+      { lat: 6.9320, lng: 79.8695 },
+      { lat: 6.9310, lng: 79.8710 },
+      { lat: 6.9295, lng: 79.8720 },
+      { lat: 6.9280, lng: 79.8725 },
+      { lat: 6.9265, lng: 79.8720 },
+      { lat: 6.9250, lng: 79.8710 },
+      { lat: 6.9240, lng: 79.8695 },
+      { lat: 6.9235, lng: 79.8680 },
+      { lat: 6.9240, lng: 79.8665 },
+      { lat: 6.9250, lng: 79.8650 },
+      { lat: 6.9260, lng: 79.8635 },
+    ];
+
+    let routeIndex = 0;
+    let progress = 0;
+    const segmentDuration = 3000;
+    let lastTime = Date.now();
+
     const tick = () => {
-      const a = (i / N) * Math.PI * 2;
-      const r = 0.003 + Math.sin(a * 3) * 0.0008;
-      onFix({
-        lat: baseLat + Math.sin(a) * r,
-        lng: baseLng + Math.cos(a) * r * 1.4,
-        timestamp: Date.now(),
+      const now = Date.now();
+      const dt = now - lastTime;
+      lastTime = now;
+
+      progress += dt / segmentDuration;
+
+      if (progress >= 1) {
+        progress = 0;
+        routeIndex = (routeIndex + 1) % route.length;
+      }
+
+      const from = route[routeIndex];
+      const to = route[(routeIndex + 1) % route.length];
+
+      const lat = from.lat + (to.lat - from.lat) * progress;
+      const lng = from.lng + (to.lng - from.lng) * progress;
+
+      const dLat = to.lat - from.lat;
+      const dLng = to.lng - from.lng;
+      const distance = Math.sqrt(dLat * dLat + dLng * dLng);
+      const speedKmh = (distance * 111320 * 3600) / segmentDuration;
+
+      onFixRef.current({
+        lat,
+        lng,
+        timestamp: now,
       });
-      i++;
     };
+
+    const intervalId = setInterval(tick, 500);
     tick();
-    const id = setInterval(tick, 2000);
-    return () => clearInterval(id);
-  }, [active, onFix]);
+
+    return () => clearInterval(intervalId);
+  }, [active]);
 }
 
 export function DriverTrackerMap({
   driverName,
   wsUrl,
-  simulate = false,
+  simulate = true,
   initialCenter = [79.8612, 6.9271],
   zoom = 15,
 }: DriverTrackerMapProps) {
@@ -98,19 +146,10 @@ export function DriverTrackerMap({
 
         {position && (
           <>
-            <FollowTruck lng={position.lng} lat={position.lat} />
+            <FollowTruck lng={position.lng} lat={position.lat} heading={heading} />
             <MapMarker longitude={position.lng} latitude={position.lat}>
               <MarkerContent>
-                <div
-                  style={{
-                    width: 128,
-                    height: 128,
-                    transform: `rotate(${heading}deg)`,
-                    transition: 'transform 0.1s linear',
-                  }}
-                >
-                  <TruckMarker3D size={128} />
-                </div>
+                <TruckMarker3D size={64} perspective="back" />
               </MarkerContent>
               <MarkerPopup>
                 <div className="space-y-1 text-sm">
@@ -126,12 +165,17 @@ export function DriverTrackerMap({
         )}
       </Map>
 
-      <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium shadow backdrop-blur">
-        <span
-          className={`size-2 rounded-full ${isLive ? "bg-[#FF5A1F]" : "bg-muted-foreground"}`}
-        />
-        {isLive ? "Live" : "Offline"}
-        {isLive && <Badge variant="secondary">{speedKmh.toFixed(0)} km/h</Badge>}
+      <div className="absolute top-3 left-3 flex flex-col gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium shadow backdrop-blur">
+        <div className="flex items-center gap-2">
+          <span
+            className={`size-2 rounded-full ${isLive ? "bg-[#FF5A1F]" : "bg-muted-foreground"}`}
+          />
+          {isLive ? "Live" : "Offline"}
+          {isLive && <Badge variant="secondary">{speedKmh.toFixed(0)} km/h</Badge>}
+        </div>
+        <div className="font-mono text-[10px] text-muted-foreground">
+          H: {heading.toFixed(0)}°
+        </div>
       </div>
     </Card>
   );

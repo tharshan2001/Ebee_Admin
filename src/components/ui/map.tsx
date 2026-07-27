@@ -320,6 +320,22 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     map.on("load", loadHandler);
     map.on("styledata", styleDataHandler);
     map.on("move", handleMove);
+    map.on("styleimagemissing", (e) => {
+      const missingId = e.imageId;
+      if (map.hasImage(missingId)) return;
+      const size = 20;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#888888";
+      ctx.fill();
+      const imageData = ctx.getImageData(0, 0, size, size);
+      map.addImage(missingId, { data: imageData, width: size, height: size }, { pixelRatio: 1 });
+    });
     setMapInstance(map);
 
     return () => {

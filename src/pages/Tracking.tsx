@@ -320,8 +320,6 @@ function CameraController({
       map.jumpTo({
         center: [lng, lat],
         bearing,
-        pitch: CHASE_VIEW_CONFIG.pitch,
-        zoom: CHASE_VIEW_CONFIG.zoom,
       });
     }
   }, [cameraMode, selectedDriverId, map, isLoaded, selectedDriverLat, selectedDriverLng, selectedDriverHeading]);

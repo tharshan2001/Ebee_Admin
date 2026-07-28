@@ -661,7 +661,6 @@ function MarkerPopup({
 
   const popup = useMemo(() => {
     const popupInstance = new MapLibreGL.Popup({
-      offset: 16,
       ...popupOptions,
       closeButton: false,
     })

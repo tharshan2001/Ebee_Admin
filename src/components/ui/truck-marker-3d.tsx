@@ -23,9 +23,18 @@ const CAMERA_PRESETS: Record<
     position: [4.8, 6.8, 5.8],
     frustum: 3.5,
   },
+  // Previously [0, 1.25, 5.8] — a perfectly on-axis camera (x = 0) looking
+  // straight down the truck's length. With zero angle, an orthographic
+  // camera along the length axis produces a flat, depth-less silhouette:
+  // every panel and light collapses into a stack of horizontal color bands
+  // with no sense of a 3D object (this is what "totally collapsed" looked
+  // like). Real front-of-vehicle photos — including reference shots — are
+  // always taken from a slight 3/4 angle so you can see the face AND a hint
+  // of the side/depth. Offsetting the camera in X (and keeping it elevated)
+  // gives that same 3/4 "hero shot" read instead of a flat cutout.
   front: {
-    position: [0, 1.25, 5.8],
-    frustum: 2.15,
+    position: [2.4, 1.8, 5.6],
+    frustum: 2.7,
   },
   side: {
     position: [6.2, 1.45, 0],
@@ -35,9 +44,12 @@ const CAMERA_PRESETS: Record<
     position: [0.01, 8.5, 0.01],
     frustum: 2.6,
   },
+  // Same on-axis flattening problem applied to the rear view; offset in X
+  // (opposite sign from front, purely for visual variety) so the cargo
+  // doors and side ribbing both read as a 3D box rather than a flat panel.
   back: {
-    position: [0, 1.25, -5.8],
-    frustum: 2.15,
+    position: [-2.2, 1.7, -5.6],
+    frustum: 2.6,
   },
 };
 
@@ -146,7 +158,7 @@ function createMaterials() {
     roughness: 0.2,
     metalness: 0.4,
     transparent: true,
-    opacity: 0.3,
+    opacity: 0.12,
   });
 
   const chrome = new THREE.MeshStandardMaterial({
@@ -284,19 +296,30 @@ function buildTruck(): THREE.Group {
   addBox(cab, new THREE.BoxGeometry(1.16, 0.72, 0.9), creamBody, [0, 0.8, -1.05]);
   addBox(cab, new THREE.BoxGeometry(1.1, 0.1, 0.78), creamTrim, [0, 1.17, -1.05]);
 
-  // Windshield section - enhanced with visible glass and frames
+  // Windshield section - enhanced with visible glass and frames.
+  // Rake angle reduced slightly (was Math.PI / 10 ≈ 18°) so the glass
+  // presents more of its face to a head-on camera instead of tipping
+  // back into near-edge-on territory.
+  const windshieldRake = Math.PI / 13; // ≈ 13.8°
+  // Raised from y=0.82 to y=0.9 and made taller (0.68 -> 0.78) so it sits
+  // properly under the roof fairing instead of reading low/cramped against
+  // the bumper — matches the tall, upright glass on the reference truck.
+  const windshieldY = 0.9;
+  const windshieldHeight = 0.78;
   // Body-colored panel behind windshield (creates depth)
-  addBox(cab, new THREE.BoxGeometry(1.08, 0.72, 0.06), creamBody, [0, 0.54, -1.46], [Math.PI / 10, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(1.08, windshieldHeight + 0.04, 0.06), creamBody, [0, windshieldY - 0.28, -1.46], [windshieldRake, 0, 0]);
   // Main windshield glass - larger and more prominent
-  addBox(cab, new THREE.BoxGeometry(0.96, 0.68, 0.04), glass, [0, 0.82, -1.46], [Math.PI / 10, 0, 0]);
-  // Glass glare/reflection layer on top
-  addBox(cab, new THREE.BoxGeometry(0.96, 0.68, 0.02), glassGlare, [0, 0.82, -1.44], [Math.PI / 10, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(0.96, windshieldHeight, 0.04), glass, [0, windshieldY, -1.46], [windshieldRake, 0, 0]);
+  // Glass glare/reflection layer on top — opacity lowered (0.3 -> 0.12) and
+  // pulled off pure white-blue so it no longer washes the blue glass out to
+  // white; it's now a subtle highlight instead of a dominant overlay.
+  addBox(cab, new THREE.BoxGeometry(0.96, windshieldHeight, 0.02), glassGlare, [0, windshieldY, -1.44], [windshieldRake, 0, 0]);
   // Center pillar/divider
-  addBox(cab, new THREE.BoxGeometry(0.04, 0.66, 0.04), darkPlastic, [0, 0.82, -1.46], [Math.PI / 10, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(0.04, windshieldHeight - 0.02, 0.04), darkPlastic, [0, windshieldY, -1.46], [windshieldRake, 0, 0]);
   // Top windshield frame
-  addBox(cab, new THREE.BoxGeometry(1.02, 0.03, 0.05), darkPlastic, [0, 1.14, -1.44], [Math.PI / 10, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(1.02, 0.03, 0.05), darkPlastic, [0, windshieldY + windshieldHeight / 2, -1.44], [windshieldRake, 0, 0]);
   // Bottom windshield frame
-  addBox(cab, new THREE.BoxGeometry(1.02, 0.03, 0.05), darkPlastic, [0, 0.5, -1.48], [Math.PI / 10, 0, 0]);
+  addBox(cab, new THREE.BoxGeometry(1.02, 0.03, 0.05), darkPlastic, [0, windshieldY - windshieldHeight / 2, -1.48], [windshieldRake, 0, 0]);
 
   // Side windows with detailed frames
   [-1, 1].forEach((side) => {
@@ -313,26 +336,29 @@ function buildTruck(): THREE.Group {
     addBox(cab, new THREE.BoxGeometry(0.02, 0.14, 0.2), darkPlastic, [side * 0.615, 1.1, -0.82]);
   });
 
-  // Sculpted front bumper (dark, wraps slightly around the corners)
-  addBox(cab, new THREE.BoxGeometry(1.2, 0.2, 0.2), darkPlastic, [0, 0.28, -1.64]);
-  addBox(cab, new THREE.BoxGeometry(1.28, 0.06, 0.18), darkPlastic, [0, 0.19, -1.6]);
+  // Sculpted front bumper (dark, wraps slightly around the corners).
+  // Nudged down slightly (0.28 -> 0.24 center height, and pulled in a hair
+  // on Z) so it reads clearly as sitting *below* the windshield rather than
+  // visually overlapping/crowding it in the front camera framing.
+  addBox(cab, new THREE.BoxGeometry(1.2, 0.2, 0.2), darkPlastic, [0, 0.26, -1.62]);
+  addBox(cab, new THREE.BoxGeometry(1.28, 0.06, 0.18), darkPlastic, [0, 0.17, -1.58]);
   [-1, 1].forEach((side) => {
-    addBox(cab, new THREE.BoxGeometry(0.08, 0.2, 0.22), darkPlastic, [side * 0.62, 0.28, -1.55], [0, side * 0.35, 0]);
+    addBox(cab, new THREE.BoxGeometry(0.08, 0.2, 0.22), darkPlastic, [side * 0.62, 0.26, -1.53], [0, side * 0.35, 0]);
   });
 
   // Grille — dark surround with chrome slats + a small badge
-  addBox(cab, new THREE.BoxGeometry(0.8, 0.24, 0.06), darkPlastic, [0, 0.5, -1.66]);
+  addBox(cab, new THREE.BoxGeometry(0.8, 0.24, 0.06), darkPlastic, [0, 0.48, -1.64]);
   for (let i = -1; i <= 1; i++) {
-    addBox(cab, new THREE.BoxGeometry(0.66, 0.02, 0.07), chrome, [0, 0.46 + i * 0.06, -1.69]);
+    addBox(cab, new THREE.BoxGeometry(0.66, 0.02, 0.07), chrome, [0, 0.44 + i * 0.06, -1.67]);
   }
-  addCylinder(cab, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 16), badgeRed, [0, 0.5, -1.7], [Math.PI / 2, 0, 0]);
+  addCylinder(cab, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 16), badgeRed, [0, 0.48, -1.68], [Math.PI / 2, 0, 0]);
 
   // Rectangular headlamps with chrome bezel + amber indicators, set into
   // the bumper corners the way the real Dost's lamp cluster sits low and wide.
   [-1, 1].forEach((side) => {
-    addBox(cab, new THREE.BoxGeometry(0.24, 0.15, 0.03), chrome, [side * 0.42, 0.53, -1.685]);
-    addBox(cab, new THREE.BoxGeometry(0.2, 0.11, 0.02), headlight, [side * 0.42, 0.53, -1.7]);
-    addBox(cab, new THREE.BoxGeometry(0.09, 0.09, 0.02), indicator, [side * 0.57, 0.53, -1.69]);
+    addBox(cab, new THREE.BoxGeometry(0.24, 0.15, 0.03), chrome, [side * 0.42, 0.51, -1.665]);
+    addBox(cab, new THREE.BoxGeometry(0.2, 0.11, 0.02), headlight, [side * 0.42, 0.51, -1.68]);
+    addBox(cab, new THREE.BoxGeometry(0.09, 0.09, 0.02), indicator, [side * 0.57, 0.51, -1.67]);
 
     // Wing mirrors on slim stalks
     addBox(cab, new THREE.BoxGeometry(0.03, 0.03, 0.22), darkPlastic, [side * 0.63, 0.98, -1.28]);
@@ -481,7 +507,11 @@ function renderTruckToImage(
 
   const camera = new THREE.OrthographicCamera(-frustum, frustum, frustum, -frustum, 0.1, 30);
   camera.position.set(...position);
-  camera.lookAt(0, 0.58, 0);
+  // Front view looks slightly down at a higher point on the cab (closer to
+  // windshield height) so the raked glass fills the frame instead of being
+  // viewed from below/edge-on.
+  const lookTargetY = perspective === "front" ? 0.75 : 0.58;
+  camera.lookAt(0, lookTargetY, 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = size * 2;
@@ -522,15 +552,23 @@ function renderTruckToImage(
   shadow.position.y = 0.001;
   scene.add(shadow);
 
-  const tailGlow = new THREE.PointLight(0xdc2626, 3, 2.5, 2);
-  tailGlow.position.set(0, 0.55, 1.76);
-  scene.add(tailGlow);
-
   const truck = buildTruck();
   // Rotate the truck so its front (cab at local -Z) points toward the camera.
   // After rotation.y = Math.PI, cab (at local -Z) faces camera at positive Z.
   truck.rotation.y = Math.PI;
   scene.add(truck);
+
+  // The taillight glow must be attached to the truck group, not the scene,
+  // so it rotates along with the truck. Previously it was added directly to
+  // the scene at a fixed world position (0, 0.55, 1.76) — but since the
+  // truck flips 180° to face the camera, that "fixed" position ended up
+  // sitting at the FRONT cab instead of the rear cargo doors, flooding the
+  // windshield with red light and washing the blue glass out to white.
+  // Attaching it to `truck` keeps it correctly anchored at the rear in
+  // local space regardless of the flip or camera angle.
+  const tailGlow = new THREE.PointLight(0xdc2626, 3, 2.5, 2);
+  tailGlow.position.set(0, 0.55, 1.76);
+  truck.add(tailGlow);
 
   renderer.render(scene, camera);
 

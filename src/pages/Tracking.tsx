@@ -15,7 +15,9 @@ import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 const MIN_SPEED_THRESHOLD_KMH = 1.0;
 const MIN_HEADING_CHANGE_DEGREES = 5.0;
 const POSITION_SMOOTHING_MOVING = 0.15;
+const POSITION_SMOOTHING_STATIONARY = 0.02;
 const HEADING_SMOOTHING_MOVING = 0.15;
+const HEADING_SMOOTHING_STATIONARY = 0.02;
 const DEFAULT_INTERPOLATION_INTERVAL_MS = 1000;
 const MIN_INTERPOLATION_INTERVAL_MS = 500;
 const MAX_INTERPOLATION_INTERVAL_MS = 5000;
@@ -268,7 +270,6 @@ function CameraController({
 
     const lat = selectedDriverLat;
     const lng = selectedDriverLng;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- heading only used for initial fly-to, not continuous tracking
     const bearing = selectedDriverHeading ?? 0;
 
     const isNewTarget = lastPositionRef.current === null;
@@ -287,10 +288,10 @@ function CameraController({
       map.stop();
       map.jumpTo({
         center: [lng, lat],
+        bearing,
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- heading only used for initial fly-to
-  }, [cameraMode, selectedDriverId, map, isLoaded, selectedDriverLat, selectedDriverLng]);
+  }, [cameraMode, selectedDriverId, map, isLoaded, selectedDriverLat, selectedDriverLng, selectedDriverHeading]);
 
   return null;
 }

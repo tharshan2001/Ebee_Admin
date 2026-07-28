@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useDriverTracking, type DriverLocationUpdate } from '@/hooks/useDriverTracking';
 import { cn } from '@/lib/utils';
+import { RotateCw } from 'lucide-react';
 import {
   Map as MapContainer,
   MapMarker,
@@ -302,6 +303,7 @@ export default function Tracking() {
   const [viewMode, setViewMode] = useState<ViewMode>('chase3d');
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [showFrontView, setShowFrontView] = useState(false);
   const mapRef = useRef<MapRef>(null);
 
   const tileStyle: TileStyle =
@@ -352,6 +354,17 @@ export default function Tracking() {
       setFlyTarget(null);
     }
   }, [selectedDriver, animatedVehicles]);
+
+  // Determine the perspective based on view mode and front view toggle
+  const getTruckPerspective = useCallback(() => {
+    if (showFrontView) {
+      return 'front';
+    }
+    if (viewMode === 'chase3d') {
+      return 'back';
+    }
+    return undefined;
+  }, [showFrontView, viewMode]);
 
   return (
     <div className="flex flex-col h-full">
@@ -424,6 +437,18 @@ export default function Tracking() {
             }
           >
             <MapControls showZoom showCompass />
+            <button
+              onClick={() => setShowFrontView(v => !v)}
+              className={cn(
+                "absolute z-10 border bg-background/90 backdrop-blur-sm rounded-md p-2 shadow-sm",
+                "hover:bg-accent transition-colors cursor-pointer",
+                "top-4 right-2",
+                showFrontView && "bg-blue-100 border-blue-300"
+              )}
+              title={showFrontView ? "Show back view" : "Show front view"}
+            >
+              <RotateCw className={cn("size-4", showFrontView && "text-blue-600")} />
+            </button>
             <CameraController
               flyTarget={flyTarget}
               cameraMode={cameraMode}
@@ -461,7 +486,11 @@ export default function Tracking() {
                         transition: 'transform 0.1s linear',
                       }}
                     >
-                      <TruckMarker3D size={128} perspective={viewMode === 'chase3d' ? 'back' : undefined} />
+                      <TruckMarker3D 
+                        size={128} 
+                        perspective={getTruckPerspective()}
+                        forceFrontView={showFrontView}
+                      />
                     </div>
                   </div>
                 </MarkerContent>

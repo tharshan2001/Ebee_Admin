@@ -1,7 +1,7 @@
 "use client";
 
 import * as THREE from "three";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useMap } from "@/components/ui/map";
 
 export type TruckPerspective = "iso" | "front" | "side" | "top" | "back";
@@ -9,6 +9,7 @@ export type TruckPerspective = "iso" | "front" | "side" | "top" | "back";
 interface TruckMarker3DProps {
   size?: number;
   perspective?: TruckPerspective;
+  forceFrontView?: boolean;
 }
 
 const CAMERA_PRESETS: Record<
@@ -35,8 +36,8 @@ const CAMERA_PRESETS: Record<
     frustum: 2.6,
   },
   back: {
-    position: [6, 2.5, 0],
-    frustum: 2.6,
+    position: [0, 1.25, -5.8],
+    frustum: 2.15,
   },
 };
 
@@ -132,17 +133,20 @@ function createMaterials() {
     roughness: 0.95,
   });
 
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: 0x9fd0e8,
-    roughness: 0.05,
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x4488cc,
+    roughness: 0.15,
     metalness: 0.3,
-    transmission: 0.65,
-    thickness: 0.35,
+    transparent: false,
+    opacity: 1.0,
+  });
+
+  const glassGlare = new THREE.MeshStandardMaterial({
+    color: 0x88ccff,
+    roughness: 0.2,
+    metalness: 0.4,
     transparent: true,
-    opacity: 0.82,
-    envMapIntensity: 2.2,
-    clearcoat: 1,
-    clearcoatRoughness: 0.03,
+    opacity: 0.3,
   });
 
   const chrome = new THREE.MeshStandardMaterial({
@@ -192,6 +196,7 @@ function createMaterials() {
     darkPlastic,
     blackRubber,
     glass,
+    glassGlare,
     chrome,
     rimSilver,
     headlight,
@@ -258,6 +263,7 @@ function buildTruck(): THREE.Group {
     darkPlastic,
     blackRubber,
     glass,
+    glassGlare,
     chrome,
     rimSilver,
     headlight,
@@ -278,19 +284,33 @@ function buildTruck(): THREE.Group {
   addBox(cab, new THREE.BoxGeometry(1.16, 0.72, 0.9), creamBody, [0, 0.8, -1.05]);
   addBox(cab, new THREE.BoxGeometry(1.1, 0.1, 0.78), creamTrim, [0, 1.17, -1.05]);
 
-  // Raked, slightly domed windshield (single curved pane look via 3 segments)
-  addBox(cab, new THREE.BoxGeometry(1.06, 0.34, 0.34), creamBody, [0, 0.6, -1.46], [Math.PI / 10, 0, 0]);
-  addBox(cab, new THREE.BoxGeometry(0.92, 0.34, 0.04), glass, [0, 0.9, -1.47], [Math.PI / 10, 0, 0]);
-  addBox(cab, new THREE.BoxGeometry(0.02, 0.32, 0.05), darkPlastic, [0, 0.9, -1.49], [Math.PI / 10, 0, 0]);
+  // Windshield section - enhanced with visible glass and frames
+  // Body-colored panel behind windshield (creates depth)
+  addBox(cab, new THREE.BoxGeometry(1.08, 0.72, 0.06), creamBody, [0, 0.54, -1.46], [Math.PI / 10, 0, 0]);
+  // Main windshield glass - larger and more prominent
+  addBox(cab, new THREE.BoxGeometry(0.96, 0.68, 0.04), glass, [0, 0.82, -1.46], [Math.PI / 10, 0, 0]);
+  // Glass glare/reflection layer on top
+  addBox(cab, new THREE.BoxGeometry(0.96, 0.68, 0.02), glassGlare, [0, 0.82, -1.44], [Math.PI / 10, 0, 0]);
+  // Center pillar/divider
+  addBox(cab, new THREE.BoxGeometry(0.04, 0.66, 0.04), darkPlastic, [0, 0.82, -1.46], [Math.PI / 10, 0, 0]);
+  // Top windshield frame
+  addBox(cab, new THREE.BoxGeometry(1.02, 0.03, 0.05), darkPlastic, [0, 1.14, -1.44], [Math.PI / 10, 0, 0]);
+  // Bottom windshield frame
+  addBox(cab, new THREE.BoxGeometry(1.02, 0.03, 0.05), darkPlastic, [0, 0.5, -1.48], [Math.PI / 10, 0, 0]);
 
-  // Door glass + black window trim, with a rounded rear door edge
+  // Side windows with detailed frames
   [-1, 1].forEach((side) => {
-    addBox(cab, new THREE.BoxGeometry(0.03, 0.32, 0.5), glass, [side * 0.6, 0.92, -1.04]);
-    addBox(cab, new THREE.BoxGeometry(0.02, 0.36, 0.56), darkPlastic, [side * 0.615, 0.92, -1.04]);
-    addBox(cab, new THREE.BoxGeometry(0.02, 0.03, 0.5), darkPlastic, [side * 0.615, 0.74, -1.04]);
-    // door shut-line + handle
-    addBox(cab, new THREE.BoxGeometry(0.02, 0.55, 0.01), creamTrim, [side * 0.615, 0.55, -0.86]);
+    // Main door glass
+    addBox(cab, new THREE.BoxGeometry(0.03, 0.28, 0.42), glass, [side * 0.6, 0.94, -1.04]);
+    // Door glass frame
+    addBox(cab, new THREE.BoxGeometry(0.02, 0.32, 0.48), darkPlastic, [side * 0.615, 0.94, -1.04]);
+    // Door bottom trim
+    addBox(cab, new THREE.BoxGeometry(0.02, 0.04, 0.5), darkPlastic, [side * 0.615, 0.74, -1.04]);
+    // Door handle
     addBox(cab, new THREE.BoxGeometry(0.02, 0.03, 0.1), chrome, [side * 0.63, 0.58, -0.98]);
+    // Quarter window (triangular) - upper rear of door
+    addBox(cab, new THREE.BoxGeometry(0.02, 0.12, 0.18), glass, [side * 0.6, 1.1, -0.82]);
+    addBox(cab, new THREE.BoxGeometry(0.02, 0.14, 0.2), darkPlastic, [side * 0.615, 1.1, -0.82]);
   });
 
   // Sculpted front bumper (dark, wraps slightly around the corners)
@@ -507,10 +527,9 @@ function renderTruckToImage(
   scene.add(tailGlow);
 
   const truck = buildTruck();
-  // Rotate the truck so its front (cab at +Z) points north in the rendered
-  // image. CSS `rotate(heading)` then rotates clockwise by heading degrees,
-  // correctly aligning the truck's front with the bearing direction on the map.
-  truck.rotation.y = Math.PI / 2;
+  // Rotate the truck so its front (cab at local -Z) points toward the camera.
+  // After rotation.y = Math.PI, cab (at local -Z) faces camera at positive Z.
+  truck.rotation.y = Math.PI;
   scene.add(truck);
 
   renderer.render(scene, camera);
@@ -537,33 +556,95 @@ function renderTruckToImage(
 export function TruckMarker3D({
   size = 72,
   perspective,
+  forceFrontView,
 }: TruckMarker3DProps) {
-  const resolvedPerspective = perspective ?? "top";
+  // With truck.rotation.y = Math.PI, cab (local -Z) faces camera at positive Z.
+  // 'front' preset (camera at +Z) shows cab, 'back' preset (camera at -Z) shows cargo.
+  const resolvedPerspective = forceFrontView ? 'front' : (perspective ?? "top");
   const [imageUrl, setImageUrl] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
+  const latestPerspectiveRef = useRef(resolvedPerspective);
+  latestPerspectiveRef.current = resolvedPerspective;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    setImageUrl(renderTruckToImage(size, resolvedPerspective));
+
+    setIsLoading(true);
+
+    // Small delay to allow UI to update
+    const timeoutId = setTimeout(() => {
+      // Always render with the latest perspective
+      const result = renderTruckToImage(size, latestPerspectiveRef.current);
+      setImageUrl(result);
+      setIsLoading(false);
+    }, 16);
+
+    return () => {
+      clearTimeout(timeoutId);
+    };
   }, [size, resolvedPerspective]);
 
-  if (!imageUrl) {
-    return <div style={{ width: size, height: size }} />;
-  }
-
   return (
-    <img
-      src={imageUrl}
-      alt="Truck"
-      width={size}
-      height={size}
-      draggable={false}
+    <div
       style={{
         width: size,
         height: size,
-        display: "block",
-        objectFit: "contain",
-        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
       }}
-    />
+    >
+      {isLoading && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(255,255,255,0.8)",
+            borderRadius: "50%",
+          }}
+        >
+          <div
+            style={{
+              width: size * 0.3,
+              height: size * 0.3,
+              border: "2px solid #e5e7eb",
+              borderTopColor: "#3b82f6",
+              borderRadius: "50%",
+              animation: "spin 0.8s linear infinite",
+            }}
+          />
+        </div>
+      )}
+      {imageUrl && (
+        <img
+          src={imageUrl}
+          alt="Truck"
+          width={size}
+          height={size}
+          draggable={false}
+          style={{
+            width: size,
+            height: size,
+            display: "block",
+            objectFit: "contain",
+            cursor: "pointer",
+            opacity: isLoading ? 0.5 : 1,
+            transition: "opacity 0.15s ease",
+          }}
+        />
+      )}
+      {!imageUrl && !isLoading && (
+        <div style={{ width: size, height: size }} />
+      )}
+      <style>{`
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
+    </div>
   );
 }

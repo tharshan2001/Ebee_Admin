@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { useDriverTracking } from '@/hooks/useDriverTracking';
+import { useDriverTracking, type DriverLocationUpdate } from '@/hooks/useDriverTracking';
 import { cn } from '@/lib/utils';
 import {
   Map,
@@ -15,7 +15,7 @@ import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 const MIN_MOVEMENT_THRESHOLD = 0.00001;
 const MIN_ANIM_DURATION = 300;
 const MAX_ANIM_DURATION = 1200;
-const MAX_COORD_BUFFER = 2;
+const MAX_COORD_BUFFER = 20;
 const POSITION_SMOOTHING = 0.12;
 
 function calculateBearing(
@@ -67,7 +67,7 @@ interface VehicleState {
 }
 
 function useVehicleAnimation(
-  locations: { driverId: string; driverName: string; latitude: number; longitude: number; bearing: number | null; speed: number | null; accuracy?: number | null; recordedAt?: string; photoUrl?: string }[]
+  locations: DriverLocationUpdate[]
 ) {
   const vehicleStatesRef = useRef<globalThis.Map<string, VehicleState>>(new globalThis.Map());
   const [renderedStates, setRenderedStates] = useState<globalThis.Map<string, VehicleState>>(new globalThis.Map());
@@ -115,7 +115,48 @@ function useVehicleAnimation(
           existing.recordedAt = loc.recordedAt;
           existing.lastUpdateTime = now;
         }
+
+        if (loc.points && loc.points.length > 1 && existing.coordBuffer.length < MAX_COORD_BUFFER) {
+          for (let i = 1; i < loc.points.length && existing.coordBuffer.length < MAX_COORD_BUFFER; i++) {
+            const pt = loc.points[i];
+            const prevPt = loc.points[i - 1];
+            const timeDelta = Math.max(new Date(pt.timestamp).getTime() - new Date(prevPt.timestamp).getTime(), 50);
+            const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
+            const ptHeading = pt.bearing ?? calculateBearing(prevPt.latitude, prevPt.longitude, pt.latitude, pt.longitude);
+
+            existing.coordBuffer.push({
+              targetLat: pt.latitude,
+              targetLng: pt.longitude,
+              targetHeading: ptHeading,
+              duration,
+            });
+          }
+        }
       } else {
+        const initialLegs: CoordLeg[] = [];
+
+        if (loc.points && loc.points.length > 1) {
+          for (let i = 1; i < loc.points.length; i++) {
+            const pt = loc.points[i];
+            const prevPt = loc.points[i - 1];
+            const timeDelta = Math.max(new Date(pt.timestamp).getTime() - new Date(prevPt.timestamp).getTime(), 50);
+            const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
+            const ptHeading = pt.bearing ?? calculateBearing(prevPt.latitude, prevPt.longitude, pt.latitude, pt.longitude);
+
+            initialLegs.push({
+              targetLat: pt.latitude,
+              targetLng: pt.longitude,
+              targetHeading: ptHeading,
+              duration,
+            });
+          }
+        }
+
+        const timeDelta = loc.points && loc.points.length > 1
+          ? Math.max(new Date(loc.points[0].timestamp).getTime() - new Date(loc.points[1].timestamp).getTime(), 50)
+          : MIN_ANIM_DURATION;
+        const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
+
         vehicleStatesRef.current.set(loc.driverId, {
           driverId: loc.driverId,
           driverName: loc.driverName,
@@ -130,7 +171,7 @@ function useVehicleAnimation(
           legStartLng: loc.longitude,
           legStartHeading: loc.bearing ?? 0,
           currentLeg: null,
-          coordBuffer: [],
+          coordBuffer: initialLegs.slice(0, MAX_COORD_BUFFER - 1),
           lastUpdateTime: now,
           recordedAt: loc.recordedAt,
           photoUrl: loc.photoUrl,

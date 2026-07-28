@@ -88,6 +88,15 @@ export interface ProductRequest {
   description?: string;
 }
 
+export interface DriverLocationPoint {
+  latitude: number;
+  longitude: number;
+  bearing: number | null;
+  speed: number | null;
+  accuracy: number | null;
+  timestamp: string;
+}
+
 export interface DriverLocation {
   driverId: string;
   driverName: string;
@@ -98,4 +107,5 @@ export interface DriverLocation {
   speed: number | null;
   recordedAt: string;
   photoUrl?: string;
+  points?: DriverLocationPoint[];
 }

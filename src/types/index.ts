@@ -95,6 +95,7 @@ export interface DriverLocationPoint {
   speed: number | null;
   accuracy: number | null;
   timestamp: string;
+  seq: number;
 }
 
 export interface DriverLocation {
@@ -108,4 +109,5 @@ export interface DriverLocation {
   recordedAt: string;
   photoUrl?: string;
   points?: DriverLocationPoint[];
+  baseSeq?: number;
 }

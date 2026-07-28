@@ -13,10 +13,10 @@ import {
 import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
 const MIN_MOVEMENT_THRESHOLD = 0.00001;
-const MIN_ANIM_DURATION = 300;
-const MAX_ANIM_DURATION = 1200;
-const MAX_COORD_BUFFER = 20;
-const POSITION_SMOOTHING = 0.12;
+const MIN_ANIM_DURATION = 100;
+const MAX_ANIM_DURATION = 400;
+const MAX_COORD_BUFFER = 10;
+const POSITION_SMOOTHING = 0.15;
 
 function calculateBearing(
   lat1: number,
@@ -78,9 +78,10 @@ function useVehicleAnimation(
 
     locations.forEach((loc) => {
       const existing = vehicleStatesRef.current.get(loc.driverId);
-      const prevLat = existing?.currentLat ?? loc.latitude;
-      const prevLng = existing?.currentLng ?? loc.longitude;
-      const movement = Math.hypot(loc.latitude - prevLat, loc.longitude - prevLng);
+
+      const baseLat = existing?.legStartLat ?? loc.latitude;
+      const baseLng = existing?.legStartLng ?? loc.longitude;
+      const movement = Math.hypot(loc.latitude - baseLat, loc.longitude - baseLng);
 
       if (existing) {
         if (movement > MIN_MOVEMENT_THRESHOLD) {
@@ -88,7 +89,7 @@ function useVehicleAnimation(
           const timeDelta = Math.max(now - lastTime, 50);
           const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
 
-          const newHeading = loc.bearing ?? calculateBearing(prevLat, prevLng, loc.latitude, loc.longitude);
+          const newHeading = loc.bearing ?? calculateBearing(baseLat, baseLng, loc.latitude, loc.longitude);
 
           const newLeg: CoordLeg = {
             targetLat: loc.latitude,
@@ -99,8 +100,8 @@ function useVehicleAnimation(
 
           if (existing.currentLeg === null) {
             existing.legStartTime = now;
-            existing.legStartLat = existing.currentLat;
-            existing.legStartLng = existing.currentLng;
+            existing.legStartLat = baseLat;
+            existing.legStartLng = baseLng;
             existing.legStartHeading = existing.currentHeading;
             existing.currentLeg = newLeg;
           } else {
@@ -120,7 +121,9 @@ function useVehicleAnimation(
           for (let i = 1; i < loc.points.length && existing.coordBuffer.length < MAX_COORD_BUFFER; i++) {
             const pt = loc.points[i];
             const prevPt = loc.points[i - 1];
-            const timeDelta = Math.max(new Date(pt.timestamp).getTime() - new Date(prevPt.timestamp).getTime(), 50);
+            const ptTime = new Date(pt.timestamp).getTime();
+            const prevTime = new Date(prevPt.timestamp).getTime();
+            const timeDelta = Math.max(prevTime - ptTime, 50);
             const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
             const ptHeading = pt.bearing ?? calculateBearing(prevPt.latitude, prevPt.longitude, pt.latitude, pt.longitude);
 
@@ -139,7 +142,9 @@ function useVehicleAnimation(
           for (let i = 1; i < loc.points.length; i++) {
             const pt = loc.points[i];
             const prevPt = loc.points[i - 1];
-            const timeDelta = Math.max(new Date(pt.timestamp).getTime() - new Date(prevPt.timestamp).getTime(), 50);
+            const ptTime = new Date(pt.timestamp).getTime();
+            const prevTime = new Date(prevPt.timestamp).getTime();
+            const timeDelta = Math.max(prevTime - ptTime, 50);
             const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
             const ptHeading = pt.bearing ?? calculateBearing(prevPt.latitude, prevPt.longitude, pt.latitude, pt.longitude);
 
@@ -152,8 +157,12 @@ function useVehicleAnimation(
           }
         }
 
+        const firstPt = loc.points?.[0];
+        const secondPt = loc.points?.[1];
+        const firstTime = firstPt ? new Date(firstPt.timestamp).getTime() : now;
+        const secondTime = secondPt ? new Date(secondPt.timestamp).getTime() : firstTime - 500;
         const timeDelta = loc.points && loc.points.length > 1
-          ? Math.max(new Date(loc.points[0].timestamp).getTime() - new Date(loc.points[1].timestamp).getTime(), 50)
+          ? Math.max(secondTime - firstTime, 50)
           : MIN_ANIM_DURATION;
         const duration = Math.min(Math.max(timeDelta, MIN_ANIM_DURATION), MAX_ANIM_DURATION);
 

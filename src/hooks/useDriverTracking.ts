@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { subscribe, connect, send } from '@/lib/stompClient';
 import type { DriverLocationPoint } from '../types';
 
@@ -17,13 +17,13 @@ export interface DriverLocationUpdate {
   recordedAt: string;
   photoUrl?: string;
   points?: DriverLocationPoint[];
+  baseSeq?: number;
 }
 
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocationUpdate[]>([]);
   const [connected, setConnected] = useState(false);
-  const [histories, setHistories] = useState<Map<string, DriverLocationPoint[]>>(new Map());
-  const pendingPointsRef = useRef<Map<string, { points: DriverLocationPoint[]; driverName: string; photoUrl?: string }>>(new Map());
+  const lastProcessedSeqRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -33,18 +33,30 @@ export function useDriverTracking() {
         const batch: DriverLocationUpdate[] = JSON.parse(message.body);
         console.log('[useDriverTracking] Snapshot received:', batch.length, 'drivers');
         if (!cancelled && Array.isArray(batch)) {
-          setLocations(batch.map(loc => ({
-            driverId: loc.driverId,
-            driverName: loc.driverName,
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            accuracy: loc.accuracy,
-            bearing: loc.bearing,
-            speed: loc.speed,
-            recordedAt: loc.recordedAt,
-            photoUrl: loc.photoUrl,
-            points: loc.points,
-          })));
+          const initialLocations: DriverLocationUpdate[] = [];
+          batch.forEach(loc => {
+            if (loc.points && loc.points.length > 0) {
+              const latest = loc.points[0];
+              initialLocations.push({
+                driverId: loc.driverId,
+                driverName: loc.driverName,
+                latitude: latest.latitude,
+                longitude: latest.longitude,
+                accuracy: latest.accuracy,
+                bearing: latest.bearing ?? loc.bearing,
+                speed: latest.speed ?? loc.speed,
+                recordedAt: latest.timestamp,
+                photoUrl: loc.photoUrl,
+                points: loc.points,
+                baseSeq: loc.baseSeq,
+              });
+              lastProcessedSeqRef.current.set(loc.driverId, loc.baseSeq ?? 0);
+            } else {
+              initialLocations.push(loc);
+              lastProcessedSeqRef.current.set(loc.driverId, 0);
+            }
+          });
+          setLocations(initialLocations);
         }
       } catch (e) {
         console.error('[useDriverTracking] Snapshot parse error:', e);
@@ -56,79 +68,73 @@ export function useDriverTracking() {
         const loc: DriverLocationUpdate = JSON.parse(message.body);
         if (cancelled) return;
 
-        const latestPoint: DriverLocationPoint | null = loc.points && loc.points.length > 0 ? loc.points[0] : null;
+        const lastSeq = lastProcessedSeqRef.current.get(loc.driverId) ?? 0;
+        const messageSeq = loc.baseSeq ?? 0;
 
-        if (loc.points && loc.points.length > 0) {
-          pendingPointsRef.current.set(loc.driverId, {
-            points: loc.points,
-            driverName: loc.driverName,
-            photoUrl: loc.photoUrl,
-          });
-
-          const historyPoints = loc.points;
-
-          const existingPoints = histories.get(loc.driverId) ?? [];
-          const mergedPoints = historyPoints.slice(0, 20);
-
-          setHistories(prev => {
-            const next = new Map(prev);
-            next.set(loc.driverId, mergedPoints);
-            return next;
-          });
-
-          const update: DriverLocationUpdate = {
-            driverId: loc.driverId,
-            driverName: loc.driverName,
-            latitude: latestPoint!.latitude,
-            longitude: latestPoint!.longitude,
-            accuracy: latestPoint!.accuracy,
-            bearing: latestPoint!.bearing ?? loc.bearing,
-            speed: latestPoint!.speed ?? loc.speed,
-            recordedAt: latestPoint!.timestamp ?? loc.recordedAt,
-            photoUrl: loc.photoUrl,
-            points: mergedPoints,
-          };
-
-          setLocations(prev => {
-            const existing = prev.findIndex(l => l.driverId === loc.driverId);
-            if (existing >= 0) {
-              const next = [...prev];
-              next[existing] = update;
-              return next;
-            }
-            return [...prev, update];
-          });
-        } else {
-          setLocations(prev => {
-            const existing = prev.findIndex(l => l.driverId === loc.driverId);
-            if (existing >= 0) {
-              const next = [...prev];
-              next[existing] = {
-                driverId: loc.driverId,
-                driverName: loc.driverName,
-                latitude: loc.latitude,
-                longitude: loc.longitude,
-                accuracy: loc.accuracy,
-                bearing: loc.bearing,
-                speed: loc.speed,
-                recordedAt: loc.recordedAt,
-                photoUrl: loc.photoUrl,
-              };
-              return next;
-            }
-            return [...prev, {
-              driverId: loc.driverId,
-              driverName: loc.driverName,
-              latitude: loc.latitude,
-              longitude: loc.longitude,
-              accuracy: loc.accuracy,
-              bearing: loc.bearing,
-              speed: loc.speed,
-              recordedAt: loc.recordedAt,
-              photoUrl: loc.photoUrl,
-            }];
-          });
+        if (messageSeq <= lastSeq) {
+          console.log('[useDriverTracking] Skipping stale message for', loc.driverId, 'seq:', messageSeq, 'last:', lastSeq);
+          return;
         }
+
+        if (!loc.points || loc.points.length === 0) {
+          setLocations(prev => {
+            const existing = prev.findIndex(l => l.driverId === loc.driverId);
+            if (existing >= 0) {
+              const next = [...prev];
+              next[existing] = loc;
+              return next;
+            }
+            return [...prev, loc];
+          });
+          return;
+        }
+
+        const newPoints: DriverLocationPoint[] = [];
+        for (const pt of loc.points) {
+          if (pt.seq > lastSeq) {
+            newPoints.push(pt);
+          } else {
+            break;
+          }
+        }
+
+        if (newPoints.length === 0) {
+          console.log('[useDriverTracking] No new points for', loc.driverId);
+          return;
+        }
+
+        const latestPoint = newPoints[0];
+        lastProcessedSeqRef.current.set(loc.driverId, messageSeq);
+
+        const update: DriverLocationUpdate = {
+          driverId: loc.driverId,
+          driverName: loc.driverName,
+          latitude: latestPoint.latitude,
+          longitude: latestPoint.longitude,
+          accuracy: latestPoint.accuracy,
+          bearing: latestPoint.bearing ?? loc.bearing,
+          speed: latestPoint.speed ?? loc.speed,
+          recordedAt: latestPoint.timestamp,
+          photoUrl: loc.photoUrl,
+          points: newPoints,
+          baseSeq: messageSeq,
+        };
+
+        console.log('[useDriverTracking] New points for', loc.driverId, ':', newPoints.length, 'new seq:', messageSeq);
+
+        setLocations(prev => {
+          const existing = prev.findIndex(l => l.driverId === loc.driverId);
+          if (existing >= 0) {
+            const next = [...prev];
+            const existingPoints = next[existing].points ?? [];
+            next[existing] = {
+              ...update,
+              points: [...existingPoints.slice(0, -newPoints.length), ...newPoints].slice(-20),
+            };
+            return next;
+          }
+          return [...prev, update];
+        });
       } catch (e) {
         console.error('[useDriverTracking] Live parse error:', e);
       }
@@ -150,18 +156,5 @@ export function useDriverTracking() {
     };
   }, []);
 
-  const getLocationHistory = useCallback((driverId: string): DriverLocationPoint[] => {
-    return histories.get(driverId) ?? [];
-  }, [histories]);
-
-  const flushHistoryForDriver = useCallback((driverId: string): DriverLocationPoint[] => {
-    const history = pendingPointsRef.current.get(driverId);
-    if (history) {
-      pendingPointsRef.current.delete(driverId);
-      return history.points;
-    }
-    return histories.get(driverId) ?? [];
-  }, [histories]);
-
-  return { locations, connected, getLocationHistory, flushHistoryForDriver };
+  return { locations, connected };
 }

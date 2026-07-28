@@ -238,12 +238,14 @@ function CameraController({
   selectedDriverId,
   selectedDriverLat,
   selectedDriverLng,
+  selectedDriverHeading,
 }: {
   flyTarget: { latitude: number; longitude: number } | null;
   cameraMode: CameraMode;
   selectedDriverId: string | null;
   selectedDriverLat: number | null;
   selectedDriverLng: number | null;
+  selectedDriverHeading: number | null;
 }) {
   const { map, isLoaded } = useMap();
   const lastPositionRef = useRef<{ lat: number; lng: number } | null>(null);
@@ -285,6 +287,7 @@ function CameraController({
 
     const lat = selectedDriverLat;
     const lng = selectedDriverLng;
+    const bearing = selectedDriverHeading ?? 0;
 
     const isNewTarget = lastPositionRef.current === null;
     lastPositionRef.current = { lat, lng };
@@ -292,7 +295,7 @@ function CameraController({
     if (isNewTarget) {
       map.easeTo({
         center: [lng, lat],
-        bearing: 0,
+        bearing,
         pitch: CHASE_VIEW_CONFIG.pitch,
         zoom: CHASE_VIEW_CONFIG.zoom,
         duration: 800,
@@ -302,12 +305,12 @@ function CameraController({
       map.stop();
       map.jumpTo({
         center: [lng, lat],
-        bearing: 0,
+        bearing,
         pitch: CHASE_VIEW_CONFIG.pitch,
         zoom: CHASE_VIEW_CONFIG.zoom,
       });
     }
-  }, [cameraMode, selectedDriverId, map, isLoaded, selectedDriverLat, selectedDriverLng]);
+  }, [cameraMode, selectedDriverId, map, isLoaded, selectedDriverLat, selectedDriverLng, selectedDriverHeading]);
 
   return null;
 }
@@ -447,6 +450,7 @@ export default function Tracking() {
               selectedDriverId={selectedDriverId}
               selectedDriverLat={selectedDriver?.currentLat ?? null}
               selectedDriverLng={selectedDriver?.currentLng ?? null}
+              selectedDriverHeading={selectedDriver?.currentHeading ?? null}
             />
 
             {Array.from(animatedVehicles.values()).map((vehicle) => (
@@ -455,7 +459,7 @@ export default function Tracking() {
                 longitude={vehicle.currentLng}
                 latitude={vehicle.currentLat}
                 onClick={() => handleDriverClick(vehicle.driverId)}
-                rotationAlignment="map"
+                rotationAlignment={viewMode === 'top' ? 'map' : 'viewport'}
                 pitchAlignment="viewport"
                 offset={[0, 0]}
               >
@@ -472,7 +476,7 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: `rotate(${vehicle.currentHeading}deg)`,
+                        transform: viewMode === 'top' ? `rotate(${vehicle.currentHeading}deg)` : undefined,
                         transformOrigin: 'center center',
                         transition: 'transform 0.08s linear',
                       }}

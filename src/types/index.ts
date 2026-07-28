@@ -111,3 +111,16 @@ export interface DriverLocation {
   points?: DriverLocationPoint[];
   baseSeq?: number;
 }
+
+export interface DriverLocationUpdate {
+  driverId: string;
+  driverName: string;
+  photoUrl?: string;
+  latitude: number;
+  longitude: number;
+  bearing: number | null;
+  speed: number | null;
+  accuracy: number | null;
+  recordedAt: string;
+  seq: number;
+}

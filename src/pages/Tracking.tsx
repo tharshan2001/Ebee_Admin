@@ -16,6 +16,7 @@ const MIN_MOVEMENT_THRESHOLD = 0.00001;
 const MIN_ANIM_DURATION = 300;
 const MAX_ANIM_DURATION = 1200;
 const MAX_COORD_BUFFER = 2;
+const POSITION_SMOOTHING = 0.12;
 
 function calculateBearing(
   lat1: number,
@@ -49,6 +50,9 @@ interface VehicleState {
   currentLat: number;
   currentLng: number;
   currentHeading: number;
+  smoothedLat: number;
+  smoothedLng: number;
+  smoothedHeading: number;
   legStartTime: number;
   legStartLat: number;
   legStartLng: number;
@@ -118,6 +122,9 @@ function useVehicleAnimation(
           currentLat: loc.latitude,
           currentLng: loc.longitude,
           currentHeading: loc.bearing ?? 0,
+          smoothedLat: loc.latitude,
+          smoothedLng: loc.longitude,
+          smoothedHeading: loc.bearing ?? 0,
           legStartTime: now,
           legStartLat: loc.latitude,
           legStartLng: loc.longitude,
@@ -181,6 +188,13 @@ function useVehicleAnimation(
             state.currentLeg = null;
           }
         }
+
+        state.smoothedLat += (state.currentLat - state.smoothedLat) * POSITION_SMOOTHING;
+        state.smoothedLng += (state.currentLng - state.smoothedLng) * POSITION_SMOOTHING;
+        let headingDelta = state.currentHeading - state.smoothedHeading;
+        if (headingDelta > 180) headingDelta -= 360;
+        if (headingDelta < -180) headingDelta += 360;
+        state.smoothedHeading = (state.smoothedHeading + headingDelta * POSITION_SMOOTHING + 360) % 360;
       });
 
       setRenderedStates(new globalThis.Map(vehicleStatesRef.current));
@@ -448,16 +462,16 @@ export default function Tracking() {
               flyTarget={flyTarget}
               cameraMode={cameraMode}
               selectedDriverId={selectedDriverId}
-              selectedDriverLat={selectedDriver?.currentLat ?? null}
-              selectedDriverLng={selectedDriver?.currentLng ?? null}
-              selectedDriverHeading={selectedDriver?.currentHeading ?? null}
+              selectedDriverLat={selectedDriver?.smoothedLat ?? null}
+              selectedDriverLng={selectedDriver?.smoothedLng ?? null}
+              selectedDriverHeading={selectedDriver?.smoothedHeading ?? null}
             />
 
             {Array.from(animatedVehicles.values()).map((vehicle) => (
               <MapMarker
                 key={vehicle.driverId}
-                longitude={vehicle.currentLng}
-                latitude={vehicle.currentLat}
+                longitude={vehicle.smoothedLng}
+                latitude={vehicle.smoothedLat}
                 onClick={() => handleDriverClick(vehicle.driverId)}
                 rotationAlignment={viewMode === 'top' ? 'map' : 'viewport'}
                 pitchAlignment="viewport"
@@ -476,7 +490,7 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: viewMode === 'top' ? `rotate(${vehicle.currentHeading}deg)` : undefined,
+                        transform: viewMode === 'top' ? `rotate(${vehicle.smoothedHeading}deg)` : undefined,
                         transformOrigin: 'center center',
                         transition: 'transform 0.08s linear',
                       }}
@@ -586,7 +600,7 @@ export default function Tracking() {
         <div className="bg-card border rounded-xl px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Heading</p>
           <p className="text-xl font-extrabold tabular-nums">
-            {selectedDriver ? (selectedDriver.currentHeading ?? 0).toFixed(0) : '—'}
+            {selectedDriver ? (selectedDriver.smoothedHeading ?? 0).toFixed(0) : '—'}
             <span className="text-xs font-semibold text-muted-foreground ml-0.5">°</span>
           </p>
         </div>
@@ -594,7 +608,7 @@ export default function Tracking() {
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Position</p>
           <p className="text-xl font-extrabold tabular-nums text-muted-foreground">
             {selectedDriver
-              ? `${selectedDriver.currentLat.toFixed(4)}, ${selectedDriver.currentLng.toFixed(4)}`
+              ? `${selectedDriver.smoothedLat.toFixed(4)}, ${selectedDriver.smoothedLng.toFixed(4)}`
               : '—'}
           </p>
         </div>

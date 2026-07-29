@@ -529,7 +529,7 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: `rotate(${vehicle.smoothedHeading}deg)`,
+                        transform: `rotate(${-vehicle.smoothedHeading}deg)`,
                         transformOrigin: 'center center',
                         transition: 'transform 0.08s linear',
                       }}

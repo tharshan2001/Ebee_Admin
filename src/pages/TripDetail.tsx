@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { ArrowLeftIcon, TruckIcon, CalendarIcon, MapPinIcon, PlusIcon, MinusIcon, TrashIcon, PlayIcon, CheckCircleIcon } from 'lucide-react'
+import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, MapPin } from 'lucide-react'
 import { DndContext, DragEndEvent, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
@@ -65,7 +65,7 @@ function DraggableOrderCard({ order, onRemove, showRemove }: DraggableOrderProps
           onClick={(e) => { e.stopPropagation(); onRemove(); }}
           className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/80"
         >
-          <MinusIcon className="h-3 w-3" />
+          <Minus className="h-3 w-3" />
         </button>
       )}
       <p className="text-sm font-medium text-foreground truncate">{order.customerName || '—'}</p>
@@ -257,7 +257,7 @@ export default function TripDetail() {
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-4 px-6 py-4 border-b border-border">
         <Button variant="ghost" size="icon" onClick={() => navigate('/trips')}>
-          <ArrowLeftIcon className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3">
@@ -272,22 +272,22 @@ export default function TripDetail() {
           {trip.status === 'PLANNING' && (
             <>
               <Button variant="outline" onClick={openAssignDialog}>
-                <PlusIcon className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
                 Assign Orders
               </Button>
               <Button onClick={handleStartTrip}>
-                <PlayIcon className="h-4 w-4" />
+                <Play className="h-4 w-4" />
                 Start Trip
               </Button>
               <Button variant="destructive" onClick={handleDeleteTrip}>
-                <TrashIcon className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" />
               </Button>
             </>
           )}
           {trip.status === 'IN_PROGRESS' && (
             <>
               <Button onClick={handleCompleteTrip}>
-                <CheckCircleIcon className="h-4 w-4" />
+                <CheckCircle className="h-4 w-4" />
                 Complete Trip
               </Button>
               <Button variant="destructive" onClick={handleCancelTrip}>
@@ -303,7 +303,7 @@ export default function TripDetail() {
           <MetricCard
             title="Orders"
             value={trip.orderCount}
-            icon={<TruckIcon className="h-5 w-5" />}
+            icon={<Truck className="h-5 w-5" />}
           />
           <MetricCard
             title="Expected"
@@ -386,7 +386,7 @@ export default function TripDetail() {
                         {trip.status === 'PLANNING' && (
                           <TableCell>
                             <Button variant="ghost" size="sm" onClick={() => handleRemoveOrder(orderId)}>
-                              <MinusIcon className="h-4 w-4" />
+                              <Minus className="h-4 w-4" />
                             </Button>
                           </TableCell>
                         )}

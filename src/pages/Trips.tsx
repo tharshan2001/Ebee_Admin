@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { TruckIcon, PlusIcon, CalendarIcon, SearchIcon } from '@animateicons/react/lucide'
+import { Truck, PlusIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -109,7 +109,7 @@ export default function Trips() {
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="flex items-center justify-center h-10 w-10 rounded-full bg-brand-green/10">
-            <TruckIcon className="h-5 w-5 text-brand-green" />
+            <Truck className="h-5 w-5 text-brand-green" />
           </div>
           <div>
             <h1 className="text-xl font-semibold text-foreground">Trips</h1>
@@ -186,7 +186,7 @@ export default function Trips() {
           </div>
         ) : filteredTrips.length === 0 ? (
           <EmptyState
-            icon={<TruckIcon className="h-12 w-12 text-muted-foreground/40" />}
+            icon={<Truck className="h-12 w-12 text-muted-foreground/40" />}
             title="No trips found"
             description="Create a trip to start organizing deliveries"
           />

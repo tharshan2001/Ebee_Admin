@@ -47,8 +47,8 @@ const CAMERA_PRESETS: Record<
   // (opposite sign from front, purely for visual variety) so the cargo
   // doors and side ribbing both read as a 3D box rather than a flat panel.
   back: {
-    position: [-0.8, 2.0, 5.2],
-    frustum: 2.6,
+    position: [6, 2.0, 0],
+    frustum: 3.0,
   },
 };
 
@@ -506,6 +506,7 @@ function renderTruckToImage(
 
   const camera = new THREE.OrthographicCamera(-frustum, frustum, frustum, -frustum, 0.1, 30);
   camera.position.set(...position);
+<<<<<<< HEAD
   // Front view looks slightly down at a higher point on the cab (closer to
   // windshield height) so the raked glass fills the frame instead of being
   // viewed from below/edge-on.

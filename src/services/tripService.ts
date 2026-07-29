@@ -1,7 +1,7 @@
 import api from './api';
 import type { ApiResponse } from './api';
 
-export type TripStatus = 'PLANNING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+export type TripStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
 export interface TripResponse {
   id: string;

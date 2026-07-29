@@ -20,7 +20,7 @@ import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 
 const STATUS_CONFIG: Record<TripStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
-  PLANNING: { label: 'Planning', variant: 'info' },
+  PLANNED: { label: 'Planning', variant: 'info' },
   IN_PROGRESS: { label: 'In Progress', variant: 'warning' },
   COMPLETED: { label: 'Completed', variant: 'success' },
   CANCELLED: { label: 'Cancelled', variant: 'error' },

@@ -47,7 +47,7 @@ const CAMERA_PRESETS: Record<
   // (opposite sign from front, purely for visual variety) so the cargo
   // doors and side ribbing both read as a 3D box rather than a flat panel.
   back: {
-    position: [-2.2, 1.7, -5.6],
+    position: [0, 1.7, 5.6],
     frustum: 2.6,
   },
 };

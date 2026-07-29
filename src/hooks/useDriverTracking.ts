@@ -8,10 +8,13 @@ const STOMP_TOPIC = '/topic/driver-locations';
 const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
 const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
+const THROTTLE_MS = 50;
+
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocationUpdate[]>([]);
   const [connected, setConnected] = useState(false);
   const lastSeqRef = useRef<Map<string, number>>(new Map());
+  const lastUpdateTimeRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +37,10 @@ export function useDriverTracking() {
             seq: loc.seq,
           }));
           setLocations(mapped);
-          mapped.forEach(loc => lastSeqRef.current.set(loc.driverId, loc.seq));
+          mapped.forEach(loc => {
+            lastSeqRef.current.set(loc.driverId, loc.seq);
+            lastUpdateTimeRef.current.set(loc.driverId, Date.now());
+          });
         }
       } catch (e) {
         console.error('[useDriverTracking] Snapshot parse error:', e);
@@ -51,7 +57,13 @@ export function useDriverTracking() {
           return;
         }
 
+        const lastTime = lastUpdateTimeRef.current.get(loc.driverId) ?? 0;
+        if (Date.now() - lastTime < THROTTLE_MS) {
+          return;
+        }
+
         lastSeqRef.current.set(loc.driverId, loc.seq);
+        lastUpdateTimeRef.current.set(loc.driverId, Date.now());
 
         setLocations(prev => {
           const existing = prev.findIndex(l => l.driverId === loc.driverId);

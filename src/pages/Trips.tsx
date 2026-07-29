@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Truck, PlusIcon, SearchIcon } from 'lucide-react'
+import { Truck, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { tripService, type TripResponse, type TripStatus, type CreateTripRequest } from '../services/tripService'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { motion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
+import { staggerContainer, staggerItem } from '../lib/animation'
 
 const STATUS_CONFIG: Record<TripStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
   PLANNING: { label: 'Planning', variant: 'info' },
@@ -117,14 +117,14 @@ export default function Trips() {
           </div>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
-          <PlusIcon className="h-4 w-4" />
+          <Plus className="h-4 w-4" />
           Create Trip
         </Button>
       </div>
 
       <div className="flex items-center gap-3 px-6 py-3 border-b border-border bg-muted/30">
         <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search trips..."
             value={search}

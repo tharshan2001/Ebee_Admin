@@ -191,9 +191,11 @@ export default function TripDetail() {
     }
   }
 
-  const openAssignDialog = () => {
+  const openAssignDialog = async () => {
     setSelectedOrderIds(new Set())
     setAssignOpen(true)
+    const unassigned = await orderService.getUnassignedOrders()
+    setUnassignedOrders(unassigned.filter(o => !trip?.orderIds.includes(o.id)))
   }
 
   const toggleOrder = (orderId: string) => {

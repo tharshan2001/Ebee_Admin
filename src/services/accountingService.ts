@@ -1,0 +1,207 @@
+import api from './api';
+
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+}
+
+// Period Types
+export interface AccountingPeriod {
+  id: string;
+  month: number;
+  year: number;
+  status: 'OPEN' | 'CLOSED' | 'ARCHIVED';
+  openedAt: string | null;
+  closedAt: string | null;
+}
+
+export interface PeriodActionRequest {
+  periodId: string;
+  reason: string;
+}
+
+// Ledger Types
+export interface LedgerEntry {
+  id: string;
+  entityId: string;
+  transactionType: 'INVOICE' | 'PAYMENT' | 'REFUND' | 'ADVANCE';
+  debit: number;
+  credit: number;
+  description: string;
+  orderId: string | null;
+  paymentId: string | null;
+  returnId: string | null;
+  createdAt: string;
+}
+
+// Trial Balance Types
+export interface TrialBalanceTotals {
+  totalDebit: number;
+  totalCredit: number;
+  totalCustomerBalance: number;
+  totalSupplierBalance: number;
+  totalAgentBalance: number;
+}
+
+export interface TrialBalanceResponse {
+  generatedAt: string;
+  period: {
+    month: number;
+    year: number;
+    status: string;
+  };
+  customerLedgers: LedgerEntry[];
+  supplierLedgers: LedgerEntry[];
+  agentLedgers: LedgerEntry[];
+  totals: TrialBalanceTotals;
+}
+
+// Aging Report Types
+export interface AgingBucket {
+  customerId: string;
+  customerCode: string;
+  customerName: string;
+  phoneNumber: string;
+  current: number;
+  days30: number;
+  days60: number;
+  days90: number;
+  days90Plus: number;
+  totalOutstanding: number;
+  oldestInvoiceDate: string | null;
+  daysOutstanding: number;
+}
+
+export interface AgingSummary {
+  totalOutstanding: number;
+  current: number;
+  days30: number;
+  days60: number;
+  days90: number;
+  days90Plus: number;
+  totalCustomers: number;
+}
+
+export interface AgingReportResponse {
+  generatedAt: string;
+  summary: AgingSummary;
+  customerBuckets: AgingBucket[];
+}
+
+// Reports Summary Types
+export interface ReportSummaryResponse {
+  period: {
+    start: string;
+    end: string;
+  };
+  sales: {
+    totalRevenue: number;
+    totalOrders: number;
+    averageOrderValue: number;
+    totalCommission: number;
+    ordersToday: number;
+    ordersYesterday: number;
+    deliveriesToday: number;
+    previousPeriod: {
+      revenueChange: number;
+      revenueChangePercent: number;
+      ordersChange: number;
+      ordersChangePercent: number;
+    };
+  };
+  finance: {
+    collectedRevenue: number;
+    outstandingRevenue: number;
+    totalExpenses: number;
+    netProfit: number;
+    expenseByCategory: {
+      category: string;
+      amount: number;
+    }[];
+  };
+  dashboard: {
+    activeAgents: number;
+    activeCustomers: number;
+    lowStockProducts: number;
+  };
+}
+
+export const accountingService = {
+  // Period Management
+  getPeriods: async (): Promise<AccountingPeriod[]> => {
+    const response = await api.get<ApiResponse<AccountingPeriod[]>>('/accounting/periods');
+    return response.data.data ?? [];
+  },
+
+  getPeriodsByYear: async (year: number): Promise<AccountingPeriod[]> => {
+    const response = await api.get<ApiResponse<AccountingPeriod[]>>(`/accounting/periods/year/${year}`);
+    return response.data.data ?? [];
+  },
+
+  getOpenPeriods: async (): Promise<AccountingPeriod[]> => {
+    const response = await api.get<ApiResponse<AccountingPeriod[]>>('/accounting/periods/open');
+    return response.data.data ?? [];
+  },
+
+  getPeriod: async (month: number, year: number): Promise<AccountingPeriod | null> => {
+    const response = await api.get<ApiResponse<AccountingPeriod>>(`/accounting/periods/month/${month}/year/${year}`);
+    return response.data.data;
+  },
+
+  openPeriod: async (year: number, month: number): Promise<AccountingPeriod> => {
+    const response = await api.post<ApiResponse<AccountingPeriod>>('/accounting/periods/open', null, { params: { year, month } });
+    return response.data.data!;
+  },
+
+  closePeriod: async (request: PeriodActionRequest): Promise<AccountingPeriod> => {
+    const response = await api.post<ApiResponse<AccountingPeriod>>('/accounting/periods/close', request);
+    return response.data.data!;
+  },
+
+  reopenPeriod: async (request: PeriodActionRequest): Promise<AccountingPeriod> => {
+    const response = await api.post<ApiResponse<AccountingPeriod>>('/accounting/periods/reopen', request);
+    return response.data.data!;
+  },
+
+  archivePeriod: async (request: PeriodActionRequest): Promise<AccountingPeriod> => {
+    const response = await api.post<ApiResponse<AccountingPeriod>>('/accounting/periods/archive', request);
+    return response.data.data!;
+  },
+
+  // Reports
+  getSummary: async (startDate?: string, endDate?: string): Promise<ReportSummaryResponse> => {
+    const response = await api.get<ApiResponse<ReportSummaryResponse>>('/reports/summary', {
+      params: { startDate, endDate },
+    });
+    return response.data.data!;
+  },
+
+  getTrialBalance: async (): Promise<TrialBalanceResponse> => {
+    const response = await api.get<ApiResponse<TrialBalanceResponse>>('/reports/trial-balance');
+    return response.data.data!;
+  },
+
+  getAgingReport: async (): Promise<AgingReportResponse> => {
+    const response = await api.get<ApiResponse<AgingReportResponse>>('/reports/aging');
+    return response.data.data!;
+  },
+
+  // Ledger Balances
+  getCustomerBalance: async (customerId: string): Promise<number> => {
+    const response = await api.get<ApiResponse<number>>(`/accounting/ledger/customer/${customerId}/balance`);
+    return response.data.data ?? 0;
+  },
+
+  getSupplierBalance: async (supplierId: string): Promise<number> => {
+    const response = await api.get<ApiResponse<number>>(`/accounting/ledger/supplier/${supplierId}/balance`);
+    return response.data.data ?? 0;
+  },
+
+  getAgentBalance: async (agentId: string): Promise<number> => {
+    const response = await api.get<ApiResponse<number>>(`/accounting/ledger/agent/${agentId}/balance`);
+    return response.data.data ?? 0;
+  },
+};
+
+export default accountingService;

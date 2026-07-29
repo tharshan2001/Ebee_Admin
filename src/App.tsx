@@ -42,6 +42,9 @@ const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
 const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
 const Tracking = lazy(() => import('./pages/Tracking'))
 const Combos = lazy(() => import('./pages/Combos'))
+const Accounting = lazy(() => import('./pages/Accounting'))
+const TrialBalance = lazy(() => import('./pages/TrialBalance'))
+const AgingReport = lazy(() => import('./pages/AgingReport'))
 const Suppliers = lazy(() => import('./pages/Suppliers'))
 const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'))
 const PurchaseOrderNew = lazy(() => import('./pages/PurchaseOrderNew'))
@@ -95,6 +98,9 @@ const pageNames: Record<string, string> = {
   '/products': 'Products',
   '/categories': 'Categories',
   '/combos': 'Combos',
+  '/accounting': 'Accounting',
+  '/accounting/trial-balance': 'Trial Balance',
+  '/accounting/aging': 'AR Aging',
   '/calendar': 'Calendar',
   '/expenses': 'Expenses',
   '/delivery': 'Delivery',
@@ -121,6 +127,9 @@ const pageSubtitles: Record<string, string> = {
   '/products': 'Manage your product catalog',
   '/categories': 'Organize products by categories',
   '/combos': 'Manage product bundles and combo offers',
+  '/accounting': 'Manage accounting periods and status',
+  '/accounting/trial-balance': 'View ledger trial balance',
+  '/accounting/aging': 'Accounts receivable aging report',
   '/calendar': 'Schedule events and reminders',
   '/expenses': 'Manage expense submissions and approvals',
   '/delivery': 'Assign and track deliveries',
@@ -214,6 +223,9 @@ function App() {
               <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />
               <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Categories /></RoleGuard>} />
               <Route path="/combos" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Combos /></RoleGuard>} />
+              <Route path="/accounting" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Accounting /></RoleGuard>} />
+              <Route path="/accounting/trial-balance" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><TrialBalance /></RoleGuard>} />
+              <Route path="/accounting/aging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgingReport /></RoleGuard>} />
               <Route path="/suppliers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Suppliers /></RoleGuard>} />
               <Route path="/purchase-orders/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><PurchaseOrderNew /></RoleGuard>} />
               <Route path="/purchase-orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><PurchaseOrderDetail /></RoleGuard>} />

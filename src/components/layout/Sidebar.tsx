@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
-import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck } from 'lucide-react'
+import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, FileText, Clock } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/animate-ui/components/animate/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
@@ -122,6 +122,22 @@ function useFilteredSections() {
         },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Accounting',
+      icon: Scale,
+      items: [
+        {
+          name: 'Accounting',
+          icon: Scale,
+          children: [
+            { name: 'Periods', href: '/accounting', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Trial Balance', href: '/accounting/trial-balance', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'AR Aging', href: '/accounting/aging', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
+          ],
+        },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
     },
     {
       name: 'Tools',

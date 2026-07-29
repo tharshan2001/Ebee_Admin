@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { FileText, Wallet, Pencil, Clock, MapPin, Phone, Mail, ShoppingBag, History, Loader2 } from 'lucide-react'
+import { FileText, Wallet, Pencil, Clock, MapPin, Phone, Mail, ShoppingBag, History, Loader2, BookOpen } from 'lucide-react'
 import { ChevronRightIcon, UserIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,12 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services'
+import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
 
 function buildTabs() {
   return [
     { key: 'basic', label: 'Metadata', icon: FileText },
     { key: 'financial', label: 'Financial', icon: Wallet },
+    { key: 'ledger', label: 'Ledger', icon: BookOpen },
     { key: 'advance', label: 'Advance', icon: History },
   ]
 }
@@ -32,6 +33,8 @@ export default function CustomerDetailPage() {
   const [balance, setBalance] = useState<CustomerBalanceResponse | null>(null)
   const [advanceHistory, setAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
+  const [ledgerEntries, setLedgerEntries] = useState<LedgerEntry[]>([])
+  const [ledgerLoading, setLedgerLoading] = useState(false)
   const [showAdjust, setShowAdjust] = useState(false)
   const [adjustAmount, setAdjustAmount] = useState('')
   const [adjustDescription, setAdjustDescription] = useState('')
@@ -62,6 +65,15 @@ export default function CustomerDetailPage() {
       })
       .catch(() => toast.error("Couldn't load advance info"))
       .finally(() => setHistoryLoading(false))
+  }, [id, activeTab])
+
+  useEffect(() => {
+    if (!id || activeTab !== 'ledger') return
+    setLedgerLoading(true)
+    customerService.getCustomerLedger(id)
+      .then(res => setLedgerEntries(res.content))
+      .catch(() => toast.error("Couldn't load ledger"))
+      .finally(() => setLedgerLoading(false))
   }, [id, activeTab])
 
   const handleAdjustAdvance = async () => {
@@ -310,6 +322,50 @@ export default function CustomerDetailPage() {
                   )}
                 </div>
               </>
+            )}
+          </div>
+        )}
+
+        {/* Ledger */}
+        {activeTab === 'ledger' && (
+          <div className="flex-1 overflow-y-auto pb-4">
+            {ledgerLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : ledgerEntries.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                <BookOpen className="h-10 w-10 mb-3 opacity-30" />
+                <p className="text-sm">No ledger entries yet</p>
+              </div>
+            ) : (
+              <div className="px-5 py-4">
+                <div className="space-y-2">
+                  {ledgerEntries.map(entry => (
+                    <div key={entry.id} className="flex items-start justify-between p-3 rounded-lg border">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium">{entry.description}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(entry.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          {entry.orderId && <span className="ml-2 font-mono text-xs">Order: {entry.orderId.slice(0, 8)}</span>}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 ml-4">
+                        {entry.debit > 0 && (
+                          <p className="text-sm font-semibold tabular-nums text-destructive">
+                            -{formatCurrency(entry.debit)}
+                          </p>
+                        )}
+                        {entry.credit > 0 && (
+                          <p className="text-sm font-semibold tabular-nums text-brand-green-deep">
+                            +{formatCurrency(entry.credit)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         )}

@@ -9,7 +9,6 @@ export type TruckPerspective = "iso" | "front" | "side" | "top" | "back";
 interface TruckMarker3DProps {
   size?: number;
   perspective?: TruckPerspective;
-  forceFrontView?: boolean;
 }
 
 const CAMERA_PRESETS: Record<
@@ -553,9 +552,10 @@ function renderTruckToImage(
   scene.add(shadow);
 
   const truck = buildTruck();
-  // Rotate the truck so its front (cab at local -Z) points toward the camera.
-  // After rotation.y = Math.PI, cab (at local -Z) faces camera at positive Z.
-  truck.rotation.y = Math.PI;
+  // Rotate the truck so its front (cab at +Z) points north in the rendered
+  // image. CSS `rotate(heading)` then rotates clockwise by heading degrees,
+  // correctly aligning the truck's front with the bearing direction on the map.
+  truck.rotation.y = Math.PI / 2;
   scene.add(truck);
 
   // The taillight glow must be attached to the truck group, not the scene,
@@ -594,95 +594,33 @@ function renderTruckToImage(
 export function TruckMarker3D({
   size = 72,
   perspective,
-  forceFrontView,
 }: TruckMarker3DProps) {
-  // With truck.rotation.y = Math.PI, cab (local -Z) faces camera at positive Z.
-  // 'front' preset (camera at +Z) shows cab, 'back' preset (camera at -Z) shows cargo.
-  const resolvedPerspective = forceFrontView ? 'front' : (perspective ?? "top");
+  const resolvedPerspective = perspective ?? "top";
   const [imageUrl, setImageUrl] = useState<string>("");
-  const [isLoading, setIsLoading] = useState(false);
-  const latestPerspectiveRef = useRef(resolvedPerspective);
-  latestPerspectiveRef.current = resolvedPerspective;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    setIsLoading(true);
-
-    // Small delay to allow UI to update
-    const timeoutId = setTimeout(() => {
-      // Always render with the latest perspective
-      const result = renderTruckToImage(size, latestPerspectiveRef.current);
-      setImageUrl(result);
-      setIsLoading(false);
-    }, 16);
-
-    return () => {
-      clearTimeout(timeoutId);
-    };
+    setImageUrl(renderTruckToImage(size, resolvedPerspective));
   }, [size, resolvedPerspective]);
 
+  if (!imageUrl) {
+    return <div style={{ width: size, height: size }} />;
+  }
+
   return (
-    <div
+    <img
+      src={imageUrl}
+      alt="Truck"
+      width={size}
+      height={size}
+      draggable={false}
       style={{
         width: size,
         height: size,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        position: "relative",
+        display: "block",
+        objectFit: "contain",
+        cursor: "pointer",
       }}
-    >
-      {isLoading && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(255,255,255,0.8)",
-            borderRadius: "50%",
-          }}
-        >
-          <div
-            style={{
-              width: size * 0.3,
-              height: size * 0.3,
-              border: "2px solid #e5e7eb",
-              borderTopColor: "#3b82f6",
-              borderRadius: "50%",
-              animation: "spin 0.8s linear infinite",
-            }}
-          />
-        </div>
-      )}
-      {imageUrl && (
-        <img
-          src={imageUrl}
-          alt="Truck"
-          width={size}
-          height={size}
-          draggable={false}
-          style={{
-            width: size,
-            height: size,
-            display: "block",
-            objectFit: "contain",
-            cursor: "pointer",
-            opacity: isLoading ? 0.5 : 1,
-            transition: "opacity 0.15s ease",
-          }}
-        />
-      )}
-      {!imageUrl && !isLoading && (
-        <div style={{ width: size, height: size }} />
-      )}
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
-    </div>
+    />
   );
 }

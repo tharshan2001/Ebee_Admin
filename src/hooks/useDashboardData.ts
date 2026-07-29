@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type DeliverySummary, type FailureReason, type CommissionByAgent, type DriverPerformance, type CustomerSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
+import { accountingService, type ReportSummaryResponse } from '@/services/accountingService'
 import { orderService, type OrderResponse } from '@/services/orderService'
 
 function getPreviousPeriod(period: string): string | null {
@@ -50,6 +51,8 @@ export interface DashboardData {
   ds: DeliverySummary | null
   cl: CommissionLiability | null
   aa: ActivityAuditSummary | null
+  // New unified report data
+  unifiedReport: ReportSummaryResponse | null
 }
 
 export function useDashboardData(): DashboardData {
@@ -78,6 +81,7 @@ export function useDashboardData(): DashboardData {
   const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
   const [todayOrders, setTodayOrders] = useState<OrderResponse[]>([])
   const [leaderboard, setLeaderboard] = useState<AgentLeaderboardEntry[]>([])
+  const [unifiedReport, setUnifiedReport] = useState<ReportSummaryResponse | null>(null)
 
   useEffect(() => {
     setLoading(true)
@@ -116,8 +120,9 @@ export function useDashboardData(): DashboardData {
       reportService.getLeaderboard(),
       orderService.getAllOrders(),
       prevPromise,
+      accountingService.getSummary(), // New unified endpoint
     ]).then((results) => {
-      const [r0, r1, r2, r3, r4, r5, , r7, , r9, , r11, , , , , r16, r17, , , r20, r21, r22, r23, r24, r25, r26, r27, r28, r29] = results
+      const [r0, r1, r2, r3, r4, r5, , r7, , r9, , r11, , , , , r16, r17, , , r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30] = results
       if (r0.status === 'fulfilled') setSalesSummary(r0.value)
       if (r1.status === 'fulfilled') setSalesTrend(r1.value)
       if (r2.status === 'fulfilled') setSalesBySource(r2.value)
@@ -142,6 +147,7 @@ export function useDashboardData(): DashboardData {
       }
       if (r29.status === 'fulfilled') setPrevSalesSummary(r29.value)
       if (r27.status === 'fulfilled') setLeaderboard(Array.isArray(r27.value) ? r27.value : [])
+      if (r30.status === 'fulfilled') setUnifiedReport(r30.value)
     }).finally(() => setLoading(false))
   }, [period])
 
@@ -167,5 +173,6 @@ export function useDashboardData(): DashboardData {
     inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,
     todayOrders, leaderboard, trendKey, trendData,
     s, os, cs, inv, pl, ds, cl, aa,
+    unifiedReport,
   }
 }

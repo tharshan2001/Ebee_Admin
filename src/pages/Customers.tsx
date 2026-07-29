@@ -328,6 +328,7 @@ export default function Customers() {
                 <TableRow>
                   <TableHead>Customer Name</TableHead>
                   <TableHead>Code</TableHead>
+                  <TableHead>Book No</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Orders</TableHead>
@@ -356,6 +357,9 @@ export default function Customers() {
                       </TableCell>
                       <TableCell>
                         <span className="font-mono text-xs text-muted-foreground">{customer.customerCode}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-xs text-muted-foreground">{customer.bookNo ?? '—'}</span>
                       </TableCell>
                       <TableCell>
                         <span className="inline-flex items-center gap-1">

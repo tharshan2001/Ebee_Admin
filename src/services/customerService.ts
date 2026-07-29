@@ -43,6 +43,7 @@ export interface CustomerResponse {
   lastName: string;
   phoneNumber: string;
   email: string | null;
+  bookNo: string | null;
   totalOrders: number;
   creditLimit: number;
   outstandingBalance: number;
@@ -156,6 +157,31 @@ export const customerService = {
     const response = await api.post<ApiResponse<AdvanceTransactionResponse>>(`/customers/${customerId}/adjust-advance`, { amount, description });
     return response.data.data!;
   },
+
+  getCustomerByBookNo: async (bookNo: string): Promise<CustomerResponse> => {
+    const response = await api.get<ApiResponse<CustomerResponse>>(`/customers/book-no/${encodeURIComponent(bookNo)}`);
+    return response.data.data!;
+  },
+
+  getCustomerLedger: async (
+    customerId: string,
+    params?: { page?: number; size?: number; entryType?: string; startDate?: string; endDate?: string }
+  ): Promise<PageResponse<LedgerEntry>> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.entryType) queryParams.set('entryType', params.entryType);
+    if (params?.startDate) queryParams.set('startDate', params.startDate);
+    if (params?.endDate) queryParams.set('endDate', params.endDate);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<LedgerEntry>>>(`/customers/${customerId}/ledger${query ? '?' + query : ''}`);
+    return response.data.data!;
+  },
+
+  getCustomerLedgerOutstanding: async (customerId: string): Promise<number> => {
+    const response = await api.get<ApiResponse<number>>(`/customers/${customerId}/ledger/outstanding`);
+    return response.data.data ?? 0;
+  },
 };
 
 export interface CustomerPaymentResponse {
@@ -183,6 +209,19 @@ export interface AdvanceTransactionResponse {
   referenceType: 'ORDER_CANCELLED' | 'ORDER_RETURNED' | 'PAYMENT' | 'REFUND' | 'ADMIN_ADJUSTMENT';
   referenceId: string | null;
   description: string;
+  createdAt: string;
+}
+
+export interface LedgerEntry {
+  id: string;
+  entityId: string;
+  transactionType: 'INVOICE' | 'PAYMENT' | 'REFUND' | 'ADVANCE';
+  debit: number;
+  credit: number;
+  description: string;
+  orderId: string | null;
+  paymentId: string | null;
+  returnId: string | null;
   createdAt: string;
 }
 

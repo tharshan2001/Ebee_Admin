@@ -269,7 +269,7 @@ export default function TripDetail() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {trip.status === 'PLANNING' && (
+          {trip.status === 'PLANNED' && (
             <>
               <Button variant="outline" onClick={openAssignDialog}>
                 <Plus className="h-4 w-4" />
@@ -365,7 +365,7 @@ export default function TripDetail() {
                     <TableHead>District</TableHead>
                     <TableHead>Amount</TableHead>
                     <TableHead>Status</TableHead>
-                    {trip.status === 'PLANNING' && <TableHead />}
+                    {trip.status === 'PLANNED' && <TableHead />}
                   </TableRow>
                 </TableHeader>
                 <tbody>
@@ -384,7 +384,7 @@ export default function TripDetail() {
                             </Badge>
                           )}
                         </TableCell>
-                        {trip.status === 'PLANNING' && (
+                        {trip.status === 'PLANNED' && (
                           <TableCell>
                             <Button variant="ghost" size="sm" onClick={() => handleRemoveOrder(orderId)}>
                               <Minus className="h-4 w-4" />

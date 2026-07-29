@@ -8,38 +8,13 @@ const STOMP_TOPIC = '/topic/driver-locations';
 const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
 const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
+const THROTTLE_MS = 300;
+
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocationUpdate[]>([]);
   const [connected, setConnected] = useState(false);
   const lastSeqRef = useRef<Map<string, number>>(new Map());
-  const lastPositionRef = useRef<Map<string, { lat: number; lng: number }>>(new Map());
-  const pendingUpdateRef = useRef<Map<string, DriverLocationUpdate>>(new Map());
-  const updateScheduledRef = useRef<boolean>(false);
-
-  const flushPendingUpdates = () => {
-    if (pendingUpdateRef.current.size === 0) return;
-
-    const pending = pendingUpdateRef.current;
-    pendingUpdateRef.current = new Map();
-    updateScheduledRef.current = false;
-
-    setLocations(prev => {
-      const next = new Map<string, DriverLocationUpdate>();
-      prev.forEach(loc => next.set(loc.driverId, loc));
-
-      pending.forEach((loc) => {
-        next.set(loc.driverId, loc);
-      });
-
-      return Array.from(next.values());
-    });
-  };
-
-  const scheduleUpdate = () => {
-    if (updateScheduledRef.current) return;
-    updateScheduledRef.current = true;
-    requestAnimationFrame(flushPendingUpdates);
-  };
+  const lastUpdateTimeRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -64,7 +39,7 @@ export function useDriverTracking() {
           setLocations(mapped);
           mapped.forEach(loc => {
             lastSeqRef.current.set(loc.driverId, loc.seq);
-            lastPositionRef.current.set(loc.driverId, { lat: loc.latitude, lng: loc.longitude });
+            lastUpdateTimeRef.current.set(loc.driverId, Date.now());
           });
         }
       } catch (e) {
@@ -82,16 +57,45 @@ export function useDriverTracking() {
           return;
         }
 
-        const lastPos = lastPositionRef.current.get(loc.driverId);
-        if (lastPos && Math.abs(lastPos.lat - loc.latitude) < 0.000001 && Math.abs(lastPos.lng - loc.longitude) < 0.000001) {
-          lastSeqRef.current.set(loc.driverId, loc.seq);
+        const lastTime = lastUpdateTimeRef.current.get(loc.driverId) ?? 0;
+        if (Date.now() - lastTime < THROTTLE_MS) {
           return;
         }
 
         lastSeqRef.current.set(loc.driverId, loc.seq);
-        lastPositionRef.current.set(loc.driverId, { lat: loc.latitude, lng: loc.longitude });
-        pendingUpdateRef.current.set(loc.driverId, loc);
-        scheduleUpdate();
+        lastUpdateTimeRef.current.set(loc.driverId, Date.now());
+
+        setLocations(prev => {
+          const existing = prev.findIndex(l => l.driverId === loc.driverId);
+          if (existing >= 0) {
+            const next = [...prev];
+            next[existing] = {
+              driverId: loc.driverId,
+              driverName: loc.driverName,
+              photoUrl: loc.photoUrl,
+              latitude: loc.latitude,
+              longitude: loc.longitude,
+              bearing: loc.bearing,
+              speed: loc.speed,
+              accuracy: loc.accuracy,
+              recordedAt: loc.recordedAt,
+              seq: loc.seq,
+            };
+            return next;
+          }
+          return [...prev, {
+            driverId: loc.driverId,
+            driverName: loc.driverName,
+            photoUrl: loc.photoUrl,
+            latitude: loc.latitude,
+            longitude: loc.longitude,
+            bearing: loc.bearing,
+            speed: loc.speed,
+            accuracy: loc.accuracy,
+            recordedAt: loc.recordedAt,
+            seq: loc.seq,
+          }];
+        });
       } catch (e) {
         console.error('[useDriverTracking] Live parse error:', e);
       }

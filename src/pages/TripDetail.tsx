@@ -301,24 +301,25 @@ export default function TripDetail() {
       <div className="p-6 space-y-6 overflow-auto">
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
           <MetricCard
-            title="Orders"
+            icon={Truck}
+            iconColor="bg-brand-green"
+            label="Orders"
             value={trip.orderCount}
-            icon={<Truck className="h-5 w-5" />}
           />
           <MetricCard
-            title="Expected"
+            label="Expected"
             value={`Rs. ${trip.expectedAmount.toLocaleString()}`}
           />
           <MetricCard
-            title="Collected"
+            label="Collected"
             value={`Rs. ${trip.collectedAmount.toLocaleString()}`}
           />
           <MetricCard
-            title="Outstanding"
+            label="Outstanding"
             value={`Rs. ${trip.outstandingAmount.toLocaleString()}`}
           />
           <MetricCard
-            title="Net Amount"
+            label="Net Amount"
             value={`Rs. ${trip.netAmount.toLocaleString()}`}
           />
         </div>

@@ -41,6 +41,10 @@ interface VehiclePosition {
   lastUpdateTime: number;
   expectedInterval: number;
   lastHeading: number | null;
+  legStartTime: number;
+  legStartLat: number;
+  legStartLng: number;
+  legStartHeading: number;
 }
 
 function normalizeAngle(angle: number): number {
@@ -85,6 +89,17 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
       const expectedInterval = getExpectedInterval(loc.speed);
 
       if (existing) {
+        const movement = Math.hypot(loc.latitude - existing.targetLat, loc.longitude - existing.targetLng);
+        const headingChanged = loc.bearing !== null && existing.targetHeading !== null &&
+          Math.abs(normalizeAngle(loc.bearing - existing.targetHeading)) > MIN_HEADING_CHANGE_DEGREES;
+
+        if (movement > 0.00001 || headingChanged) {
+          existing.legStartTime = now;
+          existing.legStartLat = existing.smoothedLat;
+          existing.legStartLng = existing.smoothedLng;
+          existing.legStartHeading = existing.smoothedHeading;
+        }
+
         existing.targetLat = loc.latitude;
         existing.targetLng = loc.longitude;
         existing.targetHeading = loc.bearing ?? existing.targetHeading;
@@ -92,6 +107,7 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
         existing.expectedInterval = expectedInterval;
         existing.speed = loc.speed;
         existing.accuracy = loc.accuracy ?? existing.accuracy;
+        existing.lastHeading = loc.bearing;
       } else {
         vehicleStatesRef.current.set(loc.driverId, {
           driverId: loc.driverId,
@@ -112,6 +128,10 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
           lastUpdateTime: now,
           expectedInterval: expectedInterval,
           lastHeading: loc.bearing,
+          legStartTime: now,
+          legStartLat: loc.latitude,
+          legStartLng: loc.longitude,
+          legStartHeading: loc.bearing ?? 0,
         });
       }
     });
@@ -139,16 +159,19 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
         let hasSignificantChange = false;
 
         vehicleStatesRef.current.forEach((state) => {
-          const speedKmh = state.speed !== null ? state.speed * 3.6 : null;
-          const isStationary = speedKmh !== null && speedKmh < MIN_SPEED_THRESHOLD_KMH;
-          const smoothing = isStationary ? POSITION_SMOOTHING_STATIONARY : POSITION_SMOOTHING_MOVING;
-          const headingSmoothing = isStationary ? HEADING_SMOOTHING_STATIONARY : HEADING_SMOOTHING_MOVING;
+          const elapsed = time - state.legStartTime;
+          const t = Math.min(elapsed / state.expectedInterval, 1.0);
+          const easedT = easeOut(t);
 
-          state.smoothedLat += (state.targetLat - state.smoothedLat) * smoothing;
-          state.smoothedLng += (state.targetLng - state.smoothedLng) * smoothing;
+          const startLat = state.legStartLat;
+          const startLng = state.legStartLng;
+          const startHeading = state.legStartHeading;
 
-          const headingDiff = normalizeAngle(state.targetHeading - state.smoothedHeading);
-          state.smoothedHeading = (state.smoothedHeading + headingDiff * headingSmoothing + 360) % 360;
+          state.smoothedLat = startLat + (state.targetLat - startLat) * easedT;
+          state.smoothedLng = startLng + (state.targetLng - startLng) * easedT;
+
+          const headingDiff = normalizeAngle(state.targetHeading - startHeading);
+          state.smoothedHeading = (startHeading + headingDiff * easedT + 360) % 360;
 
           const lastRendered = lastRenderedRef.current.get(state.driverId);
           if (!lastRendered ||
@@ -279,7 +302,7 @@ function CameraController({
     if (isInitialTarget) {
       map.easeTo({
         center: [lng, lat],
-        bearing,
+        bearing: 0,
         pitch: CHASE_VIEW_CONFIG.pitch,
         zoom: CHASE_VIEW_CONFIG.zoom,
         duration: 800,
@@ -304,13 +327,12 @@ function CameraController({
 
       const lat = selectedDriverLat;
       const lng = selectedDriverLng;
-      const bearing = selectedDriverHeading ?? 0;
 
       if (Math.abs(lat - lastCameraPos.lat) > CAMERA_THRESHOLD ||
           Math.abs(lng - lastCameraPos.lng) > CAMERA_THRESHOLD) {
         map.easeTo({
           center: [lng, lat],
-          bearing,
+          bearing: 0,
           duration: 250,
           essential: false,
         });
@@ -507,9 +529,9 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: viewMode === 'top' ? `rotate(${vehicle.smoothedHeading}deg)` : undefined,
+                        transform: `rotate(${vehicle.smoothedHeading}deg)`,
                         transformOrigin: 'center center',
-                        transition: 'transform 0.1s linear',
+                        transition: 'transform 0.08s linear',
                       }}
                     >
                       <TruckMarker3D size={128} perspective={viewMode === 'chase3d' ? 'back' : undefined} />

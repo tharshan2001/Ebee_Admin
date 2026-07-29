@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useDriverTracking, type DriverLocationUpdate } from '@/hooks/useDriverTracking';
 import { cn } from '@/lib/utils';
+import { RotateCw } from 'lucide-react';
 import {
   Map as MapContainer,
   MapMarker,
@@ -41,10 +42,6 @@ interface VehiclePosition {
   lastUpdateTime: number;
   expectedInterval: number;
   lastHeading: number | null;
-  legStartTime: number;
-  legStartLat: number;
-  legStartLng: number;
-  legStartHeading: number;
 }
 
 function normalizeAngle(angle: number): number {
@@ -71,14 +68,9 @@ function getExpectedInterval(speed: number | null): number {
   return MIN_INTERPOLATION_INTERVAL_MS;
 }
 
-const POSITION_THRESHOLD = 0.000001;
-const HEADING_THRESHOLD = 0.1;
-
 function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
   const vehicleStatesRef = useRef<Map<string, VehiclePosition>>(new Map());
   const [renderedStates, setRenderedStates] = useState<Map<string, VehiclePosition>>(new Map());
-  const rafIdRef = useRef<number>(0);
-  const lastRenderedRef = useRef<Map<string, { lat: number; lng: number; heading: number }>>(new Map());
 
   useEffect(() => {
     const now = performance.now();
@@ -86,28 +78,30 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
     locations.forEach((loc) => {
       const existing = vehicleStatesRef.current.get(loc.driverId);
       const speedKmh = loc.speed !== null ? loc.speed * 3.6 : null;
+      const isStationary = speedKmh !== null && speedKmh < MIN_SPEED_THRESHOLD_KMH;
       const expectedInterval = getExpectedInterval(loc.speed);
 
       if (existing) {
         const movement = Math.hypot(loc.latitude - existing.targetLat, loc.longitude - existing.targetLng);
-        const headingChanged = loc.bearing !== null && existing.targetHeading !== null &&
-          Math.abs(normalizeAngle(loc.bearing - existing.targetHeading)) > MIN_HEADING_CHANGE_DEGREES;
 
-        if (movement > 0.00001 || headingChanged) {
-          existing.legStartTime = now;
-          existing.legStartLat = existing.smoothedLat;
-          existing.legStartLng = existing.smoothedLng;
-          existing.legStartHeading = existing.smoothedHeading;
+        let newHeading = loc.bearing ?? existing.currentHeading;
+        if (existing.lastHeading !== null && loc.bearing !== null) {
+          const headingDiff = Math.abs(normalizeAngle(loc.bearing - existing.lastHeading));
+          if (headingDiff < MIN_HEADING_CHANGE_DEGREES && isStationary) {
+            newHeading = existing.lastHeading;
+          }
         }
 
-        existing.targetLat = loc.latitude;
-        existing.targetLng = loc.longitude;
-        existing.targetHeading = loc.bearing ?? existing.targetHeading;
-        existing.lastUpdateTime = now;
-        existing.expectedInterval = expectedInterval;
-        existing.speed = loc.speed;
-        existing.accuracy = loc.accuracy ?? existing.accuracy;
-        existing.lastHeading = loc.bearing;
+        if (movement > 0.00001 || loc.bearing !== existing.targetHeading) {
+          existing.targetLat = loc.latitude;
+          existing.targetLng = loc.longitude;
+          existing.targetHeading = newHeading;
+          existing.lastUpdateTime = now;
+          existing.expectedInterval = expectedInterval;
+          existing.speed = loc.speed;
+          existing.accuracy = loc.accuracy ?? existing.accuracy;
+          existing.lastHeading = isStationary ? existing.lastHeading ?? newHeading : newHeading;
+        }
       } else {
         vehicleStatesRef.current.set(loc.driverId, {
           driverId: loc.driverId,
@@ -128,10 +122,6 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
           lastUpdateTime: now,
           expectedInterval: expectedInterval,
           lastHeading: loc.bearing,
-          legStartTime: now,
-          legStartLat: loc.latitude,
-          legStartLng: loc.longitude,
-          legStartHeading: loc.bearing ?? 0,
         });
       }
     });
@@ -139,66 +129,52 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
     const removeIds = Array.from(vehicleStatesRef.current.keys()).filter(
       (id) => !locations.find((l) => l.driverId === id)
     );
-    removeIds.forEach((id) => {
-      vehicleStatesRef.current.delete(id);
-      lastRenderedRef.current.delete(id);
-    });
+    removeIds.forEach((id) => vehicleStatesRef.current.delete(id));
+
+    setRenderedStates(new Map(vehicleStatesRef.current));
   }, [locations]);
 
   useEffect(() => {
-    let lastFrameTime = 0;
-    const TARGET_FPS = 30;
-    const FRAME_INTERVAL = 1000 / TARGET_FPS;
+    let rafId: number;
 
-    const animate = (time: number) => {
-      const delta = time - lastFrameTime;
+    const animate = () => {
+      const now = performance.now();
 
-      if (delta >= FRAME_INTERVAL) {
-        lastFrameTime = time - (delta % FRAME_INTERVAL);
+      vehicleStatesRef.current.forEach((state) => {
+        const elapsed = now - state.lastUpdateTime;
+        const t = Math.min(elapsed / state.expectedInterval, 1.0);
+        const easedT = easeOut(t);
 
-        let hasSignificantChange = false;
+        const speedKmh = state.speed !== null ? state.speed * 3.6 : null;
+        const isStationary = speedKmh !== null && speedKmh < MIN_SPEED_THRESHOLD_KMH;
 
-        vehicleStatesRef.current.forEach((state) => {
-          const elapsed = time - state.legStartTime;
-          const t = Math.min(elapsed / state.expectedInterval, 1.0);
-          const easedT = easeOut(t);
+        state.currentLat = state.smoothedLat + (state.targetLat - state.smoothedLat) * easedT * POSITION_SMOOTHING_MOVING;
+        state.currentLng = state.smoothedLng + (state.targetLng - state.smoothedLng) * easedT * POSITION_SMOOTHING_MOVING;
 
-          const startLat = state.legStartLat;
-          const startLng = state.legStartLng;
-          const startHeading = state.legStartHeading;
+        const headingSmoothing = isStationary ? HEADING_SMOOTHING_STATIONARY : HEADING_SMOOTHING_MOVING;
+        const headingDiff = normalizeAngle(state.targetHeading - state.smoothedHeading);
+        state.currentHeading = (state.smoothedHeading + headingDiff * easedT * headingSmoothing + 360) % 360;
 
-          state.smoothedLat = startLat + (state.targetLat - startLat) * easedT;
-          state.smoothedLng = startLng + (state.targetLng - startLng) * easedT;
-
-          const headingDiff = normalizeAngle(state.targetHeading - startHeading);
-          state.smoothedHeading = (startHeading + headingDiff * easedT + 360) % 360;
-
-          const lastRendered = lastRenderedRef.current.get(state.driverId);
-          if (!lastRendered ||
-              Math.abs(state.smoothedLat - lastRendered.lat) > POSITION_THRESHOLD ||
-              Math.abs(state.smoothedLng - lastRendered.lng) > POSITION_THRESHOLD ||
-              Math.abs(normalizeAngle(state.smoothedHeading - lastRendered.heading)) > HEADING_THRESHOLD) {
-            hasSignificantChange = true;
-            lastRenderedRef.current.set(state.driverId, {
-              lat: state.smoothedLat,
-              lng: state.smoothedLng,
-              heading: state.smoothedHeading,
-            });
-          }
-        });
-
-        if (hasSignificantChange) {
-          setRenderedStates(new Map(vehicleStatesRef.current));
+        if (elapsed >= state.expectedInterval) {
+          state.smoothedLat = state.targetLat;
+          state.smoothedLng = state.targetLng;
+          state.smoothedHeading = state.targetHeading;
+        } else {
+          state.smoothedLat += (state.targetLat - state.smoothedLat) * POSITION_SMOOTHING_MOVING;
+          state.smoothedLng += (state.targetLng - state.smoothedLng) * POSITION_SMOOTHING_MOVING;
+          const smoothHeadingDiff = normalizeAngle(state.targetHeading - state.smoothedHeading);
+          state.smoothedHeading = (state.smoothedHeading + smoothHeadingDiff * headingSmoothing + 360) % 360;
         }
-      }
+      });
 
-      rafIdRef.current = requestAnimationFrame(animate);
+      setRenderedStates(new Map(vehicleStatesRef.current));
+      rafId = requestAnimationFrame(animate);
     };
 
-    rafIdRef.current = requestAnimationFrame(animate);
+    rafId = requestAnimationFrame(animate);
 
     return () => {
-      cancelAnimationFrame(rafIdRef.current);
+      cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -293,61 +269,31 @@ function CameraController({
       return;
     }
 
-    const isInitialTarget = lastPositionRef.current === null;
     const lat = selectedDriverLat;
     const lng = selectedDriverLng;
     const bearing = selectedDriverHeading ?? 0;
+
+    const isNewTarget = lastPositionRef.current === null;
     lastPositionRef.current = { lat, lng };
 
-    if (isInitialTarget) {
+    if (isNewTarget) {
       map.easeTo({
         center: [lng, lat],
-        bearing: 0,
+        bearing,
         pitch: CHASE_VIEW_CONFIG.pitch,
         zoom: CHASE_VIEW_CONFIG.zoom,
         duration: 800,
         essential: true,
       });
+    } else {
+      map.easeTo({
+        center: [lng, lat],
+        bearing,
+        duration: 200,
+        essential: false,
+      });
     }
   }, [cameraMode, selectedDriverId, map, isLoaded, selectedDriverLat, selectedDriverLng, selectedDriverHeading]);
-
-  useEffect(() => {
-    if (!map || !isLoaded || cameraMode !== 'chase') return;
-    if (selectedDriverLat == null || selectedDriverLng == null) return;
-
-    let rafId: number;
-    let lastCameraPos = { lat: 0, lng: 0 };
-    const CAMERA_THRESHOLD = 0.00001;
-
-    const updateCamera = () => {
-      if (selectedDriverLat == null || selectedDriverLng == null) {
-        rafId = requestAnimationFrame(updateCamera);
-        return;
-      }
-
-      const lat = selectedDriverLat;
-      const lng = selectedDriverLng;
-
-      if (Math.abs(lat - lastCameraPos.lat) > CAMERA_THRESHOLD ||
-          Math.abs(lng - lastCameraPos.lng) > CAMERA_THRESHOLD) {
-        map.easeTo({
-          center: [lng, lat],
-          bearing: 0,
-          duration: 250,
-          essential: false,
-        });
-        lastCameraPos = { lat, lng };
-      }
-
-      rafId = requestAnimationFrame(updateCamera);
-    };
-
-    rafId = requestAnimationFrame(updateCamera);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
-  }, [map, isLoaded, cameraMode, selectedDriverLat, selectedDriverLng, selectedDriverHeading]);
 
   return null;
 }
@@ -358,6 +304,7 @@ export default function Tracking() {
   const [viewMode, setViewMode] = useState<ViewMode>('chase3d');
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [showFrontView, setShowFrontView] = useState(false);
   const mapRef = useRef<MapRef>(null);
 
   const tileStyle: TileStyle =
@@ -381,27 +328,10 @@ export default function Tracking() {
     }
   }, [locations, selectedDriverId, animatedVehicles]);
 
-  const selectedDriverRef = useRef<{ smoothedLat: number; smoothedLng: number; smoothedHeading: number; driverName: string } | null>(null);
-  const selectedDriver = useMemo(() => {
-    if (!selectedDriverId) return null;
-    const state = animatedVehicles.get(selectedDriverId);
-    if (!state) return selectedDriverRef.current;
-
-    const hasChanged = !selectedDriverRef.current ||
-      selectedDriverRef.current.smoothedLat !== state.smoothedLat ||
-      selectedDriverRef.current.smoothedLng !== state.smoothedLng ||
-      selectedDriverRef.current.smoothedHeading !== state.smoothedHeading;
-
-    if (hasChanged || !selectedDriverRef.current) {
-      selectedDriverRef.current = {
-        smoothedLat: state.smoothedLat,
-        smoothedLng: state.smoothedLng,
-        smoothedHeading: state.smoothedHeading,
-        driverName: state.driverName,
-      };
-    }
-    return selectedDriverRef.current;
-  }, [animatedVehicles, selectedDriverId]);
+  const selectedDriver = useMemo(
+    () => selectedDriverId ? animatedVehicles.get(selectedDriverId) || null : null,
+    [animatedVehicles, selectedDriverId]
+  );
 
   const handleDriverClick = useCallback((driverId: string) => {
     const state = animatedVehicles.get(driverId);
@@ -425,6 +355,17 @@ export default function Tracking() {
       setFlyTarget(null);
     }
   }, [selectedDriver, animatedVehicles]);
+
+  // Determine the perspective based on view mode and front view toggle
+  const getTruckPerspective = useCallback(() => {
+    if (showFrontView) {
+      return 'front';
+    }
+    if (viewMode === 'chase3d') {
+      return 'back';
+    }
+    return undefined;
+  }, [showFrontView, viewMode]);
 
   return (
     <div className="flex flex-col h-full">
@@ -497,6 +438,18 @@ export default function Tracking() {
             }
           >
             <MapControls showZoom showCompass />
+            <button
+              onClick={() => setShowFrontView(v => !v)}
+              className={cn(
+                "absolute z-10 border bg-background/90 backdrop-blur-sm rounded-md p-2 shadow-sm",
+                "hover:bg-accent transition-colors cursor-pointer",
+                "top-4 right-2",
+                showFrontView && "bg-blue-100 border-blue-300"
+              )}
+              title={showFrontView ? "Show back view" : "Show front view"}
+            >
+              <RotateCw className={cn("size-4", showFrontView && "text-blue-600")} />
+            </button>
             <CameraController
               flyTarget={flyTarget}
               cameraMode={cameraMode}
@@ -529,12 +482,16 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: `rotate(${-vehicle.smoothedHeading}deg)`,
+                        transform: viewMode === 'top' ? `rotate(${vehicle.smoothedHeading}deg)` : undefined,
                         transformOrigin: 'center center',
-                        transition: 'transform 0.08s linear',
+                        transition: 'transform 0.1s linear',
                       }}
                     >
-                      <TruckMarker3D size={128} perspective={viewMode === 'chase3d' ? 'back' : undefined} />
+                      <TruckMarker3D 
+                        size={128} 
+                        perspective={getTruckPerspective()}
+                        forceFrontView={showFrontView}
+                      />
                     </div>
                   </div>
                 </MarkerContent>

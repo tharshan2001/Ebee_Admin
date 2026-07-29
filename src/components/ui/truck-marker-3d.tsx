@@ -506,7 +506,6 @@ function renderTruckToImage(
 
   const camera = new THREE.OrthographicCamera(-frustum, frustum, frustum, -frustum, 0.1, 30);
   camera.position.set(...position);
-<<<<<<< HEAD
   // Front view looks slightly down at a higher point on the cab (closer to
   // windshield height) so the raked glass fills the frame instead of being
   // viewed from below/edge-on.

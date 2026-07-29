@@ -8,7 +8,7 @@ const STOMP_TOPIC = '/topic/driver-locations';
 const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
 const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
-const THROTTLE_MS = 300;
+const THROTTLE_MS = 50;
 
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocationUpdate[]>([]);

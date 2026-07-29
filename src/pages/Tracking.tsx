@@ -12,15 +12,11 @@ import {
 } from '@/components/ui/map';
 import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
-const MIN_SPEED_THRESHOLD_KMH = 1.0;
-const MIN_HEADING_CHANGE_DEGREES = 5.0;
-const POSITION_SMOOTHING_MOVING = 0.15;
-const POSITION_SMOOTHING_STATIONARY = 0.02;
-const HEADING_SMOOTHING_MOVING = 0.15;
-const HEADING_SMOOTHING_STATIONARY = 0.02;
-const DEFAULT_INTERPOLATION_INTERVAL_MS = 1000;
-const MIN_INTERPOLATION_INTERVAL_MS = 500;
-const MAX_INTERPOLATION_INTERVAL_MS = 5000;
+const MIN_SPEED_THRESHOLD_KMH = 0.5;
+const POSITION_SMOOTHING = 0.25;
+const HEADING_SMOOTHING = 0.15;
+const EXTRAPOLATION_TIME_MS = 2000;
+const MIN_UPDATE_INTERVAL_MS = 100;
 
 interface VehiclePosition {
   driverId: string;
@@ -36,10 +32,7 @@ interface VehiclePosition {
   speed: number | null;
   accuracy: number | null;
   lastUpdateTime: number;
-  previousLat: number;
-  previousLng: number;
-  animationStartTime: number;
-  animationDuration: number;
+  lastSeq: number;
 }
 
 function normalizeAngle(angle: number): number {
@@ -49,54 +42,42 @@ function normalizeAngle(angle: number): number {
   return angle;
 }
 
-function easeOut(t: number): number {
-  return 1 - Math.pow(1 - Math.min(t, 1), 2);
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * Math.min(t, 1);
 }
-
-function getExpectedInterval(speed: number | null): number {
-  if (speed === null || speed < MIN_SPEED_THRESHOLD_KMH) {
-    return MAX_INTERPOLATION_INTERVAL_MS;
-  }
-  if (speed < 20) {
-    return 2000;
-  }
-  if (speed < 60) {
-    return DEFAULT_INTERPOLATION_INTERVAL_MS;
-  }
-  return MIN_INTERPOLATION_INTERVAL_MS;
-}
-
-const ANIMATION_DURATION = 500;
 
 function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
   const vehicleStatesRef = useRef<Map<string, VehiclePosition>>(new Map());
   const [renderedStates, setRenderedStates] = useState<Map<string, VehiclePosition>>(new Map());
+  const lastUpdateRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     const now = performance.now();
 
     locations.forEach((loc) => {
       const existing = vehicleStatesRef.current.get(loc.driverId);
+      const lastUpdate = lastUpdateRef.current.get(loc.driverId) || 0;
 
       if (existing) {
-        const movement = Math.hypot(loc.latitude - existing.targetLat, loc.longitude - existing.targetLng);
+        if (loc.seq > existing.lastSeq) {
+          const timeSinceLastUpdate = now - lastUpdate;
 
-        if (movement > 0.00001) {
-          existing.previousLat = existing.currentLat;
-          existing.previousLng = existing.currentLng;
-          existing.targetLat = loc.latitude;
-          existing.targetLng = loc.longitude;
-          existing.animationStartTime = now;
-          existing.animationDuration = ANIMATION_DURATION;
+          if (timeSinceLastUpdate >= MIN_UPDATE_INTERVAL_MS) {
+            existing.previousLat = existing.currentLat;
+            existing.previousLng = existing.currentLng;
+            existing.targetLat = loc.latitude;
+            existing.targetLng = loc.longitude;
+            lastUpdateRef.current.set(loc.driverId, now);
+          }
+
+          if (loc.bearing !== null) {
+            existing.targetHeading = loc.bearing;
+          }
+
+          existing.lastSeq = loc.seq;
+          existing.speed = loc.speed;
+          existing.accuracy = loc.accuracy ?? existing.accuracy;
         }
-
-        if (loc.bearing !== null && Math.abs(normalizeAngle(loc.bearing - existing.targetHeading)) > 1) {
-          existing.targetHeading = loc.bearing;
-        }
-
-        existing.lastUpdateTime = now;
-        existing.speed = loc.speed;
-        existing.accuracy = loc.accuracy ?? existing.accuracy;
       } else {
         vehicleStatesRef.current.set(loc.driverId, {
           driverId: loc.driverId,
@@ -112,41 +93,59 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
           speed: loc.speed,
           accuracy: loc.accuracy,
           lastUpdateTime: now,
-          previousLat: loc.latitude,
-          previousLng: loc.longitude,
-          animationStartTime: now,
-          animationDuration: ANIMATION_DURATION,
+          lastSeq: loc.seq,
         });
+        lastUpdateRef.current.set(loc.driverId, now);
       }
     });
 
     const removeIds = Array.from(vehicleStatesRef.current.keys()).filter(
       (id) => !locations.find((l) => l.driverId === id)
     );
-    removeIds.forEach((id) => vehicleStatesRef.current.delete(id));
+    removeIds.forEach((id) => {
+      vehicleStatesRef.current.delete(id);
+      lastUpdateRef.current.delete(id);
+    });
 
     setRenderedStates(new Map(vehicleStatesRef.current));
   }, [locations]);
 
   useEffect(() => {
     let rafId: number;
+    const lastFrameRef = { current: 0 };
 
-    const animate = () => {
+    const animate = (timestamp: number) => {
       const now = performance.now();
+      const deltaTime = now - lastFrameRef.current;
+      lastFrameRef.current = now;
 
-      vehicleStatesRef.current.forEach((state) => {
-        const elapsed = now - state.animationStartTime;
-        const t = Math.min(elapsed / state.animationDuration, 1.0);
-        const easedT = easeOut(t);
+      if (deltaTime < 100) {
+        vehicleStatesRef.current.forEach((state) => {
+          const lastUpdate = lastUpdateRef.current.get(state.driverId) || state.lastUpdateTime;
+          const timeSinceUpdate = now - lastUpdate;
 
-        state.currentLat = state.previousLat + (state.targetLat - state.previousLat) * easedT;
-        state.currentLng = state.previousLng + (state.targetLng - state.previousLng) * easedT;
+          let extrapolationFactor = 0;
+          if (timeSinceUpdate > 100 && state.speed !== null && state.speed > 0.1) {
+            extrapolationFactor = Math.min(timeSinceUpdate / EXTRAPERATION_TIME_MS, 1.0);
+          }
 
-        const headingDiff = normalizeAngle(state.targetHeading - state.currentHeading);
-        state.currentHeading = (state.currentHeading + headingDiff * 0.1 + 360) % 360;
-      });
+          const targetLat = state.targetLat + (state.bearing !== null && state.speed !== null
+            ? Math.cos(state.bearing * Math.PI / 180) * state.speed * extrapolationFactor * (timeSinceUpdate / 1000) / 111000
+            : 0);
+          const targetLng = state.targetLng + (state.bearing !== null && state.speed !== null
+            ? Math.sin(state.bearing * Math.PI / 180) * state.speed * extrapolationFactor * (timeSinceUpdate / 1000) / (111000 * Math.cos(state.targetLat * Math.PI / 180))
+            : 0);
 
-      setRenderedStates(new Map(vehicleStatesRef.current));
+          state.currentLat = lerp(state.currentLat, extrapolationFactor > 0 ? targetLat : state.targetLat, POSITION_SMOOTHING);
+          state.currentLng = lerp(state.currentLng, extrapolationFactor > 0 ? targetLng : state.targetLng, POSITION_SMOOTHING);
+
+          const headingDiff = normalizeAngle(state.targetHeading - state.currentHeading);
+          state.currentHeading = (state.currentHeading + headingDiff * HEADING_SMOOTHING + 360) % 360;
+        });
+
+        setRenderedStates(new Map(vehicleStatesRef.current));
+      }
+
       rafId = requestAnimationFrame(animate);
     };
 

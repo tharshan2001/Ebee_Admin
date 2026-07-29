@@ -12,6 +12,34 @@ export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocationUpdate[]>([]);
   const [connected, setConnected] = useState(false);
   const lastSeqRef = useRef<Map<string, number>>(new Map());
+  const lastPositionRef = useRef<Map<string, { lat: number; lng: number }>>(new Map());
+  const pendingUpdateRef = useRef<Map<string, DriverLocationUpdate>>(new Map());
+  const updateScheduledRef = useRef<boolean>(false);
+
+  const flushPendingUpdates = () => {
+    if (pendingUpdateRef.current.size === 0) return;
+
+    const pending = pendingUpdateRef.current;
+    pendingUpdateRef.current = new Map();
+    updateScheduledRef.current = false;
+
+    setLocations(prev => {
+      const next = new Map<string, DriverLocationUpdate>();
+      prev.forEach(loc => next.set(loc.driverId, loc));
+
+      pending.forEach((loc) => {
+        next.set(loc.driverId, loc);
+      });
+
+      return Array.from(next.values());
+    });
+  };
+
+  const scheduleUpdate = () => {
+    if (updateScheduledRef.current) return;
+    updateScheduledRef.current = true;
+    requestAnimationFrame(flushPendingUpdates);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +62,10 @@ export function useDriverTracking() {
             seq: loc.seq,
           }));
           setLocations(mapped);
-          mapped.forEach(loc => lastSeqRef.current.set(loc.driverId, loc.seq));
+          mapped.forEach(loc => {
+            lastSeqRef.current.set(loc.driverId, loc.seq);
+            lastPositionRef.current.set(loc.driverId, { lat: loc.latitude, lng: loc.longitude });
+          });
         }
       } catch (e) {
         console.error('[useDriverTracking] Snapshot parse error:', e);
@@ -51,39 +82,16 @@ export function useDriverTracking() {
           return;
         }
 
-        lastSeqRef.current.set(loc.driverId, loc.seq);
+        const lastPos = lastPositionRef.current.get(loc.driverId);
+        if (lastPos && Math.abs(lastPos.lat - loc.latitude) < 0.000001 && Math.abs(lastPos.lng - loc.longitude) < 0.000001) {
+          lastSeqRef.current.set(loc.driverId, loc.seq);
+          return;
+        }
 
-        setLocations(prev => {
-          const existing = prev.findIndex(l => l.driverId === loc.driverId);
-          if (existing >= 0) {
-            const next = [...prev];
-            next[existing] = {
-              driverId: loc.driverId,
-              driverName: loc.driverName,
-              photoUrl: loc.photoUrl,
-              latitude: loc.latitude,
-              longitude: loc.longitude,
-              bearing: loc.bearing,
-              speed: loc.speed,
-              accuracy: loc.accuracy,
-              recordedAt: loc.recordedAt,
-              seq: loc.seq,
-            };
-            return next;
-          }
-          return [...prev, {
-            driverId: loc.driverId,
-            driverName: loc.driverName,
-            photoUrl: loc.photoUrl,
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            bearing: loc.bearing,
-            speed: loc.speed,
-            accuracy: loc.accuracy,
-            recordedAt: loc.recordedAt,
-            seq: loc.seq,
-          }];
-        });
+        lastSeqRef.current.set(loc.driverId, loc.seq);
+        lastPositionRef.current.set(loc.driverId, { lat: loc.latitude, lng: loc.longitude });
+        pendingUpdateRef.current.set(loc.driverId, loc);
+        scheduleUpdate();
       } catch (e) {
         console.error('[useDriverTracking] Live parse error:', e);
       }

@@ -1,7 +1,7 @@
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 
-const WS_URL = 'https://ebee.lk/ws';
+const WS_URL = import.meta.env.VITE_WS_URL;
 
 type MessageCallback = (message: IMessage) => void;
 

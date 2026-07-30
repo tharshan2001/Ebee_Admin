@@ -9,6 +9,7 @@ const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
 const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
 const THROTTLE_MS = 50;
+const ACTIVE_THRESHOLD_MS = 30000;
 
 export function useDriverTracking() {
   const [locations, setLocations] = useState<DriverLocationUpdate[]>([]);
@@ -24,18 +25,23 @@ export function useDriverTracking() {
         const batch: DriverLocationUpdate[] = JSON.parse(message.body);
         console.log('[useDriverTracking] Snapshot received:', batch.length, 'drivers');
         if (!cancelled && Array.isArray(batch)) {
-          const mapped = batch.map(loc => ({
-            driverId: loc.driverId,
-            driverName: loc.driverName,
-            photoUrl: loc.photoUrl,
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            bearing: loc.bearing,
-            speed: loc.speed,
-            accuracy: loc.accuracy,
-            recordedAt: loc.recordedAt,
-            seq: loc.seq,
-          }));
+          const mapped = batch
+            .filter(loc => {
+              const age = Date.now() - new Date(loc.recordedAt).getTime();
+              return age <= ACTIVE_THRESHOLD_MS;
+            })
+            .map(loc => ({
+              driverId: loc.driverId,
+              driverName: loc.driverName,
+              photoUrl: loc.photoUrl,
+              latitude: loc.latitude,
+              longitude: loc.longitude,
+              bearing: loc.bearing,
+              speed: loc.speed,
+              accuracy: loc.accuracy,
+              recordedAt: loc.recordedAt,
+              seq: loc.seq,
+            }));
           setLocations(mapped);
           mapped.forEach(loc => {
             lastSeqRef.current.set(loc.driverId, loc.seq);
@@ -51,6 +57,11 @@ export function useDriverTracking() {
       try {
         const loc: DriverLocationUpdate = JSON.parse(message.body);
         if (cancelled) return;
+
+        const age = Date.now() - new Date(loc.recordedAt).getTime();
+        if (age > ACTIVE_THRESHOLD_MS) {
+          return;
+        }
 
         const lastSeq = lastSeqRef.current.get(loc.driverId) ?? 0;
         if (loc.seq <= lastSeq) {

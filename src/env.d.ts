@@ -22,6 +22,12 @@ interface ImportMetaEnv {
    * Defaults to `ws://localhost:8085`.
    */
   readonly VITE_WS_PROXY_TARGET?: string
+
+  /**
+   * WebSocket URL for STOMP connections. Use /ws for proxy in dev,
+   * or full URL like https://ebee.lk/ws for direct production connection.
+   */
+  readonly VITE_WS_URL: string
 }
 
 interface ImportMeta {

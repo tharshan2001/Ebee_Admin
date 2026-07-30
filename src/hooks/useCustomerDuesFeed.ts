@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 
-const WS_URL = `${window.location.origin}/ws`;
+const WS_URL = import.meta.env.VITE_WS_URL;
 const STOMP_TOPIC = '/topic/customer-dues';
 
 interface CustomerDuesChangedMessage {

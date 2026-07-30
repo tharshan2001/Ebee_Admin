@@ -12,11 +12,9 @@ import {
 } from '@/components/ui/map';
 import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
-const MIN_SPEED_THRESHOLD_KMH = 0.5;
-const POSITION_SMOOTHING = 0.25;
 const HEADING_SMOOTHING = 0.15;
-const EXTRAPOLATION_TIME_MS = 2000;
-const MIN_UPDATE_INTERVAL_MS = 100;
+const MIN_UPDATE_INTERVAL_MS = 4500;
+const INTERPOLATION_DURATION_MS = 4500;
 
 interface VehiclePosition {
   driverId: string;
@@ -33,6 +31,7 @@ interface VehiclePosition {
   accuracy: number | null;
   lastUpdateTime: number;
   lastSeq: number;
+  interpolationStartTime: number;
 }
 
 function normalizeAngle(angle: number): number {
@@ -40,10 +39,6 @@ function normalizeAngle(angle: number): number {
   if (angle > 180) angle -= 360;
   if (angle < -180) angle += 360;
   return angle;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * Math.min(t, 1);
 }
 
 function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
@@ -67,6 +62,7 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
             existing.previousLng = existing.currentLng;
             existing.targetLat = loc.latitude;
             existing.targetLng = loc.longitude;
+            existing.interpolationStartTime = now;
             lastUpdateRef.current.set(loc.driverId, now);
           }
 
@@ -86,6 +82,8 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
           currentLat: loc.latitude,
           currentLng: loc.longitude,
           currentHeading: loc.bearing ?? 0,
+          previousLat: loc.latitude,
+          previousLng: loc.longitude,
           targetLat: loc.latitude,
           targetLng: loc.longitude,
           targetHeading: loc.bearing ?? 0,
@@ -94,6 +92,7 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
           accuracy: loc.accuracy,
           lastUpdateTime: now,
           lastSeq: loc.seq,
+          interpolationStartTime: now,
         });
         lastUpdateRef.current.set(loc.driverId, now);
       }
@@ -114,30 +113,24 @@ function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
     let rafId: number;
     const lastFrameRef = { current: 0 };
 
+    const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
+
     const animate = (timestamp: number) => {
       const now = performance.now();
       const deltaTime = now - lastFrameRef.current;
       lastFrameRef.current = now;
 
-      if (deltaTime < 100) {
+      if (deltaTime < 100 && deltaTime > 0) {
         vehicleStatesRef.current.forEach((state) => {
-          const lastUpdate = lastUpdateRef.current.get(state.driverId) || state.lastUpdateTime;
-          const timeSinceUpdate = now - lastUpdate;
+          const elapsed = now - state.interpolationStartTime;
+          const progress = Math.min(elapsed / INTERPOLATION_DURATION_MS, 1);
+          const easedProgress = easeOutCubic(progress);
 
-          let extrapolationFactor = 0;
-          if (timeSinceUpdate > 100 && state.speed !== null && state.speed > 0.1) {
-            extrapolationFactor = Math.min(timeSinceUpdate / EXTRAPERATION_TIME_MS, 1.0);
-          }
+          const prevLat = state.previousLat ?? state.targetLat;
+          const prevLng = state.previousLng ?? state.targetLng;
 
-          const targetLat = state.targetLat + (state.bearing !== null && state.speed !== null
-            ? Math.cos(state.bearing * Math.PI / 180) * state.speed * extrapolationFactor * (timeSinceUpdate / 1000) / 111000
-            : 0);
-          const targetLng = state.targetLng + (state.bearing !== null && state.speed !== null
-            ? Math.sin(state.bearing * Math.PI / 180) * state.speed * extrapolationFactor * (timeSinceUpdate / 1000) / (111000 * Math.cos(state.targetLat * Math.PI / 180))
-            : 0);
-
-          state.currentLat = lerp(state.currentLat, extrapolationFactor > 0 ? targetLat : state.targetLat, POSITION_SMOOTHING);
-          state.currentLng = lerp(state.currentLng, extrapolationFactor > 0 ? targetLng : state.targetLng, POSITION_SMOOTHING);
+          state.currentLat = prevLat + (state.targetLat - prevLat) * easedProgress;
+          state.currentLng = prevLng + (state.targetLng - prevLng) * easedProgress;
 
           const headingDiff = normalizeAngle(state.targetHeading - state.currentHeading);
           state.currentHeading = (state.currentHeading + headingDiff * HEADING_SMOOTHING + 360) % 360;

@@ -8,7 +8,7 @@ const STOMP_TOPIC = '/topic/driver-locations';
 const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
 const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
-const THROTTLE_MS = 50;
+const THROTTLE_MS = 200;
 const ACTIVE_THRESHOLD_MS = 30000;
 
 export function useDriverTracking() {
@@ -25,11 +25,11 @@ export function useDriverTracking() {
         const batch: DriverLocationUpdate[] = JSON.parse(message.body);
         console.log('[useDriverTracking] Snapshot received:', batch.length, 'drivers');
         if (!cancelled && Array.isArray(batch)) {
-          const mapped = batch
-            .filter(loc => {
-              const age = Date.now() - new Date(loc.recordedAt).getTime();
-              return age <= ACTIVE_THRESHOLD_MS;
-            })
+          const filtered = batch.filter(loc => {
+            const age = Date.now() - new Date(loc.recordedAt).getTime();
+            return age <= ACTIVE_THRESHOLD_MS;
+          });
+          const mapped = filtered
             .map(loc => ({
               driverId: loc.driverId,
               driverName: loc.driverName,

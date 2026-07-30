@@ -12,146 +12,6 @@ import {
 } from '@/components/ui/map';
 import { TruckMarker3D } from '@/components/ui/truck-marker-3d';
 
-const HEADING_SMOOTHING = 0.15;
-const MIN_UPDATE_INTERVAL_MS = 4500;
-const INTERPOLATION_DURATION_MS = 4500;
-
-interface VehiclePosition {
-  driverId: string;
-  driverName: string;
-  photoUrl?: string;
-  currentLat: number;
-  currentLng: number;
-  currentHeading: number;
-  targetLat: number;
-  targetLng: number;
-  targetHeading: number;
-  bearing: number | null;
-  speed: number | null;
-  accuracy: number | null;
-  lastUpdateTime: number;
-  lastSeq: number;
-  interpolationStartTime: number;
-}
-
-function normalizeAngle(angle: number): number {
-  angle = angle % 360;
-  if (angle > 180) angle -= 360;
-  if (angle < -180) angle += 360;
-  return angle;
-}
-
-function useVehicleInterpolation(locations: DriverLocationUpdate[]) {
-  const vehicleStatesRef = useRef<Map<string, VehiclePosition>>(new Map());
-  const [renderedStates, setRenderedStates] = useState<Map<string, VehiclePosition>>(new Map());
-  const lastUpdateRef = useRef<Map<string, number>>(new Map());
-
-  useEffect(() => {
-    const now = performance.now();
-
-    locations.forEach((loc) => {
-      const existing = vehicleStatesRef.current.get(loc.driverId);
-      const lastUpdate = lastUpdateRef.current.get(loc.driverId) || 0;
-
-      if (existing) {
-        if (loc.seq > existing.lastSeq) {
-          const timeSinceLastUpdate = now - lastUpdate;
-
-          if (timeSinceLastUpdate >= MIN_UPDATE_INTERVAL_MS) {
-            existing.previousLat = existing.currentLat;
-            existing.previousLng = existing.currentLng;
-            existing.targetLat = loc.latitude;
-            existing.targetLng = loc.longitude;
-            existing.interpolationStartTime = now;
-            lastUpdateRef.current.set(loc.driverId, now);
-          }
-
-          if (loc.bearing !== null) {
-            existing.targetHeading = loc.bearing;
-          }
-
-          existing.lastSeq = loc.seq;
-          existing.speed = loc.speed;
-          existing.accuracy = loc.accuracy ?? existing.accuracy;
-        }
-      } else {
-        vehicleStatesRef.current.set(loc.driverId, {
-          driverId: loc.driverId,
-          driverName: loc.driverName,
-          photoUrl: loc.photoUrl,
-          currentLat: loc.latitude,
-          currentLng: loc.longitude,
-          currentHeading: loc.bearing ?? 0,
-          previousLat: loc.latitude,
-          previousLng: loc.longitude,
-          targetLat: loc.latitude,
-          targetLng: loc.longitude,
-          targetHeading: loc.bearing ?? 0,
-          bearing: loc.bearing,
-          speed: loc.speed,
-          accuracy: loc.accuracy,
-          lastUpdateTime: now,
-          lastSeq: loc.seq,
-          interpolationStartTime: now,
-        });
-        lastUpdateRef.current.set(loc.driverId, now);
-      }
-    });
-
-    const removeIds = Array.from(vehicleStatesRef.current.keys()).filter(
-      (id) => !locations.find((l) => l.driverId === id)
-    );
-    removeIds.forEach((id) => {
-      vehicleStatesRef.current.delete(id);
-      lastUpdateRef.current.delete(id);
-    });
-
-    setRenderedStates(new Map(vehicleStatesRef.current));
-  }, [locations]);
-
-  useEffect(() => {
-    let rafId: number;
-    const lastFrameRef = { current: 0 };
-
-    const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
-
-    const animate = (timestamp: number) => {
-      const now = performance.now();
-      const deltaTime = now - lastFrameRef.current;
-      lastFrameRef.current = now;
-
-      if (deltaTime < 100 && deltaTime > 0) {
-        vehicleStatesRef.current.forEach((state) => {
-          const elapsed = now - state.interpolationStartTime;
-          const progress = Math.min(elapsed / INTERPOLATION_DURATION_MS, 1);
-          const easedProgress = easeOutCubic(progress);
-
-          const prevLat = state.previousLat ?? state.targetLat;
-          const prevLng = state.previousLng ?? state.targetLng;
-
-          state.currentLat = prevLat + (state.targetLat - prevLat) * easedProgress;
-          state.currentLng = prevLng + (state.targetLng - prevLng) * easedProgress;
-
-          const headingDiff = normalizeAngle(state.targetHeading - state.currentHeading);
-          state.currentHeading = (state.currentHeading + headingDiff * HEADING_SMOOTHING + 360) % 360;
-        });
-
-        setRenderedStates(new Map(vehicleStatesRef.current));
-      }
-
-      rafId = requestAnimationFrame(animate);
-    };
-
-    rafId = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  return renderedStates;
-}
-
 const TILE_STYLES = {
   default: undefined,
   openstreetmap: 'https://tiles.openfreemap.org/styles/bright',
@@ -283,48 +143,38 @@ export default function Tracking() {
     viewMode === 'chase3d' ? 'chase' : 'top';
   const selectedStyle = TILE_STYLES[tileStyle];
 
-  const allLocations = useMemo(() => locations, [locations]);
-
-  const animatedVehicles = useVehicleInterpolation(allLocations);
+  const selectedDriver = useMemo(
+    () => locations.find(l => l.driverId === selectedDriverId) || null,
+    [locations, selectedDriverId]
+  );
 
   useEffect(() => {
     if (!selectedDriverId && locations.length > 0) {
       const firstDriver = locations[0];
-      const state = animatedVehicles.get(firstDriver.driverId);
-      if (state) {
-        setFlyTarget({ latitude: state.targetLat, longitude: state.targetLng });
-        setSelectedDriverId(firstDriver.driverId);
-      }
+      setFlyTarget({ latitude: firstDriver.latitude, longitude: firstDriver.longitude });
+      setSelectedDriverId(firstDriver.driverId);
     }
-  }, [locations, selectedDriverId, animatedVehicles]);
-
-  const selectedDriver = useMemo(
-    () => selectedDriverId ? animatedVehicles.get(selectedDriverId) || null : null,
-    [animatedVehicles, selectedDriverId]
-  );
+  }, [locations, selectedDriverId]);
 
   const handleDriverClick = useCallback((driverId: string) => {
-    const state = animatedVehicles.get(driverId);
-    if (state) {
-      setFlyTarget({ latitude: state.targetLat, longitude: state.targetLng });
+    const loc = locations.find(l => l.driverId === driverId);
+    if (loc) {
+      setFlyTarget({ latitude: loc.latitude, longitude: loc.longitude });
       setSelectedDriverId(driverId);
       setViewMode('chase3d');
     }
-  }, [animatedVehicles]);
+  }, [locations]);
 
   const handleViewModeChange = useCallback((mode: ViewMode) => {
     setViewMode(mode);
     if (mode === 'top') {
       if (selectedDriver) {
-        const state = animatedVehicles.get(selectedDriver.driverId);
-        if (state) {
-          setFlyTarget({ latitude: state.targetLat, longitude: state.targetLng });
-        }
+        setFlyTarget({ latitude: selectedDriver.latitude, longitude: selectedDriver.longitude });
       }
     } else {
       setFlyTarget(null);
     }
-  }, [selectedDriver, animatedVehicles]);
+  }, [selectedDriver]);
 
   return (
     <div className="flex flex-col h-full">
@@ -401,17 +251,17 @@ export default function Tracking() {
               flyTarget={flyTarget}
               cameraMode={cameraMode}
               selectedDriverId={selectedDriverId}
-              selectedDriverLat={selectedDriver?.currentLat ?? null}
-              selectedDriverLng={selectedDriver?.currentLng ?? null}
-              selectedDriverHeading={selectedDriver?.currentHeading ?? null}
+              selectedDriverLat={selectedDriver?.latitude ?? null}
+              selectedDriverLng={selectedDriver?.longitude ?? null}
+              selectedDriverHeading={selectedDriver?.bearing ?? null}
             />
 
-            {Array.from(animatedVehicles.values()).map((vehicle) => (
+            {locations.map((loc) => (
               <MapMarker
-                key={vehicle.driverId}
-                longitude={vehicle.currentLng}
-                latitude={vehicle.currentLat}
-                onClick={() => handleDriverClick(vehicle.driverId)}
+                key={loc.driverId}
+                longitude={loc.longitude}
+                latitude={loc.latitude}
+                onClick={() => handleDriverClick(loc.driverId)}
                 rotationAlignment={viewMode === 'top' ? 'map' : 'viewport'}
                 pitchAlignment="viewport"
                 offset={[0, 0]}
@@ -429,7 +279,7 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: viewMode === 'top' ? `rotate(${vehicle.currentHeading}deg)` : undefined,
+                        transform: viewMode === 'top' ? `rotate(${loc.bearing ?? 0}deg)` : undefined,
                         transformOrigin: 'center center',
                         transition: 'transform 0.1s linear',
                       }}
@@ -443,22 +293,22 @@ export default function Tracking() {
                 </MarkerContent>
                 <MarkerPopup>
                   <div className="text-sm leading-relaxed min-w-[200px]">
-                    <p className="font-semibold text-base mb-2">{vehicle.driverName}</p>
+                    <p className="font-semibold text-base mb-2">{loc.driverName}</p>
                     <div className="grid grid-cols-[80px_1fr] gap-y-1 text-xs">
                       <span className="text-muted-foreground">Lat</span>
-                      <span className="font-mono tabular-nums">{vehicle.currentLat.toFixed(6)}</span>
+                      <span className="font-mono tabular-nums">{loc.latitude.toFixed(6)}</span>
                       <span className="text-muted-foreground">Lng</span>
-                      <span className="font-mono tabular-nums">{vehicle.currentLng.toFixed(6)}</span>
+                      <span className="font-mono tabular-nums">{loc.longitude.toFixed(6)}</span>
                       <span className="text-muted-foreground">Heading</span>
-                      <span className="font-mono tabular-nums">{(vehicle.currentHeading ?? 0).toFixed(0)}°</span>
-                      {vehicle.speed !== null && (
+                      <span className="font-mono tabular-nums">{(loc.bearing ?? 0).toFixed(0)}°</span>
+                      {loc.speed !== null && (
                         <>
                           <span className="text-muted-foreground">Speed</span>
-                          <span className="font-mono tabular-nums">{(vehicle.speed * 3.6).toFixed(1)} km/h</span>
+                          <span className="font-mono tabular-nums">{(loc.speed * 3.6).toFixed(1)} km/h</span>
                         </>
                       )}
                     </div>
-                    {vehicle.driverId === selectedDriverId && (
+                    {loc.driverId === selectedDriverId && (
                       <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs">
                         <span className={cn(
                           'h-1.5 w-1.5 rounded-full',
@@ -487,24 +337,24 @@ export default function Tracking() {
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 mb-2">
                 Active Drivers
               </p>
-              {animatedVehicles.size === 0 && (
+              {locations.length === 0 && (
                 <p className="text-xs text-muted-foreground/40">No drivers online</p>
               )}
-              {Array.from(animatedVehicles.values()).map((vehicle) => {
-                const hue = hashToHue(vehicle.driverId);
+              {locations.map((loc) => {
+                const hue = hashToHue(loc.driverId);
                 return (
                   <button
-                    key={vehicle.driverId}
-                    onClick={() => handleDriverClick(vehicle.driverId)}
+                    key={loc.driverId}
+                    onClick={() => handleDriverClick(loc.driverId)}
                     className={cn(
                       'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-accent transition-colors mb-1',
-                      selectedDriverId === vehicle.driverId && 'bg-accent'
+                      selectedDriverId === loc.driverId && 'bg-accent'
                     )}
                   >
-                    {vehicle.photoUrl ? (
+                    {loc.photoUrl ? (
                       <img
-                        src={vehicle.photoUrl}
-                        alt={vehicle.driverName}
+                        src={loc.photoUrl}
+                        alt={loc.driverName}
                         className="w-7 h-7 rounded-full object-cover shrink-0"
                       />
                     ) : (
@@ -512,13 +362,13 @@ export default function Tracking() {
                         className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
                         style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
                       >
-                        {getInitials(vehicle.driverName)}
+                        {getInitials(loc.driverName)}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium truncate">{vehicle.driverName}</p>
+                      <p className="text-xs font-medium truncate">{loc.driverName}</p>
                       <p className="text-[10px] text-muted-foreground">
-                        {vehicle.speed !== null ? `${(vehicle.speed * 3.6).toFixed(0)} km/h` : '—'}
+                        {loc.speed !== null ? `${(loc.speed * 3.6).toFixed(0)} km/h` : '—'}
                       </p>
                     </div>
                   </button>
@@ -542,7 +392,7 @@ export default function Tracking() {
         <div className="bg-card border rounded-xl px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Heading</p>
           <p className="text-xl font-extrabold tabular-nums">
-            {selectedDriver ? (selectedDriver.currentHeading ?? 0).toFixed(0) : '—'}
+            {selectedDriver ? (selectedDriver.bearing ?? 0).toFixed(0) : '—'}
             <span className="text-xs font-semibold text-muted-foreground ml-0.5">°</span>
           </p>
         </div>
@@ -550,7 +400,7 @@ export default function Tracking() {
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Position</p>
           <p className="text-xl font-extrabold tabular-nums text-muted-foreground">
             {selectedDriver
-              ? `${selectedDriver.currentLat.toFixed(4)}, ${selectedDriver.currentLng.toFixed(4)}`
+              ? `${selectedDriver.latitude.toFixed(4)}, ${selectedDriver.longitude.toFixed(4)}`
               : '—'}
           </p>
         </div>

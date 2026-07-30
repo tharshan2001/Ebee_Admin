@@ -47,6 +47,122 @@ type CameraMode = 'top' | 'chase';
 const TOP_VIEW_CONFIG = { pitch: 0, bearing: 0, zoom: 14 };
 const CHASE_VIEW_CONFIG = { pitch: 65, zoom: 17, followBearing: false };
 
+interface SmoothDriver {
+  driverId: string;
+  driverName: string;
+  photoUrl?: string;
+  displayLat: number;
+  displayLng: number;
+  targetLat: number;
+  targetLng: number;
+  displayHeading: number;
+  targetHeading: number;
+  speed: number | null;
+  accuracy: number | null;
+}
+
+function useSmoothDriverLocations(locations: DriverLocationUpdate[]) {
+  const [smoothDrivers, setSmoothDrivers] = useState<SmoothDriver[]>([]);
+  const targetsRef = useRef<Map<string, { lat: number; lng: number; heading: number; seq: number }>>(new Map());
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const targets = targetsRef.current;
+
+    locations.forEach(loc => {
+      const existing = targets.get(loc.driverId);
+      const isNewOrChanged = !existing || 
+        existing.seq !== loc.seq ||
+        Math.abs(existing.lat - loc.latitude) > 0.0000001 ||
+        Math.abs(existing.lng - loc.longitude) > 0.0000001;
+
+      if (isNewOrChanged) {
+        targets.set(loc.driverId, {
+          lat: loc.latitude,
+          lng: loc.longitude,
+          heading: loc.bearing ?? 0,
+          seq: loc.seq,
+        });
+      }
+    });
+
+    const removeIds = Array.from(targets.keys()).filter(id => !locations.find(l => l.driverId === id));
+    removeIds.forEach(id => targets.delete(id));
+
+    setSmoothDrivers(prev => {
+      const prevMap = new Map(prev.map(d => [d.driverId, d]));
+      const next: SmoothDriver[] = [];
+
+      locations.forEach(loc => {
+        const target = targets.get(loc.driverId)!;
+        const existing = prevMap.get(loc.driverId);
+
+        if (existing) {
+          existing.targetLat = target.lat;
+          existing.targetLng = target.lng;
+          existing.targetHeading = target.heading;
+          existing.speed = loc.speed;
+          existing.accuracy = loc.accuracy;
+          next.push(existing);
+        } else {
+          next.push({
+            driverId: loc.driverId,
+            driverName: loc.driverName,
+            photoUrl: loc.photoUrl,
+            displayLat: loc.latitude,
+            displayLng: loc.longitude,
+            targetLat: loc.latitude,
+            targetLng: loc.longitude,
+            displayHeading: loc.bearing ?? 0,
+            targetHeading: loc.bearing ?? 0,
+            speed: loc.speed,
+            accuracy: loc.accuracy,
+          });
+        }
+      });
+
+      return next;
+    });
+
+    if (rafRef.current === null) {
+      const animate = () => {
+        setSmoothDrivers(prev => {
+          let changed = false;
+          const next = prev.map(d => {
+            const latDiff = Math.abs(d.displayLat - d.targetLat);
+            const lngDiff = Math.abs(d.displayLng - d.targetLng);
+            const headingDiff = Math.abs(d.displayHeading - d.targetHeading);
+
+            if (latDiff > 0.0000001 || lngDiff > 0.0000001 || headingDiff > 0.1) {
+              changed = true;
+              return {
+                ...d,
+                displayLat: d.displayLat + (d.targetLat - d.displayLat) * 0.08,
+                displayLng: d.displayLng + (d.targetLng - d.displayLng) * 0.08,
+                displayHeading: d.displayHeading + (d.targetHeading - d.displayHeading) * 0.1,
+              };
+            }
+            return d;
+          });
+          return changed ? next : prev;
+        });
+
+        rafRef.current = requestAnimationFrame(animate);
+      };
+      rafRef.current = requestAnimationFrame(animate);
+    }
+
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [locations]);
+
+  return smoothDrivers;
+}
+
 function CameraController({
   flyTarget,
   cameraMode,
@@ -143,33 +259,35 @@ export default function Tracking() {
     viewMode === 'chase3d' ? 'chase' : 'top';
   const selectedStyle = TILE_STYLES[tileStyle];
 
+  const smoothDrivers = useSmoothDriverLocations(locations);
+
   const selectedDriver = useMemo(
-    () => locations.find(l => l.driverId === selectedDriverId) || null,
-    [locations, selectedDriverId]
+    () => smoothDrivers.find(d => d.driverId === selectedDriverId) || null,
+    [smoothDrivers, selectedDriverId]
   );
 
   useEffect(() => {
-    if (!selectedDriverId && locations.length > 0) {
-      const firstDriver = locations[0];
-      setFlyTarget({ latitude: firstDriver.latitude, longitude: firstDriver.longitude });
+    if (!selectedDriverId && smoothDrivers.length > 0) {
+      const firstDriver = smoothDrivers[0];
+      setFlyTarget({ latitude: firstDriver.targetLat, longitude: firstDriver.targetLng });
       setSelectedDriverId(firstDriver.driverId);
     }
-  }, [locations, selectedDriverId]);
+  }, [smoothDrivers, selectedDriverId]);
 
   const handleDriverClick = useCallback((driverId: string) => {
-    const loc = locations.find(l => l.driverId === driverId);
-    if (loc) {
-      setFlyTarget({ latitude: loc.latitude, longitude: loc.longitude });
+    const driver = smoothDrivers.find(d => d.driverId === driverId);
+    if (driver) {
+      setFlyTarget({ latitude: driver.targetLat, longitude: driver.targetLng });
       setSelectedDriverId(driverId);
       setViewMode('chase3d');
     }
-  }, [locations]);
+  }, [smoothDrivers]);
 
   const handleViewModeChange = useCallback((mode: ViewMode) => {
     setViewMode(mode);
     if (mode === 'top') {
       if (selectedDriver) {
-        setFlyTarget({ latitude: selectedDriver.latitude, longitude: selectedDriver.longitude });
+        setFlyTarget({ latitude: selectedDriver.targetLat, longitude: selectedDriver.targetLng });
       }
     } else {
       setFlyTarget(null);
@@ -197,7 +315,7 @@ export default function Tracking() {
           </span>
         </div>
         <span className="text-sm text-muted-foreground">
-          {locations.length} driver{locations.length !== 1 ? 's' : ''}
+          {smoothDrivers.length} driver{smoothDrivers.length !== 1 ? 's' : ''}
         </span>
         <div className="ml-auto flex items-center gap-2">
           <div className="relative">
@@ -251,17 +369,17 @@ export default function Tracking() {
               flyTarget={flyTarget}
               cameraMode={cameraMode}
               selectedDriverId={selectedDriverId}
-              selectedDriverLat={selectedDriver?.latitude ?? null}
-              selectedDriverLng={selectedDriver?.longitude ?? null}
-              selectedDriverHeading={selectedDriver?.bearing ?? null}
+              selectedDriverLat={selectedDriver?.displayLat ?? null}
+              selectedDriverLng={selectedDriver?.displayLng ?? null}
+              selectedDriverHeading={selectedDriver?.displayHeading ?? null}
             />
 
-            {locations.map((loc) => (
+            {smoothDrivers.map((driver) => (
               <MapMarker
-                key={loc.driverId}
-                longitude={loc.longitude}
-                latitude={loc.latitude}
-                onClick={() => handleDriverClick(loc.driverId)}
+                key={driver.driverId}
+                longitude={driver.displayLng}
+                latitude={driver.displayLat}
+                onClick={() => handleDriverClick(driver.driverId)}
                 rotationAlignment={viewMode === 'top' ? 'map' : 'viewport'}
                 pitchAlignment="viewport"
                 offset={[0, 0]}
@@ -279,7 +397,7 @@ export default function Tracking() {
                     <div
                       className="relative"
                       style={{
-                        transform: viewMode === 'top' ? `rotate(${loc.bearing ?? 0}deg)` : undefined,
+                        transform: viewMode === 'top' ? `rotate(${driver.displayHeading}deg)` : undefined,
                         transformOrigin: 'center center',
                         transition: 'transform 0.1s linear',
                       }}
@@ -293,22 +411,22 @@ export default function Tracking() {
                 </MarkerContent>
                 <MarkerPopup>
                   <div className="text-sm leading-relaxed min-w-[200px]">
-                    <p className="font-semibold text-base mb-2">{loc.driverName}</p>
+                    <p className="font-semibold text-base mb-2">{driver.driverName}</p>
                     <div className="grid grid-cols-[80px_1fr] gap-y-1 text-xs">
                       <span className="text-muted-foreground">Lat</span>
-                      <span className="font-mono tabular-nums">{loc.latitude.toFixed(6)}</span>
+                      <span className="font-mono tabular-nums">{driver.displayLat.toFixed(6)}</span>
                       <span className="text-muted-foreground">Lng</span>
-                      <span className="font-mono tabular-nums">{loc.longitude.toFixed(6)}</span>
+                      <span className="font-mono tabular-nums">{driver.displayLng.toFixed(6)}</span>
                       <span className="text-muted-foreground">Heading</span>
-                      <span className="font-mono tabular-nums">{(loc.bearing ?? 0).toFixed(0)}°</span>
-                      {loc.speed !== null && (
+                      <span className="font-mono tabular-nums">{driver.displayHeading.toFixed(0)}°</span>
+                      {driver.speed !== null && (
                         <>
                           <span className="text-muted-foreground">Speed</span>
-                          <span className="font-mono tabular-nums">{(loc.speed * 3.6).toFixed(1)} km/h</span>
+                          <span className="font-mono tabular-nums">{(driver.speed * 3.6).toFixed(1)} km/h</span>
                         </>
                       )}
                     </div>
-                    {loc.driverId === selectedDriverId && (
+                    {driver.driverId === selectedDriverId && (
                       <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs">
                         <span className={cn(
                           'h-1.5 w-1.5 rounded-full',
@@ -337,24 +455,24 @@ export default function Tracking() {
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 mb-2">
                 Active Drivers
               </p>
-              {locations.length === 0 && (
+              {smoothDrivers.length === 0 && (
                 <p className="text-xs text-muted-foreground/40">No drivers online</p>
               )}
-              {locations.map((loc) => {
-                const hue = hashToHue(loc.driverId);
+              {smoothDrivers.map((driver) => {
+                const hue = hashToHue(driver.driverId);
                 return (
                   <button
-                    key={loc.driverId}
-                    onClick={() => handleDriverClick(loc.driverId)}
+                    key={driver.driverId}
+                    onClick={() => handleDriverClick(driver.driverId)}
                     className={cn(
                       'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-accent transition-colors mb-1',
-                      selectedDriverId === loc.driverId && 'bg-accent'
+                      selectedDriverId === driver.driverId && 'bg-accent'
                     )}
                   >
-                    {loc.photoUrl ? (
+                    {driver.photoUrl ? (
                       <img
-                        src={loc.photoUrl}
-                        alt={loc.driverName}
+                        src={driver.photoUrl}
+                        alt={driver.driverName}
                         className="w-7 h-7 rounded-full object-cover shrink-0"
                       />
                     ) : (
@@ -362,13 +480,13 @@ export default function Tracking() {
                         className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
                         style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
                       >
-                        {getInitials(loc.driverName)}
+                        {getInitials(driver.driverName)}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium truncate">{loc.driverName}</p>
+                      <p className="text-xs font-medium truncate">{driver.driverName}</p>
                       <p className="text-[10px] text-muted-foreground">
-                        {loc.speed !== null ? `${(loc.speed * 3.6).toFixed(0)} km/h` : '—'}
+                        {driver.speed !== null ? `${(driver.speed * 3.6).toFixed(0)} km/h` : '—'}
                       </p>
                     </div>
                   </button>
@@ -392,7 +510,7 @@ export default function Tracking() {
         <div className="bg-card border rounded-xl px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Heading</p>
           <p className="text-xl font-extrabold tabular-nums">
-            {selectedDriver ? (selectedDriver.bearing ?? 0).toFixed(0) : '—'}
+            {selectedDriver ? selectedDriver.displayHeading.toFixed(0) : '—'}
             <span className="text-xs font-semibold text-muted-foreground ml-0.5">°</span>
           </p>
         </div>
@@ -400,7 +518,7 @@ export default function Tracking() {
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Position</p>
           <p className="text-xl font-extrabold tabular-nums text-muted-foreground">
             {selectedDriver
-              ? `${selectedDriver.latitude.toFixed(4)}, ${selectedDriver.longitude.toFixed(4)}`
+              ? `${selectedDriver.displayLat.toFixed(4)}, ${selectedDriver.displayLng.toFixed(4)}`
               : '—'}
           </p>
         </div>

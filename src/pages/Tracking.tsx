@@ -200,13 +200,9 @@ function DriverMarkers({
     if (!map || !isLoaded) return;
 
     const perspective = viewMode === 'chase3d' ? 'back' : 'top';
-    const rotation = viewMode === 'top' ? 0 : undefined;
 
     markersRef.current.forEach(data => {
       data.img.src = renderTruckToDataUrl(128, perspective);
-      if (rotation !== undefined) {
-        data.img.style.transform = `rotate(${rotation}deg)`;
-      }
     });
   }, [viewMode, map, isLoaded]);
 

@@ -6,6 +6,7 @@ import {
   MapControls,
   useMap,
 } from '@/components/ui/map';
+import { MapController } from '@/components/ui/map-controller';
 import { renderTruckToDataUrl } from '@/components/ui/truck-marker-3d';
 import maplibregl from 'maplibre-gl';
 
@@ -198,87 +199,6 @@ function DriverMarkers({
   return null;
 }
 
-function CameraController({
-  flyTarget,
-  cameraMode,
-  selectedDriverLat,
-  selectedDriverLng,
-  selectedDriverHeading,
-}: {
-  flyTarget: { latitude: number; longitude: number } | null;
-  cameraMode: CameraMode;
-  selectedDriverId: string | null;
-  selectedDriverLat: number | null;
-  selectedDriverLng: number | null;
-  selectedDriverHeading: number | null;
-}) {
-  const { map, isLoaded } = useMap();
-  const lastPositionRef = useRef<{ lat: number; lng: number } | null>(null);
-
-  useEffect(() => {
-    if (!map || !isLoaded || cameraMode !== 'top') return;
-
-    if (flyTarget) {
-      map.easeTo({
-        center: [flyTarget.longitude, flyTarget.latitude],
-        zoom: TOP_VIEW_CONFIG.zoom,
-        pitch: TOP_VIEW_CONFIG.pitch,
-        bearing: TOP_VIEW_CONFIG.bearing,
-        duration: 600,
-        essential: true,
-      });
-    } else {
-      const current = { bearing: map.getBearing(), pitch: map.getPitch() };
-      if (
-        Math.abs(current.pitch - TOP_VIEW_CONFIG.pitch) > 1 ||
-        Math.abs(current.bearing - TOP_VIEW_CONFIG.bearing) > 1
-      ) {
-        map.easeTo({
-          pitch: TOP_VIEW_CONFIG.pitch,
-          bearing: TOP_VIEW_CONFIG.bearing,
-          duration: 800,
-          essential: true,
-        });
-      }
-    }
-  }, [flyTarget, cameraMode, map, isLoaded]);
-
-  useEffect(() => {
-    if (!map || !isLoaded) return;
-    if (cameraMode !== 'chase' || selectedDriverLat == null || selectedDriverLng == null) {
-      lastPositionRef.current = null;
-      return;
-    }
-
-    const lat = selectedDriverLat;
-    const lng = selectedDriverLng;
-    const bearing = selectedDriverHeading ?? 0;
-
-    const isNewTarget = lastPositionRef.current === null;
-    lastPositionRef.current = { lat, lng };
-
-    if (isNewTarget) {
-      map.easeTo({
-        center: [lng, lat],
-        bearing,
-        pitch: CHASE_VIEW_CONFIG.pitch,
-        zoom: CHASE_VIEW_CONFIG.zoom,
-        duration: 800,
-        essential: true,
-      });
-    } else {
-      map.easeTo({
-        center: [lng, lat],
-        bearing,
-        duration: 2500,
-        essential: false,
-      });
-    }
-  }, [cameraMode, map, isLoaded, selectedDriverLat, selectedDriverLng, selectedDriverHeading]);
-
-  return null;
-}
-
 export default function Tracking() {
   const { locations, connected } = useDriverTracking();
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -356,41 +276,10 @@ export default function Tracking() {
             {connected ? 'Live' : 'Offline'}
           </span>
         </div>
-        <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
           {driversWithPosition.length} driver{driversWithPosition.length !== 1 ? 's' : ''}
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          <div className="relative">
-            <select
-              value={viewMode}
-              onChange={(e) => handleViewModeChange(e.target.value as ViewMode)}
-              disabled={!selectedDriver}
-              className="appearance-none bg-background text-foreground rounded-md border pl-2 pr-7 py-1 text-xs font-medium shadow-sm cursor-pointer hover:border-foreground/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              data-testid="view-mode-select"
-              title={VIEW_MODE_OPTIONS.find(o => o.value === viewMode)?.description}
-            >
-              {VIEW_MODE_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.value}
-                    value={opt.value}
-                    disabled={!selectedDriver}
-                  >
-                    {opt.label}
-                  </option>
-              ))}
-            </select>
-            <svg
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-3 w-3 pointer-events-none text-muted-foreground"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </div>
+          </span>
         </div>
-      </div>
 
       <div className="flex-1 relative flex">
         <div className="flex-1 relative">
@@ -406,13 +295,12 @@ export default function Tracking() {
             }
           >
             <MapControls showZoom showCompass />
-            <CameraController
-              flyTarget={flyTarget}
-              cameraMode={cameraMode}
-              selectedDriverId={selectedDriverId}
-              selectedDriverLat={selectedDriver?.lat ?? null}
-              selectedDriverLng={selectedDriver?.lng ?? null}
-              selectedDriverHeading={selectedDriver?.heading ?? null}
+            <MapController
+              currentView={viewMode === 'chase3d' ? 'chase' : 'top'}
+              onViewChange={(view) => setViewMode(view === 'chase' ? 'chase3d' : 'top')}
+              driverLat={selectedDriver?.lat ?? null}
+              driverLng={selectedDriver?.lng ?? null}
+              driverHeading={selectedDriver?.heading ?? null}
             />
             <DriverMarkers
               drivers={driversWithPosition}

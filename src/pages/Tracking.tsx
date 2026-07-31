@@ -56,10 +56,11 @@ interface DriverWithPosition {
 
 interface MarkerData {
   marker: maplibregl.Marker;
+  display: { lat: number; lng: number; heading: number };
   prev: { lat: number; lng: number; heading: number };
   curr: { lat: number; lng: number; heading: number };
-  prevTime: number;
-  currTime: number;
+  animationStartTime: number;
+  duration: number;
   element: HTMLDivElement;
   img: HTMLImageElement;
 }
@@ -109,11 +110,10 @@ function DriverMarkers({
       const existing = markers.get(driver.driverId);
 
       if (existing) {
-        const prevTime = existing.currTime;
-        existing.prev = { ...existing.curr };
+        existing.prev = { ...existing.display };
         existing.curr = { lat: driver.lat, lng: driver.lng, heading: driver.heading };
-        existing.prevTime = prevTime;
-        existing.currTime = now;
+        existing.animationStartTime = now;
+        existing.duration = 1200;
       } else {
         const wrapper = document.createElement('div');
         wrapper.style.position = 'relative';
@@ -143,10 +143,11 @@ function DriverMarkers({
 
         markers.set(driver.driverId, {
           marker,
+          display: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
           prev: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
           curr: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
-          prevTime: now,
-          currTime: now,
+          animationStartTime: now,
+          duration: 1200,
           element: wrapper,
           img,
         });
@@ -165,19 +166,17 @@ function DriverMarkers({
         const now = performance.now();
 
         markers.forEach((data, driverId) => {
-          const elapsed = now - data.currTime;
-          const duration = data.currTime - data.prevTime || 3000;
-          const animDuration = duration * 1.1; // slightly longer than update interval so marker never "stops"
-          const t = elapsed / animDuration;
-          const eased = t; // linear interpolation
+          const elapsed = now - data.animationStartTime;
+          const t = Math.min(elapsed / data.duration, 1);
+          const eased = t;
 
-          const lat = data.prev.lat + (data.curr.lat - data.prev.lat) * eased;
-          const lng = data.prev.lng + (data.curr.lng - data.prev.lng) * eased;
+          data.display.lat = data.prev.lat + (data.curr.lat - data.prev.lat) * eased;
+          data.display.lng = data.prev.lng + (data.curr.lng - data.prev.lng) * eased;
           const headingDiff = shortestAngleDiff(data.prev.heading, data.curr.heading);
-          const heading = data.prev.heading + headingDiff * eased;
+          data.display.heading = data.prev.heading + headingDiff * eased;
 
-          data.marker.setLngLat([lng, lat]);
-          const rotation = viewModeRef.current === 'top' ? heading : 0;
+          data.marker.setLngLat([data.display.lng, data.display.lat]);
+          const rotation = viewModeRef.current === 'top' ? data.display.heading : 0;
           data.img.style.transform = `rotate(${rotation}deg)`;
         });
 

@@ -8,7 +8,7 @@ const STOMP_TOPIC = '/topic/driver-locations';
 const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
 const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
-const THROTTLE_MS = 200;
+const THROTTLE_MS = 0;
 const ACTIVE_THRESHOLD_MS = 30000;
 
 export function useDriverTracking() {

@@ -71,7 +71,7 @@ function useSmoothDriverLocations(locations: DriverLocationUpdate[]) {
 
     locations.forEach(loc => {
       const existing = targets.get(loc.driverId);
-      const isNewOrChanged = !existing || 
+      const isNewOrChanged = !existing ||
         existing.seq !== loc.seq ||
         Math.abs(existing.lat - loc.latitude) > 0.0000001 ||
         Math.abs(existing.lng - loc.longitude) > 0.0000001;
@@ -127,38 +127,42 @@ function useSmoothDriverLocations(locations: DriverLocationUpdate[]) {
     if (rafRef.current === null) {
       const animate = () => {
         setSmoothDrivers(prev => {
-          let changed = false;
+          const targets = targetsRef.current;
           const next = prev.map(d => {
-            const latDiff = Math.abs(d.displayLat - d.targetLat);
-            const lngDiff = Math.abs(d.displayLng - d.targetLng);
-            const headingDiff = Math.abs(d.displayHeading - d.targetHeading);
+            const target = targets.get(d.driverId);
+            if (!target) return d;
+
+            const latDiff = Math.abs(d.displayLat - target.lat);
+            const lngDiff = Math.abs(d.displayLng - target.lng);
+            const headingDiff = Math.abs(d.displayHeading - target.heading);
 
             if (latDiff > 0.0000001 || lngDiff > 0.0000001 || headingDiff > 0.1) {
-              changed = true;
               return {
                 ...d,
-                displayLat: d.displayLat + (d.targetLat - d.displayLat) * 0.08,
-                displayLng: d.displayLng + (d.targetLng - d.displayLng) * 0.08,
-                displayHeading: d.displayHeading + (d.targetHeading - d.displayHeading) * 0.1,
+                displayLat: d.displayLat + (target.lat - d.displayLat) * 0.08,
+                displayLng: d.displayLng + (target.lng - d.displayLng) * 0.08,
+                displayHeading: d.displayHeading + (target.heading - d.displayHeading) * 0.1,
               };
             }
             return d;
           });
-          return changed ? next : prev;
+          return next;
         });
 
         rafRef.current = requestAnimationFrame(animate);
       };
       rafRef.current = requestAnimationFrame(animate);
     }
+  }, [locations]);
 
+  useEffect(() => {
     return () => {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
     };
-  }, [locations]);
+  }, []);
 
   return smoothDrivers;
 }

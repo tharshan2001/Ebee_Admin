@@ -56,9 +56,23 @@ interface DriverWithPosition {
 
 interface MarkerData {
   marker: maplibregl.Marker;
-  display: { lat: number; lng: number; heading: number };
+  prev: { lat: number; lng: number; heading: number };
+  curr: { lat: number; lng: number; heading: number };
+  prevTime: number;
+  currTime: number;
   element: HTMLDivElement;
   img: HTMLImageElement;
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function shortestAngleDiff(from: number, to: number): number {
+  let diff = to - from;
+  while (diff > 180) diff -= 360;
+  while (diff < -180) diff += 360;
+  return diff;
 }
 
 function DriverMarkers({
@@ -72,7 +86,6 @@ function DriverMarkers({
 }) {
   const { map, isLoaded } = useMap();
   const markersRef = useRef<Map<string, MarkerData>>(new Map());
-  const targetsRef = useRef<Map<string, { lat: number; lng: number; heading: number }>>(new Map());
   const rafRef = useRef<number | null>(null);
   const viewModeRef = useRef<ViewMode>(viewMode);
   const onDriverClickRef = useRef(onDriverClick);
@@ -85,13 +98,19 @@ function DriverMarkers({
   useEffect(() => {
     if (!map || !isLoaded) return;
 
-    const targets = targetsRef.current;
     const markers = markersRef.current;
+    const now = performance.now();
 
     drivers.forEach(driver => {
-      targets.set(driver.driverId, { lat: driver.lat, lng: driver.lng, heading: driver.heading });
+      const existing = markers.get(driver.driverId);
 
-      if (!markers.has(driver.driverId)) {
+      if (existing) {
+        const prevTime = existing.currTime;
+        existing.prev = { ...existing.curr };
+        existing.curr = { lat: driver.lat, lng: driver.lng, heading: driver.heading };
+        existing.prevTime = prevTime;
+        existing.currTime = now;
+      } else {
         const wrapper = document.createElement('div');
         wrapper.style.position = 'relative';
         wrapper.style.width = '128px';
@@ -120,7 +139,10 @@ function DriverMarkers({
 
         markers.set(driver.driverId, {
           marker,
-          display: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
+          prev: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
+          curr: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
+          prevTime: now,
+          currTime: now,
           element: wrapper,
           img,
         });
@@ -131,41 +153,31 @@ function DriverMarkers({
     removeIds.forEach(id => {
       markers.get(id)?.marker.remove();
       markers.delete(id);
-      targets.delete(id);
     });
 
     if (rafRef.current === null) {
       const animate = () => {
-        const targets = targetsRef.current;
         const markers = markersRef.current;
-        let anyMoved = false;
+        const now = performance.now();
 
         markers.forEach((data, driverId) => {
-          const target = targets.get(driverId);
-          if (!target) return;
+          const elapsed = now - data.currTime;
+          const duration = data.currTime - data.prevTime || 3000;
+          const clampedDuration = Math.max(200, Math.min(4000, duration));
+          const t = Math.min(elapsed / clampedDuration, 1);
+          const eased = easeOutCubic(t);
 
-          const latDiff = Math.abs(data.display.lat - target.lat);
-          const lngDiff = Math.abs(data.display.lng - target.lng);
-          const headingDiff = Math.abs(data.display.heading - target.heading);
+          const lat = data.prev.lat + (data.curr.lat - data.prev.lat) * eased;
+          const lng = data.prev.lng + (data.curr.lng - data.prev.lng) * eased;
+          const headingDiff = shortestAngleDiff(data.prev.heading, data.curr.heading);
+          const heading = data.prev.heading + headingDiff * eased;
 
-          if (latDiff > 0.0000001 || lngDiff > 0.0000001 || headingDiff > 0.1) {
-            anyMoved = true;
-            data.display.lat += (target.lat - data.display.lat) * 0.08;
-            data.display.lng += (target.lng - data.display.lng) * 0.08;
-            data.display.heading += (target.heading - data.display.heading) * 0.1;
-
-            data.marker.setLngLat([data.display.lng, data.display.lat]);
-
-            const rotation = viewModeRef.current === 'top' ? data.display.heading : 0;
-            data.img.style.transform = `rotate(${rotation}deg)`;
-          }
+          data.marker.setLngLat([lng, lat]);
+          const rotation = viewModeRef.current === 'top' ? heading : 0;
+          data.img.style.transform = `rotate(${rotation}deg)`;
         });
 
-        if (anyMoved) {
-          rafRef.current = requestAnimationFrame(animate);
-        } else {
-          rafRef.current = null;
-        }
+        rafRef.current = requestAnimationFrame(animate);
       };
       rafRef.current = requestAnimationFrame(animate);
     }
@@ -255,7 +267,7 @@ function CameraController({
       map.easeTo({
         center: [lng, lat],
         bearing,
-        duration: 200,
+        duration: 2500,
         essential: false,
       });
     }

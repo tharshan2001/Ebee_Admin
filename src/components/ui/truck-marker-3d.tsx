@@ -552,10 +552,13 @@ export function renderTruckToImage(
   scene.add(shadow);
 
   const truck = buildTruck();
-  // Rotate the truck so its front (cab at +Z) points north in the rendered
-  // image. CSS `rotate(heading)` then rotates clockwise by heading degrees,
-  // correctly aligning the truck's front with the bearing direction on the map.
-  truck.rotation.y = Math.PI / 2;
+  // For top view, no rotation needed - truck faces up in the rendered image.
+  // For other views, rotate so front (+Z) points north in the rendered image.
+  // CSS `rotate(heading)` then rotates clockwise by heading degrees to align
+  // the truck's front with the bearing direction on the map.
+  if (perspective !== "top") {
+    truck.rotation.y = Math.PI / 2;
+  }
   scene.add(truck);
 
   // The taillight glow must be attached to the truck group, not the scene,

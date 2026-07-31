@@ -177,7 +177,7 @@ function DriverMarkers({
           data.display.heading = data.prev.heading + headingDiff * eased;
 
           data.marker.setLngLat([data.display.lng, data.display.lat]);
-          const rotation = viewModeRef.current === 'top' ? data.display.heading : 0;
+          const rotation = viewModeRef.current === 'top' ? 0 : data.display.heading;
           data.img.style.transform = `rotate(${rotation}deg)`;
         });
 

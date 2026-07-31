@@ -59,13 +59,13 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                     <XAxis dataKey="period" tickFormatter={fmtDate} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                     <YAxis tickFormatter={chartView === 'orders' ? (String as never) : (fmtCompact as never)} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
                     <Tooltip
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                       
                       formatter={((value: number) => {
                         if (chartView === 'orders') return [String(value), 'Orders']
                         if (chartView === 'profit') return [`LKR ${fmt(value)}`, 'Profit']
                         return [`LKR ${fmt(value)}`, 'Revenue']
                       }) as any}
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                       
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
                       labelFormatter={((l: any) => fmtDate(l as string)) as any}
                       contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }}

@@ -319,40 +319,40 @@ export default function Tracking() {
             />
           </MapContainer>
 
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-white/95 backdrop-blur-md rounded-xl border px-4 py-3 shadow-lg">
-            <div className="grid grid-cols-4 gap-6">
+          <div className="absolute bottom-3 left-3 right-3 z-10 bg-white/40 backdrop-blur-md border border-white/20 rounded-lg px-3 py-2 shadow-sm">
+            <div className="grid grid-cols-4 gap-4">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Speed</p>
-                <p className="text-xl font-extrabold tabular-nums">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Speed</p>
+                <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver && selectedDriver.speed !== null
                     ? (selectedDriver.speed * 3.6).toFixed(0)
                     : '0'}
-                  <span className="text-xs font-semibold text-muted-foreground ml-0.5">km/h</span>
+                  <span className="text-[10px] font-medium text-gray-500 ml-0.5">km/h</span>
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Heading</p>
-                <p className="text-xl font-extrabold tabular-nums">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Heading</p>
+                <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver ? selectedDriver.heading.toFixed(0) : '—'}
-                  <span className="text-xs font-semibold text-muted-foreground ml-0.5">°</span>
+                  <span className="text-[10px] font-medium text-gray-500 ml-0.5">°</span>
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Position</p>
-                <p className="text-xl font-extrabold tabular-nums text-muted-foreground">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Position</p>
+                <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver
                     ? `${selectedDriver.lat.toFixed(4)}, ${selectedDriver.lng.toFixed(4)}`
                     : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Accuracy</p>
-                <p className="text-xl font-extrabold tabular-nums">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Accuracy</p>
+                <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver && selectedDriver.accuracy !== null
                     ? `±${selectedDriver.accuracy.toFixed(0)}`
                     : '—'}
                   {selectedDriver && selectedDriver.accuracy !== null && (
-                    <span className="text-xs font-semibold text-muted-foreground ml-0.5">m</span>
+                    <span className="text-[10px] font-medium text-gray-500 ml-0.5">m</span>
                   )}
                 </p>
               </div>

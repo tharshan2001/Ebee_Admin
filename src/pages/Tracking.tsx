@@ -6,6 +6,7 @@ import {
   MapControls,
   useMap,
 } from '@/components/ui/map';
+import { renderTruckToDataUrl } from '@/components/ui/truck-marker-3d';
 import maplibregl from 'maplibre-gl';
 
 const TILE_STYLES = {
@@ -57,6 +58,7 @@ interface MarkerData {
   marker: maplibregl.Marker;
   display: { lat: number; lng: number; heading: number };
   element: HTMLDivElement;
+  img: HTMLImageElement;
 }
 
 function DriverMarkers({
@@ -98,49 +100,15 @@ function DriverMarkers({
         wrapper.style.marginTop = '-64px';
         wrapper.style.cursor = 'pointer';
 
-        const content = document.createElement('div');
-        content.style.position = 'absolute';
-        content.style.top = '0';
-        content.style.left = '0';
-        content.style.width = '100%';
-        content.style.height = '100%';
-        content.style.display = 'flex';
-        content.style.alignItems = 'center';
-        content.style.justifyContent = 'center';
-        wrapper.appendChild(content);
-
-        const shadowRoot = wrapper.attachShadow({ mode: 'open' });
-        const style = document.createElement('style');
-        style.textContent = `
-          :host { display: block; }
-          .truck-container { width: 128px; height: 128px; }
-        `;
-        shadowRoot.appendChild(style);
-
-        const container = document.createElement('div');
-        container.className = 'truck-container';
-        shadowRoot.appendChild(container);
-
-        const hue = hashToHue(driver.driverId);
-        container.innerHTML = `
-          <svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" style="width:128px;height:128px">
-            <defs>
-              <linearGradient id="body-${driver.driverId.slice(0,8)}" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" style="stop-color:hsl(${hue}, 60%, 50%)"/>
-                <stop offset="100%" style="stop-color:hsl(${hue}, 60%, 35%)"/>
-              </linearGradient>
-            </defs>
-            <rect x="24" y="36" width="80" height="52" rx="8" fill="url(#body-${driver.driverId.slice(0,8)})" stroke="hsl(${hue}, 40%, 25%)" stroke-width="3"/>
-            <rect x="32" y="44" width="24" height="16" rx="3" fill="rgba(255,255,255,0.3)"/>
-            <rect x="72" y="44" width="24" height="16" rx="3" fill="rgba(255,255,255,0.3)"/>
-            <rect x="20" y="56" width="12" height="24" rx="4" fill="hsl(${hue}, 40%, 25%)"/>
-            <circle cx="36" cy="92" r="12" fill="hsl(${hue}, 40%, 25%)" stroke="#333" stroke-width="2"/>
-            <circle cx="92" cy="92" r="12" fill="hsl(${hue}, 40%, 25%)" stroke="#333" stroke-width="2"/>
-            <circle cx="36" cy="92" r="5" fill="#666"/>
-            <circle cx="92" cy="92" r="5" fill="#666"/>
-            <polygon points="64,8 84,36 44,36" fill="hsl(${hue}, 70%, 55%)" stroke="hsl(${hue}, 40%, 35%)" stroke-width="2"/>
-          </svg>
-        `;
+        const img = document.createElement('img');
+        img.src = renderTruckToDataUrl(128, viewMode === 'chase3d' ? 'back' : 'top');
+        img.alt = driver.driverName;
+        img.style.width = '128px';
+        img.style.height = '128px';
+        img.style.display = 'block';
+        img.style.transform = `rotate(${driver.heading}deg)`;
+        img.style.transformOrigin = 'center center';
+        wrapper.appendChild(img);
 
         wrapper.addEventListener('click', () => {
           onDriverClickRef.current(driver.driverId);
@@ -154,6 +122,7 @@ function DriverMarkers({
           marker,
           display: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
           element: wrapper,
+          img,
         });
       }
     });
@@ -187,12 +156,8 @@ function DriverMarkers({
 
             data.marker.setLngLat([data.display.lng, data.display.lat]);
 
-            const svg = data.element.querySelector('svg');
-            if (svg) {
-              const rotation = viewModeRef.current === 'top' ? data.display.heading : 0;
-              svg.style.transform = `rotate(${rotation}deg)`;
-              svg.style.transformOrigin = 'center center';
-            }
+            const rotation = viewModeRef.current === 'top' ? data.display.heading : 0;
+            data.img.style.transform = `rotate(${rotation}deg)`;
           }
         });
 

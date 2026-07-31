@@ -496,7 +496,7 @@ function buildTruck(): THREE.Group {
   return truck;
 }
 
-function renderTruckToImage(
+export function renderTruckToImage(
   size: number,
   perspective: TruckPerspective
 ): string {
@@ -589,6 +589,13 @@ function renderTruckToImage(
   });
 
   return dataUrl;
+}
+
+export function renderTruckToDataUrl(
+  size: number,
+  perspective: TruckPerspective
+): string {
+  return renderTruckToImage(size, perspective);
 }
 
 export function TruckMarker3D({

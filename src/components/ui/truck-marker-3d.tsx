@@ -40,7 +40,7 @@ const CAMERA_PRESETS: Record<
     frustum: 2.45,
   },
   top: {
-    position: [0.01, 8.5, 0.01],
+    position: [0, 8.5, 0],
     frustum: 2.6,
   },
   // Same on-axis flattening problem applied to the rear view; offset in X

@@ -23,7 +23,7 @@ const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; description: string }
 ];
 
 const SRI_LANKA_CENTER: [number, number] = [79.8612, 6.9271];
-const DEFAULT_ZOOM = 12;
+const DEFAULT_ZOOM = 7;
 
 function hashToHue(id: string): number {
   let hash = 0;

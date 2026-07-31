@@ -95,8 +95,8 @@ export function MapController({
   if (!isLoaded) return null;
 
   return (
-    <div className={cn("absolute top-3 left-3 z-10 flex flex-col gap-2", className)}>
-      <div className="flex gap-2">
+    <div className={cn("absolute top-3 left-3 right-3 z-10", className)}>
+      <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/70 backdrop-blur-md border border-white/20 shadow-sm">
         <Button
           size="sm"
           variant={view === "chase" ? "default" : "secondary"}

@@ -51,7 +51,7 @@ export function MapController({
   }, [map, isLoaded, view]);
 
   useEffect(() => {
-    if (!map || !isLoaded || view !== "chase" || driverLat == null || driverLng == null) {
+    if (!map || !isLoaded || driverLat == null || driverLng == null) {
       return;
     }
 
@@ -63,9 +63,9 @@ export function MapController({
     if (isNewTarget) {
       map.easeTo({
         center: [driverLng, driverLat],
-        bearing: driverHeading ?? 0,
-        pitch: 65,
-        zoom: 17,
+        bearing: view === "chase" ? (driverHeading ?? 0) : 0,
+        pitch: view === "chase" ? 65 : 0,
+        zoom: view === "chase" ? 17 : 14,
         duration: 1000,
         easing: (t) => t * (2 - t),
         essential: true,
@@ -79,9 +79,9 @@ export function MapController({
 
       map.easeTo({
         center: [driverLng, driverLat],
-        bearing: driverHeading ?? 0,
-        pitch: 65,
-        zoom: 17,
+        bearing: view === "chase" ? (driverHeading ?? 0) : 0,
+        pitch: view === "chase" ? 65 : 0,
+        zoom: view === "chase" ? 17 : 14,
         duration,
         easing: (t) => t * (2 - t),
         essential: false,

@@ -68,6 +68,10 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
+function easeOutQuad(t: number): number {
+  return 1 - (1 - t) * (1 - t);
+}
+
 function shortestAngleDiff(from: number, to: number): number {
   let diff = to - from;
   while (diff > 180) diff -= 360;
@@ -163,9 +167,9 @@ function DriverMarkers({
         markers.forEach((data, driverId) => {
           const elapsed = now - data.currTime;
           const duration = data.currTime - data.prevTime || 3000;
-          const clampedDuration = Math.max(200, Math.min(4000, duration));
-          const t = Math.min(elapsed / clampedDuration, 1);
-          const eased = easeOutCubic(t);
+          const animDuration = duration * 1.1; // slightly longer than update interval so marker never "stops"
+          const t = elapsed / animDuration;
+          const eased = t; // linear interpolation
 
           const lat = data.prev.lat + (data.curr.lat - data.prev.lat) * eased;
           const lng = data.prev.lng + (data.curr.lng - data.prev.lng) * eased;

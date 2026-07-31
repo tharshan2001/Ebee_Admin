@@ -12,10 +12,7 @@ dist
 dist-ssr
 *.local
 
-# Per-developer and per-environment env overrides. The committed
-# .env, .env.development, .env.production, and .env.example are
-# shared defaults and are NOT gitignored.
-.env
+# Per-developer and per-environment env overrides
 .env.local
 .env.*.local
 

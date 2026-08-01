@@ -34,6 +34,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,webm,png,webp,svg,ico}'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB - allows large chunks with postal data
         runtimeCaching: [
           {
             urlPattern: /^\/api\/.*/i,

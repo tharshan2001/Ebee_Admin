@@ -1,4 +1,6 @@
-const GEOCODE_CACHE_KEY = 'geocode_cache_v1';
+import { searchCities, getCityCoordinates } from 'sri-lanka-postal-locations';
+
+const GEOCODE_CACHE_KEY = 'geocode_cache_v2';
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface CacheEntry {
@@ -37,35 +39,56 @@ function cacheKey(address: string): string {
   return address.trim().toLowerCase();
 }
 
-let requestQueue: Array<() => void> = [];
-let lastRequestTime = 0;
-const MIN_REQUEST_INTERVAL_MS = 1000;
-
-function enqueue<T>(fn: () => Promise<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    requestQueue.push(async () => {
-      try {
-        const result = await fn();
-        resolve(result);
-      } catch (err) {
-        reject(err);
-      }
-    });
-    processQueue();
-  });
+function saveToCache(address: string, coords: [number, number]): void {
+  const entry: CacheEntry = { coords, timestamp: Date.now() };
+  const updatedCache = readCache();
+  updatedCache[cacheKey(address)] = entry;
+  writeCache(updatedCache);
 }
 
-async function processQueue(): Promise<void> {
-  while (requestQueue.length > 0) {
-    const now = Date.now();
-    const wait = Math.max(0, MIN_REQUEST_INTERVAL_MS - (now - lastRequestTime));
-    if (wait > 0) {
-      await new Promise(r => setTimeout(r, wait));
+function extractSriLankaCity(address: string): string | null {
+  const parts = address.split(',').map(p => p.trim());
+  for (let i = 0; i < parts.length; i++) {
+    const query = parts[i];
+    if (query.length < 3) continue;
+    const results = searchCities(query, 3);
+    if (results.length > 0) {
+      return results[0].name_en;
     }
-    lastRequestTime = Date.now();
-    const job = requestQueue.shift();
-    if (job) await job();
   }
+  return null;
+}
+
+async function photonGeocode(address: string): Promise<[number, number] | null> {
+  const query = encodeURIComponent(address);
+  const url = `https://photon.komoot.io/api/0.1/search?q=${query}&limit=1&lang=en`;
+
+  try {
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'EbeeDispatchApp/1.0' },
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data?.features || data.features.length === 0) return null;
+    const [lon, lat] = data.features[0].geometry.coordinates;
+    if (isNaN(lat) || isNaN(lon)) return null;
+    return [lon, lat];
+  } catch {
+    return null;
+  }
+}
+
+async function postalGeocode(address: string): Promise<[number, number] | null> {
+  const cityName = extractSriLankaCity(address);
+  if (!cityName) return null;
+
+  const results = searchCities(cityName, 1);
+  if (results.length === 0) return null;
+
+  const coords = getCityCoordinates(results[0]);
+  if (!coords) return null;
+
+  return [coords.longitude, coords.latitude];
 }
 
 export async function geocodeAddress(address: string): Promise<[number, number] | null> {
@@ -77,34 +100,23 @@ export async function geocodeAddress(address: string): Promise<[number, number] 
     return cache[key].coords;
   }
 
-  const query = encodeURIComponent(address);
-  const url = `https://photon.komoot.io/api/0.1/search?q=${query}&limit=1&lang=en`;
+  let coords: [number, number] | null = null;
 
-  return enqueue(async () => {
-    try {
-      const response = await fetch(url, {
-        headers: {
-          'User-Agent': 'EbeeDispatchApp/1.0',
-        },
-      });
-      if (!response.ok) throw new Error(`Geocoding failed: ${response.status}`);
-      const data = await response.json();
-      if (!data?.features || data.features.length === 0) {
-        throw new Error('No results');
-      }
-      const [lon, lat] = data.features[0].geometry.coordinates;
-      if (isNaN(lat) || isNaN(lon)) throw new Error('Invalid coordinates');
-      const coords: [number, number] = [lon, lat];
-      const entry: CacheEntry = { coords, timestamp: Date.now() };
-      const updatedCache = readCache();
-      updatedCache[key] = entry;
-      writeCache(updatedCache);
-      return coords;
-    } catch (err) {
-      console.warn('[geocoding] Failed to geocode address:', address, err);
-      return null;
-    }
-  });
+  // Try Photon (OSM-based, free) first
+  coords = await photonGeocode(address);
+
+  // Fall back to Sri Lanka postal database (city-level accuracy)
+  if (!coords) {
+    coords = await postalGeocode(address);
+  }
+
+  if (coords) {
+    saveToCache(address, coords);
+    return coords;
+  }
+
+  console.warn('[geocoding] Failed to geocode address:', address);
+  return null;
 }
 
 export function geocodeAddressSync(address: string): [number, number] | null {

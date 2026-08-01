@@ -14,8 +14,8 @@ import maplibregl from 'maplibre-gl';
 
 const TILE_STYLES = {
   default: undefined,
-  openstreetmap: 'https://tiles.openfreemap.org/styles/bright',
-  openstreetmap3d: 'https://tiles.openfreemap.org/styles/liberty',
+  openstreetmap: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  openstreetmap3d: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 } as const;
 
 type ViewMode = 'chase3d' | 'top';

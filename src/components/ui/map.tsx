@@ -324,8 +324,8 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       const missingId = (e as { imageId?: string }).imageId;
       if (!missingId) return;
       if (map.hasImage(missingId)) {
-        const img = map.getImage(missingId);
-        if (img && img.data && img.width > 0 && img.height > 0) return;
+        const img = map.getImage(missingId) as unknown as { data?: unknown; width?: number; height?: number } | undefined;
+        if (img && img.data && img.width && img.height) return;
       }
       const size = 20;
       const canvas = document.createElement("canvas");
@@ -338,7 +338,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       ctx.fillStyle = "#888888";
       ctx.fill();
       const imageData = ctx.getImageData(0, 0, size, size);
-      map.addImage(missingId, { data: imageData, width: size, height: size }, { pixelRatio: 1 });
+      map.addImage(missingId, { data: new Uint8ClampedArray(imageData.data.buffer), width: size, height: size }, { pixelRatio: 1 });
     });
     setMapInstance(map);
 

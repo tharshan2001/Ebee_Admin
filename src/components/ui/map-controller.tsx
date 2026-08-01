@@ -65,7 +65,7 @@ export function MapController({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? (driverHeading ?? 0) : 0,
         pitch: view === "chase" ? 65 : 0,
-        duration: 1000,
+        duration: 2000,
         easing: (t) => t * (2 - t),
         essential: true,
       });
@@ -74,12 +74,10 @@ export function MapController({
       const dy = (target.lng - last.lng) * 111320 * Math.cos(last.lat * Math.PI / 180);
       const dist = Math.sqrt(dx * dx + dy * dy);
 
-      const duration = Math.min(3000, Math.max(800, dist * 50));
+      const duration = Math.min(4000, Math.max(2000, dist * 80));
 
       map.easeTo({
         center: [driverLng, driverLat],
-        bearing: view === "chase" ? (driverHeading ?? 0) : 0,
-        pitch: view === "chase" ? 65 : 0,
         duration,
         easing: (t) => t * (2 - t),
         essential: false,
@@ -99,7 +97,7 @@ export function MapController({
       <div className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/40 backdrop-blur-md border border-white/20 shadow-sm">
         <Button
           size="sm"
-          variant={view === "chase" ? "default" : "secondary"}
+          variant={view === "chase" ? "default" : "outline"}
           onClick={() => handleViewChange("chase")}
         >
           <Navigation className="mr-1.5 size-4" />
@@ -107,7 +105,7 @@ export function MapController({
         </Button>
         <Button
           size="sm"
-          variant={view === "top" ? "default" : "secondary"}
+          variant={view === "top" ? "default" : "outline"}
           onClick={() => handleViewChange("top")}
         >
           <Mountain className="mr-1.5 size-4" />

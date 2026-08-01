@@ -114,7 +114,7 @@ function DriverMarkers({
         existing.prev = { ...existing.display };
         existing.curr = { lat: driver.lat, lng: driver.lng, heading: driver.heading };
         existing.animationStartTime = now;
-        existing.duration = 1600;
+        existing.duration = 3200;
       } else {
         const wrapper = document.createElement('div');
         wrapper.style.position = 'relative';
@@ -148,7 +148,7 @@ function DriverMarkers({
           prev: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
           curr: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
           animationStartTime: now,
-          duration: 1200,
+          duration: 3200,
           element: wrapper,
           img,
         });

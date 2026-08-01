@@ -40,7 +40,9 @@ export function useTripOrderMarkers(driverId: string | null) {
       if (pendingGeocodeRef.current.has(m.orderId) || activeGeocodeRef.current.has(m.orderId)) continue;
       pendingGeocodeRef.current.add(m.orderId);
       const query = [m.street, m.district, m.country].filter(Boolean).join(', ');
+      console.log('[useTripOrderMarkers] Geocoding:', query);
       geocodeAddress(query).then(coords => {
+        console.log('[useTripOrderMarkers] Geocoded:', query, '->', coords);
         if (driverIdRef.current !== driverId) return;
         activeGeocodeRef.current.add(m.orderId);
         setGeocodedMarkers(prev => {

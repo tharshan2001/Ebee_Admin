@@ -28,6 +28,14 @@ export function MapController({
   const { map, isLoaded } = useMap();
   const [view, setView] = useState<ViewMode>(currentView ?? "chase");
   const lastTargetRef = useRef<{ lat: number; lng: number } | null>(null);
+  const lastBearingRef = useRef<number | null>(null);
+
+  const shortestAngleDiff = (from: number, to: number): number => {
+    let diff = to - from;
+    while (diff > 180) diff -= 360;
+    while (diff < -180) diff += 360;
+    return diff;
+  };
 
   useEffect(() => {
     if (!map || !isLoaded) return;
@@ -61,6 +69,7 @@ export function MapController({
     lastTargetRef.current = target;
 
     if (isNewTarget) {
+      lastBearingRef.current = driverHeading ?? 0;
       map.easeTo({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? (driverHeading ?? 0) : 0,
@@ -70,8 +79,15 @@ export function MapController({
         essential: true,
       });
     } else {
+      const lastBearing = lastBearingRef.current ?? (driverHeading ?? 0);
+      const targetBearing = driverHeading ?? 0;
+      const bearingDiff = shortestAngleDiff(lastBearing, targetBearing);
+      const newBearing = lastBearing + bearingDiff * 0.25;
+      lastBearingRef.current = newBearing;
+
       map.easeTo({
         center: [driverLng, driverLat],
+        bearing: view === "chase" ? newBearing : 0,
         duration: 4000,
         easing: (t) => t,
         essential: false,

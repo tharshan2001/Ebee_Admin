@@ -41,17 +41,15 @@ export function MapController({
     if (!map || !isLoaded) return;
 
     if (view === "chase") {
-      map.flyTo({
+      map.jumpTo({
         pitch: 65,
         zoom: 17,
-        duration: 150,
       });
     } else {
-      map.flyTo({
+      map.jumpTo({
         pitch: 0,
         bearing: 0,
         zoom: 14,
-        duration: 150,
       });
     }
   }, [map, isLoaded, view]);
@@ -68,12 +66,11 @@ export function MapController({
 
     if (isNewTarget) {
       lastBearingRef.current = driverHeading ?? 0;
-      map.flyTo({
+      map.jumpTo({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? (driverHeading ?? 0) : 0,
         pitch: view === "chase" ? 65 : 0,
-        duration: 150,
-        essential: true,
+        zoom: view === "chase" ? 17 : 14,
       });
     } else {
       const lastBearing = lastBearingRef.current ?? (driverHeading ?? 0);

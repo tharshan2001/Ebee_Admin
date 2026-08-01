@@ -72,7 +72,7 @@ export function MapController({
     } else {
       map.easeTo({
         center: [driverLng, driverLat],
-        duration: 15000,
+        duration: 4000,
         easing: (t) => t,
         essential: false,
       });

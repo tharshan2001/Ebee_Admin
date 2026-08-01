@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/map';
 import { MapController } from '@/components/tracking/MapController';
 import { renderTruckToDataUrl } from '@/components/tracking/TruckMarker3D';
+import { renderPackageBoxToDataUrl } from '@/components/tracking/PackageBoxMarker';
 import type { TripOrderMarker } from '@/types';
 import maplibregl from 'maplibre-gl';
 
@@ -229,6 +230,21 @@ function OrderMarkers({
   const { map, isLoaded } = useMap();
   const markersRef = useRef<Map<string, OrderMarkerData>>(new Map());
 
+  const packageImages = useMemo(() => {
+    const markerSize = 40;
+    return {
+      pending: renderPackageBoxToDataUrl(markerSize, false, false),
+      delivered: renderPackageBoxToDataUrl(markerSize, true, false),
+      failed: renderPackageBoxToDataUrl(markerSize, false, true),
+    };
+  }, []);
+
+  const getPackageImage = (order: TripOrderMarker): string => {
+    if (order.deliveryStatus === 'DELIVERED') return packageImages.delivered;
+    if (order.deliveryStatus === 'FAILED') return packageImages.failed;
+    return packageImages.pending;
+  };
+
   useEffect(() => {
     if (!map || !isLoaded) return;
 
@@ -246,43 +262,63 @@ function OrderMarkers({
     geocodedMarkers.forEach((g, index) => {
       const coords = g.coords;
       const existing = markersRef.current.get(g.marker.orderId);
+      const pkgImg = getPackageImage(g.marker);
 
       if (existing) {
         existing.marker.setLngLat(coords);
         existing.coords = coords;
-        // Update color when geocoding completes
-        existing.element.style.background = g.geocoded ? '#2563eb' : '#9ca3af';
+        const img = existing.element.querySelector('img');
+        if (img) {
+          img.src = pkgImg;
+        }
         existing.popup.setHTML(buildOrderPopupHTML(g.marker, index + 1));
       } else {
         const el = document.createElement('div');
-        el.className = 'order-marker-wrapper';
         el.style.cssText = `
-          width: 32px;
-          height: 32px;
+          cursor: pointer;
+          transition: transform 0.15s;
+          filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));
+        `;
+        const img = document.createElement('img');
+        img.src = pkgImg;
+        img.alt = 'package';
+        img.style.cssText = `
+          width: 80px;
+          height: 80px;
+          image-rendering: crisp-edges;
+          display: block;
+        `;
+        el.appendChild(img);
+
+        const numBadge = document.createElement('div');
+        numBadge.style.cssText = `
+          position: absolute;
+          bottom: 8px;
+          right: 4px;
+          width: 20px;
+          height: 20px;
           border-radius: 50%;
           background: ${g.geocoded ? '#2563eb' : '#9ca3af'};
-          border: 2px solid white;
-          box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+          color: white;
+          font-size: 10px;
+          font-weight: 700;
+          font-family: system-ui, sans-serif;
           display: flex;
           align-items: center;
           justify-content: center;
-          color: white;
-          font-size: 11px;
-          font-weight: 700;
-          cursor: pointer;
-          margin-left: -16px;
-          margin-top: -16px;
-          font-family: system-ui, sans-serif;
-          transition: background 0.3s, transform 0.15s;
+          border: 2px solid white;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.3);
         `;
-        el.textContent = String(index + 1);
+        numBadge.textContent = String(index + 1);
+        el.style.position = 'relative';
+        el.appendChild(numBadge);
+
         el.title = g.geocoded ? g.marker.formattedAddress : `${g.marker.formattedAddress} (approximate location)`;
-        el.addEventListener('mouseenter', () => {
-          el.style.transform = 'scale(1.2)';
-        });
-        el.addEventListener('mouseleave', () => {
-          el.style.transform = 'scale(1)';
-        });
+
+        const enterListener = () => { el.style.transform = 'scale(1.15)'; };
+        const leaveListener = () => { el.style.transform = 'scale(1)'; };
+        el.addEventListener('mouseenter', enterListener);
+        el.addEventListener('mouseleave', leaveListener);
 
         const popup = new maplibregl.Popup({
           offset: 16,
@@ -291,12 +327,12 @@ function OrderMarkers({
           maxWidth: '260px',
         }).setHTML(buildOrderPopupHTML(g.marker, index + 1));
 
-        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
           .setLngLat(coords)
           .addTo(map);
 
         el.addEventListener('click', () => {
-          marker.getElement().style.zIndex = '10';
+          el.style.zIndex = '10';
         });
 
         markersRef.current.set(g.marker.orderId, {
@@ -308,7 +344,7 @@ function OrderMarkers({
         });
       }
     });
-  }, [geocodedMarkers, map, isLoaded]);
+  }, [geocodedMarkers, map, isLoaded, packageImages]);
 
   useEffect(() => {
     return () => {

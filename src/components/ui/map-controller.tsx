@@ -76,13 +76,13 @@ export function MapController({
       const lastBearing = lastBearingRef.current ?? (driverHeading ?? 0);
       const targetBearing = driverHeading ?? 0;
       const bearingDiff = shortestAngleDiff(lastBearing, targetBearing);
-      const newBearing = lastBearing + bearingDiff * 0.25;
+      const newBearing = lastBearing + bearingDiff * 0.1;
       lastBearingRef.current = newBearing;
 
       map.easeTo({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? newBearing : 0,
-        duration: 4000,
+        duration: 15000,
         easing: (t) => t,
         essential: false,
       });

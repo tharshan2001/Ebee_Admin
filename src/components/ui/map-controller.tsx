@@ -65,21 +65,15 @@ export function MapController({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? (driverHeading ?? 0) : 0,
         pitch: view === "chase" ? 65 : 0,
-        duration: 2000,
-        easing: (t) => t * (2 - t),
+        duration: 10000,
+        easing: (t) => t,
         essential: true,
       });
     } else {
-      const dx = (target.lat - last.lat) * 111320;
-      const dy = (target.lng - last.lng) * 111320 * Math.cos(last.lat * Math.PI / 180);
-      const dist = Math.sqrt(dx * dx + dy * dy);
-
-      const duration = Math.min(4000, Math.max(2000, dist * 80));
-
       map.easeTo({
         center: [driverLng, driverLat],
-        duration,
-        easing: (t) => t * (2 - t),
+        duration: 15000,
+        easing: (t) => t,
         essential: false,
       });
     }

@@ -53,6 +53,7 @@ function useFilteredSections() {
           icon: Truck,
           children: [
             { name: 'Delivery', href: '/delivery', icon: Truck },
+            { name: 'Trips', href: '/trips', icon: Truck, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Live Tracking', href: '/tracking', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },

@@ -162,6 +162,12 @@ export const orderService = {
     return toPageResponse(response.data.data);
   },
 
+  getUnassignedOrders: async (status?: string): Promise<OrderResponse[]> => {
+    const params = status ? `?status=${status}` : '';
+    const response = await api.get<ApiResponse<OrderResponse[]>>(`/orders/unassigned${params}`);
+    return response.data.data ?? [];
+  },
+
   updateOrderStatus: async (id: string, status: OrderStatus): Promise<OrderResponse> => {
     const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/status?status=${status}`);
     return response.data.data!;

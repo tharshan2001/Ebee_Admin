@@ -18,4 +18,4 @@ export { backupService } from './backupService';
 export { agentApplicationService } from './agentApplicationService';
 export { ipWhitelistService } from './ipWhitelistService';
 export { accountingService, type AccountingPeriod, type PeriodActionRequest, type TrialBalanceResponse, type AgingReportResponse, type AgingBucket, type ReportSummaryResponse } from './accountingService';
-export { tripService } from './tripService';
+export { tripService, type TripResponse, type TripStatus, type CreateTripRequest, type UpdateTripRequest, type AddOrdersToTripRequest } from './tripService';

@@ -65,14 +65,14 @@ export function MapController({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? (driverHeading ?? 0) : 0,
         pitch: view === "chase" ? 65 : 0,
-        duration: 800,
+        duration: 1000,
         easing: (t) => t * (2 - t),
         essential: true,
       });
     } else {
       map.easeTo({
         center: [driverLng, driverLat],
-        duration: 8000,
+        duration: 10000,
         easing: (t) => t,
         essential: false,
       });

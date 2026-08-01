@@ -77,8 +77,8 @@ export async function geocodeAddress(address: string): Promise<[number, number] 
     return cache[key].coords;
   }
 
-  const query = encodeURIComponent(`${address}, Sri Lanka`);
-  const url = `https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1&countrycodes=lk`;
+  const query = encodeURIComponent(address);
+  const url = `https://geocode.maps.co/search?q=${query}&format=json&limit=1&countrycodes=lk`;
 
   return enqueue(async () => {
     try {

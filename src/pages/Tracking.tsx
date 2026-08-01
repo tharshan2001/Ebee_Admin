@@ -58,9 +58,10 @@ interface DriverWithPosition {
 interface MarkerData {
   marker: maplibregl.Marker;
   display: { lat: number; lng: number; heading: number };
+  prev: { lat: number; lng: number; heading: number };
   curr: { lat: number; lng: number; heading: number };
-  speed: number;
-  lastGpsTime: number;
+  animationStartTime: number;
+  duration: number;
   element: HTMLDivElement;
   img: HTMLImageElement;
 }
@@ -110,9 +111,10 @@ function DriverMarkers({
       const existing = markers.get(driver.driverId);
 
       if (existing) {
+        existing.prev = { ...existing.display };
         existing.curr = { lat: driver.lat, lng: driver.lng, heading: driver.heading };
-        existing.speed = driver.speed ?? 0;
-        existing.lastGpsTime = now;
+        existing.animationStartTime = now;
+        existing.duration = 3200;
       } else {
         const wrapper = document.createElement('div');
         wrapper.style.position = 'relative';
@@ -143,9 +145,10 @@ function DriverMarkers({
         markers.set(driver.driverId, {
           marker,
           display: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
+          prev: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
           curr: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
-          speed: driver.speed ?? 0,
-          lastGpsTime: now,
+          animationStartTime: now,
+          duration: 3200,
           element: wrapper,
           img,
         });
@@ -163,24 +166,15 @@ function DriverMarkers({
         const markers = markersRef.current;
         const now = performance.now();
 
-        markers.forEach((data) => {
-          const elapsedSec = (now - data.lastGpsTime) / 1000;
-          const speedMps = data.speed;
+        markers.forEach((data, driverId) => {
+          const elapsed = now - data.animationStartTime;
+          const t = Math.min(elapsed / data.duration, 1);
+          const eased = t;
 
-          if (speedMps > 0.5) {
-            const headingRad = (data.curr.heading * Math.PI) / 180;
-            const distanceM = speedMps * elapsedSec;
-            const latDiff = (distanceM * Math.cos(headingRad)) / 111320;
-            const lngDiff = (distanceM * Math.sin(headingRad)) / (111320 * Math.cos(data.curr.lat * Math.PI / 180));
-
-            data.display.lat = data.curr.lat + latDiff;
-            data.display.lng = data.curr.lng + lngDiff;
-          } else {
-            data.display.lat = data.curr.lat;
-            data.display.lng = data.curr.lng;
-          }
-
-          data.display.heading = data.curr.heading;
+          data.display.lat = data.prev.lat + (data.curr.lat - data.prev.lat) * eased;
+          data.display.lng = data.prev.lng + (data.curr.lng - data.prev.lng) * eased;
+          const headingDiff = shortestAngleDiff(data.prev.heading, data.curr.heading);
+          data.display.heading = data.prev.heading + headingDiff * eased;
 
           data.marker.setLngLat([data.display.lng, data.display.lat]);
           const rotation = viewModeRef.current === 'top' ? (data.display.heading + 180) % 360 : 0;

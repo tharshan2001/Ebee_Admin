@@ -13,6 +13,8 @@ import { renderPackageBoxToDataUrl } from '@/components/tracking/PackageBoxMarke
 import type { TripOrderMarker } from '@/types';
 import maplibregl from 'maplibre-gl';
 
+const ORDER_ICON_SIZE = 40;
+
 const TILE_STYLES = {
   default: undefined,
   openstreetmap: 'https://tiles.openfreemap.org/styles/bright',
@@ -67,14 +69,6 @@ interface MarkerData {
   duration: number;
   element: HTMLDivElement;
   img: HTMLImageElement;
-}
-
-interface OrderMarkerData {
-  marker: maplibregl.Marker;
-  popup: maplibregl.Popup;
-  order: TripOrderMarker;
-  coords: [number, number];
-  element: HTMLDivElement;
 }
 
 function easeOutCubic(t: number): number {
@@ -228,125 +222,197 @@ function OrderMarkers({
   geocodedMarkers: Array<{ marker: TripOrderMarker; coords: [number, number]; geocoded: boolean }>;
 }) {
   const { map, isLoaded } = useMap();
-  const markersRef = useRef<Map<string, OrderMarkerData>>(new Map());
+  const popupRef = useRef<maplibregl.Popup | null>(null);
+  const [imagesReady, setImagesReady] = useState(false);
 
-  const packageImages = useMemo(() => {
-    const markerSize = 40;
-    return {
-      pending: renderPackageBoxToDataUrl(markerSize, false, false),
-      delivered: renderPackageBoxToDataUrl(markerSize, true, false),
-      failed: renderPackageBoxToDataUrl(markerSize, false, true),
-    };
-  }, []);
-
-  const getPackageImage = (order: TripOrderMarker): string => {
-    if (order.deliveryStatus === 'DELIVERED') return packageImages.delivered;
-    if (order.deliveryStatus === 'FAILED') return packageImages.failed;
-    return packageImages.pending;
-  };
+  const packageImages = useMemo(() => ({
+    pending: renderPackageBoxToDataUrl(ORDER_ICON_SIZE, false, false),
+    delivered: renderPackageBoxToDataUrl(ORDER_ICON_SIZE, true, false),
+    failed: renderPackageBoxToDataUrl(ORDER_ICON_SIZE, false, true),
+  }), []);
 
   useEffect(() => {
     if (!map || !isLoaded) return;
 
-    markersRef.current.forEach(data => {
-      data.marker.remove();
-      data.popup.remove();
+    let cancelled = false;
+    const imgNames = ['pkg-pending', 'pkg-delivered', 'pkg-failed'];
+    const imgUrls = [packageImages.pending, packageImages.delivered, packageImages.failed];
+
+    Promise.all(imgUrls.map((url, i) => new Promise<void>((resolve) => {
+      (map.loadImage(url) as Promise<unknown>).then((img) => {
+        if (cancelled || !img) { resolve(); return; }
+        if (!map.hasImage(imgNames[i])) {
+          if (img instanceof HTMLImageElement) {
+            const c = document.createElement('canvas');
+            c.width = (img as HTMLImageElement).width;
+            c.height = (img as HTMLImageElement).height;
+            const ctx = c.getContext('2d')!;
+            ctx.drawImage(img as HTMLImageElement, 0, 0);
+            const imageData = ctx.getImageData(0, 0, c.width, c.height);
+            map.addImage(imgNames[i], imageData, { pixelRatio: 1 });
+          } else if (img instanceof ImageData) {
+            map.addImage(imgNames[i], img, { pixelRatio: 1 });
+          } else {
+            resolve();
+          }
+        }
+        resolve();
+      }).catch(() => resolve());
+    }))).then(() => {
+      if (!cancelled) setImagesReady(true);
     });
-    markersRef.current.clear();
 
-    geocodedMarkers.forEach((g, index) => {
-      const coords = g.coords;
-      const pkgImg = getPackageImage(g.marker);
+    return () => {
+      cancelled = true;
+      setImagesReady(false);
+    };
+  }, [map, isLoaded]);
 
-      const el = document.createElement('div');
-      el.style.cssText = `
-        cursor: pointer;
-        transition: transform 0.15s;
-        filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));
-      `;
-      const img = document.createElement('img');
-      img.src = pkgImg;
-      img.alt = 'package';
-      img.style.cssText = `
-        width: 56px;
-        height: 56px;
-        image-rendering: crisp-edges;
-        display: block;
-      `;
-      el.appendChild(img);
+  useEffect(() => {
+    if (!map || !isLoaded || !imagesReady) return;
 
-      const numBadge = document.createElement('div');
-      numBadge.style.cssText = `
-        position: absolute;
-        bottom: 2px;
-        right: 2px;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 4px;
-        border-radius: 9px;
-        background: ${g.geocoded ? '#2563eb' : '#9ca3af'};
-        color: white;
-        font-size: 10px;
-        font-weight: 700;
-        font-family: system-ui, sans-serif;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1.5px solid white;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-        line-height: 1;
-      `;
-      numBadge.textContent = String(index + 1);
-      el.style.position = 'relative';
-      el.appendChild(numBadge);
+    if (map.getLayer('order-labels-layer')) map.removeLayer('order-labels-layer');
+    if (map.getLayer('order-markers-layer')) map.removeLayer('order-markers-layer');
+    if (map.getSource('order-markers')) map.removeSource('order-markers');
 
-      el.title = g.geocoded ? g.marker.formattedAddress : `${g.marker.formattedAddress} (approximate location)`;
+    const geojson = {
+      type: 'FeatureCollection' as const,
+      features: geocodedMarkers.map((g, idx) => ({
+        type: 'Feature' as const,
+        geometry: {
+          type: 'Point' as const,
+          coordinates: g.coords,
+        },
+        properties: {
+          seq: String(idx + 1),
+          status: g.marker.deliveryStatus ?? 'PENDING',
+          geocoded: g.geocoded ? '1' : '0',
+        },
+      })),
+    };
 
-      const popup = new maplibregl.Popup({
-        offset: 12,
+    if (geojson.features.length === 0) return;
+
+    map.addSource('order-markers', {
+      type: 'geojson',
+      data: geojson,
+    });
+
+    map.addLayer({
+      id: 'order-markers-layer',
+      type: 'symbol',
+      source: 'order-markers',
+      layout: {
+        'icon-image': [
+          'case',
+          ['==', ['get', 'status'], 'DELIVERED'], 'pkg-delivered',
+          ['==', ['get', 'status'], 'FAILED'], 'pkg-failed',
+          'pkg-pending'
+        ],
+        'icon-size': 1.0,
+        'icon-anchor': 'center',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: {
+        'icon-opacity': [
+          'case',
+          ['==', ['get', 'geocoded'], '1'], 1,
+          0.5
+        ],
+      },
+    });
+
+    map.addLayer({
+      id: 'order-labels-layer',
+      type: 'symbol',
+      source: 'order-markers',
+      layout: {
+        'text-field': ['get', 'seq'],
+        'text-size': 11,
+        'text-font': ['Open Sans Bold'],
+        'text-anchor': 'center',
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+        'text-offset': [0, 0],
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': '#ffffff',
+        'text-halo-width': 1.5,
+      },
+    });
+
+    if (!popupRef.current) {
+      popupRef.current = new maplibregl.Popup({
         closeButton: true,
         closeOnClick: false,
         maxWidth: '260px',
-      }).setHTML(buildOrderPopupHTML(g.marker, index + 1));
+      });
+    }
 
-      const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
-        .setLngLat(coords)
+    const clickHandler = (e: maplibregl.MapMouseEvent) => {
+      const features = map.queryRenderedFeatures(e.point, { layers: ['order-markers-layer'] });
+      if (!features.length) return;
+      const props = features[0].properties;
+      if (!props) return;
+      const idx = parseInt(props['seq'], 10) - 1;
+      const marker = geocodedMarkers[idx]?.marker;
+      if (!marker) return;
+      popupRef.current
+        ?.setLngLat(e.lngLat)
+        .setHTML(buildOrderPopupHTML(marker, idx + 1))
         .addTo(map);
-
-      el.addEventListener('mouseenter', () => {
-        el.style.transform = 'scale(1.2)';
-        el.style.zIndex = '10';
-      });
-      el.addEventListener('mouseleave', () => {
-        el.style.transform = 'scale(1)';
-        el.style.zIndex = '';
-      });
-
-      el.addEventListener('click', () => {
-        popup.setLngLat(coords).addTo(map);
-      });
-
-      markersRef.current.set(g.marker.orderId, {
-        marker,
-        popup,
-        order: g.marker,
-        coords,
-        element: el,
-      });
-    });
-  }, [geocodedMarkers, map, isLoaded, packageImages]);
-
-  useEffect(() => {
-    return () => {
-      markersRef.current.forEach(data => {
-        data.marker.remove();
-        data.popup.remove();
-      });
-      markersRef.current.clear();
     };
-  }, [map]);
+
+    map.on('click', 'order-markers-layer', clickHandler);
+    map.on('mouseenter', 'order-markers-layer', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'order-markers-layer', () => { map.getCanvas().style.cursor = ''; });
+
+    return () => {
+      if (map.getLayer('order-labels-layer')) map.removeLayer('order-labels-layer');
+      if (map.getLayer('order-markers-layer')) map.removeLayer('order-markers-layer');
+      if (map.getSource('order-markers')) map.removeSource('order-markers');
+      popupRef.current?.remove();
+      map.off('click', 'order-markers-layer', clickHandler);
+    };
+  }, [geocodedMarkers, map, isLoaded, imagesReady]);
 
   return null;
+}
+
+function createImageData(dataUrl: string): Promise<HTMLCanvasElement> {
+  return new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    const size = ORDER_ICON_SIZE * 2;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d')!;
+    const img = new Image();
+    img.onload = () => {
+      ctx.drawImage(img, 0, 0, size, size);
+      resolve(canvas);
+    };
+    img.src = dataUrl;
+  });
+}
+
+function geojsonFromMarkers(geocodedMarkers: Array<{ marker: TripOrderMarker; coords: [number, number]; geocoded: boolean }>) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: geocodedMarkers.map((g, idx) => ({
+      type: 'Feature' as const,
+      geometry: {
+        type: 'Point' as const,
+        coordinates: g.coords,
+      },
+      properties: {
+        seq: String(idx + 1),
+        status: g.marker.deliveryStatus ?? 'PENDING',
+        geocoded: g.geocoded,
+      },
+    })),
+  };
 }
 
 function buildOrderPopupHTML(order: TripOrderMarker, _index: number): string {

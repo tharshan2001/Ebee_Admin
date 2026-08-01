@@ -65,8 +65,8 @@ export function MapController({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? (driverHeading ?? 0) : 0,
         pitch: view === "chase" ? 65 : 0,
-        duration: 8000,
-        easing: (t) => t,
+        duration: 800,
+        easing: (t) => t * (2 - t),
         essential: true,
       });
     } else {

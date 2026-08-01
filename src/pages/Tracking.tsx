@@ -234,50 +234,39 @@ function OrderMarkers({
   useEffect(() => {
     if (!map || !isLoaded) return;
 
-    let cancelled = false;
-    const imgNames = ['pkg-pending', 'pkg-delivered', 'pkg-failed'];
-    const imgUrls = [packageImages.pending, packageImages.delivered, packageImages.failed];
+    const imgDefs = [
+      { key: 'pkg-pending', url: packageImages.pending },
+      { key: 'pkg-delivered', url: packageImages.delivered },
+      { key: 'pkg-failed', url: packageImages.failed },
+    ];
 
-    console.log('[OrderMarkers] Loading images...', imgUrls);
-    Promise.all(imgUrls.map((url, i) => new Promise<void>((resolve) => {
-      (map.loadImage(url) as Promise<unknown>).then((img) => {
-        if (cancelled || !img) { console.warn('[OrderMarkers] Image null:', imgNames[i]); resolve(); return; }
-        console.log('[OrderMarkers] Loaded image:', imgNames[i], img);
-        if (!map.hasImage(imgNames[i])) {
-          if (img instanceof HTMLImageElement) {
+    const loadImg = (def: typeof imgDefs[0]): Promise<void> => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          if (!map) { resolve(); return; }
+          if (!map.hasImage(def.key)) {
             const c = document.createElement('canvas');
-            c.width = (img as HTMLImageElement).width;
-            c.height = (img as HTMLImageElement).height;
+            c.width = img.width;
+            c.height = img.height;
             const ctx = c.getContext('2d')!;
-            ctx.drawImage(img as HTMLImageElement, 0, 0);
+            ctx.drawImage(img, 0, 0);
             const imageData = ctx.getImageData(0, 0, c.width, c.height);
-            map.addImage(imgNames[i], imageData, { pixelRatio: 1 });
-            console.log('[OrderMarkers] Added image:', imgNames[i]);
-          } else if (img instanceof ImageData) {
-            map.addImage(imgNames[i], img, { pixelRatio: 1 });
-            console.log('[OrderMarkers] Added ImageData:', imgNames[i]);
-          } else {
-            console.warn('[OrderMarkers] Unknown image type:', img, imgNames[i]);
-            resolve();
+            map.addImage(def.key, imageData, { pixelRatio: 1 });
           }
-        }
-        resolve();
-      }).catch((err) => { console.warn('[OrderMarkers] loadImage error:', err); resolve(); });
-    }))).then(() => {
-      if (!cancelled) {
-        console.log('[OrderMarkers] All images loaded, setting imagesReady=true');
-        setImagesReady(true);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      setImagesReady(false);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = def.url;
+      });
     };
+
+    Promise.all(imgDefs.map(loadImg)).then(() => {
+      setImagesReady(true);
+    });
   }, [map, isLoaded]);
 
   useEffect(() => {
-    console.log('[OrderMarkers] markers effect running, imagesReady=', imagesReady, 'geocodedMarkers=', geocodedMarkers.length);
     if (!map || !isLoaded || !imagesReady) return;
 
     if (map.getLayer('order-labels-layer')) map.removeLayer('order-labels-layer');
@@ -300,7 +289,6 @@ function OrderMarkers({
       })),
     };
 
-    console.log('[OrderMarkers] geojson:', JSON.stringify(geojson));
     if (geojson.features.length === 0) return;
 
     map.addSource('order-markers', {

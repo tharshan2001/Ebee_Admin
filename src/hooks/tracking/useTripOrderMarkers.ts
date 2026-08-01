@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { subscribe, connect, send } from '@/lib/websocket/stompClient';
-import { geocodeAddress } from '@/lib/geocoding';
+import { geocodeAddress, FALLBACK_COORDS } from '@/lib/geocoding';
 import { tripService } from '@/services/tripService';
 import type { TripOrderMarker } from '../../types';
 
 export interface GeocodedMarker {
   marker: TripOrderMarker;
-  coords: [number, number] | null;
+  coords: [number, number];
   geocoded: boolean;
 }
 
@@ -28,9 +28,10 @@ export function useTripOrderMarkers(driverId: string | null) {
 
   const geocodeAndSetMarkers = useCallback(async (markers: TripOrderMarker[]) => {
     setOrderMarkers(markers);
+    // Show markers immediately at fallback coords so they appear on map without waiting for geocoding
     const initial: GeocodedMarker[] = markers.map(m => ({
       marker: m,
-      coords: null,
+      coords: FALLBACK_COORDS,
       geocoded: false,
     }));
     setGeocodedMarkers(initial);
@@ -45,7 +46,7 @@ export function useTripOrderMarkers(driverId: string | null) {
           const idx = prev.findIndex(g => g.marker.orderId === m.orderId);
           if (idx < 0) return prev;
           const next = [...prev];
-          next[idx] = { ...next[idx], coords, geocoded: true };
+          next[idx] = { ...next[idx], coords: coords ?? FALLBACK_COORDS, geocoded: true };
           return next;
         });
       }).finally(() => {

@@ -73,6 +73,7 @@ interface OrderMarkerData {
   popup: maplibregl.Popup;
   order: TripOrderMarker;
   coords: [number, number];
+  element: HTMLDivElement;
 }
 
 function easeOutCubic(t: number): number {
@@ -223,7 +224,7 @@ function DriverMarkers({
 function OrderMarkers({
   geocodedMarkers,
 }: {
-  geocodedMarkers: Array<{ marker: TripOrderMarker; coords: [number, number] | null; geocoded: boolean }>;
+  geocodedMarkers: Array<{ marker: TripOrderMarker; coords: [number, number]; geocoded: boolean }>;
 }) {
   const { map, isLoaded } = useMap();
   const markersRef = useRef<Map<string, OrderMarkerData>>(new Map());
@@ -243,15 +244,14 @@ function OrderMarkers({
     });
 
     geocodedMarkers.forEach((g, index) => {
-      if (!g.geocoded || !g.coords) return;
-
       const coords = g.coords;
       const existing = markersRef.current.get(g.marker.orderId);
 
       if (existing) {
         existing.marker.setLngLat(coords);
         existing.coords = coords;
-        // Update popup content
+        // Update color when geocoding completes
+        existing.element.style.background = g.geocoded ? '#2563eb' : '#9ca3af';
         existing.popup.setHTML(buildOrderPopupHTML(g.marker, index + 1));
       } else {
         const el = document.createElement('div');
@@ -260,7 +260,7 @@ function OrderMarkers({
           width: 32px;
           height: 32px;
           border-radius: 50%;
-          background: #2563eb;
+          background: ${g.geocoded ? '#2563eb' : '#9ca3af'};
           border: 2px solid white;
           box-shadow: 0 2px 6px rgba(0,0,0,0.3);
           display: flex;
@@ -273,9 +273,10 @@ function OrderMarkers({
           margin-left: -16px;
           margin-top: -16px;
           font-family: system-ui, sans-serif;
-          transition: transform 0.15s;
+          transition: background 0.3s, transform 0.15s;
         `;
         el.textContent = String(index + 1);
+        el.title = g.geocoded ? g.marker.formattedAddress : `${g.marker.formattedAddress} (approximate location)`;
         el.addEventListener('mouseenter', () => {
           el.style.transform = 'scale(1.2)';
         });
@@ -303,6 +304,7 @@ function OrderMarkers({
           popup,
           order: g.marker,
           coords,
+          element: el,
         });
       }
     });

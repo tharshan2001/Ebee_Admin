@@ -238,9 +238,11 @@ function OrderMarkers({
     const imgNames = ['pkg-pending', 'pkg-delivered', 'pkg-failed'];
     const imgUrls = [packageImages.pending, packageImages.delivered, packageImages.failed];
 
+    console.log('[OrderMarkers] Loading images...', imgUrls);
     Promise.all(imgUrls.map((url, i) => new Promise<void>((resolve) => {
       (map.loadImage(url) as Promise<unknown>).then((img) => {
-        if (cancelled || !img) { resolve(); return; }
+        if (cancelled || !img) { console.warn('[OrderMarkers] Image null:', imgNames[i]); resolve(); return; }
+        console.log('[OrderMarkers] Loaded image:', imgNames[i], img);
         if (!map.hasImage(imgNames[i])) {
           if (img instanceof HTMLImageElement) {
             const c = document.createElement('canvas');
@@ -250,16 +252,22 @@ function OrderMarkers({
             ctx.drawImage(img as HTMLImageElement, 0, 0);
             const imageData = ctx.getImageData(0, 0, c.width, c.height);
             map.addImage(imgNames[i], imageData, { pixelRatio: 1 });
+            console.log('[OrderMarkers] Added image:', imgNames[i]);
           } else if (img instanceof ImageData) {
             map.addImage(imgNames[i], img, { pixelRatio: 1 });
+            console.log('[OrderMarkers] Added ImageData:', imgNames[i]);
           } else {
+            console.warn('[OrderMarkers] Unknown image type:', img, imgNames[i]);
             resolve();
           }
         }
         resolve();
-      }).catch(() => resolve());
+      }).catch((err) => { console.warn('[OrderMarkers] loadImage error:', err); resolve(); });
     }))).then(() => {
-      if (!cancelled) setImagesReady(true);
+      if (!cancelled) {
+        console.log('[OrderMarkers] All images loaded, setting imagesReady=true');
+        setImagesReady(true);
+      }
     });
 
     return () => {
@@ -269,6 +277,7 @@ function OrderMarkers({
   }, [map, isLoaded]);
 
   useEffect(() => {
+    console.log('[OrderMarkers] markers effect running, imagesReady=', imagesReady, 'geocodedMarkers=', geocodedMarkers.length);
     if (!map || !isLoaded || !imagesReady) return;
 
     if (map.getLayer('order-labels-layer')) map.removeLayer('order-labels-layer');
@@ -291,6 +300,7 @@ function OrderMarkers({
       })),
     };
 
+    console.log('[OrderMarkers] geojson:', JSON.stringify(geojson));
     if (geojson.features.length === 0) return;
 
     map.addSource('order-markers', {
@@ -342,6 +352,8 @@ function OrderMarkers({
         'text-halo-width': 1.5,
       },
     });
+
+    console.log('[OrderMarkers] Layers added, markers:', map.getLayer('order-markers-layer') ? 'OK' : 'MISSING', 'labels:', map.getLayer('order-labels-layer') ? 'OK' : 'MISSING');
 
     if (!popupRef.current) {
       popupRef.current = new maplibregl.Popup({

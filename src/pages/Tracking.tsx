@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useDriverTracking } from '@/hooks/tracking/useDriverTracking';
+import { useTripOrderMarkers } from '@/hooks/tracking/useTripOrderMarkers';
 import { cn } from '@/lib/utils';
 import {
   Map as MapContainer,
@@ -8,6 +9,7 @@ import {
 } from '@/components/ui/map';
 import { MapController } from '@/components/tracking/MapController';
 import { renderTruckToDataUrl } from '@/components/tracking/TruckMarker3D';
+import type { TripOrderMarker } from '@/types';
 import maplibregl from 'maplibre-gl';
 
 const TILE_STYLES = {
@@ -64,6 +66,13 @@ interface MarkerData {
   duration: number;
   element: HTMLDivElement;
   img: HTMLImageElement;
+}
+
+interface OrderMarkerData {
+  marker: maplibregl.Marker;
+  popup: maplibregl.Popup;
+  order: TripOrderMarker;
+  coords: [number, number];
 }
 
 function easeOutCubic(t: number): number {
@@ -211,12 +220,142 @@ function DriverMarkers({
   return null;
 }
 
+function OrderMarkers({
+  geocodedMarkers,
+}: {
+  geocodedMarkers: Array<{ marker: TripOrderMarker; coords: [number, number] | null; geocoded: boolean }>;
+}) {
+  const { map, isLoaded } = useMap();
+  const markersRef = useRef<Map<string, OrderMarkerData>>(new Map());
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+
+    const currentIds = new Set(geocodedMarkers.map(g => g.marker.orderId));
+
+    // Remove stale markers
+    markersRef.current.forEach((data, orderId) => {
+      if (!currentIds.has(orderId)) {
+        data.marker.remove();
+        data.popup.remove();
+        markersRef.current.delete(orderId);
+      }
+    });
+
+    geocodedMarkers.forEach((g, index) => {
+      if (!g.geocoded || !g.coords) return;
+
+      const coords = g.coords;
+      const existing = markersRef.current.get(g.marker.orderId);
+
+      if (existing) {
+        existing.marker.setLngLat(coords);
+        existing.coords = coords;
+        // Update popup content
+        existing.popup.setHTML(buildOrderPopupHTML(g.marker, index + 1));
+      } else {
+        const el = document.createElement('div');
+        el.className = 'order-marker-wrapper';
+        el.style.cssText = `
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          background: #2563eb;
+          border: 2px solid white;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          margin-left: -16px;
+          margin-top: -16px;
+          font-family: system-ui, sans-serif;
+          transition: transform 0.15s;
+        `;
+        el.textContent = String(index + 1);
+        el.addEventListener('mouseenter', () => {
+          el.style.transform = 'scale(1.2)';
+        });
+        el.addEventListener('mouseleave', () => {
+          el.style.transform = 'scale(1)';
+        });
+
+        const popup = new maplibregl.Popup({
+          offset: 16,
+          closeButton: true,
+          closeOnClick: false,
+          maxWidth: '260px',
+        }).setHTML(buildOrderPopupHTML(g.marker, index + 1));
+
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat(coords)
+          .addTo(map);
+
+        el.addEventListener('click', () => {
+          marker.getElement().style.zIndex = '10';
+        });
+
+        markersRef.current.set(g.marker.orderId, {
+          marker,
+          popup,
+          order: g.marker,
+          coords,
+        });
+      }
+    });
+  }, [geocodedMarkers, map, isLoaded]);
+
+  useEffect(() => {
+    return () => {
+      markersRef.current.forEach(data => {
+        data.marker.remove();
+        data.popup.remove();
+      });
+      markersRef.current.clear();
+    };
+  }, [map]);
+
+  return null;
+}
+
+function buildOrderPopupHTML(order: TripOrderMarker, _index: number): string {
+  const statusColor = order.deliveryStatus === 'DELIVERED' ? '#16a34a'
+    : order.deliveryStatus === 'FAILED' ? '#dc2626'
+    : order.deliveryStatus === 'IN_TRANSIT' ? '#f59e0b'
+    : '#6b7280';
+  return `
+    <div style="font-family: system-ui, sans-serif; padding: 4px; min-width: 200px;">
+      <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px; color: #111;">
+        ${order.orderNumber}
+      </div>
+      <div style="font-size: 12px; color: #374151; margin-bottom: 2px;">
+        <strong>${order.customerName}</strong>
+      </div>
+      <div style="font-size: 11px; color: #6b7280; margin-bottom: 6px;">
+        ${order.formattedAddress}
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+        <span style="color: ${statusColor}; font-weight: 600;">
+          ${order.deliveryStatus ?? order.orderStatus}
+        </span>
+        <span style="font-weight: 700; color: #111;">
+          ${typeof order.totalAmount === 'number' ? order.totalAmount.toLocaleString('en-LK', { style: 'currency', currency: 'LKR' }) : order.totalAmount}
+        </span>
+      </div>
+    </div>
+  `;
+}
+
 export default function Tracking() {
   const { locations, connected } = useDriverTracking();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>('chase3d');
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
+  const { geocodedMarkers, loading: ordersLoading, totalCount, geocodedCount } = useTripOrderMarkers(selectedDriverId);
 
   const cameraMode: CameraMode = viewMode === 'chase3d' ? 'chase' : 'top';
   const selectedStyle = TILE_STYLES[viewMode === 'chase3d' ? 'openstreetmap3d' : 'openstreetmap'];
@@ -288,10 +427,18 @@ export default function Tracking() {
             {connected ? 'Live' : 'Offline'}
           </span>
         </div>
-          <span className="text-sm text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {driversWithPosition.length} driver{driversWithPosition.length !== 1 ? 's' : ''}
+        </span>
+        {totalCount > 0 && (
+          <span className="text-sm text-blue-600 font-medium">
+            {geocodedCount}/{totalCount} order{totalCount !== 1 ? 's' : ''} pinned
           </span>
-        </div>
+        )}
+        {ordersLoading && selectedDriverId && (
+          <span className="text-sm text-muted-foreground">Loading orders…</span>
+        )}
+      </div>
 
       <div className="flex-1 relative flex">
         <div className="flex-1 relative">
@@ -319,6 +466,7 @@ export default function Tracking() {
               viewMode={viewMode}
               onDriverClick={handleDriverClick}
             />
+            <OrderMarkers geocodedMarkers={geocodedMarkers} />
           </MapContainer>
 
           <div className="absolute bottom-3 left-3 right-3 z-10 bg-white/40 backdrop-blur-md border border-white/20 rounded-lg px-3 py-2 shadow-sm">
@@ -348,14 +496,12 @@ export default function Tracking() {
                 </p>
               </div>
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Accuracy</p>
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Orders</p>
                 <p className="text-base font-bold tabular-nums text-gray-900">
-                  {selectedDriver && selectedDriver.accuracy !== null
-                    ? `±${selectedDriver.accuracy.toFixed(0)}`
-                    : '—'}
-                  {selectedDriver && selectedDriver.accuracy !== null && (
-                    <span className="text-[10px] font-medium text-gray-500 ml-0.5">m</span>
-                  )}
+                  {totalCount > 0
+                    ? `${geocodedCount}/${totalCount}`
+                    : ordersLoading ? '…' : '0'}
+                  <span className="text-[10px] font-medium text-gray-500 ml-0.5">pins</span>
                 </p>
               </div>
             </div>

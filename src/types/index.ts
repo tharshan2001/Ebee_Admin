@@ -124,3 +124,21 @@ export interface DriverLocationUpdate {
   recordedAt: string;
   seq: number;
 }
+
+export interface TripOrderMarker {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  street: string;
+  addressLine2: string | null;
+  city: string;
+  postalCode: string | null;
+  district: string;
+  country: string;
+  deliveryStatus: string | null;
+  orderStatus: string;
+  totalAmount: number;
+  formattedAddress: string;
+  status: string | null;
+}

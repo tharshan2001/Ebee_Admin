@@ -14,15 +14,15 @@ import maplibregl from 'maplibre-gl';
 
 const TILE_STYLES = {
   default: undefined,
-  openstreetmap: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  openstreetmap3d: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  openstreetmap: 'https://tiles.stadiamaps.com/styles/alidade-smooth.json',
+  openstreetmap3d: 'https://tiles.stadiamaps.com/styles/alidade-smooth-dark.json',
 } as const;
 
 type ViewMode = 'chase3d' | 'top';
 
 const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; description: string }[] = [
-  { value: 'chase3d', label: 'Chase (3D)', description: 'OpenStreetMap 3D — follows behind the selected driver with bearing lock' },
-  { value: 'top', label: 'Top (2D)', description: 'OpenStreetMap — bird\'s eye view, north-up' },
+  { value: 'chase3d', label: 'Chase (3D)', description: 'Stadia Maps 3D — follows behind the selected driver with bearing lock' },
+  { value: 'top', label: 'Top (2D)', description: 'Stadia Maps — bird\'s eye view, north-up' },
 ];
 
 const SRI_LANKA_CENTER: [number, number] = [79.8612, 6.9271];

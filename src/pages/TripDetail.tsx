@@ -174,8 +174,9 @@ export default function TripDetail() {
       setTrip(updated)
       toast.success('Trip cancelled')
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: { message?: string } } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not cancel trip')
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      const msg = axiosErr.response?.data?.message
+      toast.error(typeof msg === 'string' ? msg : 'Could not cancel trip')
     }
   }
 

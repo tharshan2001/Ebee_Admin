@@ -1,7 +1,13 @@
 import api from './api';
-import type { ApiResponse } from './api';
+import type { TripOrderMarker } from '../types';
 
 export type TripStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+}
 
 export interface TripResponse {
   id: string;
@@ -50,7 +56,7 @@ export interface ExpenseResponse {
 
 export interface CreateTripRequest {
   name: string;
-  driverId: string;
+  driverId: string | null;
   startDate: string;
   endDate: string;
   notes?: string;
@@ -58,7 +64,7 @@ export interface CreateTripRequest {
 
 export interface UpdateTripRequest {
   name?: string;
-  driverId?: string;
+  driverId?: string | null;
   startDate?: string;
   endDate?: string;
   notes?: string;
@@ -117,5 +123,15 @@ export const tripService = {
   cancelTrip: async (tripId: string): Promise<TripResponse> => {
     const response = await api.patch<ApiResponse<TripResponse>>(`/trips/${tripId}/cancel`);
     return response.data.data!;
+  },
+
+  getTripOrderMarkers: async (tripId: string): Promise<TripOrderMarker[]> => {
+    const response = await api.get<ApiResponse<TripOrderMarker[]>>(`/trips/${tripId}/order-markers`);
+    return response.data.data ?? [];
+  },
+
+  getActiveTripOrderMarkers: async (driverId: string): Promise<TripOrderMarker[]> => {
+    const response = await api.get<ApiResponse<TripOrderMarker[]>>(`/trips/driver/${driverId}/active/order-markers`);
+    return response.data.data ?? [];
   },
 };

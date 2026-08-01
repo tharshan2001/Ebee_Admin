@@ -184,7 +184,7 @@ export default function Trips() {
           </div>
         ) : filteredTrips.length === 0 ? (
           <EmptyState
-            icon={<Truck className="h-12 w-12 text-muted-foreground/40" />}
+            icon={Truck}
             title="No trips found"
             description="Create a trip to start organizing deliveries"
           />

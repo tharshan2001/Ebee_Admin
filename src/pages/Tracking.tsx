@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { useDriverTracking } from '@/hooks/useDriverTracking';
+import { useDriverTracking } from '@/hooks/tracking/useDriverTracking';
 import { cn } from '@/lib/utils';
 import {
   Map as MapContainer,
   MapControls,
   useMap,
 } from '@/components/ui/map';
-import { MapController } from '@/components/ui/map-controller';
-import { renderTruckToDataUrl } from '@/components/ui/truck-marker-3d';
+import { MapController } from '@/components/tracking/MapController';
+import { renderTruckToDataUrl } from '@/components/tracking/TruckMarker3D';
 import maplibregl from 'maplibre-gl';
 
 const TILE_STYLES = {

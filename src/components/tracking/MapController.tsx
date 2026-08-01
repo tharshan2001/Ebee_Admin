@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useMap } from "./map";
-import { Button } from "./button";
+import { useMap } from "@/components/ui/map";
+import { Button } from "@/components/ui/button";
 import { Mountain, Navigation } from "lucide-react";
 import { cn } from "@/lib/utils";
 

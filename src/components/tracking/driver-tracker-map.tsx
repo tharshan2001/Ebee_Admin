@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/map";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TruckMarker3D } from "@/components/ui/truck-marker-3d";
+import { TruckMarker3D } from "@/components/tracking/TruckMarker3D";
 import { useDriverLocation, type LocationFix } from "@/hooks/use-driver-location";
 
 interface DriverTrackerMapProps {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { subscribe, connect, send } from '@/lib/stompClient';
-import type { DriverLocationUpdate } from '../types';
+import { subscribe, connect, send } from '@/lib/websocket/stompClient';
+import type { DriverLocationUpdate } from '../../types';
 
 export type { DriverLocationUpdate };
 

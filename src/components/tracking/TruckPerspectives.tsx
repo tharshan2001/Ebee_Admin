@@ -1,7 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { TruckMarker3D, type TruckPerspective } from "@/components/ui/truck-marker-3d";
+import { TruckMarker3D, type TruckPerspective } from "@/components/tracking/TruckMarker3D";
 
 const VIEWS: { perspective: TruckPerspective; label: string }[] = [
   { perspective: "front", label: "Front" },

@@ -78,7 +78,7 @@ export async function geocodeAddress(address: string): Promise<[number, number] 
   }
 
   const query = encodeURIComponent(address);
-  const url = `https://geocode.maps.co/search?q=${query}&format=json&limit=1&countrycodes=lk`;
+  const url = `https://photon.komoot.io/api/0.1/search?q=${query}&limit=1&lang=en`;
 
   return enqueue(async () => {
     try {
@@ -89,11 +89,10 @@ export async function geocodeAddress(address: string): Promise<[number, number] 
       });
       if (!response.ok) throw new Error(`Geocoding failed: ${response.status}`);
       const data = await response.json();
-      if (!Array.isArray(data) || data.length === 0) {
+      if (!data?.features || data.features.length === 0) {
         throw new Error('No results');
       }
-      const lat = parseFloat(data[0].lat);
-      const lon = parseFloat(data[0].lon);
+      const [lon, lat] = data.features[0].geometry.coordinates;
       if (isNaN(lat) || isNaN(lon)) throw new Error('Invalid coordinates');
       const coords: [number, number] = [lon, lat];
       const entry: CacheEntry = { coords, timestamp: Date.now() };

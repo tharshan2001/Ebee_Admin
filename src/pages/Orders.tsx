@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { MetricCard } from '@/components/ui/metric-card';
 import { HeroStatsBanner } from '@/components/ui/hero-stats-banner';
+import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-truck';
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -786,7 +787,7 @@ export default function Orders() {
         </div>
 
         {/* Stats Banner */}
-        <HeroStatsBanner title="" illustration={null}>
+        <HeroStatsBanner title="" illustration={<DeliveryTruckIllustration className="h-36 w-auto" />}>
           <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4 px-6 pb-2">
             {orderStats.map(s => (
               <motion.div key={s.label}>

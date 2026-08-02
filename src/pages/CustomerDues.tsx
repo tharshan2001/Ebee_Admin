@@ -16,7 +16,7 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { toast } from '@/lib/toast'
 import type { AxiosError } from 'axios'
-import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services/customerService'
+import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type OutstandingAdjustmentResponse } from '../services/customerService'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import { useCustomerDuesFeed, type CustomerDuesChangedEvent } from '../hooks/useCustomerDuesFeed'
@@ -64,8 +64,10 @@ export default function CustomerDues() {
   const [advanceHistory, setAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [showAdjust, setShowAdjust] = useState(false)
+  const [adjustTab, setAdjustTab] = useState<'advance' | 'outstanding'>('advance')
   const [adjustAmount, setAdjustAmount] = useState('')
   const [adjustDescription, setAdjustDescription] = useState('')
+  const [adjustDate, setAdjustDate] = useState('')
   const [adjusting, setAdjusting] = useState(false)
 
   useEffect(() => {
@@ -293,6 +295,29 @@ export default function CustomerDues() {
     }
   }
 
+  const handleAdjustOutstanding = async () => {
+    if (!selectedCustomer || !adjustAmount || !adjustDate || !adjustDescription.trim()) return
+    const amount = parseFloat(adjustAmount)
+    if (isNaN(amount) || amount <= 0) {
+      toast.error('Enter a valid positive amount')
+      return
+    }
+    setAdjusting(true)
+    try {
+      const result = await customerService.adjustOutstanding(selectedCustomer.id, amount, adjustDate, adjustDescription.trim())
+      toast.success(`Outstanding increased by ${formatCurrency(result.amountAdded)}`)
+      setShowAdjust(false)
+      setAdjustAmount('')
+      setAdjustDate('')
+      setAdjustDescription('')
+      loadCustomers()
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't adjust outstanding")
+    } finally {
+      setAdjusting(false)
+    }
+  }
+
   return (
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
       <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -397,8 +422,10 @@ export default function CustomerDues() {
                             )}
                             <Button size="sm" variant="ghost" onClick={() => {
                               setSelectedCustomer(customer)
+                              setAdjustTab('advance')
                               setAdjustAmount('')
                               setAdjustDescription('')
+                              setAdjustDate('')
                               setShowAdjust(true)
                             }} className="h-7 px-2 text-xs">
                               Adjust
@@ -648,44 +675,117 @@ export default function CustomerDues() {
         </DialogContent>
       </Dialog>
 
-      {/* Adjust Advance Dialog */}
+      {/* Adjust Dialog (Advance & Outstanding) */}
       <Dialog open={showAdjust} onOpenChange={setShowAdjust}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Adjust Advance Balance</DialogTitle>
+            <DialogTitle>Adjust Balance</DialogTitle>
             <DialogDescription>
-              {selectedCustomer?.firstName} {selectedCustomer?.lastName} — Current: {formatCurrency(balances[selectedCustomer?.id ?? '']?.advanceBalance ?? 0)}
+              {selectedCustomer?.firstName} {selectedCustomer?.lastName}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="adjust-amount">Amount</Label>
-              <Input
-                id="adjust-amount"
-                type="number"
-                step="0.01"
-                value={adjustAmount}
-                onChange={e => setAdjustAmount(e.target.value)}
-                placeholder="Positive adds, negative deducts"
-              />
-              <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="adjust-description">Description</Label>
-              <Input
-                id="adjust-description"
-                value={adjustDescription}
-                onChange={e => setAdjustDescription(e.target.value)}
-                placeholder="Reason for adjustment"
-              />
-            </div>
+          <div className="flex border-b mb-4">
+            <button
+              onClick={() => setAdjustTab('advance')}
+              className={cn(
+                'flex-1 py-2 text-sm font-medium transition-colors border-b-2',
+                adjustTab === 'advance'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Advance
+            </button>
+            <button
+              onClick={() => setAdjustTab('outstanding')}
+              className={cn(
+                'flex-1 py-2 text-sm font-medium transition-colors border-b-2',
+                adjustTab === 'outstanding'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Outstanding
+            </button>
           </div>
+          {adjustTab === 'advance' ? (
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                Current Advance: <span className="font-medium text-foreground">{formatCurrency(balances[selectedCustomer?.id ?? '']?.advanceBalance ?? 0)}</span>
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-amount">Amount</Label>
+                <Input
+                  id="adjust-amount"
+                  type="number"
+                  step="0.01"
+                  value={adjustAmount}
+                  onChange={e => setAdjustAmount(e.target.value)}
+                  placeholder="Positive adds, negative deducts"
+                />
+                <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-description">Description</Label>
+                <Input
+                  id="adjust-description"
+                  value={adjustDescription}
+                  onChange={e => setAdjustDescription(e.target.value)}
+                  placeholder="Reason for adjustment"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                Current Outstanding: <span className="font-medium text-foreground">{formatCurrency(selectedCustomer?.outstandingBalance ?? 0)}</span>
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-outstanding-amount">Amount</Label>
+                <Input
+                  id="adjust-outstanding-amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={adjustAmount}
+                  onChange={e => setAdjustAmount(e.target.value)}
+                  placeholder="Enter amount to add"
+                />
+                <p className="text-xs text-muted-foreground">Only positive amounts — adds to outstanding</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-date">Effective Date</Label>
+                <Input
+                  id="adjust-date"
+                  type="date"
+                  value={adjustDate}
+                  onChange={e => setAdjustDate(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-outstanding-description">Description</Label>
+                <Input
+                  id="adjust-outstanding-description"
+                  value={adjustDescription}
+                  onChange={e => setAdjustDescription(e.target.value)}
+                  placeholder="Reason for adjustment"
+                />
+              </div>
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAdjust(false)}>Cancel</Button>
-            <Button onClick={handleAdjustAdvance} disabled={adjusting || !adjustAmount || !adjustDescription.trim()}>
-              {adjusting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-              Save
-            </Button>
+            {adjustTab === 'advance' ? (
+              <Button onClick={handleAdjustAdvance} disabled={adjusting || !adjustAmount || !adjustDescription.trim()}>
+                {adjusting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                Save
+              </Button>
+            ) : (
+              <Button onClick={handleAdjustOutstanding} disabled={adjusting || !adjustAmount || !adjustDate || !adjustDescription.trim()}>
+                {adjusting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                Add Outstanding
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

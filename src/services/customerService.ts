@@ -158,6 +158,11 @@ export const customerService = {
     return response.data.data!;
   },
 
+  adjustOutstanding: async (customerId: string, amount: number, date: string, description: string): Promise<OutstandingAdjustmentResponse> => {
+    const response = await api.post<ApiResponse<OutstandingAdjustmentResponse>>(`/customers/${customerId}/adjust-outstanding`, { amount, date, description });
+    return response.data.data!;
+  },
+
   getCustomerByBookNo: async (bookNo: string): Promise<CustomerResponse> => {
     const response = await api.get<ApiResponse<CustomerResponse>>(`/customers/book-no/${encodeURIComponent(bookNo)}`);
     return response.data.data!;
@@ -210,6 +215,15 @@ export interface AdvanceTransactionResponse {
   referenceId: string | null;
   description: string;
   createdAt: string;
+}
+
+export interface OutstandingAdjustmentResponse {
+  customerId: string;
+  previousOutstanding: number;
+  newOutstanding: number;
+  amountAdded: number;
+  effectiveDate: string;
+  description: string;
 }
 
 export interface LedgerEntry {

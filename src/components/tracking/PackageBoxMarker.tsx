@@ -13,134 +13,156 @@ interface PackageBoxMarkerProps {
   failed?: boolean;
 }
 
-function buildPackage(delivered: boolean, failed: boolean): THREE.Group {
-  const pkg = new THREE.Group();
+const PIN_RED = 0xe31b23;
+const BOX_MAIN = 0xdda15e;
+const BOX_TAPE = 0x6e4023;
 
-  const brownBase = 0x8B5A2B;
-  const brownDark = 0x6B4226;
-  const brownLight = 0xA0724A;
-  const tapeColor = 0xC4A35A;
-  const deliveredGreen = 0x16a34a;
-  const failedRed = 0xdc2626;
-
-  const boxMat = new THREE.MeshStandardMaterial({ color: brownBase, roughness: 0.85, metalness: 0 });
-  const boxSideMat = new THREE.MeshStandardMaterial({ color: brownDark, roughness: 0.9, metalness: 0 });
-  const boxTopMat = new THREE.MeshStandardMaterial({ color: brownLight, roughness: 0.8, metalness: 0 });
-  const tapeMat = new THREE.MeshStandardMaterial({ color: tapeColor, roughness: 0.6, metalness: 0.05 });
-  const flapMat = new THREE.MeshStandardMaterial({ color: brownBase, roughness: 0.85, metalness: 0 });
-
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 1.1), [
-    boxSideMat,
-    boxSideMat,
-    boxTopMat,
-    boxMat,
-    boxSideMat,
-    boxSideMat,
-  ]);
-  body.position.y = 0.5;
-  body.castShadow = true;
-  body.receiveShadow = true;
-  pkg.add(body);
-
-  const flapW = 1.42;
-  const flapH = 0.06;
-  const flapD = 0.55;
-  const leftFlap = new THREE.Mesh(new THREE.BoxGeometry(flapW, flapH, flapD), flapMat);
-  leftFlap.position.set(0, 1.03, -flapD / 2 + 0.01);
-  leftFlap.rotation.x = -0.3;
-  leftFlap.castShadow = true;
-  pkg.add(leftFlap);
-
-  const rightFlap = new THREE.Mesh(new THREE.BoxGeometry(flapW, flapH, flapD), flapMat);
-  rightFlap.position.set(0, 1.03, flapD / 2 - 0.01);
-  rightFlap.rotation.x = 0.3;
-  rightFlap.castShadow = true;
-  pkg.add(rightFlap);
-
-  const tape = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 1.12), tapeMat);
-  tape.position.set(0, 1.055, 0);
-  pkg.add(tape);
-
-  const crossTape1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.1), tapeMat);
-  crossTape1.position.set(0, 1.06, 0);
-  pkg.add(crossTape1);
-
-  const edgeStripes = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.02, 0.04), tapeMat);
-  edgeStripes.position.set(0, 1.055, 0.55);
-  pkg.add(edgeStripes);
-
-  const edgeStripes2 = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.02, 0.04), tapeMat);
-  edgeStripes2.position.set(0, 1.055, -0.55);
-  pkg.add(edgeStripes2);
-
-  const statusY = 1.55;
-  if (failed) {
-    const dot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12, 12, 12),
-      new THREE.MeshStandardMaterial({ color: failedRed, roughness: 0.5, metalness: 0.2 })
-    );
-    dot.position.set(0, statusY, 0);
-    dot.castShadow = true;
-    pkg.add(dot);
-
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.16, 0.025, 8, 24),
-      new THREE.MeshStandardMaterial({ color: failedRed, roughness: 0.4, metalness: 0.3 })
-    );
-    ring.position.set(0, statusY, 0);
-    ring.rotation.x = Math.PI / 2;
-    pkg.add(ring);
-  } else if (delivered) {
-    const dot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12, 12, 12),
-      new THREE.MeshStandardMaterial({ color: deliveredGreen, roughness: 0.5, metalness: 0.2 })
-    );
-    dot.position.set(0, statusY, 0);
-    dot.castShadow = true;
-    pkg.add(dot);
-
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.16, 0.025, 8, 24),
-      new THREE.MeshStandardMaterial({ color: deliveredGreen, roughness: 0.4, metalness: 0.3 })
-    );
-    ring.position.set(0, statusY, 0);
-    ring.rotation.x = Math.PI / 2;
-    pkg.add(ring);
-
-    const checkmark = new THREE.Group();
-    const ckMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.5 });
-    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.04), ckMat);
-    stem.position.set(0.03, 0, 0);
-    stem.rotation.z = Math.PI / 4;
-    checkmark.add(stem);
-    const short = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.04), ckMat);
-    short.position.set(-0.02, 0.02, 0);
-    short.rotation.z = Math.PI / 4;
-    checkmark.add(short);
-    checkmark.position.set(0, statusY, 0.01);
-    pkg.add(checkmark);
-  }
-
-  return pkg;
-}
-
-function buildShadowTexture(): THREE.Texture {
+function buildBarcodeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
-  const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gradient.addColorStop(0, "rgba(0, 0, 0, 0.35)");
-  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = gradient;
+
+  ctx.fillStyle = "#f5f5f5";
   ctx.fillRect(0, 0, 256, 256);
+
+  ctx.fillStyle = "#111111";
+  let x = 24;
+  while (x < 232) {
+    const w = Math.random() > 0.5 ? 4 : Math.random() > 0.5 ? 8 : 12;
+    if (Math.random() > 0.15) {
+      ctx.fillRect(x, 40, w, 176);
+    }
+    x += w + 6;
+  }
+
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
   return texture;
 }
 
+function buildBox(w: number, h: number, d: number): THREE.Group {
+  const group = new THREE.Group();
+
+  const boxMat = new THREE.MeshStandardMaterial({
+    color: BOX_MAIN,
+    roughness: 0.8,
+    metalness: 0.0
+  });
+  const tapeMat = new THREE.MeshStandardMaterial({
+    color: BOX_TAPE,
+    roughness: 0.9,
+    metalness: 0.0
+  });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
+  body.position.y = h / 2;
+  group.add(body);
+
+  const tapeWidth = w * 0.25;
+  const tapeGroup = new THREE.Group();
+
+  const topTape = new THREE.Mesh(new THREE.BoxGeometry(tapeWidth, 0.015, d + 0.015), tapeMat);
+  topTape.position.set(0, h / 2, 0);
+  tapeGroup.add(topTape);
+
+  const frontTape = new THREE.Mesh(new THREE.BoxGeometry(tapeWidth, h * 0.3, 0.015), tapeMat);
+  frontTape.position.set(0, h / 2 - h * 0.15, d / 2);
+  tapeGroup.add(frontTape);
+
+  const backTape = new THREE.Mesh(new THREE.BoxGeometry(tapeWidth, h * 0.3, 0.015), tapeMat);
+  backTape.position.set(0, h / 2 - h * 0.15, -d / 2);
+  tapeGroup.add(backTape);
+
+  tapeGroup.position.set(w * 0.25, h / 2, 0);
+  group.add(tapeGroup);
+
+  const bcWidth = w * 0.3;
+  const bcHeight = h * 0.35;
+  const barcode = new THREE.Mesh(
+    new THREE.PlaneGeometry(bcWidth, bcHeight),
+    new THREE.MeshStandardMaterial({
+      map: buildBarcodeTexture(),
+      roughness: 0.5
+    })
+  );
+  barcode.position.set(-w * 0.2, h * 0.55, d * 0.5 + 0.005);
+  group.add(barcode);
+
+  return group;
+}
+
+function buildLocationPin(): THREE.Mesh {
+  const shape = new THREE.Shape();
+
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0.4, 0.2, 0.9, 0.7, 1.0, 1.5);
+  shape.absarc(0, 1.5, 1.0, 0, Math.PI, false);
+  shape.bezierCurveTo(-0.9, 0.7, -0.4, 0.2, 0, 0);
+
+  const hole = new THREE.Path();
+  hole.absarc(0, 1.5, 0.45, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+
+  const extrudeSettings = {
+    depth: 0.5,
+    bevelEnabled: true,
+    bevelSegments: 12,
+    steps: 2,
+    bevelSize: 0.04,
+    bevelThickness: 0.04,
+  };
+
+  const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+  geometry.center();
+
+  const material = new THREE.MeshStandardMaterial({
+    color: PIN_RED,
+    roughness: 0.2,
+    metalness: 0.1,
+  });
+
+  return new THREE.Mesh(geometry, material);
+}
+
+function buildScene(): THREE.Scene {
+  const scene = new THREE.Scene();
+
+  scene.add(new THREE.AmbientLight(0xffffff, 1.2));
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+  keyLight.position.set(5, 8, 5);
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight(0xffeedd, 1.0);
+  fillLight.position.set(-5, 4, -5);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  rimLight.position.set(0, 6, -6);
+  scene.add(rimLight);
+
+  const bigBox = buildBox(1.8, 1.3, 1.5);
+  bigBox.position.set(-0.2, 0, 0);
+  scene.add(bigBox);
+
+  const smallBox = buildBox(0.8, 0.6, 0.7);
+  smallBox.position.set(1.2, 0, 0.7);
+  scene.add(smallBox);
+
+  const pin = buildLocationPin();
+  pin.position.set(-0.2, 2.55, 0);
+  scene.add(pin);
+
+  return scene;
+}
+
 const CAMERA_PRESETS: Record<PackagePerspective, { position: [number, number, number]; frustum: number }> = {
-  iso: { position: [3, 2.5, 3], frustum: 1.8 },
-  top: { position: [0, 5, 0.001], frustum: 1.5 },
+  iso: { position: [4, 3, 4], frustum: 2.8 },
+  top: { position: [0, 8, 0.001], frustum: 2.5 },
 };
 
 export function renderPackageBoxToImage(
@@ -151,23 +173,18 @@ export function renderPackageBoxToImage(
 ): string {
   const { position, frustum } = CAMERA_PRESETS[perspective];
 
-  const scene = new THREE.Scene();
+  const scene = buildScene();
 
   const aspect = 1;
-  const camera = new THREE.OrthographicCamera(
-    -frustum * aspect,
-    frustum * aspect,
-    frustum,
-    -frustum,
-    0.1,
-    30
-  );
+  const camera = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 50);
   camera.position.set(...position);
-  camera.lookAt(0, 0.5, 0);
+  camera.lookAt(-0.2, 1.1, 0);
 
   const canvas = document.createElement("canvas");
-  canvas.width = size * 2;
-  canvas.height = size * 2;
+
+  const RENDER_RES = 3840;
+  canvas.width = RENDER_RES;
+  canvas.height = RENDER_RES;
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -177,53 +194,20 @@ export function renderPackageBoxToImage(
   });
 
   renderer.setPixelRatio(1);
-  renderer.setSize(size * 2, size * 2, false);
+  renderer.setSize(RENDER_RES, RENDER_RES, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd4c4a8, 1.2));
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
-  keyLight.position.set(4, 8, 5);
-  keyLight.castShadow = true;
-  scene.add(keyLight);
-
-  const fillLight = new THREE.DirectionalLight(0xffeedd, 0.8);
-  fillLight.position.set(-4, 3, -3);
-  scene.add(fillLight);
-
-  const rimLight = new THREE.DirectionalLight(0xddeeff, 0.6);
-  rimLight.position.set(0, 2, -5);
-  scene.add(rimLight);
-
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(5, 5),
-    new THREE.MeshBasicMaterial({
-      map: buildShadowTexture(),
-      transparent: true,
-      depthWrite: false,
-    })
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.001;
-  scene.add(shadow);
-
-  const pkg = buildPackage(delivered, failed);
-  scene.add(pkg);
+  renderer.shadowMap.enabled = false;
 
   renderer.render(scene, camera);
 
-  const dataUrl = canvas.toDataURL("image/png");
+  const dataUrl = canvas.toDataURL("image/png", 1.0);
 
   renderer.dispose();
-
   scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (mesh.geometry) {
-      mesh.geometry.dispose();
-    }
+    if (mesh.geometry) mesh.geometry.dispose();
     if (Array.isArray(mesh.material)) {
-      mesh.material.forEach((material) => material.dispose());
+      mesh.material.forEach((m) => m.dispose());
     } else if (mesh.material) {
       (mesh.material as THREE.Material).dispose();
     }
@@ -257,7 +241,7 @@ export function PackageBoxMarker({
   return (
     <img
       src={imageUrl}
-      alt="package"
+      alt="package pin"
       style={{
         width: size * 2,
         height: size * 2,

@@ -28,7 +28,7 @@ const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; description: string }
   { value: 'top', label: 'Top (2D)', description: 'OpenFreeMap — bird\'s eye view, north-up' },
 ];
 
-const SRI_LANKA_CENTER: [number, number] = [79.8612, 6.9271];
+const SRI_LANKA_CENTER: [number, number] = [80.5, 8.5];
 const DEFAULT_ZOOM = 7;
 
 function hashToHue(id: string): number {
@@ -222,6 +222,7 @@ function OrderMarkers({
   geocodedMarkers: Array<{ marker: TripOrderMarker; coords: [number, number]; geocoded: boolean }>;
 }) {
   const { map, isLoaded } = useMap();
+  const mapRef = useRef(map);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const [imagesReady, setImagesReady] = useState(false);
 
@@ -232,6 +233,7 @@ function OrderMarkers({
   }), []);
 
   useEffect(() => {
+    mapRef.current = map;
     if (!map || !isLoaded) return;
 
     const imgDefs = [
@@ -242,15 +244,17 @@ function OrderMarkers({
 
     const loadImg = (def: typeof imgDefs[0]): Promise<void> => {
       return new Promise((resolve) => {
+        const DISPLAY_SIZE = 100;
         const img = new Image();
         img.onload = () => {
           if (!map) { resolve(); return; }
           if (!map.hasImage(def.key)) {
             const c = document.createElement('canvas');
-            c.width = img.width;
-            c.height = img.height;
+            c.width = DISPLAY_SIZE;
+            c.height = DISPLAY_SIZE;
             const ctx = c.getContext('2d')!;
-            ctx.drawImage(img, 0, 0);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, 0, 0, DISPLAY_SIZE, DISPLAY_SIZE);
             const imageData = ctx.getImageData(0, 0, c.width, c.height);
             map.addImage(def.key, imageData, { pixelRatio: 1 });
           }
@@ -275,14 +279,13 @@ function OrderMarkers({
 
     const geojson = {
       type: 'FeatureCollection' as const,
-      features: geocodedMarkers.map((g, idx) => ({
+      features: geocodedMarkers.map((g) => ({
         type: 'Feature' as const,
         geometry: {
           type: 'Point' as const,
           coordinates: g.coords,
         },
         properties: {
-          seq: String(idx + 1),
           status: g.marker.deliveryStatus ?? 'PENDING',
           geocoded: g.geocoded ? '1' : '0',
         },
@@ -307,7 +310,7 @@ function OrderMarkers({
           ['==', ['get', 'status'], 'FAILED'], 'pkg-failed',
           'pkg-pending'
         ],
-        'icon-size': 1.0,
+        'icon-size': 0.8,
         'icon-anchor': 'center',
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
@@ -318,26 +321,6 @@ function OrderMarkers({
           ['==', ['get', 'geocoded'], '1'], 1,
           0.5
         ],
-      },
-    });
-
-    map.addLayer({
-      id: 'order-labels-layer',
-      type: 'symbol',
-      source: 'order-markers',
-      layout: {
-        'text-field': ['get', 'seq'],
-        'text-size': 11,
-        'text-font': ['Open Sans Bold'],
-        'text-anchor': 'center',
-        'text-allow-overlap': true,
-        'text-ignore-placement': true,
-        'text-offset': [0, 0],
-      },
-      paint: {
-        'text-color': '#ffffff',
-        'text-halo-color': '#ffffff',
-        'text-halo-width': 1.5,
       },
     });
 
@@ -370,13 +353,15 @@ function OrderMarkers({
     map.on('mouseleave', 'order-markers-layer', () => { map.getCanvas().style.cursor = ''; });
 
     return () => {
-      if (map.getLayer('order-labels-layer')) map.removeLayer('order-labels-layer');
-      if (map.getLayer('order-markers-layer')) map.removeLayer('order-markers-layer');
-      if (map.getSource('order-markers')) map.removeSource('order-markers');
+      const m = mapRef.current;
+      if (!m) return;
+      if (m.getLayer('order-labels-layer')) m.removeLayer('order-labels-layer');
+      if (m.getLayer('order-markers-layer')) m.removeLayer('order-markers-layer');
+      if (m.getSource('order-markers')) m.removeSource('order-markers');
       popupRef.current?.remove();
-      map.off('click', 'order-markers-layer', clickHandler);
+      m.off('click', 'order-markers-layer', clickHandler);
     };
-  }, [geocodedMarkers, map, isLoaded, imagesReady]);
+  }, [geocodedMarkers, isLoaded, imagesReady]);
 
   return null;
 }

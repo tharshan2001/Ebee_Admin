@@ -94,7 +94,7 @@ export interface OrderResponse {
   items: OrderItemResponse[];
 }
 
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURNED' | 'FAILED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURNED' | 'RETURN_EXCHANGE' | 'FAILED';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -225,6 +225,58 @@ export const orderService = {
     const response = await api.post<ApiResponse<{ url: string }>>('/uploads/payment-proof', formData);
     return response.data.data!.url;
   },
+
+  initiateReturnExchange: async (orderId: string, requestedAmount: number, reason: string): Promise<ReturnExchangeResponse> => {
+    const response = await api.post<ApiResponse<ReturnExchangeResponse>>(`/orders/${orderId}/return-exchange`, {
+      requestedAmount,
+      reason,
+    });
+    return response.data.data!;
+  },
+
+  getReturnExchangeByOrder: async (orderId: string): Promise<ReturnExchangeResponse> => {
+    const response = await api.get<ApiResponse<ReturnExchangeResponse>>(`/orders/${orderId}/return-exchange`);
+    return response.data.data!;
+  },
+
+  reviewReturnExchange: async (returnExchangeId: string, approvedAmount: number, resolutionType: ReturnExchangeResolution, notes?: string): Promise<ReturnExchangeResponse> => {
+    const response = await api.post<ApiResponse<ReturnExchangeResponse>>(`/orders/${returnExchangeId}/return-exchange/review`, {
+      approvedAmount,
+      resolutionType,
+      notes,
+    });
+    return response.data.data!;
+  },
+
+  getPendingReturnExchanges: async (): Promise<ReturnExchangeResponse[]> => {
+    const response = await api.get<ApiResponse<ReturnExchangeResponse[]>>('/orders/return-exchange/pending');
+    return response.data.data ?? [];
+  },
+
+  getReturnExchangePendingCount: async (): Promise<number> => {
+    const response = await api.get<ApiResponse<number>>('/orders/return-exchange/count');
+    return response.data.data ?? 0;
+  },
 };
+
+export interface ReturnExchangeResponse {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  customerId: string | null;
+  customerName: string;
+  requestedAmount: number;
+  approvedAmount: number | null;
+  status: ReturnExchangeStatus;
+  resolutionType: ReturnExchangeResolution | null;
+  reason: string;
+  notes: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export type ReturnExchangeStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
+export type ReturnExchangeResolution = 'ADVANCE' | 'CASH' | 'BANK_TRANSFER';
 
 export default orderService;

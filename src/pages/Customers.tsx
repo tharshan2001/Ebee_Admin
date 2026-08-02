@@ -32,6 +32,7 @@ const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "in
   DELIVERED: 'success',
   CANCELLED: 'error',
   RETURNED: 'neutral',
+  RETURN_EXCHANGE: 'warning',
   FAILED: 'error',
 };
 

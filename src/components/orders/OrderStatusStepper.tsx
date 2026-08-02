@@ -13,6 +13,7 @@ const HAPPY_PATH: { status: OrderStatus; label: string; icon: React.ComponentTyp
 const TERMINAL_STYLES: Record<string, { icon: React.ComponentType<{ className?: string }>; label: string; color: string; bg: string }> = {
   CANCELLED: { icon: XCircle, label: 'Cancelled', color: 'text-red-600', bg: 'bg-red-50 border-red-200' },
   RETURNED: { icon: Undo2, label: 'Returned', color: 'text-gray-600', bg: 'bg-gray-50 border-gray-200' },
+  RETURN_EXCHANGE: { icon: Undo2, label: 'Return Exchange', color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200' },
   FAILED: { icon: AlertTriangle, label: 'Failed', color: 'text-red-600', bg: 'bg-red-50 border-red-200' },
 }
 
@@ -22,7 +23,7 @@ interface Props {
 }
 
 export default function OrderStatusStepper({ currentStatus, className }: Props) {
-  const isTerminal = currentStatus === 'CANCELLED' || currentStatus === 'RETURNED' || currentStatus === 'FAILED'
+  const isTerminal = currentStatus === 'CANCELLED' || currentStatus === 'RETURNED' || currentStatus === 'RETURN_EXCHANGE' || currentStatus === 'FAILED'
   const currentIdx = HAPPY_PATH.findIndex(s => s.status === currentStatus)
 
   if (isTerminal) {

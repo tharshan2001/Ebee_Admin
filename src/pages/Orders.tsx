@@ -71,6 +71,7 @@ const FULFILLMENT_STYLES: Record<OrderStatus, { icon: React.ComponentType<{ clas
   DELIVERED:    { icon: CheckCircle,    bg: '#EAF3DE', text: '#27500A', label: 'Delivered' },
   CANCELLED:    { icon: XCircle,        bg: '#FCEBEB', text: '#791F1F', label: 'Cancelled' },
   RETURNED:     { icon: Undo2,          bg: '#FCEBEB', text: '#791F1F', label: 'Returned' },
+  RETURN_EXCHANGE: { icon: Undo2,        bg: '#FEF3C7', text: '#92400E', label: 'Return Exchange' },
   FAILED:       { icon: TriangleAlertIcon,  bg: '#FCEBEB', text: '#791F1F', label: 'Failed' },
 };
 
@@ -82,6 +83,7 @@ const FULFILLMENT_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "er
   DELIVERED: 'success',
   CANCELLED: 'error',
   RETURNED: 'neutral',
+  RETURN_EXCHANGE: 'warning',
   FAILED: 'error',
 };
 

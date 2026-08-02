@@ -768,11 +768,10 @@ export default function Orders() {
                     <SelectValue placeholder="All Time" />
                   </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Time</SelectItem>
-                      <SelectItem value="1m">1 Month</SelectItem>
-                      <SelectItem value="3m">3 Months</SelectItem>
-                      <SelectItem value="6m">6 Months</SelectItem>
-                      <SelectItem value="12m">12 Months</SelectItem>
+                      <SelectItem value="all">All Time</SelectItem>
+                      <SelectItem value="this_month">This Month</SelectItem>
+                      <SelectItem value="this_quarter">This Quarter</SelectItem>
+                      <SelectItem value="this_year">This Year</SelectItem>
                     </SelectContent>
                 </Select>
               </div>

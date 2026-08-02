@@ -103,84 +103,82 @@ export default function Trips() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center h-10 w-10 rounded-full bg-brand-green/10">
-            <Truck className="h-5 w-5 text-brand-green" />
-          </div>
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Header */}
+      <div className="shrink-0 pb-4 space-y-3">
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-foreground">Trips</h1>
+            <h2 className="text-lg font-semibold">Trips</h2>
             <p className="text-sm text-muted-foreground">Manage delivery trips</p>
           </div>
+          <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Create Trip
+          </Button>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Create Trip
-        </Button>
-      </div>
 
-      <div className="flex items-center gap-3 px-6 py-3 border-b border-border bg-muted/30">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search trips..."
-            value={search}
-            onChange={e => setSearchParams(prev => {
+        <div className="flex items-center gap-3">
+          <div className="relative max-w-xs">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Search trips..."
+              value={search}
+              onChange={e => setSearchParams(prev => {
+                const next = new URLSearchParams(prev)
+                if (e.target.value) next.set('search', e.target.value)
+                else next.delete('search')
+                return next
+              })}
+              className="pl-8 h-8 text-sm"
+            />
+          </div>
+          <Select
+            value={statusFilter || ''}
+            onValueChange={v => setSearchParams(prev => {
               const next = new URLSearchParams(prev)
-              if (e.target.value) next.set('search', e.target.value)
-              else next.delete('search')
+              if (v) next.set('status', v)
+              else next.delete('status')
               return next
             })}
-            className="pl-9"
-          />
+          >
+            <SelectTrigger className="w-40 h-8 text-xs">
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Status</SelectItem>
+              {(Object.keys(STATUS_CONFIG) as TripStatus[]).map(s => (
+                <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={driverFilter}
+            onValueChange={v => setSearchParams(prev => {
+              const next = new URLSearchParams(prev)
+              if (v) next.set('driverId', v)
+              else next.delete('driverId')
+              return next
+            })}
+          >
+            <SelectTrigger className="w-48 h-8 text-xs">
+              <SelectValue placeholder="All Drivers" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Drivers</SelectItem>
+              {drivers.map(d => (
+                <SelectItem key={d.id} value={d.id}>
+                  {d.firstName} {d.lastName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <Select
-          value={statusFilter || ''}
-          onValueChange={v => setSearchParams(prev => {
-            const next = new URLSearchParams(prev)
-            if (v) next.set('status', v)
-            else next.delete('status')
-            return next
-          })}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="All Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">All Status</SelectItem>
-            {(Object.keys(STATUS_CONFIG) as TripStatus[]).map(s => (
-              <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={driverFilter}
-          onValueChange={v => setSearchParams(prev => {
-            const next = new URLSearchParams(prev)
-            if (v) next.set('driverId', v)
-            else next.delete('driverId')
-            return next
-          })}
-        >
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="All Drivers" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">All Drivers</SelectItem>
-            {drivers.map(d => (
-              <SelectItem key={d.id} value={d.id}>
-                {d.firstName} {d.lastName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-y-auto min-h-0">
         {loading ? (
-          <div className="p-6 space-y-3">
-            {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+          <div className="space-y-3">
+            {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
           </div>
         ) : filteredTrips.length === 0 ? (
           <EmptyState
@@ -189,7 +187,7 @@ export default function Trips() {
             description="Create a trip to start organizing deliveries"
           />
         ) : (
-          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="p-6 space-y-3">
+          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-3">
             {filteredTrips.map(trip => (
               <motion.div
                 key={trip.id}
@@ -207,7 +205,7 @@ export default function Trips() {
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-medium">Rs. {trip.expectedAmount.toLocaleString()}</p>
+                  <p className="text-sm font-medium tabular-nums">Rs. {trip.expectedAmount.toLocaleString()}</p>
                   <p className="text-xs text-muted-foreground">
                     {trip.startDate} {trip.endDate !== trip.startDate && ` - ${trip.endDate}`}
                   </p>
@@ -219,22 +217,23 @@ export default function Trips() {
       </div>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogTitle>Create Trip</DialogTitle>
           <form onSubmit={handleCreate} className="space-y-4">
-            <div>
-              <Label>Trip Name *</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="trip-name">Trip Name *</Label>
               <Input
+                id="trip-name"
                 value={formData.name}
                 onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
                 placeholder="e.g. Colombo Morning Route"
                 required
               />
             </div>
-            <div>
-              <Label>Driver *</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="driver">Driver *</Label>
               <Select value={formData.driverId} onValueChange={v => setFormData(p => ({ ...p, driverId: v }))}>
-                <SelectTrigger>
+                <SelectTrigger id="driver">
                   <SelectValue placeholder="Select driver" />
                 </SelectTrigger>
                 <SelectContent>
@@ -247,18 +246,20 @@ export default function Trips() {
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Start Date *</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="start-date">Start Date *</Label>
                 <Input
+                  id="start-date"
                   type="date"
                   value={formData.startDate}
                   onChange={e => setFormData(p => ({ ...p, startDate: e.target.value }))}
                   required
                 />
               </div>
-              <div>
-                <Label>End Date *</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="end-date">End Date *</Label>
                 <Input
+                  id="end-date"
                   type="date"
                   value={formData.endDate}
                   onChange={e => setFormData(p => ({ ...p, endDate: e.target.value }))}
@@ -266,19 +267,20 @@ export default function Trips() {
                 />
               </div>
             </div>
-            <div>
-              <Label>Notes</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="notes">Notes</Label>
               <Input
+                id="notes"
                 value={formData.notes || ''}
                 onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))}
                 placeholder="Optional notes"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" size="sm" className="h-8" disabled={submitting}>
                 {submitting ? 'Creating...' : 'Create Trip'}
               </Button>
             </div>

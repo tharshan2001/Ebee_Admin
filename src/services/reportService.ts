@@ -48,10 +48,14 @@ export interface SalesByStatus {
 export interface OrderSummary {
   totalOrders: number
   pendingCount: number
+  confirmedCount: number
+  processingCount: number
   shippedCount: number
   deliveredCount: number
   cancelledCount: number
   returnedCount: number
+  failedCount: number
+  returnExchangeCount: number
   cancellationRate: number
   period: PeriodRange
 }

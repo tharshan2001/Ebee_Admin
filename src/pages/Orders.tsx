@@ -831,13 +831,13 @@ export default function Orders() {
                     <TableCell className="px-4 py-3">
                       {order.customerName ? (
                         <>
-                          <span className="text-sm font-medium">{order.customerName}</span>
+                          <span className="text-sm font-normal">{order.customerName}</span>
                           {order.customerPhone && (
                             <p className="text-xs text-muted-foreground tabular-nums">{order.customerPhone}</p>
                           )}
                         </>
                       ) : order.customerPhone ? (
-                        <span className="text-sm font-medium tabular-nums">{order.customerPhone}</span>
+                        <span className="text-sm font-normal tabular-nums">{order.customerPhone}</span>
                       ) : (
                         <span className="text-sm text-muted-foreground">—</span>
                       )}

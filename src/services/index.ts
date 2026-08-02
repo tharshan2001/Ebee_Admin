@@ -17,5 +17,5 @@ export { messageService } from './messageService';
 export { backupService } from './backupService';
 export { agentApplicationService } from './agentApplicationService';
 export { ipWhitelistService } from './ipWhitelistService';
-export { accountingService, type AccountingPeriod, type PeriodActionRequest, type TrialBalanceResponse, type AgingReportResponse, type AgingBucket, type ReportSummaryResponse } from './accountingService';
+export { accountingService, type AccountingPeriod, type PeriodActionRequest, type TrialBalanceResponse, type AgingReportResponse, type AgingBucket, type ReportSummaryResponse, type TrialBalanceLedgerEntry } from './accountingService';
 export { tripService, type TripResponse, type TripStatus, type CreateTripRequest, type UpdateTripRequest, type AddOrdersToTripRequest } from './tripService';

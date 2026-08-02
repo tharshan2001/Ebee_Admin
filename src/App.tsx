@@ -36,6 +36,7 @@ const Expenses = lazy(() => import('./pages/Expenses'))
 const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
 const CustomerDues = lazy(() => import('./pages/CustomerDues'))
 const CustomerAdvance = lazy(() => import('./pages/CustomerAdvance'))
+const SupplierDues = lazy(() => import('./pages/SupplierDues'))
 const AgentApplications = lazy(() => import('./pages/AgentApplications'))
 const AdminManagement = lazy(() => import('./pages/AdminManagement'))
 const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
@@ -120,6 +121,7 @@ const pageNames: Record<string, string> = {
   '/purchase-orders': 'Purchase Orders',
   '/purchase-orders/new': 'New Purchase Order',
   '/customer-dues': 'Customer Dues',
+  '/supplier-dues': 'Supplier Dues',
 }
 
 const pageSubtitles: Record<string, string> = {
@@ -150,6 +152,7 @@ const pageSubtitles: Record<string, string> = {
   '/purchase-orders': 'Create and manage purchase orders',
   '/purchase-orders/new': 'Create a new purchase order',
   '/customer-dues': 'Customers with outstanding balances',
+  '/supplier-dues': 'Suppliers with outstanding balances',
 }
 
 function AppLayout() {
@@ -239,6 +242,7 @@ function App() {
               <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Messaging /></RoleGuard>} />
               <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Drivers /></RoleGuard>} />
               <Route path="/customer-dues" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerDues /></RoleGuard>} />
+              <Route path="/supplier-dues" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><SupplierDues /></RoleGuard>} />
               <Route path="/customer-advance" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerAdvance /></RoleGuard>} />
               <Route path="/agent-applications" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><AgentApplications /></RoleGuard>} />
               <Route path="/database-backup" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><DatabaseBackup /></RoleGuard>} />

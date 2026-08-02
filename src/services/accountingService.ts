@@ -22,17 +22,17 @@ export interface PeriodActionRequest {
 }
 
 // Ledger Types
-export interface LedgerEntry {
-  id: string;
+export interface TrialBalanceLedgerEntry {
   entityId: string;
-  transactionType: 'INVOICE' | 'PAYMENT' | 'REFUND' | 'ADVANCE';
+  entityCode: string | null;
+  entityName: string | null;
+  transactionType: string | null;
   debit: number;
   credit: number;
-  description: string;
-  orderId: string | null;
-  paymentId: string | null;
-  returnId: string | null;
-  createdAt: string;
+  balance: number;
+  balanceType: string | null;
+  description: string | null;
+  createdAt: string | null;
 }
 
 // Trial Balance Types
@@ -51,9 +51,9 @@ export interface TrialBalanceResponse {
     year: number;
     status: string;
   };
-  customerLedgers: LedgerEntry[];
-  supplierLedgers: LedgerEntry[];
-  agentLedgers: LedgerEntry[];
+  customerLedgers: TrialBalanceLedgerEntry[];
+  supplierLedgers: TrialBalanceLedgerEntry[];
+  agentLedgers: TrialBalanceLedgerEntry[];
   totals: TrialBalanceTotals;
 }
 

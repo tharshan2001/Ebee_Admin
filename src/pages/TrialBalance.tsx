@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableCell, TableHead, TableHeader, TableRow, TableBody } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { accountingService, type TrialBalanceResponse, type LedgerEntry } from '../services'
+import { accountingService, type TrialBalanceResponse, type TrialBalanceLedgerEntry } from '../services'
 
 type LedgerSection = 'customer' | 'supplier' | 'agent'
 
@@ -59,7 +59,7 @@ export default function TrialBalance() {
     })
   }
 
-  const getLedgerEntries = (section: LedgerSection): LedgerEntry[] => {
+  const getLedgerEntries = (section: LedgerSection): TrialBalanceLedgerEntry[] => {
     if (!report) return []
     if (section === 'customer') return report.customerLedgers
     if (section === 'supplier') return report.supplierLedgers
@@ -94,7 +94,8 @@ export default function TrialBalance() {
           </div>
         </CardHeader>
         {isExpanded && (
-          <CardContent>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto max-h-96 overflow-y-auto">
             {entries.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4">No entries</p>
             ) : (
@@ -109,19 +110,19 @@ export default function TrialBalance() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {entries.map(entry => (
-                    <TableRow key={entry.id}>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {new Date(entry.createdAt).toLocaleDateString('en-US', {
+                  {entries.map((entry, idx) => (
+                    <TableRow key={entry.entityId + idx}>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {entry.createdAt ? new Date(entry.createdAt).toLocaleDateString('en-US', {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
-                        })}
+                        }) : '—'}
                       </TableCell>
-                      <TableCell className="text-sm">{entry.description}</TableCell>
+                      <TableCell className="text-sm">{entry.description ?? '—'}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-[10px]">
-                          {entry.transactionType}
+                          {entry.transactionType ?? '—'}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-destructive">
@@ -135,6 +136,7 @@ export default function TrialBalance() {
                 </TableBody>
               </Table>
             )}
+            </div>
           </CardContent>
         )}
       </Card>

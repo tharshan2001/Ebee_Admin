@@ -45,6 +45,66 @@ export interface UpdateSupplierRequest {
   country?: string;
 }
 
+export interface PurchaseOrderOutstanding {
+  orderId: string;
+  poNumber: string;
+  receivedAt: string | null;
+  totalAmount: number;
+  paidAmount: number;
+  outstandingBalance: number;
+}
+
+export interface SupplierOutstandingOrdersResponse {
+  supplierId: string;
+  supplierName: string;
+  totalOutstanding: number;
+  orders: PurchaseOrderOutstanding[];
+}
+
+export interface SupplierPaymentResponse {
+  supplierId: string;
+  supplierName: string;
+  amountPaid: number;
+  ordersSettled: number;
+  remainingOutstanding: number;
+}
+
+export interface AdjustOutstandingRequest {
+  amount: number;
+  date: string;
+  description: string;
+}
+
+export interface SupplierAdjustmentResponse {
+  supplierId: string;
+  supplierName: string;
+  amountAdjusted: number;
+  effectiveDate: string;
+  description: string;
+  newOutstandingBalance: number;
+}
+
+export interface SupplierLedgerEntry {
+  id: string;
+  supplierId: string;
+  purchaseOrderId: string | null;
+  supplierPaymentId: string | null;
+  transactionType: string;
+  debit: number;
+  credit: number;
+  description: string | null;
+  effectiveDate: string | null;
+  reference: string | null;
+  createdAt: string;
+}
+
+export enum PurchasePaymentMethod {
+  CASH = 'CASH',
+  BANK_TRANSFER = 'BANK_TRANSFER',
+  CREDIT = 'CREDIT',
+  CARD_PAYMENT = 'CARD_PAYMENT'
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message: string;
@@ -90,6 +150,44 @@ class SupplierService {
 
   async deactivateSupplier(id: string): Promise<void> {
     await api.patch<ApiResponse<void>>(`/suppliers/${id}/deactivate`);
+  }
+
+  async getSuppliersWithDues(): Promise<SupplierResponse[]> {
+    const { data } = await api.get<ApiResponse<SupplierResponse[]>>('/suppliers/with-outstandings');
+    return data.data ?? [];
+  }
+
+  async getSupplierOutstandingOrders(id: string): Promise<SupplierOutstandingOrdersResponse> {
+    const { data } = await api.get<ApiResponse<SupplierOutstandingOrdersResponse>>(`/suppliers/${id}/outstanding-orders`);
+    return data.data!;
+  }
+
+  async recordSupplierPayment(id: string, amount: number, paymentMethod: PurchasePaymentMethod, description?: string): Promise<SupplierPaymentResponse> {
+    const { data } = await api.post<ApiResponse<SupplierPaymentResponse>>(
+      `/suppliers/${id}/payments`,
+      null,
+      {
+        params: {
+          amount,
+          paymentMethod,
+          description
+        }
+      }
+    );
+    return data.data!;
+  }
+
+  async adjustOutstanding(id: string, request: AdjustOutstandingRequest): Promise<SupplierAdjustmentResponse> {
+    const { data } = await api.post<ApiResponse<SupplierAdjustmentResponse>>(
+      `/suppliers/${id}/adjust-outstanding`,
+      request
+    );
+    return data.data!;
+  }
+
+  async getSupplierLedgerEntries(id: string): Promise<SupplierLedgerEntry[]> {
+    const { data } = await api.get<ApiResponse<SupplierLedgerEntry[]>>(`/accounting/ledger/supplier/${id}/entries`);
+    return data.data ?? [];
   }
 }
 

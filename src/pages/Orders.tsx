@@ -704,7 +704,7 @@ export default function Orders() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 pb-4 space-y-3 border-b border-border">
+      <div className="shrink-0 pb-4 space-y-3">
         <div data-tour="orders-filters" className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />

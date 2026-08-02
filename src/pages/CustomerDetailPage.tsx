@@ -1,22 +1,25 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { FileText, Wallet, Pencil, Clock, MapPin, Phone, Mail, ShoppingBag, History, Loader2, BookOpen } from 'lucide-react'
-import { ChevronRightIcon, UserIcon } from '@animateicons/react/lucide'
+import { FileText, Wallet, Pencil, Clock, MapPin, Phone, Mail, ShoppingBag, History, Loader2, BookOpen, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
+import { UserIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
+import { orderService, type OrderResponse, type OrderStatus, type PageResponse } from '../services/orderService'
 
 function buildTabs() {
   return [
     { key: 'basic', label: 'Metadata', icon: FileText },
     { key: 'financial', label: 'Financial', icon: Wallet },
     { key: 'ledger', label: 'Ledger', icon: BookOpen },
+    { key: 'orders', label: 'Orders', icon: ShoppingBag },
     { key: 'advance', label: 'Advance', icon: History },
   ]
 }
@@ -39,6 +42,11 @@ export default function CustomerDetailPage() {
   const [adjustAmount, setAdjustAmount] = useState('')
   const [adjustDescription, setAdjustDescription] = useState('')
   const [adjusting, setAdjusting] = useState(false)
+  const [orders, setOrders] = useState<OrderResponse[]>([])
+  const [ordersLoading, setOrdersLoading] = useState(false)
+  const [ordersPage, setOrdersPage] = useState(0)
+  const [ordersTotalPages, setOrdersTotalPages] = useState(1)
+  const [ordersTotalElements, setOrdersTotalElements] = useState(0)
 
   useEffect(() => {
     if (!id) return
@@ -75,6 +83,19 @@ export default function CustomerDetailPage() {
       .catch(() => toast.error("Couldn't load ledger"))
       .finally(() => setLedgerLoading(false))
   }, [id, activeTab])
+
+  useEffect(() => {
+    if (!id || activeTab !== 'orders') return
+    setOrdersLoading(true)
+    orderService.getCustomerOrdersPaginated(id, { page: ordersPage, size: 10, sort: 'createdAt,desc' })
+      .then((res: PageResponse<OrderResponse>) => {
+        setOrders(res.content)
+        setOrdersTotalPages(res.totalPages)
+        setOrdersTotalElements(res.totalElements)
+      })
+      .catch(() => toast.error("Couldn't load orders"))
+      .finally(() => setOrdersLoading(false))
+  }, [id, activeTab, ordersPage])
 
   const handleAdjustAdvance = async () => {
     if (!id || !adjustAmount || !adjustDescription.trim()) return
@@ -365,6 +386,128 @@ export default function CustomerDetailPage() {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Orders */}
+        {activeTab === 'orders' && (
+          <div className="flex-1 overflow-y-auto pb-4">
+            {ordersLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                <ShoppingBag className="h-10 w-10 mb-3 opacity-30" />
+                <p className="text-sm">No orders yet</p>
+              </div>
+            ) : (
+              <div className="px-5 py-4">
+                <div className="rounded-lg border overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/50">
+                        <TableHead className="px-4 py-2.5 text-xs">Order #</TableHead>
+                        <TableHead className="px-4 py-2.5 text-xs">Date</TableHead>
+                        <TableHead className="px-4 py-2.5 text-xs">Amount</TableHead>
+                        <TableHead className="px-4 py-2.5 text-xs">Status</TableHead>
+                        <TableHead className="px-4 py-2.5 text-xs">Payment</TableHead>
+                        <TableHead className="px-4 py-2.5 text-xs text-right">Outstanding</TableHead>
+                        <TableHead className="px-4 py-2.5 text-xs"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <tbody className="divide-y divide-border">
+                      {orders.map(order => (
+                        <tr key={order.id} className="hover:bg-muted/30 transition-colors">
+                          <TableCell className="px-4 py-2.5">
+                            <span className="text-sm font-mono font-medium">{order.orderNumber}</span>
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              {new Date(order.createdAt).toLocaleDateString()}
+                            </span>
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">
+                            <span className="text-sm font-medium tabular-nums">
+                              LKR {order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            </span>
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">
+                            <Badge variant={
+                              order.status === 'DELIVERED' ? 'success' :
+                              order.status === 'CANCELLED' ? 'error' :
+                              order.status === 'RETURNED' ? 'neutral' :
+                              order.status === 'RETURN_EXCHANGE' ? 'warning' :
+                              'info'
+                            } className="text-xs">
+                              {order.status.replace('_', ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">
+                            <Badge variant={
+                              order.paymentStatus === 'PAID' ? 'success' :
+                              order.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
+                              order.paymentStatus === 'UNPAID' ? 'error' :
+                              'neutral'
+                            } className="text-xs">
+                              {order.paymentStatus.replace('_', ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5 text-right">
+                            {order.outstandingBalance > 0 ? (
+                              <span className="text-sm font-medium text-destructive tabular-nums">
+                                LKR {order.outstandingBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-xs"
+                              onClick={() => navigate(`/orders/${order.id}`)}
+                            >
+                              <ExternalLinkIcon className="h-3 w-3 mr-1" /> View
+                            </Button>
+                          </TableCell>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+
+                {ordersTotalElements > 10 && (
+                  <div className="flex items-center justify-between pt-4 text-sm text-muted-foreground">
+                    <p>
+                      Showing {ordersPage * 10 + 1}–{Math.min((ordersPage + 1) * 10, ordersTotalElements)} of {ordersTotalElements}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={ordersPage <= 0}
+                        onClick={() => setOrdersPage(p => Math.max(0, p - 1))}
+                        className="h-8"
+                      >
+                        <ChevronLeftIcon className="h-4 w-4" /> Previous
+                      </Button>
+                      <span className="text-xs">Page {ordersPage + 1} of {ordersTotalPages}</span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={ordersPage >= ordersTotalPages - 1}
+                        onClick={() => setOrdersPage(p => Math.min(ordersTotalPages - 1, p + 1))}
+                        className="h-8"
+                      >
+                        Next <ChevronRightIcon className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

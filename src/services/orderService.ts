@@ -139,6 +139,16 @@ export const orderService = {
     return response.data.data ?? [];
   },
 
+  getCustomerOrdersPaginated: async (customerId: string, params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<OrderResponse>> => {
+    const queryParams = new URLSearchParams();
+    if (params?.page !== undefined) queryParams.set('page', String(params.page));
+    if (params?.size !== undefined) queryParams.set('size', String(params.size));
+    if (params?.sort) queryParams.set('sort', params.sort);
+    const query = queryParams.toString();
+    const response = await api.get<ApiResponse<PageResponse<OrderResponse>>>(`/orders/customer/${customerId}/paginated${query ? '?' + query : ''}`);
+    return toPageResponse(response.data.data);
+  },
+
   getAllOrders: async (params?: { page?: number; size?: number; sort?: string; status?: string }): Promise<OrderResponse[]> => {
     const queryParams = new URLSearchParams();
     if (params?.page !== undefined) queryParams.set('page', String(params.page));

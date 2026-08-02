@@ -408,11 +408,11 @@ export default function Orders() {
 
   useEffect(() => {
     let cancelled = false;
-    reportService.getOrderSummary(periodFilter || undefined).then(r => {
+    reportService.getOrderSummary('all').then(r => {
       if (!cancelled) setAggregateStats(r);
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [statusParam, periodFilter]);
+  }, [statusParam]);
 
   const closeModal = () => {
     setSearchParams(prev => {

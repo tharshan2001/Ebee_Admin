@@ -12,7 +12,7 @@ interface HeroStatsBannerProps {
 
 function HeroStatsBanner({ title, subtitle, cta, illustration, children, className }: HeroStatsBannerProps) {
   return (
-    <div className={cn('relative rounded-[20px] border border-gray-200/50 bg-gradient-to-b from-green-100/90 via-green-50/40 to-white', className)}>
+    <div className={cn('relative rounded-[20px] border border-gray-200/90 bg-gradient-to-b from-green-100/90 via-green-50/40 to-white', className)}>
       {illustration && (
         <div className="absolute left-[17%] top-auto bottom-8 flex items-end pointer-events-none z-0" aria-hidden="true">
           {illustration}

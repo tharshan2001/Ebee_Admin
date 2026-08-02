@@ -24,13 +24,13 @@ import { HeroStatsBanner } from '@/components/ui/hero-stats-banner'
 import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-truck'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
+import { tripService, type TripResponse } from '../services/tripService'
 import { useDeliveryFeed } from '../hooks/useDeliveryFeed'
 import { useOrderFeed } from '../hooks/useOrderFeed'
 import { isValidTransition, allowedNextStatuses } from '../lib/deliveryStateMachine'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string; color: string }> = {
   PENDING: { label: 'Pending', variant: 'warning', dot: 'bg-gray-400', color: 'bg-gray-100' },
-  ASSIGNED: { label: 'Assigned', variant: 'info', dot: 'bg-blue-500', color: 'bg-blue-50' },
   PICKED_UP: { label: 'Picked Up', variant: 'info', dot: 'bg-purple-500', color: 'bg-purple-50' },
   IN_TRANSIT: { label: 'In Transit', variant: 'warning', dot: 'bg-amber-500', color: 'bg-amber-50' },
   DELIVERED: { label: 'Delivered', variant: 'success', dot: 'bg-emerald-500', color: 'bg-emerald-50' },
@@ -165,6 +165,9 @@ export default function Delivery() {
   const [districtFilter, setDistrictFilter] = useState('')
   const [unassignedOnly, setUnassignedOnly] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [tripFilter, setTripFilter] = useState('')
+  const [trips, setTrips] = useState<TripResponse[]>([])
+  const [tripsLoading, setTripsLoading] = useState(true)
   const selectedDelivery = useMemo(() => {
     if (deliveryId && mode === 'view') {
       return deliveries.find(d => d.orderId === deliveryId) || null
@@ -213,6 +216,18 @@ export default function Delivery() {
   useEffect(() => {
     fetchDeliveries()
   }, [fetchDeliveries])
+
+  useEffect(() => {
+    let active = true
+    tripService.getTrips().then((t) => {
+      if (!active) return
+      const sorted = [...t].sort((a, b) => a.name.localeCompare(b.name))
+      setTrips(sorted)
+    }).finally(() => {
+      if (active) setTripsLoading(false)
+    })
+    return () => { active = false }
+  }, [])
 
   useOrderFeed(useCallback((event) => {
     if (event.newStatus === 'SHIPPED') {
@@ -275,6 +290,7 @@ export default function Delivery() {
 
   const filteredDeliveries = useMemo(() => {
     let result = deliveries
+    if (tripFilter) result = result.filter(d => d.tripId === tripFilter)
     if (districtFilter) result = result.filter(d => d.district === districtFilter)
     if (unassignedOnly) result = result.filter(d => !d.driverId)
     if (searchQuery) {
@@ -288,7 +304,7 @@ export default function Delivery() {
       )
     }
     return result
-  }, [deliveries, districtFilter, unassignedOnly, searchQuery])
+  }, [deliveries, tripFilter, districtFilter, unassignedOnly, searchQuery])
 
   const groupedDeliveries = useMemo(() => {
     const map = new Map<DeliveryStatus, DeliveryResponse[]>()
@@ -322,7 +338,7 @@ export default function Delivery() {
       setPendingAssignDelivery(null)
       setDeliveries(prev => prev.map(d =>
         d.orderId === pendingAssignDelivery.orderId
-          ? { ...d, status: 'ASSIGNED' as DeliveryStatus, driverId: selectedDriverId, driverName: selectedDriver ? `${selectedDriver.firstName} ${selectedDriver.lastName}` : d.driverName }
+          ? { ...d, status: 'PENDING' as DeliveryStatus, driverId: selectedDriverId, driverName: selectedDriver ? `${selectedDriver.firstName} ${selectedDriver.lastName}` : d.driverName }
           : d
       ))
     } catch (err: unknown) {
@@ -360,12 +376,6 @@ export default function Delivery() {
     const delivery = deliveries.find(d => d.orderId === deliveryId)
     if (!delivery || delivery.status === newStatus) return
 
-    if (newStatus === 'ASSIGNED' && delivery.status === 'PENDING') {
-      setPendingAssignDelivery(delivery)
-      openAssignDriver()
-      return
-    }
-
     try {
       await deliveryService.updateStatus(deliveryId, newStatus)
       toast.success(`Moved to ${STATUS_CONFIG[newStatus].label}`)
@@ -398,7 +408,7 @@ export default function Delivery() {
   }
 
   const pendingCount = deliveries.filter(d => d.status === 'PENDING').length
-  const inTransitCount = deliveries.filter(d => ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'].includes(d.status)).length
+  const inTransitCount = deliveries.filter(d => ['PICKED_UP', 'IN_TRANSIT'].includes(d.status)).length
   const deliveredToday = deliveries.filter(d => {
     if (d.status !== 'DELIVERED' || !d.deliveredAt) return false
     return new Date(d.deliveredAt).toDateString() === new Date().toDateString()
@@ -438,6 +448,19 @@ export default function Delivery() {
               <SelectItem value="">All Districts</SelectItem>
               {districts.map(d => (
                 <SelectItem key={d} value={d}>{d}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={tripFilter} onValueChange={(v) => setTripFilter(v ?? '')}>
+            <SelectTrigger className="w-[180px] h-8 text-xs">
+              <SelectValue placeholder={tripsLoading ? 'Loading trips...' : 'All Trips'} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Trips</SelectItem>
+              {trips.map(t => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name} {t.status !== 'COMPLETED' && t.status !== 'CANCELLED' ? `· ${t.status.replace('_', ' ')}` : ''}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -639,16 +662,6 @@ export default function Delivery() {
                     <Button size="sm" onClick={openAssignDriver} data-testid="assign-driver-button">
                       <UserIcon className="h-3.5 w-3.5 mr-1" /> Assign Driver
                     </Button>
-                  )}
-                  {selectedDelivery.status === 'ASSIGNED' && (
-                    <>
-                      <Button size="sm" onClick={() => handleUpdateStatus('PICKED_UP')} data-testid="mark-picked-up-button">
-                        Mark Picked Up
-                      </Button>
-                      <Button size="sm" variant="destructive" onClick={() => { setFailureReason(''); setShowFailureDialog(true) }} data-testid="mark-failed-button">
-                        Mark Failed
-                      </Button>
-                    </>
                   )}
                   {selectedDelivery.status === 'PICKED_UP' && (
                     <>

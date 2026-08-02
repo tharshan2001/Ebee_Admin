@@ -1,10 +1,8 @@
-// User-facing delivery state machine — superset of what
+// User-facing delivery state machine — matches what
 // com.ebee.delivery.service.DeliveryStateMachine (backend) accepts via
-// updateDeliveryStatus. The extra transition — PENDING -> ASSIGNED —
-// is the AssignDriver flow, which uses a separate endpoint
-// (assignDelivery) and is triggered by dragging a PENDING card onto
-// the ASSIGNED column. handleDragEnd in Delivery.tsx routes that drop
-// to the AssignDriver dialog instead of calling updateDeliveryStatus.
+// updateDeliveryStatus. ASSIGNED was removed: drivers are now assigned
+// via trips, so a PENDING order keeps its PENDING status until a driver
+// picks it up (PICKED_UP).
 //
 // Used by the Kanban board to disable invalid drop targets and by the
 // error toast to show the user what the next valid step is.
@@ -12,12 +10,11 @@
 import type { DeliveryStatus } from '../services/deliveryService'
 
 const VALID_TRANSITIONS: Record<DeliveryStatus, readonly DeliveryStatus[]> = {
-  PENDING: ['ASSIGNED'],
-  ASSIGNED: ['PICKED_UP', 'FAILED'],
+  PENDING: ['FAILED'],
   PICKED_UP: ['IN_TRANSIT', 'FAILED'],
   IN_TRANSIT: ['DELIVERED', 'FAILED'],
-  FAILED: ['PENDING', 'FAILED_PERMANENT'],
   DELIVERED: [],
+  FAILED: ['PENDING', 'FAILED_PERMANENT'],
   FAILED_PERMANENT: [],
 }
 

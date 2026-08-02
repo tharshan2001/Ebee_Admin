@@ -209,6 +209,12 @@ export default function CustomerDetailPage() {
               </dt>
               <dt className="text-sm font-medium text-muted-foreground self-center">Customer Code</dt>
               <dd className="text-sm text-foreground font-medium font-mono tracking-wider">{customer.customerCode}</dd>
+              {customer.bookNo && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground self-center">Book No</dt>
+                  <dd className="text-sm text-foreground font-medium font-mono tracking-wider">{customer.bookNo}</dd>
+                </>
+              )}
               <dt className="text-sm font-medium text-muted-foreground self-center">First Name</dt>
               <dd className="text-sm text-foreground font-medium">{customer.firstName}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Last Name</dt>

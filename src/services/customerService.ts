@@ -33,6 +33,7 @@ export interface CustomerUpdateRequest {
   lastName?: string;
   phoneNumber?: string;
   email?: string;
+  clearEmail?: boolean;
   address?: AddressRequest | null;
 }
 

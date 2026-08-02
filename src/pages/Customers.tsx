@@ -76,6 +76,7 @@ export default function Customers() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersPage, setOrdersPage] = useState(1);
   const ORDERS_PER_PAGE = 5;
+  const [originalEmail, setOriginalEmail] = useState<string | null>(null);
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -158,6 +159,7 @@ export default function Customers() {
           email: customer.email || '',
           address: customer.address ? { ...customer.address, street: customer.address.street ?? '', addressLine2: customer.address.addressLine2 ?? '', city: customer.address.city ?? '', district: customer.address.district ?? '', postalCode: customer.address.postalCode ?? '', country: customer.address.country ?? '' } : { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
         })
+        setOriginalEmail(customer.email)
       }
     }).catch(() => {
       if (cancelled) return;
@@ -174,11 +176,7 @@ export default function Customers() {
       toast.error('Phone must be 10 digits');
       return;
     }
-    if (!formData.email?.trim()) {
-      toast.error('Email required');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+    if (formData.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       toast.error('Invalid email format');
       return;
     }
@@ -190,11 +188,14 @@ export default function Customers() {
     try {
       setSubmitting(true);
       if (mode === 'edit' && selectedCustomer) {
+        const currentEmail = formData.email?.trim() || '';
+        const wasEmailModified = currentEmail !== (originalEmail || '');
         const updateData: CustomerUpdateRequest = {
           firstName: formData.firstName.trim(),
           lastName: formData.lastName.trim(),
           phoneNumber: formData.phoneNumber.trim(),
-          email: formData.email?.trim() || undefined,
+          email: wasEmailModified ? currentEmail : undefined,
+          clearEmail: wasEmailModified && currentEmail === '' ? true : undefined,
           address: {
             street: formData.address?.street?.trim() || '',
             addressLine2: formData.address?.addressLine2?.trim() || undefined,
@@ -666,10 +667,9 @@ export default function Customers() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Email *</Label>
+              <Label className="text-xs text-muted-foreground">Email (optional)</Label>
               <Input
                 type="email"
-                required
                 value={formData.email || ''}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="customer@example.com"

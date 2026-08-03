@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse, formatDiscount } from '../services/productService'
+import { ProductImageCarousel } from '@/components/ProductImageCarousel'
 import { motion, type Variants, type Transition } from 'motion/react'
 
 type StockMovementType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'RESERVE' | 'RELEASE'
@@ -280,18 +281,9 @@ export default function ProductDetailPage() {
           {/* Image banner */}
           <div className="w-1/2 bg-gray-100 rounded-xl overflow-hidden border border-gray-100 shrink-0">
             {product.imageUrls.length > 0 ? (
-              <div className="w-full h-full flex items-center gap-2 p-4">
-                {product.imageUrls.map((url, idx) => (
-                  <img
-                    key={idx}
-                    src={url}
-                    alt={`${product.name} ${idx + 1}`}
-                    className="h-48 w-auto object-contain rounded-lg shadow-[0_4px_20px_rgba(34,197,94,0.25)] shrink-0"
-                  />
-                ))}
-              </div>
+              <ProductImageCarousel images={product.imageUrls} productName={product.name} />
             ) : (
-              <div className="w-full h-32 flex items-center justify-center">
+              <div className="w-full h-48 flex items-center justify-center">
                 <Package size={40} strokeWidth={1.75} className="text-gray-400" />
               </div>
             )}

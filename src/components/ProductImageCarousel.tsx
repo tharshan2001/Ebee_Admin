@@ -106,18 +106,18 @@ function ProductImageCarousel({ images, productName }: ProductImageCarouselProps
             return (
               <motion.div
                 key={index}
-                className="mr-[var(--slide-spacing)] basis-full flex-none"
+                className="mr-[var(--slide-spacing)] basis-full flex-none h-full"
                 initial={false}
                 animate={{
                   opacity: isActive ? 1 : 0.7,
                 }}
                 transition={transition}
               >
-                <div className="h-48 flex items-center justify-center p-4">
+                <div className="h-full flex items-center justify-center">
                   <motion.img
                     src={url}
                     alt={`${productName} ${index + 1}`}
-                    className="h-full w-auto object-contain rounded-lg shrink-0"
+                    className="h-full w-full object-contain rounded-lg shrink-0"
                     initial={false}
                     animate={{
                       scale: isActive ? 1 : 0.95,

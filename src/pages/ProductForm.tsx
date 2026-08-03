@@ -29,6 +29,8 @@ export default function ProductForm() {
     category: '',
     price: '',
     description: '',
+    discountType: '',
+    discountValue: '',
     maxDiscountType: '',
     maxDiscountValue: '',
   })
@@ -53,6 +55,8 @@ export default function ProductForm() {
         category: prod.category,
         price: prod.price > 0 ? prod.price.toString() : '',
         description: prod.description || '',
+        discountType: prod.discountType || '',
+        discountValue: prod.discountValue != null ? prod.discountValue.toString() : '',
         maxDiscountType: prod.maxDiscountType || '',
         maxDiscountValue: prod.maxDiscountValue != null ? prod.maxDiscountValue.toString() : '',
       })
@@ -76,12 +80,16 @@ export default function ProductForm() {
       const category = formData.category.trim()
       const description = formData.description.trim()
       const price = formData.price ? parseFloat(formData.price) : undefined
+      const discountType = formData.discountType || null
+      const discountValue = formData.discountValue ? parseFloat(formData.discountValue) : null
       const maxDiscountType = formData.maxDiscountType || null
       const maxDiscountValue = formData.maxDiscountValue ? parseFloat(formData.maxDiscountValue) : null
 
       if (isEdit && productId) {
         const updateData: UpdateProductRequest = {
           name, itemCode, category, description, price,
+          discountType: discountType || null,
+          discountValue: discountValue,
           maxDiscountType: maxDiscountType || null,
           maxDiscountValue: maxDiscountValue,
         }
@@ -93,6 +101,10 @@ export default function ProductForm() {
       } else {
         await productService.createProduct({
           name, itemCode, category, description, price,
+          discountType: discountType || null,
+          discountValue: discountValue,
+          maxDiscountType: maxDiscountType || null,
+          maxDiscountValue: maxDiscountValue,
           specifications,
         })
         toast.success('Product created')
@@ -204,6 +216,50 @@ export default function ProductForm() {
                     Avg cost (WAC): LKR {selectedProduct.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 )}
+              </div>
+            </div>
+          </section>
+
+          {/* Discount */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Catalog Discount</span>
+              <span className="text-xs text-muted-foreground/70">(optional)</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="discountType" className="text-sm text-foreground mb-1.5 block">Type</Label>
+                <Select
+                  value={formData.discountType || '_none'}
+                  onValueChange={(v) => setFormData({ ...formData, discountType: v === '_none' ? '' : (v ?? ''), discountValue: v === '_none' ? '' : formData.discountValue })}
+                >
+                  <SelectTrigger className="h-9 text-sm" data-testid="product-discount-type">
+                    <SelectValue placeholder="No discount" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="_none">No discount</SelectItem>
+                    <SelectItem value="PERCENTAGE">PERCENTAGE</SelectItem>
+                    <SelectItem value="FIXED">FIXED</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="discountValue" className="text-sm text-foreground mb-1.5 block">
+                  Discount Value {formData.discountType === 'PERCENTAGE' ? '(%)' : formData.discountType === 'FIXED' ? '(LKR)' : ''}
+                </Label>
+                <Input
+                  id="discountValue"
+                  type="number"
+                  step={formData.discountType === 'PERCENTAGE' ? '1' : '0.01'}
+                  min="0"
+                  max={formData.discountType === 'PERCENTAGE' ? '100' : undefined}
+                  value={formData.discountValue}
+                  onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })}
+                  disabled={!formData.discountType}
+                  placeholder={formData.discountType ? 'e.g. 20' : 'select type first'}
+                  className="h-9 text-sm"
+                  data-testid="product-discount-value"
+                />
               </div>
             </div>
           </section>

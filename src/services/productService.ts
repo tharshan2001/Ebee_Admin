@@ -21,6 +21,8 @@ export interface ProductResponse {
   maxDiscountType: string | null;
   maxDiscountValue: number | null;
   effectivePrice: number | null;
+  brand?: string | null;
+  tags: string | null;
   imageUrls: string[];
   inventory: InventoryResponse | null;
   specifications: ProductSpecification[];
@@ -136,6 +138,8 @@ export interface CreateProductRequest {
   price?: number;
   costPrice?: number;
   description?: string;
+  discountType?: string | null;
+  discountValue?: number | null;
   maxDiscountType?: string | null;
   maxDiscountValue?: number | null;
   images?: File[];
@@ -149,6 +153,8 @@ export interface UpdateProductRequest {
   price?: number;
   costPrice?: number;
   description?: string;
+  discountType?: string | null;
+  discountValue?: number | null;
   maxDiscountType?: string | null;
   maxDiscountValue?: number | null;
   images?: File[];
@@ -235,6 +241,12 @@ class ProductService {
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description) formData.append('description', request.description);
+    if (request.discountType !== undefined && request.discountType !== null) {
+      formData.append('discountType', request.discountType);
+    }
+    if (request.discountValue !== undefined && request.discountValue !== null) {
+      formData.append('discountValue', String(request.discountValue));
+    }
     if (request.maxDiscountType !== undefined && request.maxDiscountType !== null) {
       formData.append('maxDiscountType', request.maxDiscountType);
     }
@@ -277,6 +289,12 @@ class ProductService {
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);
+    if (request.discountType !== undefined && request.discountType !== null) {
+      formData.append('discountType', request.discountType);
+    }
+    if (request.discountValue !== undefined && request.discountValue !== null) {
+      formData.append('discountValue', String(request.discountValue));
+    }
     if (request.maxDiscountType !== undefined && request.maxDiscountType !== null) {
       formData.append('maxDiscountType', request.maxDiscountType);
     }

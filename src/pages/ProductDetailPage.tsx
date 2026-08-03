@@ -200,6 +200,7 @@ export default function ProductDetailPage() {
             </Badge>
           </div>
           <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Item Code: {product.itemCode}</p>
+          <p className="text-[10px] text-muted-foreground">Created: {formatDate(product.createdAt)}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
@@ -212,18 +213,10 @@ export default function ProductDetailPage() {
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-2 bg-card border border-border rounded-xl p-4">
+        <div className="grid grid-cols-3 md:grid-cols-7 gap-2 bg-card border border-border rounded-xl p-4">
           <div className="flex flex-col border-r border-border pr-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Stock</span>
-            <span className="text-lg font-semibold text-foreground">{inv?.quantity ?? 0}</span>
-          </div>
-          <div className="flex flex-col border-r border-border px-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Eff. Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
-          </div>
-          <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Category</span>
-            <span className="text-lg font-semibold text-foreground truncate">{product.category}</span>
           </div>
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Cost Price</span>
@@ -233,6 +226,14 @@ export default function ProductDetailPage() {
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Base Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>
           </div>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Discount</span>
+            <span className="text-lg font-semibold text-foreground">
+              {product.discountValue != null && product.discountType != null
+                ? formatDiscount(product.discountType, product.discountValue)
+                : <span className="text-muted-foreground">—</span>}
+            </span>
+          </div>
           <div className="flex flex-col pl-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Updated</span>
             <span className="text-lg font-semibold text-foreground">{formatDate(product.updatedAt)}</span>
@@ -241,16 +242,69 @@ export default function ProductDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
           <div className="lg:col-span-8 flex flex-col gap-4 min-h-0">
-            <div className="rounded-xl overflow-hidden aspect-square bg-gray-100 w-1/2">
-              {product.imageUrls.length > 0 ? (
-                <div className="w-full h-full">
-                  <ProductImageCarousel images={product.imageUrls} productName={product.name} />
-                </div>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <Package size={48} strokeWidth={1.5} className="text-muted-foreground/30" />
-                </div>
-              )}
+            <div className="flex gap-4 items-start shrink-0">
+              <div className="rounded-xl overflow-hidden aspect-square bg-gray-100 w-2/5 shrink-0">
+                {product.imageUrls.length > 0 ? (
+                  <div className="w-full h-full">
+                    <ProductImageCarousel images={product.imageUrls} productName={product.name} />
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Package size={48} strokeWidth={1.5} className="text-muted-foreground/30" />
+                  </div>
+                )}
+              </div>
+
+              <Card className="flex-1 border border-border overflow-hidden">
+                <CardContent className="p-0">
+                  <div className="px-4 py-2.5 border-b border-border">
+                    <h3 className="text-xs font-semibold text-foreground">Details</h3>
+                  </div>
+                  <div className="p-4 space-y-4">
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Category</p>
+                      <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground/40">—</span>}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Description</p>
+                      <p className="text-xs text-foreground">{product.description?.trim() ? product.description.trim() : <span className="text-muted-foreground/40">—</span>}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Specifications</p>
+                      {product.specifications.length > 0 ? (
+                        <div className="divide-y divide-border/60">
+                          {[...product.specifications].sort((a, b) => a.sortOrder - b.sortOrder).map((spec) => (
+                            <div key={spec.key} className="flex items-baseline justify-between gap-3 py-1 first:pt-0 last:pb-0">
+                              <span className="text-xs text-muted-foreground">{spec.key}</span>
+                              <span className="text-xs text-foreground font-medium text-right">{spec.value}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground/40">—</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Tags</p>
+                      {(() => {
+                        const tagList = (product.tags ?? '').split(',').map((t) => t.trim()).filter(Boolean)
+                        return tagList.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {tagList.map((tag) => (
+                              <span key={tag} className="bg-muted/50 text-xs rounded-full px-2 py-0.5 text-muted-foreground">{tag}</span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground/40">—</p>
+                        )
+                      })()}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
             <Card className="border border-border overflow-hidden">
@@ -268,12 +322,14 @@ export default function ProductDetailPage() {
                   ) : (
                     <Table>
                       <TableBody className="[&_tr:last-child]:border-0">
-                        {stockLayers.slice(0, 3).map((layer, i) => (
+                        {stockLayers.slice(0, 3).map((layer) => (
                           <TableRow key={layer.id} className="border-b border-hairline-soft hover:bg-gray-50">
-                            <TableCell className="px-3 py-1.5 text-xs font-mono text-muted-foreground">B-{8492 - i}</TableCell>
+                            <TableCell className="px-3 py-1.5 text-xs font-mono text-muted-foreground">{layer.id}</TableCell>
                             <TableCell className="px-3 py-1.5 text-xs text-right text-muted-foreground">{formatDate(layer.receivedAt)}</TableCell>
                             <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{currency(layer.unitCost)}</TableCell>
                             <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{layer.quantity}</TableCell>
+                            <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{layer.remainingQuantity}</TableCell>
+                            <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -289,13 +345,21 @@ export default function ProductDetailPage() {
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-xs font-semibold text-foreground">Stock Dashboard</h3>
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-medium border-brand-green/30 text-brand-green-deep bg-brand-green/10">
-                    OK
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      'text-[10px] px-1.5 py-0 font-medium',
+                      inv?.isLowStock
+                        ? 'border-destructive/30 text-destructive bg-destructive/5'
+                        : 'border-brand-green/30 text-brand-green-deep bg-brand-green/10'
+                    )}
+                  >
+                    {inv?.isLowStock ? 'Low' : 'OK'}
                   </Badge>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden flex border border-brand-green/30">
-                  <div className="bg-brand-green-deep h-full w-[85%]" />
-                  <div className="bg-muted-foreground/50 h-full w-[15%]" />
+                  <div className="bg-brand-green-deep h-full" style={{ width: `${inv?.quantity ? (inv.availableQuantity / inv.quantity) * 100 : 0}%` }} />
+                  <div className="bg-muted-foreground/50 h-full" style={{ width: `${inv?.quantity ? (inv.reservedQuantity / inv.quantity) * 100 : 0}%` }} />
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>

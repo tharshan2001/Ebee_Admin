@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Truck, Plus, Search } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -112,6 +113,22 @@ export default function Trips() {
 
   const viewTrip = (trip: TripResponse) => {
     navigate(`/trips/${trip.id}`)
+  }
+
+  const getPageNumbers = () => {
+    const pages: (number | string)[] = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      if (currentPage > 3) pages.push('...')
+      const start = Math.max(2, currentPage - 1)
+      const end = Math.min(totalPages - 1, currentPage + 1)
+      for (let i = start; i <= end; i++) pages.push(i)
+      if (currentPage < totalPages - 2) pages.push('...')
+      pages.push(totalPages)
+    }
+    return pages
   }
 
   return (
@@ -249,39 +266,51 @@ export default function Trips() {
             </Table>
           </div>
         )}
-
-        {/* Pagination */}
-        {totalPages > 0 && (
-          <div className="flex items-center justify-between px-2 pt-3 pb-1">
-            <p className="text-xs text-muted-foreground">
-              Showing {currentPage * 10 + 1}–{Math.min((currentPage + 1) * 10, totalElements)} of {totalElements} trips
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 px-2 text-xs"
-                disabled={currentPage === 0}
-                onClick={() => setCurrentPage(p => p - 1)}
-              >
-                Previous
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                Page {currentPage + 1} of {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 px-2 text-xs"
-                disabled={currentPage >= totalPages - 1}
-                onClick={() => setCurrentPage(p => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Pagination */}
+      {totalElements > 0 && (
+        <div className="shrink-0 border-t border-border py-2.5 flex items-center justify-between text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
+            Showing {currentPage * 10 + 1}&ndash;{Math.min((currentPage + 1) * 10, totalElements)} of {totalElements} trips
+          </p>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage === 0}
+              onClick={() => setCurrentPage(p => p - 1)}
+              className="h-8"
+            >
+              <ChevronLeftIcon className="size-4" /> Previous
+            </Button>
+            {getPageNumbers().map((p, i) =>
+              typeof p === 'string' ? (
+                <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
+              ) : (
+                <Button
+                  key={p}
+                  variant={p === currentPage + 1 ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-w-9 h-8 text-xs"
+                  onClick={() => setCurrentPage(p - 1)}
+                >
+                  {p}
+                </Button>
+              )
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= totalPages - 1}
+              onClick={() => setCurrentPage(p => p + 1)}
+              className="h-8"
+            >
+              Next <ChevronRightIcon className="size-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-md">

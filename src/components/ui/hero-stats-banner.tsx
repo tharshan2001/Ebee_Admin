@@ -18,10 +18,11 @@ function HeroStatsBanner({ title, subtitle, cta, illustration, children, classNa
           {illustration}
         </div>
       )}
-      <img src="/forklift.png" alt="" aria-hidden="true" className="absolute right-[5%] bottom-0 h-[70%] w-auto pointer-events-none z-0" />
-      <img src="/boxes.png" alt="" aria-hidden="true" className="absolute left-1/2 bottom-0 -translate-x-1/2 h-[90%] w-auto pointer-events-none z-0" />
+      <img src="/forklift.png" alt="" aria-hidden="true" className="absolute right-[5%] bottom-0 h-[70%] w-auto pointer-events-none z-0 blur-[1px]" />
+      <img src="/boxes.png" alt="" aria-hidden="true" className="absolute left-1/2 bottom-0 -translate-x-1/2 h-[90%] w-auto pointer-events-none z-0 blur-[1px]" />
       <div className="absolute inset-0 bg-white/[0.08] pointer-events-none z-[1]" />
       <div className="absolute inset-0 bg-gradient-to-t from-green-100/30 via-transparent to-transparent pointer-events-none z-[1]" />
+      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/60 to-transparent backdrop-blur-[2px] pointer-events-none z-[2]" />
 
       {/* Content */}
       <div className="relative z-10 p-3 flex flex-col gap-3">

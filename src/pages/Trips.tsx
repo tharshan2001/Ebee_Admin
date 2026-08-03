@@ -5,7 +5,6 @@ import { Truck, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -14,8 +13,9 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { tripService, type TripResponse, type TripStatus, type CreateTripRequest } from '../services/tripService'
 import { driverService, type DriverResponse } from '../services/driverService'
-import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
+import { HeroStatsBanner } from '@/components/ui/hero-stats-banner'
+import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-truck'
+import { cn } from '@/lib/utils'
 
 const STATUS_CONFIG: Record<TripStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
   PLANNED: { label: 'Planning', variant: 'info' },
@@ -106,17 +106,6 @@ export default function Trips() {
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-3">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold">Trips</h2>
-            <p className="text-sm text-muted-foreground">Manage delivery trips</p>
-          </div>
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Create Trip
-          </Button>
-        </div>
-
         <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -172,10 +161,26 @@ export default function Trips() {
               ))}
             </SelectContent>
           </Select>
+          <div className="ml-auto">
+            <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Create Trip
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0">
+      {/* Banner */}
+      <div className="shrink-0 overflow-hidden rounded-[20px]">
+        <HeroStatsBanner
+          title="Delivery Trips"
+          subtitle="Organize and track your delivery routes"
+          illustration={<DeliveryTruckIllustration className="h-36 w-auto" />}
+          className="min-h-[140px] pb-6 [&>div>div]:pl-0 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mb-0 [&_p]:text-sm [&_p]:text-gray-500 [&_p]:mt-0.5"
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto min-h-0 pt-4">
         {loading ? (
           <div className="space-y-3">
             {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
@@ -187,32 +192,50 @@ export default function Trips() {
             description="Create a trip to start organizing deliveries"
           />
         ) : (
-          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-3">
-            {filteredTrips.map(trip => (
-              <motion.div
-                key={trip.id}
-                variants={staggerItem}
-                className="flex items-center gap-4 p-4 rounded-lg border border-border bg-card hover:border-foreground/20 transition-colors cursor-pointer"
-                onClick={() => viewTrip(trip)}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium text-foreground truncate">{trip.name}</p>
-                    <Badge variant={STATUS_CONFIG[trip.status].variant}>{STATUS_CONFIG[trip.status].label}</Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {trip.driverName || 'No driver'} · {trip.orderCount} orders
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-medium tabular-nums">Rs. {trip.expectedAmount.toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {trip.startDate} {trip.endDate !== trip.startDate && ` - ${trip.endDate}`}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
+          <div className="overflow-hidden rounded-xl border border-border/50">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/30">
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Trip</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Driver</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Orders</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Amount</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <tbody className="[&_tr:last-child]:border-0">
+                {filteredTrips.map(trip => (
+                  <TableRow
+                    key={trip.id}
+                    className="group cursor-pointer"
+                    onClick={() => viewTrip(trip)}
+                  >
+                    <TableCell className="px-4 py-3">
+                      <p className="text-sm font-medium text-foreground truncate">{trip.name}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <p className="text-sm text-muted-foreground">{trip.driverName || 'No driver'}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <p className="text-sm text-muted-foreground">{trip.orderCount}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <p className="text-sm font-medium tabular-nums">Rs. {trip.expectedAmount.toLocaleString()}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <Badge variant={STATUS_CONFIG[trip.status].variant}>{STATUS_CONFIG[trip.status].label}</Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {trip.startDate} {trip.endDate !== trip.startDate && ` - ${trip.endDate}`}
+                      </p>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </tbody>
+            </Table>
+          </div>
         )}
       </div>
 

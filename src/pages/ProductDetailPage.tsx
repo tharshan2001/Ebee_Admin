@@ -207,19 +207,19 @@ export default function ProductDetailPage() {
           </div>
           <div className="flex flex-col border-r border-border px-2 hidden md:block">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Category</span>
-            <span className="text-sm text-foreground truncate">{product.category}</span>
+            <span className="text-lg font-semibold text-foreground truncate">{product.category}</span>
           </div>
           <div className="flex flex-col border-r border-border px-2 hidden md:block">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Cost Price</span>
-            <span className="text-sm text-foreground">{currency(product.costPrice)}</span>
+            <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
           </div>
           <div className="flex flex-col border-r border-border px-2 hidden md:block">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Base Price</span>
-            <span className="text-sm text-foreground">{currency(product.price)}</span>
+            <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>
           </div>
           <div className="flex flex-col pl-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Updated</span>
-            <span className="text-sm text-foreground">{formatDate(product.updatedAt)}</span>
+            <span className="text-lg font-semibold text-foreground">{formatDate(product.updatedAt)}</span>
           </div>
         </div>
 

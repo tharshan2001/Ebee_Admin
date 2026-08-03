@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -205,15 +205,15 @@ export default function ProductDetailPage() {
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Eff. Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
           </div>
-          <div className="flex flex-col border-r border-border px-2 hidden md:block">
+          <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Category</span>
             <span className="text-lg font-semibold text-foreground truncate">{product.category}</span>
           </div>
-          <div className="flex flex-col border-r border-border px-2 hidden md:block">
+          <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Cost Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
           </div>
-          <div className="flex flex-col border-r border-border px-2 hidden md:block">
+          <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Base Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>
           </div>
@@ -260,6 +260,45 @@ export default function ProductDetailPage() {
                       <p className="font-semibold text-foreground">{inv?.reservedQuantity ?? 0}</p>
                     </div>
                   </div>
+                  <div className="pt-2 mt-2 border-t border-border">
+                    <h3 className="text-xs font-semibold text-foreground">Activity</h3>
+                  </div>
+                  <div className="mt-1">
+                    {stockLoading ? (
+                      <div className="space-y-1.5">
+                        {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
+                      </div>
+                    ) : stockHistory.length === 0 ? (
+                      <div className="text-center py-3">
+                        <Package size={16} className="mx-auto text-muted-foreground/20 mb-1" />
+                        <p className="text-xs text-muted-foreground">No activity</p>
+                      </div>
+                    ) : (
+                      <div>
+                        {stockHistory.slice(0, 10).map((movement, idx) => {
+                          const isIn = movement.quantityChange > 0
+                          return (
+                            <div key={movement.id} className={cn('flex items-center gap-2 py-1.5', idx > 0 && 'border-t border-border/60')}>
+                              <div className={cn('w-4 h-4 rounded-full flex items-center justify-center shrink-0', isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
+                                {isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />}
+                              </div>
+                              <div className="flex-1 min-w-0 flex justify-between items-center">
+                                <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
+                                <span className={cn('text-xs font-mono font-medium shrink-0 ml-2', isIn ? 'text-emerald-600' : 'text-red-600')}>
+                                  {isIn ? '+' : ''}{movement.quantityChange}
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex justify-end pt-2 mt-2 border-t border-border">
+                    <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
+                      View History <ExternalLink size={11} />
+                    </button>
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -296,13 +335,13 @@ export default function ProductDetailPage() {
           </div>
 
           <div className="lg:col-span-4 flex flex-col gap-3 min-h-0">
-            <Card className="border border-border">
-              <CardContent className="p-3">
+            <Card className="border border-border flex-1 min-h-0 flex flex-col">
+              <CardContent className="p-3 flex flex-col h-full">
                 <h3 className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
                   <Package size={14} className="text-primary" />
                   Adjust Stock
                 </h3>
-                <div className="space-y-2">
+                <div className="space-y-2 flex-1">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 block">Type</Label>
@@ -328,54 +367,10 @@ export default function ProductDetailPage() {
                     <Label className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 block">Notes</Label>
                     <Input placeholder="Reason..." value={stockAdjust.notes} onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })} className="h-7 text-xs" />
                   </div>
-                  <Button className="w-full h-7 text-xs" onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.quantity || !stockAdjust.notes.trim()}>
-                    Confirm
-                  </Button>
                 </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-border flex-1 min-h-0">
-              <CardContent className="p-3 flex flex-col h-full">
-                <div className="flex items-center justify-between mb-2 pb-2 border-b border-border">
-                  <h3 className="text-xs font-semibold text-foreground">Activity</h3>
-                  <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="text-[10px] text-primary hover:text-primary/80 transition-colors">
-                    View History
-                  </button>
-                </div>
-                <div className="flex-1">
-                  {stockLoading ? (
-                    <div className="space-y-2">
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <Skeleton key={i} className="h-6 w-full" />)}
-                    </div>
-                  ) : stockHistory.length === 0 ? (
-                    <div className="flex-1 flex items-center justify-center">
-                      <div className="text-center">
-                        <Package size={20} className="mx-auto text-muted-foreground/20 mb-1" />
-                        <p className="text-xs text-muted-foreground">No activity</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      {stockHistory.slice(0, 10).map((movement) => {
-                        const isIn = movement.quantityChange > 0
-                        return (
-                          <div key={movement.id} className="flex items-center gap-2 py-0.5">
-                            <div className={cn('w-4 h-4 rounded-full flex items-center justify-center shrink-0', isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
-                              {isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />}
-                            </div>
-                            <div className="flex-1 min-w-0 flex justify-between items-center">
-                              <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
-                              <span className={cn('text-xs font-mono font-medium shrink-0 ml-2', isIn ? 'text-emerald-600' : 'text-red-600')}>
-                                {isIn ? '+' : ''}{movement.quantityChange}
-                              </span>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
+                <Button className="w-full h-7 text-xs mt-2" onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.quantity || !stockAdjust.notes.trim()}>
+                  Confirm
+                </Button>
               </CardContent>
             </Card>
           </div>

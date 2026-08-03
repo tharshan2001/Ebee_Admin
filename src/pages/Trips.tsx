@@ -186,7 +186,14 @@ export default function Trips() {
             })}
           >
             <SelectTrigger className="w-48 h-8 text-xs">
-              <SelectValue placeholder="All Drivers" />
+              {driverFilter ? (
+                (() => {
+                  const driver = drivers.find(d => d.id === driverFilter)
+                  return driver ? `${driver.firstName} ${driver.lastName}` : 'All Drivers'
+                })()
+              ) : (
+                <SelectValue placeholder="All Drivers" />
+              )}
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="">All Drivers</SelectItem>

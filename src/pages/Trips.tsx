@@ -31,6 +31,9 @@ export default function Trips() {
   const [trips, setTrips] = useState<TripResponse[]>([])
   const [drivers, setDrivers] = useState<DriverResponse[]>([])
   const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [totalElements, setTotalElements] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
   const [formData, setFormData] = useState<CreateTripRequest>({
     name: '',
@@ -48,21 +51,30 @@ export default function Trips() {
   const loadTrips = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await tripService.getTrips({
+      const data = await tripService.getTripsPaginated({
+        page: currentPage,
+        size: 10,
+        sort: 'createdAt,desc',
         status: statusFilter || undefined,
         driverId: driverFilter || undefined,
       })
-      setTrips(data)
+      setTrips(data.content)
+      setTotalPages(data.totalPages)
+      setTotalElements(data.totalElements)
     } catch {
       toast.error("Couldn't load trips")
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, driverFilter])
+  }, [currentPage, statusFilter, driverFilter])
 
   useEffect(() => {
     loadTrips()
   }, [loadTrips])
+
+  useEffect(() => {
+    setCurrentPage(0)
+  }, [statusFilter, driverFilter])
 
   useEffect(() => {
     driverService.getAllDrivers().then(setDrivers).catch(() => {})
@@ -235,6 +247,38 @@ export default function Trips() {
                 ))}
               </tbody>
             </Table>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 0 && (
+          <div className="flex items-center justify-between px-2 pt-3 pb-1">
+            <p className="text-xs text-muted-foreground">
+              Showing {currentPage * 10 + 1}–{Math.min((currentPage + 1) * 10, totalElements)} of {totalElements} trips
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                disabled={currentPage === 0}
+                onClick={() => setCurrentPage(p => p - 1)}
+              >
+                Previous
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Page {currentPage + 1} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                disabled={currentPage >= totalPages - 1}
+                onClick={() => setCurrentPage(p => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         )}
       </div>

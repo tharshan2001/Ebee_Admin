@@ -75,6 +75,16 @@ export interface AddOrdersToTripRequest {
   orderIdsToRemove: string[];
 }
 
+export interface PageResponse<T> {
+  content: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 export const tripService = {
   getTrips: async (params?: {
     status?: TripStatus;
@@ -84,6 +94,19 @@ export const tripService = {
   }): Promise<TripResponse[]> => {
     const response = await api.get<ApiResponse<TripResponse[]>>('/trips', { params });
     return response.data.data ?? [];
+  },
+
+  getTripsPaginated: async (params?: {
+    page?: number;
+    size?: number;
+    sort?: string;
+    status?: TripStatus;
+    driverId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<PageResponse<TripResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<TripResponse>>>('/trips/paginated', { params });
+    return response.data.data!;
   },
 
   getTripById: async (tripId: string): Promise<TripResponse> => {

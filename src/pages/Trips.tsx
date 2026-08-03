@@ -225,23 +225,27 @@ export default function Trips() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
+                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">#</TableHead>
                   <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Trip</TableHead>
                   <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Driver</TableHead>
                   <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Orders</TableHead>
                   <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Amount</TableHead>
                   <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
                   <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                  <TableHead className="px-4 bg-transparent text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
-                {filteredTrips.map(trip => (
+                {filteredTrips.map((trip, index) => (
                   <TableRow
                     key={trip.id}
-                    className="group cursor-pointer"
-                    onClick={() => viewTrip(trip)}
+                    className="group"
                   >
                     <TableCell className="px-4 py-3">
-                      <p className="text-sm font-medium text-foreground truncate">{trip.name}</p>
+                      <span className="text-xs text-muted-foreground tabular-nums">{currentPage * 10 + index + 1}</span>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <p className="text-sm font-medium text-foreground truncate cursor-pointer" onClick={() => viewTrip(trip)}>{trip.name}</p>
                     </TableCell>
                     <TableCell className="px-4 py-3">
                       <p className="text-sm text-muted-foreground">{trip.driverName || 'No driver'}</p>
@@ -259,6 +263,16 @@ export default function Trips() {
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {trip.startDate} {trip.endDate !== trip.startDate && ` - ${trip.endDate}`}
                       </p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
+                        <div className="flex flex-col items-center gap-0.5">
+                          <Button variant="ghost" size="icon-sm" onClick={() => viewTrip(trip)}>
+                            <ExternalLinkIcon className="size-3.5" />
+                          </Button>
+                          <span className="text-[9px] text-muted-foreground">View</span>
+                        </div>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

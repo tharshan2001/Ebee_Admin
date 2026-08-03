@@ -172,9 +172,12 @@ export const orderService = {
     return toPageResponse(response.data.data);
   },
 
-  getUnassignedOrders: async (status?: string): Promise<OrderResponse[]> => {
-    const params = status ? `?status=${status}` : '';
-    const response = await api.get<ApiResponse<OrderResponse[]>>(`/orders/unassigned${params}`);
+  getUnassignedOrders: async (params?: { status?: string; includeFailedDelivery?: boolean }): Promise<OrderResponse[]> => {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.includeFailedDelivery) searchParams.set('includeFailedDelivery', 'true');
+    const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
+    const response = await api.get<ApiResponse<OrderResponse[]>>(`/orders/unassigned${query}`);
     return response.data.data ?? [];
   },
 

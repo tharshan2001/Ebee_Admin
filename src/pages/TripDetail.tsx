@@ -109,6 +109,7 @@ export default function TripDetail() {
   const [drivers, setDrivers] = useState<DriverResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [assignOpen, setAssignOpen] = useState(false)
+  const [assignFilter, setAssignFilter] = useState<'all' | 'failed'>('all')
   const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set())
   const [submitting, setSubmitting] = useState(false)
   const [addExpenseOpen, setAddExpenseOpen] = useState(false)
@@ -206,7 +207,9 @@ export default function TripDetail() {
   const openAssignDialog = async () => {
     setSelectedOrderIds(new Set())
     setAssignOpen(true)
-    const unassigned = await orderService.getUnassignedOrders()
+    const unassigned = await orderService.getUnassignedOrders({
+      includeFailedDelivery: assignFilter === 'all',
+    })
     setUnassignedOrders(unassigned)
   }
 
@@ -312,6 +315,10 @@ export default function TripDetail() {
               <Button variant="outline" onClick={openAssignDialog}>
                 <Plus className="h-4 w-4" />
                 Assign Orders
+              </Button>
+              <Button variant="outline" onClick={() => navigate(`/trips/${trip.id}/assign-orders`)}>
+                <Plus className="h-4 w-4" />
+                Browse Orders
               </Button>
               <Button onClick={handleStartTrip}>
                 <Play className="h-4 w-4" />
@@ -484,8 +491,25 @@ export default function TripDetail() {
       <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-auto">
           <DialogTitle>Assign Orders to Trip</DialogTitle>
+          <div className="flex items-center gap-3 mb-2">
+            <Label className="text-sm shrink-0">Show:</Label>
+            <Select value={assignFilter} onValueChange={async (v) => {
+              setAssignFilter(v as 'all' | 'failed')
+              const reloaded = await orderService.getUnassignedOrders({
+                includeFailedDelivery: v === 'all',
+              })
+              setUnassignedOrders(reloaded)
+              setSelectedOrderIds(new Set())
+            }}>
+              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All (incl. Failed)</SelectItem>
+                <SelectItem value="failed">Failed Delivery Only</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="flex gap-4 min-h-[400px]">
-            <DroppableColumn id="unassigned" title={`Unassigned Orders (${unassignedOrders.length})`}>
+            <DroppableColumn id="unassigned" title={`Available Orders (${unassignedOrders.length})`}>
               {unassignedOrders.map(order => (
                 <div
                   key={order.id}

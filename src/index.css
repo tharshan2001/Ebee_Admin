@@ -108,6 +108,8 @@
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --color-brand-green: var(--brand-green);
   --color-brand-green-deep: var(--brand-green-deep);
+  --color-brand-warn: var(--brand-warn);
+  --color-brand-tag: var(--brand-tag);
   --color-ink: var(--foreground);
   --color-charcoal: var(--charcoal);
   --color-slate: var(--slate);

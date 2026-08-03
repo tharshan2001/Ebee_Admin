@@ -174,29 +174,45 @@ export default function ProductDetailPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex items-center justify-between gap-3 pb-2 shrink-0">
-        <div className="flex items-center gap-1.5">
-          <button onClick={() => navigate('/products')} className="flex items-center justify-center size-7 rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
-            <ChevronRightIcon size={12} className="rotate-180" />
-          </button>
-          <div className="flex items-center gap-1 text-xs">
-            <button onClick={() => navigate('/products')} className="text-muted-foreground hover:text-foreground transition-colors">Products</button>
-            <ChevronRightIcon size={10} className="text-muted-foreground/40" />
-            <span className="text-foreground font-medium">{product.name}</span>
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pb-1 shrink-0">
+        <button onClick={() => navigate('/products')} className="hover:text-primary transition-colors">Products</button>
+        <span className="text-muted-foreground/30">/</span>
+        <button onClick={() => navigate('/products')} className="hover:text-primary transition-colors">{product.category}</button>
+        <span className="text-muted-foreground/30">/</span>
+        <span className="text-foreground font-medium">{product.name}</span>
+      </div>
+
+      {/* Record header */}
+      <div className="flex items-start justify-between gap-4 pb-4 shrink-0">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{product.name}</h1>
+            <Badge
+              variant="outline"
+              className={cn(
+                'text-[10px] px-2 py-0.5 font-medium flex items-center gap-1',
+                product.isActive ? 'border-brand-green/30 text-brand-green-deep bg-brand-green/10' : 'border-destructive/30 text-destructive'
+              )}
+            >
+              <span className={cn('w-1.5 h-1.5 rounded-full', product.isActive ? 'bg-brand-green-deep' : 'bg-destructive')} />
+              {product.isActive ? 'Active' : 'Inactive'}
+            </Badge>
           </div>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Item Code: {product.itemCode}</p>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Button size="sm" className="h-7 text-xs gap-1 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
-            <Edit3 size={12} /> Edit
+        <div className="flex items-center gap-2 shrink-0">
+          <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
+            <Edit3 size={14} /> Edit
           </Button>
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1 rounded-md" onClick={() => setShowStockModal(true)}>
-            <Package size={12} /> Adjust
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
+            <Package size={14} /> Adjust
           </Button>
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-2 bg-card border border-border rounded-xl p-3">
+      <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-2 bg-card border border-border rounded-xl p-4">
           <div className="flex flex-col border-r border-border pr-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Stock</span>
             <span className="text-lg font-semibold text-foreground">{inv?.quantity ?? 0}</span>
@@ -223,89 +239,23 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 min-h-0">
-          <div className="lg:col-span-8 flex flex-col gap-3 min-h-0">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl overflow-hidden aspect-square bg-gray-100">
-                {product.imageUrls.length > 0 ? (
-                  <div className="w-full h-full">
-                    <ProductImageCarousel images={product.imageUrls} productName={product.name} />
-                  </div>
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Package size={48} strokeWidth={1.5} className="text-muted-foreground/30" />
-                  </div>
-                )}
-              </div>
-
-              <Card className="border border-border">
-                <CardContent className="p-3">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xs font-semibold text-foreground">Stock Dashboard</h3>
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-medium border-emerald-600/30 text-emerald-700 bg-emerald-50">
-                      OK
-                    </Badge>
-                  </div>
-                  <div className="w-full bg-muted rounded-full h-1.5 mb-2 overflow-hidden flex">
-                    <div className="bg-primary h-full w-[85%]" />
-                    <div className="bg-amber-500 h-full w-[15%]" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Available</span>
-                      <p className="font-semibold text-foreground">{inv?.availableQuantity ?? 0}</p>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Reserved</span>
-                      <p className="font-semibold text-foreground">{inv?.reservedQuantity ?? 0}</p>
-                    </div>
-                  </div>
-                  <div className="pt-2 mt-2 border-t border-border">
-                    <h3 className="text-xs font-semibold text-foreground">Activity</h3>
-                  </div>
-                  <div className="mt-1">
-                    {stockLoading ? (
-                      <div className="space-y-1.5">
-                        {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
-                      </div>
-                    ) : stockHistory.length === 0 ? (
-                      <div className="text-center py-3">
-                        <Package size={16} className="mx-auto text-muted-foreground/20 mb-1" />
-                        <p className="text-xs text-muted-foreground">No activity</p>
-                      </div>
-                    ) : (
-                      <div>
-                        {stockHistory.slice(0, 10).map((movement, idx) => {
-                          const isIn = movement.quantityChange > 0
-                          return (
-                            <div key={movement.id} className={cn('flex items-center gap-2 py-1.5', idx > 0 && 'border-t border-border/60')}>
-                              <div className={cn('w-4 h-4 rounded-full flex items-center justify-center shrink-0', isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
-                                {isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />}
-                              </div>
-                              <div className="flex-1 min-w-0 flex justify-between items-center">
-                                <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
-                                <span className={cn('text-xs font-mono font-medium shrink-0 ml-2', isIn ? 'text-emerald-600' : 'text-red-600')}>
-                                  {isIn ? '+' : ''}{movement.quantityChange}
-                                </span>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex justify-end pt-2 mt-2 border-t border-border">
-                    <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
-                      View History <ExternalLink size={11} />
-                    </button>
-                  </div>
-                </CardContent>
-              </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
+          <div className="lg:col-span-8 flex flex-col gap-4 min-h-0">
+            <div className="rounded-xl overflow-hidden aspect-square bg-gray-100 w-1/2">
+              {product.imageUrls.length > 0 ? (
+                <div className="w-full h-full">
+                  <ProductImageCarousel images={product.imageUrls} productName={product.name} />
+                </div>
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <Package size={48} strokeWidth={1.5} className="text-muted-foreground/30" />
+                </div>
+              )}
             </div>
 
             <Card className="border border-border overflow-hidden">
               <CardContent className="p-0">
-                <div className="p-2 border-b border-border">
+                <div className="px-4 py-2.5 border-b border-border">
                   <h3 className="text-xs font-semibold text-foreground">Cost Layers</h3>
                 </div>
                 <div className="max-h-[100px] overflow-y-auto">
@@ -334,43 +284,68 @@ export default function ProductDetailPage() {
             </Card>
           </div>
 
-          <div className="lg:col-span-4 flex flex-col gap-3 min-h-0">
-            <Card className="border border-border flex-1 min-h-0 flex flex-col">
-              <CardContent className="p-3 flex flex-col h-full">
-                <h3 className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                  <Package size={14} className="text-primary" />
-                  Adjust Stock
-                </h3>
-                <div className="space-y-2 flex-1">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <Label className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 block">Type</Label>
-                      <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as StockMovementType })}>
-                        <SelectTrigger className="h-7 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="IN">Add Stock</SelectItem>
-                          <SelectItem value="OUT">Remove Stock</SelectItem>
-                          <SelectItem value="ADJUSTMENT">Correction</SelectItem>
-                          <SelectItem value="RESERVE">Reserve</SelectItem>
-                          <SelectItem value="RELEASE">Release</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 block">Qty</Label>
-                      <Input type="number" min="1" placeholder="0" value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-7 text-xs" />
-                    </div>
+          <div className="lg:col-span-4 flex flex-col gap-4 min-h-0">
+            <Card className="border border-border flex-1 min-h-0">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-semibold text-foreground">Stock Dashboard</h3>
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-medium border-brand-green/30 text-brand-green-deep bg-brand-green/10">
+                    OK
+                  </Badge>
+                </div>
+                <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden flex border border-brand-green/30">
+                  <div className="bg-brand-green-deep h-full w-[85%]" />
+                  <div className="bg-muted-foreground/50 h-full w-[15%]" />
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Available</span>
+                    <p className="font-semibold text-foreground">{inv?.availableQuantity ?? 0}</p>
                   </div>
                   <div>
-                    <Label className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 block">Notes</Label>
-                    <Input placeholder="Reason..." value={stockAdjust.notes} onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })} className="h-7 text-xs" />
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Reserved</span>
+                    <p className="font-semibold text-foreground">{inv?.reservedQuantity ?? 0}</p>
                   </div>
                 </div>
-                <Button className="w-full h-7 text-xs mt-2" onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.quantity || !stockAdjust.notes.trim()}>
-                  Confirm
-                </Button>
+                <div className="pt-3 mt-4 border-t border-border">
+                  <h3 className="text-xs font-semibold text-foreground">Activity</h3>
+                </div>
+                <div className="mt-2">
+                  {stockLoading ? (
+                    <div className="space-y-1.5">
+                      {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
+                    </div>
+                  ) : stockHistory.length === 0 ? (
+                    <div className="text-center py-3">
+                      <Package size={16} className="mx-auto text-muted-foreground/20 mb-1" />
+                      <p className="text-xs text-muted-foreground">No activity</p>
+                    </div>
+                  ) : (
+                    <div>
+                      {stockHistory.slice(0, 10).map((movement, idx) => {
+                        const isIn = movement.quantityChange > 0
+                        return (
+                          <div key={movement.id} className={cn('flex items-center gap-2 py-1.5', idx > 0 && 'border-t border-border/60')}>
+                            <div className={cn('w-4 h-4 rounded-full flex items-center justify-center shrink-0', isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
+                              {isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />}
+                            </div>
+                            <div className="flex-1 min-w-0 flex justify-between items-center">
+                              <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
+                              <span className={cn('text-xs font-mono font-medium shrink-0 ml-2', isIn ? 'text-emerald-600' : 'text-red-600')}>
+                                {isIn ? '+' : ''}{movement.quantityChange}
+                              </span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+                <div className="flex justify-end pt-3 mt-3 border-t border-border">
+                  <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
+                    View History <ExternalLink size={11} />
+                  </button>
+                </div>
               </CardContent>
             </Card>
           </div>

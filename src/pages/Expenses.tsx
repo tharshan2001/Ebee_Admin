@@ -32,11 +32,14 @@ import {
 } from '@/services/expenseService'
 
 const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
+  PETROL: 'bg-amber-50 text-amber-700 border-amber-200',
+  MILEAGE: 'bg-orange-50 text-orange-700 border-orange-200',
   TRAVEL: 'bg-blue-50 text-blue-700 border-blue-200',
-  FUEL: 'bg-amber-50 text-amber-700 border-amber-200',
   OFFICE_SUPPLIES: 'bg-purple-50 text-purple-700 border-purple-200',
   UTILITIES: 'bg-cyan-50 text-cyan-700 border-cyan-200',
   MAINTENANCE: 'bg-rose-50 text-rose-700 border-rose-200',
+  PARKING: 'bg-yellow-50 text-yellow-700 border-yellow-200',
+  TOLL: 'bg-teal-50 text-teal-700 border-teal-200',
   OTHER: 'bg-gray-50 text-gray-700 border-gray-200',
 }
 

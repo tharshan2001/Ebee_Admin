@@ -1,7 +1,7 @@
 import api from './api';
 import type { AxiosProgressEvent } from 'axios';
 
-export type ExpenseCategory = 'TRAVEL' | 'FUEL' | 'OFFICE_SUPPLIES' | 'UTILITIES' | 'MAINTENANCE' | 'OTHER';
+export type ExpenseCategory = 'PETROL' | 'MILEAGE' | 'TRAVEL' | 'OFFICE_SUPPLIES' | 'UTILITIES' | 'MAINTENANCE' | 'PARKING' | 'TOLL' | 'OTHER';
 
 export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -34,6 +34,7 @@ export interface CreateExpenseRequest {
   description: string;
   dateIncurred: string;
   driverId?: string | null;
+  tripId?: string | null;
 }
 
 interface ApiResponse<T> {
@@ -51,20 +52,26 @@ interface PageResponse<T> {
 }
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'PETROL',
+  'MILEAGE',
   'TRAVEL',
-  'FUEL',
   'OFFICE_SUPPLIES',
   'UTILITIES',
   'MAINTENANCE',
+  'PARKING',
+  'TOLL',
   'OTHER',
 ];
 
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
+  PETROL: 'Petrol',
+  MILEAGE: 'Mileage',
   TRAVEL: 'Travel',
-  FUEL: 'Fuel',
   OFFICE_SUPPLIES: 'Office Supplies',
   UTILITIES: 'Utilities',
   MAINTENANCE: 'Maintenance',
+  PARKING: 'Parking',
+  TOLL: 'Toll',
   OTHER: 'Other',
 };
 

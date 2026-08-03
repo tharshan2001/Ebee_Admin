@@ -28,12 +28,6 @@ export interface TripResponse {
   outstandingAmount: number;
   netAmount: number;
   totalExpenses: number;
-  petrolCost: number;
-  parkingCost: number;
-  tollCost: number;
-  travelCost: number;
-  maintenanceCost: number;
-  otherCost: number;
   orderIds: string[];
   expenses: ExpenseResponse[];
   createdAt: string;
@@ -42,16 +36,28 @@ export interface TripResponse {
 
 export interface ExpenseResponse {
   id: string;
-  driverId: string;
-  driverName: string | null;
-  tripId: string | null;
-  tripName: string | null;
   category: string;
   amount: number;
-  distanceKm: number | null;
   description: string | null;
+  receiptUrl: string | null;
+  dateIncurred: string;
   status: string;
+  createdById: string;
+  createdByEmail: string;
+  createdByName: string;
+  driverId: string | null;
+  driverName: string | null;
+  approvedById: string | null;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  rejectionReason: string | null;
+  paidAt: string | null;
+  paymentReference: string | null;
+  tripId: string | null;
+  tripName: string | null;
+  distanceKm: number | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateTripRequest {

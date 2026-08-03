@@ -220,7 +220,9 @@ export default function Trips() {
           subtitle="Organize and track your delivery routes"
           illustration={<DeliveryTruckIllustration className="h-36 w-auto" />}
           className="min-h-[140px] pb-6 [&>div>div]:pl-0 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mb-0 [&_p]:text-sm [&_p]:text-gray-500 [&_p]:mt-0.5"
-        />
+        >
+          <></>
+        </HeroStatsBanner>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0 pt-4">

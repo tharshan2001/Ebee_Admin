@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, MapPin } from 'lucide-react'
+import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, MapPin, DollarSign } from 'lucide-react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
@@ -9,15 +9,18 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { MetricCard } from '@/components/ui/metric-card'
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
-import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { tripService, type TripResponse, type TripStatus, type AddOrdersToTripRequest } from '../services/tripService'
+import { tripService, type TripResponse, type TripStatus, type AddOrdersToTripRequest, type ExpenseResponse } from '../services/tripService'
 import { orderService, type OrderResponse } from '../services/orderService'
 import { driverService, type DriverResponse } from '../services/driverService'
+import { expenseService, EXPENSE_CATEGORY_LABELS, EXPENSE_CATEGORIES, type ExpenseCategory } from '../services/expenseService'
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/authStore'
 
 const STATUS_CONFIG: Record<TripStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
   PLANNED: { label: 'Planning', variant: 'info' },
@@ -108,6 +111,14 @@ export default function TripDetail() {
   const [assignOpen, setAssignOpen] = useState(false)
   const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set())
   const [submitting, setSubmitting] = useState(false)
+  const [addExpenseOpen, setAddExpenseOpen] = useState(false)
+  const [addExpenseCategory, setAddExpenseCategory] = useState<ExpenseCategory>('PETROL')
+  const [addExpenseAmount, setAddExpenseAmount] = useState('')
+  const [addExpenseDescription, setAddExpenseDescription] = useState('')
+  const [addExpenseDate, setAddExpenseDate] = useState(new Date().toISOString().split('T')[0])
+  const [addExpenseSubmitting, setAddExpenseSubmitting] = useState(false)
+  const currentUser = useAuthStore(s => s.user)
+  const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN'
 
   const loadTrip = useCallback(async () => {
     if (!id) return
@@ -246,6 +257,30 @@ export default function TripDetail() {
     }
   }
 
+  const handleAddExpense = async () => {
+    if (!trip || !addExpenseAmount || !addExpenseDescription) return
+    setAddExpenseSubmitting(true)
+    try {
+      await expenseService.createExpense({
+        category: addExpenseCategory,
+        amount: parseFloat(addExpenseAmount),
+        description: addExpenseDescription,
+        dateIncurred: addExpenseDate,
+        tripId: trip.id,
+      })
+      toast.success('Expense added')
+      setAddExpenseOpen(false)
+      setAddExpenseAmount('')
+      setAddExpenseDescription('')
+      loadTrip()
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Could not add expense')
+    } finally {
+      setAddExpenseSubmitting(false)
+    }
+  }
+
   if (loading || !trip) {
     return (
       <div className="p-6 space-y-6">
@@ -302,7 +337,7 @@ export default function TripDetail() {
       </div>
 
       <div className="p-6 space-y-6 overflow-auto">
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <MetricCard
             icon={Truck}
             iconColor="bg-brand-green"
@@ -325,6 +360,12 @@ export default function TripDetail() {
             label="Net Amount"
             value={`Rs. ${trip.netAmount.toLocaleString()}`}
           />
+          <MetricCard
+            icon={DollarSign}
+            iconColor="bg-orange-500"
+            label="Total Expenses"
+            value={`Rs. ${trip.totalExpenses.toLocaleString()}`}
+          />
         </div>
 
         {trip.notes && (
@@ -336,19 +377,55 @@ export default function TripDetail() {
         )}
 
         <Card>
-          <CardHeader>
-            <CardTitle>Expenses</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Expenses ({trip.expenses.length})</CardTitle>
+            {trip.status === 'IN_PROGRESS' && isAdmin && (
+              <Button size="sm" onClick={() => setAddExpenseOpen(true)}>
+                <Plus className="h-4 w-4" />
+                Add Expense
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-              <div><span className="text-muted-foreground">Petrol:</span> <span className="font-medium">Rs. {trip.petrolCost.toLocaleString()}</span></div>
-              <div><span className="text-muted-foreground">Parking:</span> <span className="font-medium">Rs. {trip.parkingCost.toLocaleString()}</span></div>
-              <div><span className="text-muted-foreground">Toll:</span> <span className="font-medium">Rs. {trip.tollCost.toLocaleString()}</span></div>
-              <div><span className="text-muted-foreground">Travel:</span> <span className="font-medium">Rs. {trip.travelCost.toLocaleString()}</span></div>
-              <div><span className="text-muted-foreground">Maintenance:</span> <span className="font-medium">Rs. {trip.maintenanceCost.toLocaleString()}</span></div>
-              <div><span className="text-muted-foreground">Other:</span> <span className="font-medium">Rs. {trip.otherCost.toLocaleString()}</span></div>
-              <div className="col-span-2 border-t pt-2"><span className="text-muted-foreground">Total:</span> <span className="font-medium">Rs. {trip.totalExpenses.toLocaleString()}</span></div>
-            </div>
+            {trip.expenses.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No expenses recorded</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <tbody>
+                  {trip.expenses.map(expense => (
+                    <TableRow key={expense.id}>
+                      <TableCell>
+                        <Badge variant="neutral">
+                          {EXPENSE_CATEGORY_LABELS[expense.category as ExpenseCategory] || expense.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{expense.description || '—'}</TableCell>
+                      <TableCell>{expense.dateIncurred || expense.createdAt?.split('T')[0]}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            expense.status === 'APPROVED' ? 'success' :
+                            expense.status === 'REJECTED' ? 'error' : 'warning'
+                          }
+                        >
+                          {expense.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">Rs. {expense.amount.toLocaleString()}</TableCell>
+                    </TableRow>
+                  ))}
+                </tbody>
+              </Table>
+            )}
           </CardContent>
         </Card>
 
@@ -447,6 +524,63 @@ export default function TripDetail() {
             <Button variant="outline" onClick={() => setAssignOpen(false)}>Cancel</Button>
             <Button onClick={handleAssignOrders} disabled={selectedOrderIds.size === 0 || submitting}>
               {submitting ? 'Assigning...' : `Assign ${selectedOrderIds.size} Orders`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addExpenseOpen} onOpenChange={setAddExpenseOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Expense</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Select value={addExpenseCategory} onValueChange={v => setAddExpenseCategory(v as ExpenseCategory)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {EXPENSE_CATEGORIES.map(cat => (
+                    <SelectItem key={cat} value={cat}>{EXPENSE_CATEGORY_LABELS[cat]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Amount (Rs.)</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={addExpenseAmount}
+                onChange={e => setAddExpenseAmount(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input
+                value={addExpenseDescription}
+                onChange={e => setAddExpenseDescription(e.target.value)}
+                placeholder="e.g. Fuel for delivery run"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={addExpenseDate}
+                onChange={e => setAddExpenseDate(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddExpenseOpen(false)}>Cancel</Button>
+            <Button
+              onClick={handleAddExpense}
+              disabled={!addExpenseAmount || parseFloat(addExpenseAmount) <= 0 || !addExpenseDescription || addExpenseSubmitting}
+            >
+              {addExpenseSubmitting ? 'Adding...' : 'Add Expense'}
             </Button>
           </DialogFooter>
         </DialogContent>

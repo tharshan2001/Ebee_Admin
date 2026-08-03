@@ -28,6 +28,7 @@ const Calendar = lazy(() => import('./pages/Calendar'))
 const ProductList = lazy(() => import('./pages/ProductList'))
 const ProductForm = lazy(() => import('./pages/ProductForm'))
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'))
+const ProductStockHistory = lazy(() => import('./pages/ProductStockHistory'))
 const Categories = lazy(() => import('./pages/Categories'))
 const Messaging = lazy(() => import('./pages/Messaging'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
@@ -229,6 +230,7 @@ function App() {
               <Route path="/calendar" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Calendar /></RoleGuard>} />
               <Route path="/settings" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Settings /></RoleGuard>} />
               <Route path="/products/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductDetailPage /></RoleGuard>} />
+              <Route path="/products/:id/stock-history" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductStockHistory /></RoleGuard>} />
               <Route path="/products/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductForm /></RoleGuard>} />
               <Route path="/products/:productId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductForm /></RoleGuard>} />
               <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />

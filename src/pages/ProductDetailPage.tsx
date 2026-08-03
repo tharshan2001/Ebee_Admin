@@ -140,7 +140,7 @@ export default function ProductDetailPage() {
 
     setStockLoading(true)
     Promise.all([
-      productService.getStockHistory(id, 0, STOCK_PAGE_SIZE),
+      productService.getStockHistory(id, historyPage, STOCK_PAGE_SIZE),
       productService.getInventoryLayers(id, 0, STOCK_PAGE_SIZE),
     ])
       .then(([historyRes, layersRes]) => {
@@ -154,7 +154,7 @@ export default function ProductDetailPage() {
         setStockLayers([])
       })
       .finally(() => setStockLoading(false))
-  }, [id, product?.inventory])
+  }, [id, product?.inventory, historyPage])
 
   if (loading) {
     return (
@@ -225,8 +225,8 @@ export default function ProductDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 min-h-0">
           <div className="lg:col-span-8 flex flex-col gap-3 min-h-0">
-            <div className="grid grid-cols-2 gap-3 flex-1">
-              <div className="bg-card border border-border rounded-xl overflow-hidden flex items-center justify-center">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-card border border-border rounded-xl overflow-hidden flex items-center justify-center h-32">
                 {product.imageUrls.length > 0 ? (
                   <ProductImageCarousel images={product.imageUrls} productName={product.name} />
                 ) : (
@@ -260,12 +260,12 @@ export default function ProductDetailPage() {
               </Card>
             </div>
 
-            <Card className="border border-border overflow-hidden flex-1">
+            <Card className="border border-border overflow-hidden">
               <CardContent className="p-0">
                 <div className="p-2 border-b border-border">
                   <h3 className="text-xs font-semibold text-foreground">Cost Layers</h3>
                 </div>
-                <div className="overflow-y-auto max-h-[120px]">
+                <div className="max-h-[100px] overflow-y-auto">
                   {stockLoading ? (
                     <div className="p-2 space-y-1">
                       {[1, 2].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
@@ -332,29 +332,33 @@ export default function ProductDetailPage() {
             </Card>
 
             <Card className="border border-border flex-1 min-h-0">
-              <CardContent className="p-3">
+              <CardContent className="p-3 flex flex-col h-full">
                 <div className="flex items-center justify-between mb-2 pb-2 border-b border-border">
                   <h3 className="text-xs font-semibold text-foreground">Activity</h3>
-                  <span className="text-[10px] text-muted-foreground">Last 30 Days</span>
+                  <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="text-[10px] text-primary hover:text-primary/80 transition-colors">
+                    View History
+                  </button>
                 </div>
-                <div className="overflow-y-auto max-h-[180px]">
+                <div className="flex-1">
                   {stockLoading ? (
                     <div className="space-y-2">
-                      {[1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <Skeleton key={i} className="h-6 w-full" />)}
                     </div>
                   ) : stockHistory.length === 0 ? (
-                    <div className="text-center py-4">
-                      <Package size={16} className="mx-auto text-muted-foreground/20 mb-1" />
-                      <p className="text-xs text-muted-foreground">No activity</p>
+                    <div className="flex-1 flex items-center justify-center">
+                      <div className="text-center">
+                        <Package size={20} className="mx-auto text-muted-foreground/20 mb-1" />
+                        <p className="text-xs text-muted-foreground">No activity</p>
+                      </div>
                     </div>
                   ) : (
-                    <div className="space-y-2">
-                      {stockHistory.slice(0, 4).map((movement) => {
+                    <div className="space-y-1">
+                      {stockHistory.slice(0, 10).map((movement) => {
                         const isIn = movement.quantityChange > 0
                         return (
-                          <div key={movement.id} className="flex items-center gap-2">
-                            <div className={cn('w-5 h-5 rounded-full flex items-center justify-center shrink-0', isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
-                              {isIn ? <ArrowUpRight size={10} /> : <ArrowDownRight size={10} />}
+                          <div key={movement.id} className="flex items-center gap-2 py-0.5">
+                            <div className={cn('w-4 h-4 rounded-full flex items-center justify-center shrink-0', isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
+                              {isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />}
                             </div>
                             <div className="flex-1 min-w-0 flex justify-between items-center">
                               <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>

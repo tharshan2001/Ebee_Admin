@@ -82,8 +82,14 @@ export default function Trips() {
   }, [])
 
   const filteredTrips = trips.filter(trip =>
-    !search || trip.name.toLowerCase().includes(search.toLowerCase()) || trip.driverName?.toLowerCase().includes(search.toLowerCase())
+    !search || trip.name.toLowerCase().includes(search.toLowerCase()) || getDriverName(trip.driverId)?.toLowerCase().includes(search.toLowerCase())
   )
+
+  function getDriverName(driverId: string | null) {
+    if (!driverId) return null
+    const driver = drivers.find(d => d.id === driverId)
+    return driver ? `${driver.firstName} ${driver.lastName}` : null
+  }
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -248,7 +254,7 @@ export default function Trips() {
                       <p className="text-sm font-medium text-foreground truncate cursor-pointer" onClick={() => viewTrip(trip)}>{trip.name}</p>
                     </TableCell>
                     <TableCell className="px-4 py-3">
-                      <p className="text-sm text-muted-foreground">{trip.driverName || 'No driver'}</p>
+                      <p className="text-sm text-muted-foreground">{getDriverName(trip.driverId) || 'No driver'}</p>
                     </TableCell>
                     <TableCell className="px-4 py-3">
                       <p className="text-sm text-muted-foreground">{trip.orderCount}</p>

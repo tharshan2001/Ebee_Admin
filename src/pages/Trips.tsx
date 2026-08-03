@@ -350,17 +350,13 @@ export default function Trips() {
             <div className="space-y-1.5">
               <Label htmlFor="driver">Driver *</Label>
               <Select value={formData.driverId} onValueChange={v => setFormData(p => ({ ...p, driverId: v }))}>
-                <SelectTrigger id="driver">
-                  {formData.driverId
-                    ? (() => {
-                        const driver = drivers.find(d => d.id === formData.driverId)
-                        return driver ? `${driver.firstName} ${driver.lastName}` : formData.driverId
-                      })()
-                    : <SelectValue placeholder="Select driver" />
-                  }
+                <SelectTrigger id="driver" className="w-full">
+                  <SelectValue placeholder="Select driver" />
                 </SelectTrigger>
                 <SelectContent>
-                  {drivers.map(d => (
+                  {drivers.length === 0 ? (
+                    <SelectItem value="" disabled>No drivers available</SelectItem>
+                  ) : drivers.map(d => (
                     <SelectItem key={d.id} value={d.id}>
                       {d.firstName} {d.lastName}
                     </SelectItem>

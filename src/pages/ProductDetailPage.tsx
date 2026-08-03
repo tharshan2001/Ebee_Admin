@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse, formatDiscount } from '../services/productService'
+import { motion, type Variants, type Transition } from 'motion/react'
 
 type StockMovementType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'RESERVE' | 'RELEASE'
 
@@ -49,6 +50,33 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
 }
 
 const DECREMENTING_MOVEMENT_TYPES = new Set(['OUT', 'RETURN', 'DAMAGE'])
+
+const TAB_BUTTON_MOTION_CONFIG = {
+  initial: 'rest',
+  whileHover: 'hover',
+  whileTap: 'tap',
+  variants: {
+    rest: { maxWidth: '48px' },
+    hover: {
+      maxWidth: '140px',
+      transition: { type: 'spring', stiffness: 200, damping: 35, delay: 0.15 },
+    },
+    tap: { scale: 0.95 },
+  },
+  transition: { type: 'spring', stiffness: 250, damping: 25 },
+} as const
+
+const TAB_LABEL_VARIANTS: Variants = {
+  rest: { opacity: 0, x: 4 },
+  hover: { opacity: 1, x: 0, visibility: 'visible' },
+  tap: { opacity: 1, x: 0, visibility: 'visible' },
+}
+
+const TAB_LABEL_TRANSITION: Transition = {
+  type: 'spring',
+  stiffness: 200,
+  damping: 25,
+}
 
 interface TabConfig {
   key: string
@@ -299,165 +327,163 @@ export default function ProductDetailPage() {
 
         <hr className="border-border/50 my-4" />
 
-        <div className="flex gap-4 flex-1 min-h-0">
-          {/* Tab Content */}
-          <div className="flex-1 min-h-0 flex flex-col min-w-0">
-
-        {/* Pricing & Discount */}
-        {activeTab === 'pricing' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[160px_1fr] gap-x-6 gap-y-3 px-1 py-1">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Pricing</dt>
-              <dt className="text-sm text-muted-foreground">Cost Price</dt>
-              <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.costPrice)}</dd>
-              <dt className="text-sm text-muted-foreground">Base Price</dt>
-              <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.price)}</dd>
-              <hr className="col-span-2 border-border/40" />
-              <dt className="text-sm text-muted-foreground">Discount</dt>
-              <dd className="text-sm text-foreground font-medium">{product.discountValue != null && product.discountType != null ? formatDiscount(product.discountType, product.discountValue) : <span className="text-muted-foreground/40">—</span>}</dd>
-              <dt className="text-sm text-muted-foreground">Max Discount</dt>
-              <dd className="text-sm text-foreground font-medium">{product.maxDiscountValue != null && product.maxDiscountType != null ? formatDiscount(product.maxDiscountType, product.maxDiscountValue) : <span className="text-muted-foreground/40">—</span>}</dd>
-              <hr className="col-span-2 border-border/40" />
-              <dt className="text-sm text-muted-foreground">Effective Price</dt>
-              <dd className="text-sm text-foreground font-bold tabular-nums">{currency(product.effectivePrice ?? product.price)}</dd>
-            </dl>
-          </div>
-        )}
-
-        {/* Cost Layers (FIFO) */}
-        {activeTab === 'cost-layers' && (
-          <div className="flex-1 min-h-0 flex flex-col">
-            <div className="flex-1 overflow-y-auto">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Cost Layers</p>
-              {stockLoading ? (
-                <div className="space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-6 w-full" />)}</div>
-              ) : stockLayers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No cost layers yet</p>
-              ) : (
-                <div className="border border-border/60 rounded-xl overflow-hidden">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="text-muted-foreground border-b border-border/60">
-                        <th className="text-left py-2.5 px-4 font-medium">#</th>
-                        <th className="text-right py-2.5 px-4 font-medium">Qty</th>
-                        <th className="text-right py-2.5 px-4 font-medium">Remaining</th>
-                        <th className="text-right py-2.5 px-4 font-medium">Unit Cost</th>
-                        <th className="text-right py-2.5 px-4 font-medium">Total</th>
-                        <th className="text-right py-2.5 px-4 font-medium">Received</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {stockLayers.map((layer, i) => (
-                        <tr key={layer.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
-                          <td className="py-2 px-4 text-muted-foreground">{i + 1}</td>
-                          <td className="text-right py-2 px-4 tabular-nums">{layer.quantity}</td>
-                          <td className="text-right py-2 px-4 tabular-nums font-medium">{layer.remainingQuantity}</td>
-                          <td className="text-right py-2 px-4 tabular-nums">{currency(layer.unitCost)}</td>
-                          <td className="text-right py-2 px-4 tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</td>
-                          <td className="text-right py-2 px-4 tabular-nums text-muted-foreground">{formatDate(layer.receivedAt)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-            {layersTotalPages > 0 && (
-              <PaginationBar page={layersPage} totalPages={layersTotalPages} onPageChange={setLayersPage} />
-            )}
-          </div>
-        )}
-
-        {/* Stock History */}
-        {activeTab === 'stock-history' && (
-          <div className="flex-1 min-h-0 flex flex-col">
-            <div className="flex-1 overflow-y-auto">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3 sticky top-0 z-10">Stock History</p>
-              {inv && (
-                <div className="grid grid-cols-4 gap-2 pb-4 sticky top-5 z-10">
-                  {[
-                    { label: 'Total', value: inv.quantity, color: 'text-foreground' },
-                    { label: 'Available', value: inv.availableQuantity, color: 'text-emerald-600' },
-                    { label: 'Reserved', value: inv.reservedQuantity, color: 'text-amber-600' },
-                  ].map((item) => (
-                    <div key={item.label} className="border border-border/60 rounded-lg p-3 text-center bg-background">
-                      <p className={cn('text-xl font-bold tabular-nums', item.color)}>{item.value}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wide">{item.label}</p>
-                    </div>
-                  ))}
-                  <div className={cn('border rounded-lg p-3 text-center bg-background', inv.isLowStock ? 'border-destructive/30 bg-destructive/5' : 'border-border/60')}>
-                    <p className={cn('text-xl font-bold', inv.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
-                      {inv.isLowStock ? 'Low' : 'OK'}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wide">Status</p>
-                  </div>
-                </div>
-              )}
-              {stockLoading ? (
-                <div className="space-y-2">{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}</div>
-              ) : stockHistory.length === 0 ? (
-                <div className="text-center py-16">
-                  <Package className="size-8 text-muted-foreground/20 mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">No stock history yet</p>
-                </div>
-              ) : (
-                <div className="border border-border/60 rounded-xl overflow-hidden">
-                  <table className="w-full">
-                    <tbody className="[&_tr:last-child]:border-0">
-                      {stockHistory.map((movement) => {
-                        const isIn = movement.quantityChange > 0
-                        const typeLabel = STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType
-                        return (
-                          <tr key={movement.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
-                            <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap w-[110px]">
-                              {formatDate(movement.createdAt)}
-                            </td>
-                            <td className={cn('px-4 py-3 text-sm font-semibold tabular-nums text-right', isIn ? 'text-emerald-600' : 'text-destructive')}>
-                              {isIn ? '+' : ''}{movement.quantityChange}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded-md', isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
-                                {typeLabel}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-sm text-foreground truncate">
-                              {movement.createdByName || <span className="text-muted-foreground/30">—</span>}
-                            </td>
-                            <td className="px-4 py-3 text-sm text-muted-foreground truncate max-w-[200px]">
-                              {movement.notes || <span className="text-muted-foreground/30">—</span>}
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-            {historyTotalPages > 0 && (
-              <PaginationBar page={historyPage} totalPages={historyTotalPages} onPageChange={setHistoryPage} />
-            )}
-          </div>
-        )}
-
-        </div>
-
-          {/* Vertical Tabs */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="shrink-0">
-            <TabsList variant="default" className="flex-col h-auto bg-transparent gap-0.5 p-0.5 w-10">
+        {/* Icon-only tabs */}
+        <div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList variant="default" className="h-auto bg-transparent p-0 gap-0 w-full">
               {tabs.map(tab => {
                 const Icon = tab.icon
                 return (
-                  <TabsTrigger key={tab.key} value={tab.key} className="justify-center py-2 px-2 w-full data-[active]:bg-background data-[active]:text-foreground rounded-lg">
-                    {Icon && <Icon size={18} strokeWidth={1.75} />}
+                  <TabsTrigger key={tab.key} value={tab.key} className="flex-1 flex items-center justify-center py-2 rounded-lg transition-colors data-[state=active]:text-brand-green-deep data-[state=active]:bg-brand-green/10 text-muted-foreground hover:text-foreground hover:bg-muted/50">
+                    {Icon && <Icon size={22} />}
                   </TabsTrigger>
                 )
               })}
             </TabsList>
           </Tabs>
-
         </div>
-      </div>
+
+        {/* Tab Content */}
+        <div className="flex-1 min-h-0 flex flex-col min-w-0">
+
+          {/* Pricing & Discount */}
+          {activeTab === 'pricing' && (
+            <div className="flex-1 overflow-y-auto pb-4">
+              <dl className="grid grid-cols-[160px_1fr] gap-x-6 gap-y-3 px-1 py-1">
+                <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1">Pricing</dt>
+                <dt className="text-sm text-muted-foreground">Cost Price</dt>
+                <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.costPrice)}</dd>
+                <dt className="text-sm text-muted-foreground">Base Price</dt>
+                <dd className="text-sm text-foreground font-medium tabular-nums">{currency(product.price)}</dd>
+                <hr className="col-span-2 border-border/40" />
+                <dt className="text-sm text-muted-foreground">Discount</dt>
+                <dd className="text-sm text-foreground font-medium">{product.discountValue != null && product.discountType != null ? formatDiscount(product.discountType, product.discountValue) : <span className="text-muted-foreground/40">—</span>}</dd>
+                <dt className="text-sm text-muted-foreground">Max Discount</dt>
+                <dd className="text-sm text-foreground font-medium">{product.maxDiscountValue != null && product.maxDiscountType != null ? formatDiscount(product.maxDiscountType, product.maxDiscountValue) : <span className="text-muted-foreground/40">—</span>}</dd>
+                <hr className="col-span-2 border-border/40" />
+                <dt className="text-sm text-muted-foreground">Effective Price</dt>
+                <dd className="text-sm text-foreground font-bold tabular-nums">{currency(product.effectivePrice ?? product.price)}</dd>
+              </dl>
+            </div>
+          )}
+
+          {/* Cost Layers (FIFO) */}
+          {activeTab === 'cost-layers' && (
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="flex-1 overflow-y-auto">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3">Cost Layers</p>
+                {stockLoading ? (
+                  <div className="space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-6 w-full" />)}</div>
+                ) : stockLayers.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No cost layers yet</p>
+                ) : (
+                  <div className="border border-border/60 rounded-xl overflow-hidden">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-muted-foreground border-b border-border/60">
+                          <th className="text-left py-2.5 px-4 font-medium">#</th>
+                          <th className="text-right py-2.5 px-4 font-medium">Qty</th>
+                          <th className="text-right py-2.5 px-4 font-medium">Remaining</th>
+                          <th className="text-right py-2.5 px-4 font-medium">Unit Cost</th>
+                          <th className="text-right py-2.5 px-4 font-medium">Total</th>
+                          <th className="text-right py-2.5 px-4 font-medium">Received</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stockLayers.map((layer, i) => (
+                          <tr key={layer.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
+                            <td className="py-2 px-4 text-muted-foreground">{i + 1}</td>
+                            <td className="text-right py-2 px-4 tabular-nums">{layer.quantity}</td>
+                            <td className="text-right py-2 px-4 tabular-nums font-medium">{layer.remainingQuantity}</td>
+                            <td className="text-right py-2 px-4 tabular-nums">{currency(layer.unitCost)}</td>
+                            <td className="text-right py-2 px-4 tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</td>
+                            <td className="text-right py-2 px-4 tabular-nums text-muted-foreground">{formatDate(layer.receivedAt)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+              {layersTotalPages > 0 && (
+                <PaginationBar page={layersPage} totalPages={layersTotalPages} onPageChange={setLayersPage} />
+              )}
+            </div>
+          )}
+
+          {/* Stock History */}
+          {activeTab === 'stock-history' && (
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="flex-1 overflow-y-auto">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pb-3 sticky top-0 z-10">Stock History</p>
+                {inv && (
+                  <div className="grid grid-cols-4 gap-2 pb-4 sticky top-5 z-10">
+                    {[
+                      { label: 'Total', value: inv.quantity, color: 'text-foreground' },
+                      { label: 'Available', value: inv.availableQuantity, color: 'text-emerald-600' },
+                      { label: 'Reserved', value: inv.reservedQuantity, color: 'text-amber-600' },
+                    ].map((item) => (
+                      <div key={item.label} className="border border-border/60 rounded-lg p-3 text-center bg-background">
+                        <p className={cn('text-xl font-bold tabular-nums', item.color)}>{item.value}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wide">{item.label}</p>
+                      </div>
+                    ))}
+                    <div className={cn('border rounded-lg p-3 text-center bg-background', inv.isLowStock ? 'border-destructive/30 bg-destructive/5' : 'border-border/60')}>
+                      <p className={cn('text-xl font-bold', inv.isLowStock ? 'text-destructive' : 'text-muted-foreground')}>
+                        {inv.isLowStock ? 'Low' : 'OK'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wide">Status</p>
+                    </div>
+                  </div>
+                )}
+                {stockLoading ? (
+                  <div className="space-y-2">{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}</div>
+                ) : stockHistory.length === 0 ? (
+                  <div className="text-center py-16">
+                    <Package className="size-8 text-muted-foreground/20 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No stock history yet</p>
+                  </div>
+                ) : (
+                  <div className="border border-border/60 rounded-xl overflow-hidden">
+                    <table className="w-full">
+                      <tbody className="[&_tr:last-child]:border-0">
+                        {stockHistory.map((movement) => {
+                          const isIn = movement.quantityChange > 0
+                          const typeLabel = STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType
+                          return (
+                            <tr key={movement.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20">
+                              <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap w-[110px]">
+                                {formatDate(movement.createdAt)}
+                              </td>
+                              <td className={cn('px-4 py-3 text-sm font-semibold tabular-nums text-right', isIn ? 'text-emerald-600' : 'text-destructive')}>
+                                {isIn ? '+' : ''}{movement.quantityChange}
+                              </td>
+                              <td className="px-4 py-3">
+                                <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded-md', isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
+                                  {typeLabel}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-sm text-foreground truncate">
+                                {movement.createdByName || <span className="text-muted-foreground/30">—</span>}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-muted-foreground truncate max-w-[200px]">
+                                {movement.notes || <span className="text-muted-foreground/30">—</span>}
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+              {historyTotalPages > 0 && (
+                <PaginationBar page={historyPage} totalPages={historyTotalPages} onPageChange={setHistoryPage} />
+              )}
+            </div>
+          )}
+        </div>
+        </div>
 
       {/* Stock adjustment modal */}
       <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) closeStockModal() }}>

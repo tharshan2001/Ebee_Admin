@@ -85,7 +85,8 @@ export default function Trips() {
     !search || trip.name.toLowerCase().includes(search.toLowerCase()) || getDriverName(trip.driverId)?.toLowerCase().includes(search.toLowerCase())
   )
 
-  function getDriverName(driverId: string | null) {
+  function getDriverName(driverId: string | null, fallbackName?: string | null) {
+    if (fallbackName) return fallbackName
     if (!driverId) return null
     const driver = drivers.find(d => d.id === driverId)
     return driver ? `${driver.firstName} ${driver.lastName}` : null
@@ -254,7 +255,7 @@ export default function Trips() {
                       <p className="text-sm font-medium text-foreground truncate cursor-pointer" onClick={() => viewTrip(trip)}>{trip.name}</p>
                     </TableCell>
                     <TableCell className="px-4 py-3">
-                      <p className="text-sm text-muted-foreground">{getDriverName(trip.driverId) || 'No driver'}</p>
+                      <p className="text-sm text-muted-foreground">{getDriverName(trip.driverId, trip.driverName) || 'No driver'}</p>
                     </TableCell>
                     <TableCell className="px-4 py-3">
                       <p className="text-sm text-muted-foreground">{trip.orderCount}</p>

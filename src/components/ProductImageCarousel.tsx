@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 type ProductImageCarouselProps = {
   images: string[];
   productName: string;
+  onIndexChange?: (index: number) => void;
+  selectedIndex?: number;
 };
 
 type EmblaControls = {
@@ -80,7 +82,7 @@ const useEmblaControls = (emblaApi: any): EmblaControls => {
   };
 };
 
-function ProductImageCarousel({ images, productName }: ProductImageCarouselProps) {
+function ProductImageCarousel({ images, productName, onIndexChange, selectedIndex: externalSelectedIndex }: ProductImageCarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const {
     selectedIndex,
@@ -92,14 +94,26 @@ function ProductImageCarousel({ images, productName }: ProductImageCarouselProps
     onNext,
   } = useEmblaControls(emblaApi);
 
+  React.useEffect(() => {
+    if (onIndexChange && selectedIndex !== undefined) {
+      onIndexChange(selectedIndex);
+    }
+  }, [selectedIndex, onIndexChange]);
+
+  React.useEffect(() => {
+    if (emblaApi && externalSelectedIndex !== undefined && externalSelectedIndex !== selectedIndex) {
+      emblaApi.scrollTo(externalSelectedIndex);
+    }
+  }, [externalSelectedIndex, emblaApi, selectedIndex]);
+
   if (images.length === 0) {
     return null;
   }
 
   return (
-    <div className="relative w-full">
-      <div className="overflow-hidden rounded-xl" ref={emblaRef}>
-        <div className="flex touch-pan-y touch-pinch-zoom">
+    <div className="relative w-full h-full">
+      <div className="overflow-hidden rounded-xl h-full" ref={emblaRef}>
+        <div className="flex touch-pan-y touch-pinch-zoom h-full">
           {images.map((url, index) => {
             const isActive = index === selectedIndex;
 
@@ -131,7 +145,7 @@ function ProductImageCarousel({ images, productName }: ProductImageCarouselProps
         </div>
       </div>
 
-      {images.length > 1 && (
+      {images.length > 1 && !onIndexChange && (
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
           <Button
             variant="ghost"

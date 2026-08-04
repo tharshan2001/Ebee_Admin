@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse, formatDiscount } from '../services/productService'
 import { ProductImageCarousel } from '@/components/ProductImageCarousel'
+import { ProductThumbnailStrip } from '@/components/ProductThumbnailStrip'
 
 type StockMovementType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'RESERVE' | 'RELEASE'
 
@@ -70,6 +71,7 @@ export default function ProductDetailPage() {
   const [historyPage, setHistoryPage] = useState(0)
   const [historyTotalPages, setHistoryTotalPages] = useState(0)
   const [stockLoading, setStockLoading] = useState(false)
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0)
 
   const [showStockModal, setShowStockModal] = useState(false)
   const [stockAdjust, setStockAdjust] = useState(EMPTY_STOCK_ADJUST)
@@ -250,17 +252,34 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
-          <div className="lg:col-span-8 flex flex-col gap-4 min-h-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 flex flex-col gap-3">
             <div className="flex gap-4 items-start shrink-0">
-              <div className="rounded-xl overflow-hidden aspect-square bg-gray-100 flex-1 shrink-0 border border-border/60">
-                {product.imageUrls.length > 0 ? (
-                  <div className="w-full h-full">
-                    <ProductImageCarousel images={product.imageUrls} productName={product.name} />
-                  </div>
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Package size={48} strokeWidth={1.5} className="text-muted-foreground/30" />
+              <div className="rounded-xl overflow-hidden bg-gray-100 flex-1 shrink-0 border border-border/60 flex flex-col">
+                <div className="flex-1 min-h-0">
+                  {product.imageUrls.length > 0 ? (
+                    <div className="w-full h-full">
+                      <ProductImageCarousel
+                        images={product.imageUrls}
+                        productName={product.name}
+                        onIndexChange={setSelectedImageIndex}
+                        selectedIndex={selectedImageIndex}
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Package size={48} strokeWidth={1.5} className="text-muted-foreground/30" />
+                    </div>
+                  )}
+                </div>
+                {product.imageUrls.length > 1 && (
+                  <div className="px-2 py-2 border-t border-border/60">
+                    <ProductThumbnailStrip
+                      images={product.imageUrls}
+                      selectedIndex={selectedImageIndex}
+                      onSelect={setSelectedImageIndex}
+                      productName={product.name}
+                    />
                   </div>
                 )}
               </div>

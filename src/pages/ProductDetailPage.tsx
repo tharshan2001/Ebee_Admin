@@ -184,20 +184,8 @@ export default function ProductDetailPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm font-semibold text-foreground tracking-tight truncate">{product.name}</h1>
-              <Badge
-                variant="outline"
-                className={cn(
-                  'text-[10px] px-2 py-0.5 font-medium flex items-center gap-1 shrink-0',
-                  product.isActive ? 'border-brand-green/30 text-brand-green-deep bg-brand-green/10' : 'border-destructive/30 text-destructive'
-                )}
-              >
-                <span className={cn('w-1.5 h-1.5 rounded-full', product.isActive ? 'bg-brand-green-deep' : 'bg-destructive')} />
-                {product.isActive ? 'Active' : 'Inactive'}
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">Item Code: {product.itemCode}</p>
+            <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{product.name}</h1>
+            <p className="text-xs font-medium cursor-pointer hover:text-foreground transition-colors" onClick={() => { navigator.clipboard.writeText(product.itemCode); toast.success('Item code copied'); }}><span className="text-muted-foreground">Item Code: </span><span className="text-foreground">{product.itemCode}</span></p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -255,7 +243,17 @@ export default function ProductDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-8 flex flex-col gap-3">
             <div className="flex gap-4 items-stretch">
-              <div className="rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-border/60 flex flex-col" style={{ width: '420px' }}>
+              <div className="rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-border/60 flex flex-col relative" style={{ width: '420px' }}>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'absolute top-2 left-2 z-10 text-[10px] px-2 py-0.5 font-medium flex items-center gap-1 bg-white/80 backdrop-blur-sm border-black/20',
+                    product.isActive ? 'text-brand-green-deep' : 'text-destructive'
+                  )}
+                >
+                  <span className={cn('w-1.5 h-1.5 rounded-full', product.isActive ? 'bg-brand-green-deep' : 'bg-destructive')} />
+                  {product.isActive ? 'Active' : 'Inactive'}
+                </Badge>
                 <div className="flex-1 min-h-0">
                   {product.imageUrls.length > 0 ? (
                     <div className="w-full h-full">

@@ -29,6 +29,7 @@ export default function ProductForm() {
     category: '',
     price: '',
     description: '',
+    tags: '',
     discountType: '',
     discountValue: '',
     maxDiscountType: '',
@@ -55,6 +56,7 @@ export default function ProductForm() {
         category: prod.category,
         price: prod.price > 0 ? prod.price.toString() : '',
         description: prod.description || '',
+        tags: prod.tags || '',
         discountType: prod.discountType || '',
         discountValue: prod.discountValue != null ? prod.discountValue.toString() : '',
         maxDiscountType: prod.maxDiscountType || '',
@@ -79,6 +81,7 @@ export default function ProductForm() {
       const itemCode = formData.itemCode.trim()
       const category = formData.category.trim()
       const description = formData.description.trim()
+      const tags = formData.tags.trim() || null
       const price = formData.price ? parseFloat(formData.price) : undefined
       const discountType = formData.discountType || null
       const discountValue = formData.discountValue ? parseFloat(formData.discountValue) : null
@@ -87,7 +90,7 @@ export default function ProductForm() {
 
       if (isEdit && productId) {
         const updateData: UpdateProductRequest = {
-          name, itemCode, category, description, price,
+          name, itemCode, category, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
           maxDiscountType: maxDiscountType || null,
@@ -100,7 +103,7 @@ export default function ProductForm() {
         toast.success('Product updated')
       } else {
         await productService.createProduct({
-          name, itemCode, category, description, price,
+          name, itemCode, category, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
           maxDiscountType: maxDiscountType || null,
@@ -315,6 +318,15 @@ export default function ProductForm() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
             </div>
             <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={2} placeholder="Product description..." className="text-sm" />
+          </section>
+
+          {/* Tags */}
+          <section className="bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <FileText className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Tags</span>
+            </div>
+            <Input value={formData.tags} onChange={(e) => setFormData({ ...formData, tags: e.target.value })} placeholder="e.g. electronics, sale, new arrival (comma separated)" className="text-sm" />
           </section>
 
           {/* Images */}

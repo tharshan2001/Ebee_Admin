@@ -178,7 +178,7 @@ export default function ProductDetailPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Top bar */}
-      <div className="flex items-center justify-between shrink-0 mb-2">
+      <div className="flex items-center justify-between shrink-0 mb-4">
         <div className="flex items-start gap-3 min-w-0">
           <button onClick={() => navigate('/products')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to products">
             <ChevronRightIcon size={16} className="rotate-180" />
@@ -198,8 +198,8 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-2 bg-card border border-border rounded-xl p-4">
+      <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-hidden">
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4">
           <div className="flex flex-col border-r border-border pr-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Eff. Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
@@ -240,9 +240,9 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-8 flex flex-col gap-3">
-            <div className="flex gap-4 items-stretch">
+            <div className="flex gap-5 items-stretch">
               <div className="rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-border/60 flex flex-col relative" style={{ width: '420px' }}>
                 <Badge
                   variant="outline"
@@ -284,10 +284,10 @@ export default function ProductDetailPage() {
 
               <Card className="flex-1 border border-border overflow-hidden">
                 <CardContent className="p-0 h-full flex flex-col">
-                  <div className="px-4 py-2.5 border-b border-border shrink-0">
+                  <div className="px-4 py-3 border-b border-border shrink-0">
                     <h3 className="text-xs font-semibold text-foreground">Details</h3>
                   </div>
-                  <div className="p-4 space-y-4 flex-1">
+                  <div className="p-4 space-y-5 flex-1">
                     <div>
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Category</p>
                       <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground/40">—</span>}</p>
@@ -343,7 +343,7 @@ export default function ProductDetailPage() {
           <div className="lg:col-span-4 self-start">
             <Card className="border border-border">
               <CardContent className="p-4">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between mb-5">
                   <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                     <BarChart3 size={14} className="text-muted-foreground" />
                     Stock Dashboard
@@ -364,7 +364,7 @@ export default function ProductDetailPage() {
                   <div className="bg-brand-green-deep h-full" style={{ width: `${inv?.quantity ? (inv.availableQuantity / inv.quantity) * 100 : 0}%` }} />
                   <div className="bg-muted-foreground/50 h-full" style={{ width: `${inv?.quantity ? (inv.reservedQuantity / inv.quantity) * 100 : 0}%` }} />
                 </div>
-                <div className="grid grid-cols-2 gap-4 text-xs mb-4">
+                <div className="grid grid-cols-2 gap-4 text-xs mb-5">
                   <div className="space-y-1">
                     <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-brand-green-deep inline-block" />
@@ -422,7 +422,7 @@ export default function ProductDetailPage() {
                     </div>
                   )}
                 </div>
-                <div className="flex justify-end pt-2 mt-2 border-t border-border">
+                <div className="flex justify-end pt-3 mt-3 border-t border-border">
                   <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
                     View History <ExternalLink size={11} />
                   </button>

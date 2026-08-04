@@ -140,6 +140,7 @@ export interface CreateProductRequest {
   price?: number;
   costPrice?: number;
   description?: string;
+  tags?: string | null;
   discountType?: string | null;
   discountValue?: number | null;
   maxDiscountType?: string | null;
@@ -155,6 +156,7 @@ export interface UpdateProductRequest {
   price?: number;
   costPrice?: number;
   description?: string;
+  tags?: string | null;
   discountType?: string | null;
   discountValue?: number | null;
   maxDiscountType?: string | null;
@@ -243,6 +245,7 @@ class ProductService {
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description) formData.append('description', request.description);
+    if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
     if (request.discountType !== undefined && request.discountType !== null) {
       formData.append('discountType', request.discountType);
     }
@@ -291,6 +294,7 @@ class ProductService {
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);
+    if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
     if (request.discountType !== undefined) {
       formData.append('discountType', request.discountType ?? '');
     }

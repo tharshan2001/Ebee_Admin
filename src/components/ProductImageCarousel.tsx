@@ -112,7 +112,7 @@ function ProductImageCarousel({ images, productName, onIndexChange, selectedInde
 
   return (
     <div className="relative w-full h-full">
-      <div className="overflow-hidden rounded-xl h-full" ref={emblaRef}>
+      <div className="overflow-hidden h-full" ref={emblaRef}>
         <div className="flex touch-pan-y touch-pinch-zoom h-full">
           {images.map((url, index) => {
             const isActive = index === selectedIndex;
@@ -131,7 +131,7 @@ function ProductImageCarousel({ images, productName, onIndexChange, selectedInde
                   <motion.img
                     src={url}
                     alt={`${productName} ${index + 1}`}
-                    className="h-full w-full object-contain rounded-lg shrink-0"
+                    className="h-full w-full object-cover shrink-0"
                     initial={false}
                     animate={{
                       scale: isActive ? 1 : 0.95,

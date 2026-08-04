@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, ExternalLink } from 'lucide-react'
+import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, ExternalLink, BarChart3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -174,35 +174,33 @@ export default function ProductDetailPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pb-1 shrink-0">
-        <button onClick={() => navigate('/products')} className="hover:text-primary transition-colors">Products</button>
-        <span className="text-muted-foreground/30">/</span>
-        <button onClick={() => navigate('/products')} className="hover:text-primary transition-colors">{product.category}</button>
-        <span className="text-muted-foreground/30">/</span>
-        <span className="text-foreground font-medium">{product.name}</span>
-      </div>
-
-      {/* Record header */}
-      <div className="flex items-start justify-between gap-4 pb-4 shrink-0">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{product.name}</h1>
-            <Badge
-              variant="outline"
-              className={cn(
-                'text-[10px] px-2 py-0.5 font-medium flex items-center gap-1',
-                product.isActive ? 'border-brand-green/30 text-brand-green-deep bg-brand-green/10' : 'border-destructive/30 text-destructive'
-              )}
-            >
-              <span className={cn('w-1.5 h-1.5 rounded-full', product.isActive ? 'bg-brand-green-deep' : 'bg-destructive')} />
-              {product.isActive ? 'Active' : 'Inactive'}
-            </Badge>
+      {/* Top bar */}
+      <div className="flex items-center justify-between shrink-0 mb-2">
+        <div className="flex items-start gap-3 min-w-0">
+          <button onClick={() => navigate('/products')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to products">
+            <ChevronRightIcon size={16} className="rotate-180" />
+          </button>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-semibold text-foreground tracking-tight truncate">{product.name}</h1>
+              <Badge
+                variant="outline"
+                className={cn(
+                  'text-[10px] px-2 py-0.5 font-medium flex items-center gap-1 shrink-0',
+                  product.isActive ? 'border-brand-green/30 text-brand-green-deep bg-brand-green/10' : 'border-destructive/30 text-destructive'
+                )}
+              >
+                <span className={cn('w-1.5 h-1.5 rounded-full', product.isActive ? 'bg-brand-green-deep' : 'bg-destructive')} />
+                {product.isActive ? 'Active' : 'Inactive'}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">Item Code: {product.itemCode}</p>
           </div>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Item Code: {product.itemCode}</p>
-          <p className="text-[10px] text-muted-foreground">Created: {formatDate(product.createdAt)}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/cost-layers`)}>
+            <Package size={14} /> Cost Layers
+          </Button>
           <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
             <Edit3 size={14} /> Edit
           </Button>
@@ -213,7 +211,7 @@ export default function ProductDetailPage() {
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
-        <div className="grid grid-cols-3 md:grid-cols-7 gap-2 bg-card border border-border rounded-xl p-4">
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-2 bg-card border border-border rounded-xl p-4">
           <div className="flex flex-col border-r border-border pr-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Eff. Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
@@ -234,6 +232,14 @@ export default function ProductDetailPage() {
                 : <span className="text-muted-foreground">—</span>}
             </span>
           </div>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Max Disc.</span>
+            <span className="text-lg font-semibold text-foreground">
+              {product.maxDiscountValue != null && product.maxDiscountType != null
+                ? formatDiscount(product.maxDiscountType, product.maxDiscountValue)
+                : <span className="text-muted-foreground">—</span>}
+            </span>
+          </div>
           <div className="flex flex-col pl-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Updated</span>
             <span className="text-lg font-semibold text-foreground">{formatDate(product.updatedAt)}</span>
@@ -243,7 +249,7 @@ export default function ProductDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
           <div className="lg:col-span-8 flex flex-col gap-4 min-h-0">
             <div className="flex gap-4 items-start shrink-0">
-              <div className="rounded-xl overflow-hidden aspect-square bg-gray-100 w-2/5 shrink-0">
+              <div className="rounded-xl overflow-hidden aspect-square bg-gray-100 flex-1 shrink-0 border border-border/60">
                 {product.imageUrls.length > 0 ? (
                   <div className="w-full h-full">
                     <ProductImageCarousel images={product.imageUrls} productName={product.name} />
@@ -264,6 +270,11 @@ export default function ProductDetailPage() {
                     <div>
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Category</p>
                       <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground/40">—</span>}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Brand</p>
+                      <p className="text-xs text-foreground">{product.brand?.trim() ? product.brand.trim() : <span className="text-muted-foreground/40">—</span>}</p>
                     </div>
 
                     <div>
@@ -306,45 +317,16 @@ export default function ProductDetailPage() {
                 </CardContent>
               </Card>
             </div>
-
-            <Card className="border border-border overflow-hidden">
-              <CardContent className="p-0">
-                <div className="px-4 py-2.5 border-b border-border">
-                  <h3 className="text-xs font-semibold text-foreground">Cost Layers</h3>
-                </div>
-                <div className="max-h-[100px] overflow-y-auto">
-                  {stockLoading ? (
-                    <div className="p-2 space-y-1">
-                      {[1, 2].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
-                    </div>
-                  ) : stockLayers.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-muted-foreground">No cost layers</div>
-                  ) : (
-                    <Table>
-                      <TableBody className="[&_tr:last-child]:border-0">
-                        {stockLayers.slice(0, 3).map((layer) => (
-                          <TableRow key={layer.id} className="border-b border-hairline-soft hover:bg-gray-50">
-                            <TableCell className="px-3 py-1.5 text-xs font-mono text-muted-foreground">{layer.id}</TableCell>
-                            <TableCell className="px-3 py-1.5 text-xs text-right text-muted-foreground">{formatDate(layer.receivedAt)}</TableCell>
-                            <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{currency(layer.unitCost)}</TableCell>
-                            <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{layer.quantity}</TableCell>
-                            <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{layer.remainingQuantity}</TableCell>
-                            <TableCell className="px-3 py-1.5 text-xs text-right tabular-nums">{currency(layer.unitCost * layer.remainingQuantity)}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
           <div className="lg:col-span-4 flex flex-col gap-4 min-h-0">
             <Card className="border border-border flex-1 min-h-0">
               <CardContent className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xs font-semibold text-foreground">Stock Dashboard</h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                    <BarChart3 size={14} className="text-muted-foreground" />
+                    Stock Dashboard
+                  </h3>
                   <Badge
                     variant="outline"
                     className={cn(
@@ -357,11 +339,21 @@ export default function ProductDetailPage() {
                     {inv?.isLowStock ? 'Low' : 'OK'}
                   </Badge>
                 </div>
-                <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden flex border border-brand-green/30">
+                <div className="w-full bg-muted rounded-full h-1.5 mb-2 overflow-hidden flex border border-brand-green/30">
                   <div className="bg-brand-green-deep h-full" style={{ width: `${inv?.quantity ? (inv.availableQuantity / inv.quantity) * 100 : 0}%` }} />
                   <div className="bg-muted-foreground/50 h-full" style={{ width: `${inv?.quantity ? (inv.reservedQuantity / inv.quantity) * 100 : 0}%` }} />
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="flex gap-4 text-[10px] text-muted-foreground mb-4">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-brand-green-deep inline-block" />
+                    Available
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-muted-foreground/50 inline-block" />
+                    Reserved
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Available</span>
                     <p className="font-semibold text-foreground">{inv?.availableQuantity ?? 0}</p>
@@ -371,10 +363,10 @@ export default function ProductDetailPage() {
                     <p className="font-semibold text-foreground">{inv?.reservedQuantity ?? 0}</p>
                   </div>
                 </div>
-                <div className="pt-3 mt-4 border-t border-border">
+                <div className="pt-4 mt-4 border-t border-border">
                   <h3 className="text-xs font-semibold text-foreground">Activity</h3>
                 </div>
-                <div className="mt-2">
+                <div className="mt-3">
                   {stockLoading ? (
                     <div className="space-y-1.5">
                       {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-5 w-full" />)}

@@ -339,31 +339,27 @@ export default function ProductDetailPage() {
                     {inv?.isLowStock ? 'Low' : 'OK'}
                   </Badge>
                 </div>
-                <div className="w-full bg-muted rounded-full h-1.5 mb-2 overflow-hidden flex border border-brand-green/30">
+                <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden flex border border-brand-green/30">
                   <div className="bg-brand-green-deep h-full" style={{ width: `${inv?.quantity ? (inv.availableQuantity / inv.quantity) * 100 : 0}%` }} />
                   <div className="bg-muted-foreground/50 h-full" style={{ width: `${inv?.quantity ? (inv.reservedQuantity / inv.quantity) * 100 : 0}%` }} />
                 </div>
-                <div className="flex gap-4 text-[10px] text-muted-foreground mb-4">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-brand-green-deep inline-block" />
-                    Available
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-muted-foreground/50 inline-block" />
-                    Reserved
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Available</span>
+                <div className="grid grid-cols-2 gap-4 text-xs mb-4">
+                  <div className="space-y-1">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-brand-green-deep inline-block" />
+                      Available
+                    </span>
                     <p className="font-semibold text-foreground">{inv?.availableQuantity ?? 0}</p>
                   </div>
-                  <div>
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Reserved</span>
+                  <div className="space-y-1">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-muted-foreground/50 inline-block" />
+                      Reserved
+                    </span>
                     <p className="font-semibold text-foreground">{inv?.reservedQuantity ?? 0}</p>
                   </div>
                 </div>
-                <div className="pt-4 mt-4 border-t border-border">
+                <div className="pt-4 border-t border-border">
                   <h3 className="text-xs font-semibold text-foreground">Activity</h3>
                 </div>
                 <div className="mt-3">

@@ -342,8 +342,8 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-4">
-            <Card className="border border-border h-full">
+          <div className="lg:col-span-4 self-start">
+            <Card className="border border-border">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
@@ -424,7 +424,7 @@ export default function ProductDetailPage() {
                     </div>
                   )}
                 </div>
-                <div className="flex justify-end pt-3 mt-3 border-t border-border">
+                <div className="flex justify-end pt-2 mt-2 border-t border-border">
                   <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
                     View History <ExternalLink size={11} />
                   </button>

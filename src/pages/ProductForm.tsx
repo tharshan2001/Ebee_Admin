@@ -113,7 +113,11 @@ export default function ProductForm() {
         toast.success('Product created')
       }
 
-      navigate(`/products?${searchParams.toString()}`, { replace: true })
+      if (isEdit && productId) {
+        navigate(`/products/${productId}`, { replace: true })
+      } else {
+        navigate(`/products?${searchParams.toString()}`, { replace: true })
+      }
     } catch (error) {
       console.error('[ProductForm] Failed to save product:', error)
       toast.error("Couldn't save product")

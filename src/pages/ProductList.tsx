@@ -420,10 +420,10 @@ export default function ProductList() {
               <div className="border-t pt-3 mt-3">
                 <h3 className="text-sm font-semibold mb-2">Adjust Stock</h3>
                 <div className="flex gap-2 items-end">
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm text-foreground">Type</Label>
                     <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as keyof typeof stockAdjustTypes })}>
-                      <SelectTrigger className="w-32" data-testid="stock-movement-type">
+                      <SelectTrigger className="w-32 h-8 text-sm" data-testid="stock-movement-type">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -437,8 +437,8 @@ export default function ProductList() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1 block">Qty</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm text-foreground">Qty</Label>
                     <Input
                       type="number"
                       min="1"
@@ -446,11 +446,11 @@ export default function ProductList() {
                       value={stockAdjust.quantity}
                       onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
                       onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
-                      className="w-20"
+                      className="w-20 h-8 text-sm"
                       data-testid="stock-quantity"
                     />
                   </div>
-                  <Button onClick={handleStockAdjust} disabled={stockAdjusting} className="shrink-0" data-testid="stock-apply">
+                  <Button onClick={handleStockAdjust} disabled={stockAdjusting} size="sm" className="h-8 gap-1.5 shrink-0" data-testid="stock-apply">
                     {stockAdjusting ? (
                       <span className="flex items-center gap-1"><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Apply</span>
                     ) : (
@@ -458,15 +458,15 @@ export default function ProductList() {
                     )}
                   </Button>
                 </div>
-                <div className="mt-2">
-                  <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
+                <div className="mt-2 space-y-1.5">
+                  <Label className="text-sm text-foreground">Notes</Label>
                   <div className="flex gap-2">
                     <Input
                       placeholder="Reason for adjustment..."
                       value={stockAdjust.notes}
                       onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
                       onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
-                      className="flex-1"
+                      className="flex-1 h-8 text-sm"
                     />
                   </div>
                 </div>

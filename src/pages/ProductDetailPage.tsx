@@ -449,10 +449,10 @@ export default function ProductDetailPage() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex gap-2 items-end">
-              <div className="flex-1">
-                <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
+              <div className="flex-1 space-y-1.5">
+                <Label htmlFor="adjust-type" className="text-sm text-foreground">Type</Label>
                 <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as StockMovementType })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="adjust-type" className="h-8 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="IN">Stock In</SelectItem>
                     <SelectItem value="OUT">Stock Out</SelectItem>
@@ -464,19 +464,19 @@ export default function ProductDetailPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="w-24">
-                <Label className="text-xs text-muted-foreground mb-1 block">Qty</Label>
-                <Input type="number" min="1" placeholder="0" value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} />
+              <div className="w-24 space-y-1.5">
+                <Label htmlFor="adjust-qty" className="text-sm text-foreground">Qty</Label>
+                <Input id="adjust-qty" type="number" min="1" placeholder="0" value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-8 text-sm" />
               </div>
             </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Notes <span className="text-destructive">*</span></Label>
-              <Input placeholder="Reason for adjustment..." value={stockAdjust.notes} onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })} />
+            <div className="space-y-1.5">
+              <Label htmlFor="adjust-notes" className="text-sm text-foreground">Notes <span className="text-destructive">*</span></Label>
+              <Input id="adjust-notes" placeholder="Reason for adjustment..." value={stockAdjust.notes} onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })} className="h-8 text-sm" />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={closeStockModal}>Cancel</Button>
-            <Button size="sm" onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.notes.trim()}>
+            <Button variant="outline" size="sm" className="h-8" onClick={closeStockModal}>Cancel</Button>
+            <Button size="sm" className="h-8 gap-1.5" onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.notes.trim()}>
               {stockAdjusting ? 'Applying...' : 'Apply'}
             </Button>
           </DialogFooter>

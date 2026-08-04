@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, Lock, Unlock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,6 +17,7 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
   ADJUSTMENT: 'Adjustment',
   RETURN: 'Return',
   DAMAGE: 'Damaged',
+  PURCHASE: 'Purchase',
   RESERVE: 'Reserve',
   RELEASE: 'Release',
 }
@@ -141,17 +142,21 @@ export default function ProductStockHistoryPage() {
                   </TableRow>
                 ) : (
                   history.map((movement) => {
-                    const isIn = movement.quantityChange > 0
+                    const isReservedMovement = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE'
+                    const displayChange = isReservedMovement && movement.reservedQuantityAfter != null && movement.reservedQuantityBefore != null
+                      ? movement.reservedQuantityAfter - movement.reservedQuantityBefore
+                      : movement.quantityChange
+                    const isIn = displayChange > 0
                     return (
                       <TableRow key={movement.id} className="border-b border-hairline-soft hover:bg-gray-50">
                         <TableCell className="px-5 py-3 text-sm text-muted-foreground whitespace-nowrap">
                           {formatDate(movement.createdAt)}
                         </TableCell>
-                        <TableCell className={cn('px-5 py-3 text-sm font-semibold tabular-nums text-right', isIn ? 'text-emerald-600' : 'text-red-600')}>
-                          {isIn ? '+' : ''}{movement.quantityChange}
+                        <TableCell className={cn('px-5 py-3 text-sm font-semibold tabular-nums text-right', isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600')}>
+                          {displayChange}
                         </TableCell>
                         <TableCell className="px-5 py-3">
-                          <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded-md', isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
+                          <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded-md', isReservedMovement ? 'bg-amber-50 text-amber-700' : isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
                             {STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}
                           </span>
                         </TableCell>

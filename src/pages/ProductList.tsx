@@ -20,7 +20,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { Pencil, Package, History, CheckCircle2, Image, AlertCircle } from 'lucide-react'
+import { Pencil, Package, History, CheckCircle2, Image, AlertCircle, Lock, Unlock } from 'lucide-react'
 import { Trash2Icon, SearchIcon, TrendingUpIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, XIcon, ExternalLinkIcon } from '@animateicons/react/lucide';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
@@ -534,13 +534,17 @@ export default function ProductList() {
                 ) : (
                   <div className="space-y-1 overflow-y-auto min-h-0 pr-1">
                     {stockHistory.map((movement) => {
-                      const isIn = movement.quantityChange > 0
+                      const isReservedMovement = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE'
+                      const displayChange = isReservedMovement && movement.reservedQuantityAfter != null && movement.reservedQuantityBefore != null
+                        ? movement.reservedQuantityAfter - movement.reservedQuantityBefore
+                        : movement.quantityChange
+                      const isIn = displayChange > 0
                       const typeLabel = stockAdjustTypes[movement.movementType as keyof typeof stockAdjustTypes] || movement.movementType
                       return (
                         <div key={movement.id} className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm hover:bg-muted transition-colors">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className={`font-medium tabular-nums shrink-0 ${isIn ? 'text-emerald-600' : 'text-destructive'}`}>
-                              {isIn ? '+' : ''}{movement.quantityChange}
+                            <span className={`font-medium tabular-nums shrink-0 ${isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-destructive'}`}>
+                              {displayChange}
                             </span>
                             <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4.5 font-normal shrink-0">
                               {typeLabel}

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, ExternalLink, BarChart3 } from 'lucide-react'
+import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, ExternalLink, BarChart3, Lock, Unlock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,7 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
   ADJUSTMENT: 'Adjustment',
   RETURN: 'Return',
   DAMAGE: 'Damaged',
+  PURCHASE: 'Purchase',
   RESERVE: 'Reserve',
   RELEASE: 'Release',
 }
@@ -375,16 +376,24 @@ export default function ProductDetailPage() {
                   ) : (
                     <div>
                       {stockHistory.slice(0, 10).map((movement, idx) => {
-                        const isIn = movement.quantityChange > 0
+                        const isReservedMovement = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE'
+                        const displayChange = isReservedMovement && movement.reservedQuantityAfter != null && movement.reservedQuantityBefore != null
+                          ? movement.reservedQuantityAfter - movement.reservedQuantityBefore
+                          : movement.quantityChange
+                        const isIn = displayChange > 0
                         return (
                           <div key={movement.id} className={cn('flex items-center gap-2 py-1.5', idx > 0 && 'border-t border-border/60')}>
-                            <div className={cn('w-4 h-4 rounded-full flex items-center justify-center shrink-0', isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
-                              {isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />}
+                            <div className={cn('w-4 h-4 rounded-full flex items-center justify-center shrink-0',
+                              isReservedMovement ? 'bg-amber-100 text-amber-700' : isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>
+                              {isReservedMovement
+                                ? (movement.movementType === 'RESERVE' ? <Lock size={8} /> : <Unlock size={8} />)
+                                : (isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />)}
                             </div>
                             <div className="flex-1 min-w-0 flex justify-between items-center">
                               <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
-                              <span className={cn('text-xs font-mono font-medium shrink-0 ml-2', isIn ? 'text-emerald-600' : 'text-red-600')}>
-                                {isIn ? '+' : ''}{movement.quantityChange}
+                              <span className={cn('text-xs font-mono font-medium shrink-0 ml-2',
+                                isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600')}>
+                                {displayChange}
                               </span>
                             </div>
                           </div>

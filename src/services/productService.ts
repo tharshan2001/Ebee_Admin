@@ -291,17 +291,17 @@ class ProductService {
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);
-    if (request.discountType !== undefined && request.discountType !== null) {
-      formData.append('discountType', request.discountType);
+    if (request.discountType !== undefined) {
+      formData.append('discountType', request.discountType ?? '');
     }
-    if (request.discountValue !== undefined && request.discountValue !== null) {
-      formData.append('discountValue', String(request.discountValue));
+    if (request.discountValue !== undefined) {
+      formData.append('discountValue', request.discountValue != null ? String(request.discountValue) : '');
     }
-    if (request.maxDiscountType !== undefined && request.maxDiscountType !== null) {
-      formData.append('maxDiscountType', request.maxDiscountType);
+    if (request.maxDiscountType !== undefined) {
+      formData.append('maxDiscountType', request.maxDiscountType ?? '');
     }
-    if (request.maxDiscountValue !== undefined && request.maxDiscountValue !== null) {
-      formData.append('maxDiscountValue', String(request.maxDiscountValue));
+    if (request.maxDiscountValue !== undefined) {
+      formData.append('maxDiscountValue', request.maxDiscountValue != null ? String(request.maxDiscountValue) : '');
     }
 
     if (request.specifications && request.specifications.length > 0) {

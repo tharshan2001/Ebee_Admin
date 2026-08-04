@@ -27,6 +27,7 @@ export default function ProductForm() {
     name: '',
     itemCode: '',
     category: '',
+    brand: '',
     price: '',
     description: '',
     tags: '',
@@ -54,6 +55,7 @@ export default function ProductForm() {
         name: prod.name,
         itemCode: prod.itemCode,
         category: prod.category,
+        brand: prod.brand || '',
         price: prod.price > 0 ? prod.price.toString() : '',
         description: prod.description || '',
         tags: prod.tags || '',
@@ -80,6 +82,7 @@ export default function ProductForm() {
       const name = formData.name.trim()
       const itemCode = formData.itemCode.trim()
       const category = formData.category.trim()
+      const brand = formData.brand.trim() || null
       const description = formData.description.trim()
       const tags = formData.tags.trim() || null
       const price = formData.price ? parseFloat(formData.price) : undefined
@@ -90,7 +93,7 @@ export default function ProductForm() {
 
       if (isEdit && productId) {
         const updateData: UpdateProductRequest = {
-          name, itemCode, category, description, price, tags,
+          name, itemCode, category, brand, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
           maxDiscountType: maxDiscountType || null,
@@ -103,7 +106,7 @@ export default function ProductForm() {
         toast.success('Product updated')
       } else {
         await productService.createProduct({
-          name, itemCode, category, description, price, tags,
+          name, itemCode, category, brand, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
           maxDiscountType: maxDiscountType || null,
@@ -204,6 +207,10 @@ export default function ProductForm() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div>
+                  <Label htmlFor="brand" className="text-sm text-foreground mb-1.5 block">Brand</Label>
+                  <Input id="brand" value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} placeholder="e.g., Samsung, Apple" className="h-9 text-sm" />
                 </div>
               </div>
               <div>

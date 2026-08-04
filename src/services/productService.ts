@@ -137,6 +137,7 @@ export interface CreateProductRequest {
   name: string;
   itemCode: string;
   category?: string;
+  brand?: string | null;
   price?: number;
   costPrice?: number;
   description?: string;
@@ -153,6 +154,7 @@ export interface UpdateProductRequest {
   name?: string;
   itemCode?: string;
   category?: string;
+  brand?: string | null;
   price?: number;
   costPrice?: number;
   description?: string;
@@ -242,6 +244,7 @@ class ProductService {
     formData.append('name', request.name);
     formData.append('itemCode', request.itemCode);
     if (request.category !== undefined) formData.append('category', request.category);
+    if (request.brand !== undefined) formData.append('brand', request.brand ?? '');
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description) formData.append('description', request.description);
@@ -291,6 +294,7 @@ class ProductService {
     if (request.name !== undefined) formData.append('name', request.name);
     if (request.itemCode !== undefined) formData.append('itemCode', request.itemCode);
     if (request.category !== undefined) formData.append('category', request.category);
+    if (request.brand !== undefined) formData.append('brand', request.brand ?? '');
     if (request.price !== undefined) formData.append('price', String(request.price));
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);

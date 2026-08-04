@@ -285,19 +285,12 @@ export default function ProductDetailPage() {
               <Card className="flex-1 border border-border overflow-hidden">
                 <CardContent className="p-0 h-full flex flex-col">
                   <div className="px-4 py-3 border-b border-border shrink-0">
-                    <h3 className="text-xs font-semibold text-foreground">Details</h3>
+                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                      <Package size={14} className="text-muted-foreground" />
+                      Details
+                    </h3>
                   </div>
                   <div className="p-4 space-y-5 flex-1">
-                    <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Category</p>
-                      <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground/40">—</span>}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Brand</p>
-                      <p className="text-xs text-foreground">{product.brand?.trim() ? product.brand.trim() : <span className="text-muted-foreground/40">—</span>}</p>
-                    </div>
-
                     <div>
                       <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Description</p>
                       <p className="text-xs text-foreground">{product.description?.trim() ? product.description.trim() : <span className="text-muted-foreground/40">—</span>}</p>
@@ -317,6 +310,16 @@ export default function ProductDetailPage() {
                       ) : (
                         <p className="text-xs text-muted-foreground/40">—</p>
                       )}
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Category</p>
+                      <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground/40">—</span>}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Brand</p>
+                      <p className="text-xs text-foreground">{product.brand?.trim() ? product.brand.trim() : <span className="text-muted-foreground/40">—</span>}</p>
                     </div>
 
                     <div>

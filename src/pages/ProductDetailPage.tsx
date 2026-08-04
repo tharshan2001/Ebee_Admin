@@ -199,9 +199,6 @@ export default function ProductDetailPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/cost-layers`)}>
-            <Package size={14} /> Cost Layers
-          </Button>
           <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
             <Edit3 size={14} /> Edit
           </Button>
@@ -220,6 +217,12 @@ export default function ProductDetailPage() {
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Cost Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
+            <button
+              onClick={() => navigate(`/products/${product.id}/cost-layers`)}
+              className="text-[10px] text-primary hover:text-primary/80 transition-colors flex items-center justify-end gap-1 mt-0.5"
+            >
+              Cost Layers <ExternalLink size={10} />
+            </button>
           </div>
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Base Price</span>

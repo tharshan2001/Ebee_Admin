@@ -58,7 +58,7 @@ export default function CustomerDetailPage() {
       customerService.getCustomerBalance(id),
       customerService.getAdvanceHistory(id),
       customerService.getCustomerLedger(id),
-      orderService.getCustomerOrdersPaginated(id, { page: ordersPage, size: 10, sort: 'createdAt,desc' })
+      orderService.getCustomerOrdersPaginated(id, { page: ordersPage, size: 5, sort: 'createdAt,desc' })
     ])
       .then(([bal, hist, ledger, ordersRes]) => {
         setBalance(bal)
@@ -122,19 +122,44 @@ export default function CustomerDetailPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="p-6 flex flex-col gap-8 max-w-[1440px] mx-auto">
+        <div className="p-4 flex flex-col gap-4 max-w-[1440px] mx-auto">
           {/* Page Header */}
-          <header className="flex items-center justify-between shrink-0">
+          <header className="flex items-start justify-between shrink-0">
             <div className="flex items-start gap-3 min-w-0">
               <button onClick={() => navigate('/customers')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to customers">
                 <ChevronRightIcon size={16} className="rotate-180" />
               </button>
-              <div className="min-w-0 space-y-0.5">
+              <div className="min-w-0">
                 <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{customer.firstName} {customer.lastName}</h1>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span>Customers</span>
-                  <ChevronRightIcon size={12} />
-                  <span className="text-foreground font-medium">{customer.firstName} {customer.lastName}</span>
+                <p className="text-[10px] text-muted-foreground font-medium mb-2">Customer Code: {customer.customerCode}</p>
+                <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Phone size={14} />
+                    <span>{customer.phoneNumber}</span>
+                  </div>
+                  {customer.email && (
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Mail size={14} />
+                      <span>{customer.email}</span>
+                    </div>
+                  )}
+                  {customer.bookNo && (
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <BookOpen size={14} />
+                      <span>Book No: {customer.bookNo}</span>
+                    </div>
+                  )}
+                  {addr && (
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <MapPin size={14} />
+                      <span>
+                        {[addr.street, addr.addressLine2].filter(Boolean).join(', ')}
+                        {addr.street || addr.addressLine2 ? ', ' : ''}
+                        {addr.city}{addr.district ? `, ${addr.district}` : ''}{addr.postalCode ? ` ${addr.postalCode}` : ''}
+                        {addr.country ? `, ${addr.country}` : ''}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -148,86 +173,37 @@ export default function CustomerDetailPage() {
             </div>
           </header>
 
-          {/* Profile Section */}
-          <section className="bg-card border border-border rounded-xl p-6 relative">
-            <span className={cn(
-              'absolute top-4 right-4 px-2 py-0.5 rounded-md font-medium text-xs flex items-center gap-1',
-              hasDues ? 'bg-destructive/10 text-destructive border border-destructive/20' : 'bg-brand-green/10 text-brand-green-deep border border-brand-green/30'
-            )}>
-              {hasDues ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
-              {hasDues ? 'Has Dues' : 'Cleared'}
-            </span>
-            <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
-              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand-green to-brand-green-deep flex items-center justify-center text-white text-2xl font-bold shadow-sm shrink-0">
-                {customer.firstName[0]}{customer.lastName[0]}
-              </div>
-              <div className="flex-1">
-                <h2 className="text-xl font-semibold text-foreground tracking-tight mb-1">{customer.firstName} {customer.lastName}</h2>
-                <p className="text-xs text-muted-foreground font-medium mb-4">Customer Code: {customer.customerCode}</p>
-                <div className="flex flex-wrap gap-x-8 gap-y-3">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Phone size={16} />
-                    <span>{customer.phoneNumber}</span>
-                  </div>
-                  {customer.email && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Mail size={16} />
-                      <span>{customer.email}</span>
-                    </div>
-                  )}
-                  {customer.bookNo && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <BookOpen size={16} />
-                      <span>Book No: {customer.bookNo}</span>
-                    </div>
-                  )}
-                  {addr && (
-                    <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <MapPin size={16} className="shrink-0 mt-0.5" />
-                      <span className="leading-relaxed">
-                        {[addr.street, addr.addressLine2].filter(Boolean).join(', ')}
-                        {addr.street || addr.addressLine2 ? ', ' : ''}
-                        {addr.city}{addr.district ? `, ${addr.district}` : ''}{addr.postalCode ? ` ${addr.postalCode}` : ''}
-                        {addr.country ? `, ${addr.country}` : ''}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
-
           {/* Key Metrics */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Outstanding Balance */}
             <div className={cn(
-              'bg-card border border-border rounded-xl p-5 border-l-4',
+              'bg-card border border-border rounded-xl p-4 border-l-4',
               hasDues ? 'border-l-destructive' : 'border-l-border'
             )}>
-              <div className="flex justify-between items-start mb-2">
+              <div className="flex justify-between items-start mb-1">
                 <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Outstanding Balance</span>
-                {hasDues && <AlertTriangle size={16} className="text-destructive" />}
+                {hasDues && <AlertTriangle size={14} className="text-destructive" />}
               </div>
-              <p className={cn('text-2xl font-bold font-mono tabular-nums', hasDues ? 'text-destructive' : 'text-foreground')}>
+              <p className={cn('text-xl font-bold font-mono tabular-nums', hasDues ? 'text-destructive' : 'text-foreground')}>
                 {currency(outstandingBalance)}
               </p>
               {hasDues && (
-                <div className="mt-2 text-[10px] font-medium text-destructive bg-destructive/10 px-2 py-0.5 inline-block rounded">
+                <div className="mt-1.5 text-[10px] font-medium text-destructive bg-destructive/10 px-2 py-0.5 inline-block rounded">
                   Has outstanding dues
                 </div>
               )}
             </div>
 
             {/* Advance Balance */}
-            <div className="bg-card border border-border rounded-xl p-5 border-l-4 border-l-brand-green">
-              <div className="flex justify-between items-start mb-2">
+            <div className="bg-card border border-border rounded-xl p-4 border-l-4 border-l-brand-green">
+              <div className="flex justify-between items-start mb-1">
                 <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Advance Balance</span>
-                <PiggyBank size={16} className="text-brand-green" />
+                <PiggyBank size={14} className="text-brand-green" />
               </div>
-              <p className="text-2xl font-bold font-mono tabular-nums text-brand-green-deep">
+              <p className="text-xl font-bold font-mono tabular-nums text-brand-green-deep">
                 {currency(advanceBalance)}
               </p>
-              <div className="mt-2 flex items-center justify-between">
+              <div className="mt-1.5 flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground">Available for orders</span>
                 <button 
                   onClick={() => setShowAdjust(true)}
@@ -239,55 +215,55 @@ export default function CustomerDetailPage() {
             </div>
 
             {/* Net Position */}
-            <div className="bg-card border border-border rounded-xl p-5">
-              <div className="flex justify-between items-start mb-2">
+            <div className="bg-card border border-border rounded-xl p-4">
+              <div className="flex justify-between items-start mb-1">
                 <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Net Position</span>
-                <PiggyBank size={16} className="text-muted-foreground" />
+                <PiggyBank size={14} className="text-muted-foreground" />
               </div>
               <p className={cn(
-                'text-2xl font-bold font-mono tabular-nums',
+                'text-xl font-bold font-mono tabular-nums',
                 (advanceBalance - outstandingBalance) >= 0 ? 'text-brand-green-deep' : 'text-destructive'
               )}>
                 {currency(advanceBalance - outstandingBalance)}
               </p>
-              <div className="mt-2 text-[10px] text-muted-foreground">
+              <div className="mt-1.5 text-[10px] text-muted-foreground">
                 {advanceBalance >= outstandingBalance ? 'Credit available' : 'Payable to company'}
               </div>
             </div>
 
             {/* Credit Limit */}
-            <div className="bg-card border border-border rounded-xl p-5">
-              <div className="flex justify-between items-start mb-2">
+            <div className="bg-card border border-border rounded-xl p-4">
+              <div className="flex justify-between items-start mb-1">
                 <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Limit</span>
-                <PiggyBank size={16} className="text-primary" />
+                <PiggyBank size={14} className="text-primary" />
               </div>
-              <p className="text-2xl font-bold font-mono tabular-nums text-foreground">
+              <p className="text-xl font-bold font-mono tabular-nums text-foreground">
                 {currency(customer.creditLimit)}
               </p>
-              <div className="mt-2 text-[10px] text-muted-foreground">
+              <div className="mt-1.5 text-[10px] text-muted-foreground">
                 {creditUsage > 80 ? 'Near limit' : creditUsage > 50 ? 'Moderate usage' : 'Standard tier'}
               </div>
             </div>
           </section>
 
           {/* Main Content (Two-Column) */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-3">
             {/* Left Column */}
-            <div className="lg:col-span-4 flex flex-col gap-4">
+            <div className="lg:col-span-4 flex flex-col gap-3">
               {/* Customer Journey Timeline */}
               <div className="bg-card border border-border rounded-xl p-4">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-3">
                   <History size={14} className="text-brand-green" />
                   Customer Journey
                 </h3>
-                <div className="relative border-l-2 border-brand-green/30 ml-3 pl-6 space-y-5">
+                <div className="relative border-l-2 border-brand-green/30 ml-5 pl-8 max-h-[280px] overflow-y-auto space-y-4 pr-1">
                   {ordersLoading ? (
-                    <div className="flex justify-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <div className="flex justify-center py-6">
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     </div>
                   ) : orders.length === 0 && advanceHistory.length === 0 && ledgerEntries.length === 0 ? (
-                    <div className="text-center py-8">
-                      <History size={16} className="mx-auto text-muted-foreground/20 mb-1" />
+                    <div className="text-center py-6">
+                      <History size={14} className="mx-auto text-muted-foreground/20 mb-1" />
                       <p className="text-xs text-muted-foreground">No activity yet</p>
                     </div>
                   ) : (
@@ -299,10 +275,10 @@ export default function CustomerDetailPage() {
                             <ShoppingBag size={14} />
                           </div>
                           <div>
-                            <p className="text-xs font-medium text-muted-foreground mb-1">{formatDateTime(order.createdAt)}</p>
-                            <div className="bg-muted/30 p-3 rounded-lg border border-border/50 inline-block">
-                              <p className="text-sm text-foreground"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
-                              <p className="text-sm font-mono tabular-nums text-foreground mt-1">{currency(order.totalAmount)}</p>
+                            <p className="text-[10px] font-medium text-muted-foreground mb-0.5">{formatDateTime(order.createdAt)}</p>
+                            <div className="bg-muted/30 p-2 rounded-lg border border-border/50 inline-block">
+                              <p className="text-xs text-foreground"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
+                              <p className="text-xs font-mono tabular-nums text-foreground mt-0.5">{currency(order.totalAmount)}</p>
                             </div>
                           </div>
                         </div>
@@ -317,10 +293,10 @@ export default function CustomerDetailPage() {
                             {tx.amount >= 0 ? <PiggyBank size={14} /> : <AlertTriangle size={14} />}
                           </div>
                           <div>
-                            <p className="text-xs font-medium text-muted-foreground mb-1">{formatDateTime(tx.createdAt)}</p>
-                            <div className="bg-muted/30 p-3 rounded-lg border border-border/50 inline-block">
-                              <p className="text-sm text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span> received</p>
-                              <p className={cn('text-sm font-mono tabular-nums mt-1', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
+                            <p className="text-[10px] font-medium text-muted-foreground mb-0.5">{formatDateTime(tx.createdAt)}</p>
+                            <div className="bg-muted/30 p-2 rounded-lg border border-border/50 inline-block">
+                              <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
+                              <p className={cn('text-xs font-mono tabular-nums mt-0.5', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
                                 {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
                               </p>
                             </div>
@@ -337,10 +313,10 @@ export default function CustomerDetailPage() {
                             {entry.debit > 0 ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
                           </div>
                           <div>
-                            <p className="text-xs font-medium text-muted-foreground mb-1">{formatDateTime(entry.createdAt)}</p>
-                            <div className="bg-muted/30 p-3 rounded-lg border border-border/50 inline-block">
-                              <p className="text-sm text-foreground">{entry.description}</p>
-                              <p className={cn('text-sm font-mono tabular-nums mt-1', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
+                            <p className="text-[10px] font-medium text-muted-foreground mb-0.5">{formatDateTime(entry.createdAt)}</p>
+                            <div className="bg-muted/30 p-2 rounded-lg border border-border/50 inline-block">
+                              <p className="text-xs text-foreground">{entry.description}</p>
+                              <p className={cn('text-xs font-mono tabular-nums mt-0.5', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
                                 {entry.debit > 0 ? '-' : '+'}{currency(entry.debit > 0 ? entry.debit : entry.credit)}
                               </p>
                             </div>
@@ -354,7 +330,7 @@ export default function CustomerDetailPage() {
             </div>
 
             {/* Right Column */}
-            <div className="lg:col-span-8 flex flex-col gap-4">
+            <div className="lg:col-span-8 flex flex-col gap-3">
               {/* Recent Orders */}
               <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
                 <div className="px-4 py-3 border-b border-border flex justify-between items-center">
@@ -447,16 +423,10 @@ export default function CustomerDetailPage() {
                     <span>{currency(customer.creditLimit - outstandingBalance)} available</span>
                   </div>
                 </div>
-                <div className="space-y-4 pt-4 border-t border-border">
+                <div className="pt-4 border-t border-border">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground flex items-center gap-2">
-                      <Verified size={16} /> Customer Tier
-                    </span>
-                    <span className="text-xs font-medium px-2 py-0.5 bg-brand-green/10 rounded text-brand-green-deep border border-brand-green/20">Premium</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground flex items-center gap-2">
-                      <ShoppingBag size={16} /> Total Orders YTD
+                      <ShoppingBag size={14} /> Total Orders
                     </span>
                     <span className="text-sm font-semibold text-foreground">{customer.totalOrders}</span>
                   </div>

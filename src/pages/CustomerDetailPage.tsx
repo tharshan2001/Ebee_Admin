@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
 import { orderService, type OrderResponse } from '../services/orderService'
+import '@/css/scrollbar-hide.css'
 
 const CURRENCY_FORMATTER = new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -142,7 +143,7 @@ export default function CustomerDetailPage() {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col gap-5">
         {/* Key Metrics - Single row card like ProductDetailPage */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-card border border-border rounded-xl p-4 shrink-0">
           <div className={cn('flex flex-col border-r border-border pr-2', !hasDues && 'border-r-border')}>
@@ -201,14 +202,14 @@ export default function CustomerDetailPage() {
         </div>
 
         {/* Main Content (Three-Column) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Left Column - Profile & Contact */}
-          <div className="lg:col-span-3 self-stretch flex flex-col gap-3">
+          <div className="lg:col-span-3 flex flex-col gap-3">
             {/* Profile Card */}
-            <div className="bg-card border border-border rounded-xl p-4 flex-1">
+            <div className="bg-card border border-border border-l-2 border-l-brand-green/50 rounded-xl p-4 flex-1">
               <div className="flex items-center gap-3 mb-3">
-                <div className="size-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                  <span className="text-sm font-semibold text-primary">
+                <div className="size-10 rounded-full bg-brand-green/10 flex items-center justify-center shrink-0">
+                  <span className="text-sm font-semibold text-brand-green-deep">
                     {customer.firstName.charAt(0)}{customer.lastName.charAt(0)}
                   </span>
                 </div>
@@ -220,27 +221,27 @@ export default function CustomerDetailPage() {
 
               {/* Personal Information */}
               <div className="pt-3 border-t border-border">
-                <h4 className="text-xs font-semibold text-foreground mb-2">Personal Information</h4>
+                <h4 className="text-xs font-semibold text-brand-green-deep mb-2">Personal Information</h4>
                 <div className="space-y-2">
                   <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Customer Code</p>
+                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Customer Code</p>
                     <p className="text-xs text-foreground">{customer.customerCode}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">First Name</p>
+                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">First Name</p>
                     <p className="text-xs text-foreground">{customer.firstName}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Last Name</p>
+                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Last Name</p>
                     <p className="text-xs text-foreground">{customer.lastName}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Phone</p>
+                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Phone</p>
                     <p className="text-xs text-foreground">{customer.phoneNumber}</p>
                   </div>
                   {customer.email && (
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Email</p>
+                      <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Email</p>
                       <p className="text-xs text-foreground">{customer.email}</p>
                     </div>
                   )}
@@ -250,7 +251,7 @@ export default function CustomerDetailPage() {
               {/* Address */}
               {addr && (
                 <div className="pt-3 mt-3 border-t border-border">
-                  <h4 className="text-xs font-semibold text-foreground mb-2">Address</h4>
+                  <h4 className="text-xs font-semibold text-brand-green-deep mb-2">Address</h4>
                   <div className="space-y-0.5">
                     {addr.street && <p className="text-xs text-foreground">{addr.street}</p>}
                     {addr.addressLine2 && <p className="text-xs text-foreground">{addr.addressLine2}</p>}
@@ -262,29 +263,14 @@ export default function CustomerDetailPage() {
                 </div>
               )}
 
-              {/* Timestamps */}
-              <div className="pt-3 mt-3 border-t border-border">
-                <h4 className="text-xs font-semibold text-foreground mb-2">Timestamps</h4>
-                <div className="space-y-2">
-                  <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Created</p>
-                    <p className="text-xs text-foreground">{formatDate(customer.createdAt)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Updated</p>
-                    <p className="text-xs text-foreground">{formatDate(customer.updatedAt)}</p>
-                  </div>
-                </div>
-              </div>
-
               {/* Stats */}
               <div className="pt-3 mt-3 border-t border-border grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Orders</p>
+                  <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Orders</p>
                   <p className="text-xs font-semibold text-foreground">{customer.totalOrders}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Book No</p>
+                  <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Book No</p>
                   <p className="text-xs font-semibold text-foreground">{customer.bookNo || '—'}</p>
                 </div>
               </div>
@@ -294,7 +280,7 @@ export default function CustomerDetailPage() {
           {/* Center Column - Orders & Account */}
           <div className="lg:col-span-5 self-stretch flex flex-col gap-3">
             {/* Recent Orders */}
-            <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
+            <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col flex-1">
               <div className="px-4 py-3 border-b border-border flex justify-between items-center shrink-0">
                 <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <ShoppingBag size={14} className="text-brand-green" />
@@ -317,7 +303,7 @@ export default function CustomerDetailPage() {
                   <p className="text-xs text-muted-foreground">No orders yet</p>
                 </div>
               ) : (
-                <div className="flex-1 min-h-0 overflow-y-auto">
+                <div className="flex-1 min-h-0">
                   <table className="w-full text-left border-collapse">
                     <thead className="sticky top-0 bg-card z-10">
                       <tr className="bg-muted/30 text-[10px] font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
@@ -411,7 +397,7 @@ export default function CustomerDetailPage() {
                 <History size={14} className="text-brand-green" />
                 Customer Journey
               </h3>
-              <div className="relative overflow-y-auto space-y-0 pr-1 max-h-[480px]">
+              <div className="relative overflow-y-auto space-y-0 pr-1 max-h-[480px] scrollbar-hide">
                 {ordersLoading ? (
                   <div className="flex justify-center py-6">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -422,126 +408,74 @@ export default function CustomerDetailPage() {
                     <p className="text-xs text-muted-foreground">No activity yet</p>
                   </div>
                 ) : (
-                  <div className="relative">
+                  <div className="relative pl-8">
+                    {/* Vertical stepper line - positioned to not go through nodes */}
+                    <div className="absolute left-[11px] top-3 bottom-3 w-px bg-border" />
+                    
                     {/* Timeline items */}
-                    <div className="space-y-0">
+                    <div className="space-y-4">
                       {/* End node - Now */}
-                      <div className="relative flex gap-3">
-                        <div className="relative flex flex-col items-center">
-                          <div className="relative z-10 size-6 rounded-full bg-muted border-2 border-border flex items-center justify-center shrink-0">
-                            <div className="size-2 rounded-full bg-muted-foreground/50" />
-                          </div>
+                      <div className="relative">
+                        <div className="absolute -left-8 size-6 rounded-full bg-muted border-2 border-border flex items-center justify-center z-10">
+                          <div className="size-2 rounded-full bg-muted-foreground/50" />
                         </div>
-                        <div className="flex-1 min-w-0 pt-0.5">
-                          <p className="text-[10px] text-muted-foreground">Now</p>
-                        </div>
+                        <p className="text-[10px] text-muted-foreground font-medium pt-1">Now</p>
                       </div>
 
-                      {/* Line segment */}
-                      <div className="flex gap-3">
-                        <div className="flex flex-col items-center w-6">
-                          <div className="w-0.5 h-4 bg-border" />
-                        </div>
-                        <div className="flex-1" />
-                      </div>
-
-                      {ledgerEntries.slice(0, 3).map((entry, idx) => (
-                        <div key={entry.id}>
-                          <div className="relative flex gap-3">
-                            <div className="relative flex flex-col items-center">
-                              <div className={cn('relative z-10 size-6 rounded-full border-2 flex items-center justify-center shrink-0',
-                                entry.debit > 0 ? 'bg-destructive/10 border-destructive' : 'bg-brand-green/10 border-brand-green'
-                              )}>
-                                {entry.debit > 0 ? <AlertTriangle size={10} className="text-destructive" /> : <CheckCircle size={10} className="text-brand-green" />}
-                              </div>
-                            </div>
-                            <div className="flex-1 min-w-0 pt-0.5">
-                              <p className="text-[10px] font-medium text-muted-foreground mb-1">{formatDateTime(entry.createdAt)}</p>
-                              <div className="bg-muted/30 p-2.5 rounded-lg border border-border/50">
-                                <p className="text-xs text-foreground">{entry.description}</p>
-                                <p className={cn('text-xs font-mono tabular-nums mt-1', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
-                                  {entry.debit > 0 ? '-' : '+'}{currency(entry.debit > 0 ? entry.debit : entry.credit)}
-                                </p>
-                              </div>
-                            </div>
+                      {ledgerEntries.slice(0, 3).map(entry => (
+                        <div key={entry.id} className="relative">
+                          <div className={cn('absolute -left-8 size-6 rounded-full border-2 flex items-center justify-center z-10',
+                            entry.debit > 0 ? 'bg-destructive/10 border-destructive' : 'bg-brand-green/10 border-brand-green'
+                          )}>
+                            {entry.debit > 0 ? <AlertTriangle size={10} className="text-destructive" /> : <CheckCircle size={10} className="text-brand-green" />}
                           </div>
-                          {/* Line segment */}
-                          <div className="flex gap-3">
-                            <div className="flex flex-col items-center w-6">
-                              <div className="w-0.5 h-4 bg-border" />
-                            </div>
-                            <div className="flex-1" />
+                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(entry.createdAt)}</p>
+                          <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
+                            <p className="text-xs text-foreground leading-relaxed">{entry.description}</p>
+                            <p className={cn('text-xs font-mono font-medium tabular-nums mt-1.5', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
+                              {entry.debit > 0 ? '-' : '+'}{currency(entry.debit > 0 ? entry.debit : entry.credit)}
+                            </p>
                           </div>
                         </div>
                       ))}
 
                       {advanceHistory.slice(0, 3).map(tx => (
-                        <div key={tx.id}>
-                          <div className="relative flex gap-3">
-                            <div className="relative flex flex-col items-center">
-                              <div className={cn('relative z-10 size-6 rounded-full border-2 flex items-center justify-center shrink-0',
-                                tx.amount >= 0 ? 'bg-brand-green/10 border-brand-green' : 'bg-destructive/10 border-destructive'
-                              )}>
-                                {tx.amount >= 0 ? <PiggyBank size={10} className="text-brand-green" /> : <AlertTriangle size={10} className="text-destructive" />}
-                              </div>
-                            </div>
-                            <div className="flex-1 min-w-0 pt-0.5">
-                              <p className="text-[10px] font-medium text-muted-foreground mb-1">{formatDateTime(tx.createdAt)}</p>
-                              <div className="bg-muted/30 p-2.5 rounded-lg border border-border/50">
-                                <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
-                                <p className={cn('text-xs font-mono tabular-nums mt-1', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
-                                  {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
-                                </p>
-                              </div>
-                            </div>
+                        <div key={tx.id} className="relative">
+                          <div className={cn('absolute -left-8 size-6 rounded-full border-2 flex items-center justify-center z-10',
+                            tx.amount >= 0 ? 'bg-brand-green/10 border-brand-green' : 'bg-destructive/10 border-destructive'
+                          )}>
+                            {tx.amount >= 0 ? <PiggyBank size={10} className="text-brand-green" /> : <AlertTriangle size={10} className="text-destructive" />}
                           </div>
-                          {/* Line segment */}
-                          <div className="flex gap-3">
-                            <div className="flex flex-col items-center w-6">
-                              <div className="w-0.5 h-4 bg-border" />
-                            </div>
-                            <div className="flex-1" />
+                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(tx.createdAt)}</p>
+                          <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
+                            <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
+                            <p className={cn('text-xs font-mono font-medium tabular-nums mt-1.5', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
+                              {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
+                            </p>
                           </div>
                         </div>
                       ))}
 
                       {orders.slice(0, 5).map(order => (
-                        <div key={order.id}>
-                          <div className="relative flex gap-3">
-                            <div className="relative flex flex-col items-center">
-                              <div className="relative z-10 size-6 rounded-full bg-brand-green/10 border-2 border-brand-green flex items-center justify-center shrink-0">
-                                <ShoppingBag size={10} className="text-brand-green" />
-                              </div>
-                            </div>
-                            <div className="flex-1 min-w-0 pt-0.5">
-                              <p className="text-[10px] font-medium text-muted-foreground mb-1">{formatDateTime(order.createdAt)}</p>
-                              <div className="bg-muted/30 p-2.5 rounded-lg border border-border/50">
-                                <p className="text-xs text-foreground"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
-                                <p className="text-xs font-mono tabular-nums text-foreground mt-1">{currency(order.totalAmount)}</p>
-                              </div>
-                            </div>
+                        <div key={order.id} className="relative">
+                          <div className="absolute -left-8 size-6 rounded-full bg-brand-green/10 border-2 border-brand-green flex items-center justify-center z-10">
+                            <ShoppingBag size={10} className="text-brand-green" />
                           </div>
-                          {/* Line segment */}
-                          <div className="flex gap-3">
-                            <div className="flex flex-col items-center w-6">
-                              <div className="w-0.5 h-4 bg-border" />
-                            </div>
-                            <div className="flex-1" />
+                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(order.createdAt)}</p>
+                          <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
+                            <p className="text-xs text-foreground leading-relaxed"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
+                            <p className="text-xs font-mono font-medium tabular-nums text-foreground mt-1.5">{currency(order.totalAmount)}</p>
                           </div>
                         </div>
                       ))}
 
                       {/* Start node - Customer Created */}
-                      <div className="relative flex gap-3">
-                        <div className="relative flex flex-col items-center">
-                          <div className="relative z-10 size-6 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center shrink-0">
-                            <div className="size-2 rounded-full bg-primary" />
-                          </div>
+                      <div className="relative">
+                        <div className="absolute -left-8 size-6 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center z-10">
+                          <div className="size-2 rounded-full bg-primary" />
                         </div>
-                        <div className="flex-1 min-w-0 pt-0.5">
-                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(customer.createdAt)}</p>
-                          <p className="text-xs text-foreground mt-0.5">Customer created</p>
-                        </div>
+                        <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(customer.createdAt)}</p>
+                        <p className="text-xs text-foreground mt-1">Customer created</p>
                       </div>
                     </div>
                   </div>

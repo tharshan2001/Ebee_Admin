@@ -51,8 +51,7 @@ export default function OrderStatusStepper({ currentStatus, className }: Props) 
               <div
                 className={cn(
                   'flex size-7 items-center justify-center rounded-full border-2 transition-colors',
-                  isCompleted && 'bg-brand-green border-brand-green text-white',
-                  isCurrent && 'bg-brand-green/10 border-brand-green text-brand-green ring-2 ring-brand-green/20',
+                  (isCompleted || isCurrent) && 'bg-brand-green border-brand-green text-white',
                   isFuture && 'bg-muted border-border text-muted-foreground'
                 )}
               >
@@ -73,7 +72,7 @@ export default function OrderStatusStepper({ currentStatus, className }: Props) 
               <div
                 className={cn(
                   'h-px w-8 mx-1 mb-4',
-                  isCompleted ? 'bg-brand-green' : 'bg-border'
+                  (isCompleted || isCurrent) ? 'bg-brand-green' : 'bg-border'
                 )}
               />
             )}

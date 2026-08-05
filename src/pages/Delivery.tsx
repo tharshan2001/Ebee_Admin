@@ -1,8 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { DndContext, DragEndEvent, DragStartEvent, DragOverlay, useDraggable, useDroppable, closestCenter } from '@dnd-kit/core'
-import { CSS } from '@dnd-kit/utilities'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { CalendarDays, Circle, Package, Clock, CheckCircle2, ExternalLink, Truck, GripVertical } from 'lucide-react'
@@ -22,6 +20,15 @@ import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { HeroStatsBanner } from '@/components/ui/hero-stats-banner'
 import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-truck'
+import {
+  Kanban,
+  KanbanBoard,
+  KanbanColumn,
+  KanbanColumnContent,
+  KanbanItem,
+  KanbanItemHandle,
+  KanbanOverlay,
+} from '@/components/reui/kanban'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { tripService, type TripResponse } from '../services/tripService'
@@ -40,34 +47,20 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
 
 const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'FAILED_PERMANENT')
 
-interface DraggableCardProps {
+interface DeliveryCardProps {
   delivery: DeliveryResponse
-  isActive: boolean
-  onClick: () => void
+  asHandle?: boolean
+  isOverlay?: boolean
   isNew?: boolean
   isUpdated?: boolean
+  onClick?: () => void
 }
 
-function DraggableDeliveryCard({ delivery, isActive, onClick, isNew, isUpdated }: DraggableCardProps) {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
-    id: delivery.orderId,
-  })
-
-  const style = transform ? {
-    transform: CSS.Translate.toString(transform),
-    opacity: isActive ? 0.5 : 1,
-  } : undefined
-
-  return (
-    <motion.div
-      ref={setNodeRef}
-      style={{ ...style, willChange: 'transform' }}
-      {...listeners}
-      {...attributes}
-      data-testid={`delivery-card-${delivery.orderNumber}`}
+function DeliveryCard({ delivery, asHandle, isOverlay, isNew, isUpdated, onClick }: DeliveryCardProps) {
+  const cardContent = (
+    <div
       className={cn(
-        "rounded-lg border border-border p-2.5 cursor-grab active:cursor-grabbing hover:border-foreground/30 transition-colors bg-card relative z-10",
-        isActive && "invisible",
+        "rounded-lg border border-border p-2.5 hover:border-foreground/30 transition-colors bg-card relative z-10",
         isNew && "animate-row-enter animate-highlight-new",
         isUpdated && "animate-highlight-update"
       )}
@@ -85,63 +78,61 @@ function DraggableDeliveryCard({ delivery, isActive, onClick, isNew, isUpdated }
         {delivery.district && delivery.scheduledDate && <span className="text-muted-foreground/40">·</span>}
         {delivery.scheduledDate && <span>{delivery.scheduledDate}</span>}
       </div>
-    </motion.div>
+    </div>
+  )
+
+  return (
+    <KanbanItem value={delivery.orderId} {...({} as any)}>
+      {asHandle && !isOverlay ? (
+        <KanbanItemHandle>{cardContent}</KanbanItemHandle>
+      ) : (
+        cardContent
+      )}
+    </KanbanItem>
   )
 }
 
-interface DroppableColumnProps {
-  status: DeliveryStatus
-  items: DeliveryResponse[]
+interface DeliveryColumnProps {
+  value: string
+  deliveries: DeliveryResponse[]
   config: typeof STATUS_CONFIG[DeliveryStatus]
-  onCardClick: (d: DeliveryResponse) => void
-  activeDragId: string | null
-  draggedFrom: DeliveryStatus | null
-  animatedDeliveryIds: Set<string>
-  updatedDeliveryIds: Set<string>
+  isOverlay?: boolean
+  onCardClick?: (d: DeliveryResponse) => void
+  animatedDeliveryIds?: Set<string>
+  updatedDeliveryIds?: Set<string>
 }
 
-function DroppableColumn({ status, items, config, onCardClick, activeDragId, draggedFrom, animatedDeliveryIds, updatedDeliveryIds }: DroppableColumnProps) {
-  // Disable drops that violate the state machine. Drag a card onto its
-  // own column, onto a terminal-state column, or any other invalid
-  // target and the drop will simply not register.
-  const isValidTarget =
-    draggedFrom !== null && isValidTransition(draggedFrom, status)
-  const { setNodeRef, isOver } = useDroppable({
-    id: status,
-    disabled: !isValidTarget,
-  })
-
+function DeliveryColumn({ value, deliveries: items, config, isOverlay, onCardClick, animatedDeliveryIds, updatedDeliveryIds }: DeliveryColumnProps) {
   return (
-    <Card
-      ref={setNodeRef}
-      className={cn(
-        "flex flex-col overflow-hidden transition-colors",
-        isOver && isValidTarget && "ring-2 ring-primary ring-offset-1 bg-primary/5",
-        draggedFrom !== null && !isValidTarget && "opacity-40"
-      )}
-    >
-      <div className={cn('px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border', config.color)}>
-        <div className="flex items-center gap-2">
-          <span className={cn('h-2 w-2 rounded-full', config.dot)} />
-          <span className="text-xs font-semibold text-foreground">{config.label}</span>
+    <KanbanColumn value={value} {...({} as any)}>
+      <Card className="flex flex-col overflow-hidden mb-2.5 h-[470px]">
+        <div className={cn('px-3 py-2 flex items-center justify-between shrink-0 border-t border-b border-border', config.color)}>
+          <div className="flex items-center gap-2">
+            <span className={cn('h-2 w-2 rounded-full', config.dot)} />
+            <span className="text-xs font-semibold text-foreground">{config.label}</span>
+          </div>
+          <Badge variant="secondary" className="text-xs h-5 px-1.5">{items.length}</Badge>
         </div>
-        <Badge variant="secondary" className="text-xs h-5 px-1.5">{items.length}</Badge>
-      </div>
-      <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
-        {items.length === 0 ? (
-          <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground/50">—</p></div>
-        ) : items.map((d) => (
-          <DraggableDeliveryCard
-            key={d.orderId}
-            delivery={d}
-            isActive={activeDragId === d.orderId}
-            onClick={() => onCardClick(d)}
-            isNew={animatedDeliveryIds.has(d.orderId)}
-            isUpdated={updatedDeliveryIds.has(d.orderId)}
-          />
-        ))}
-      </div>
-    </Card>
+        <KanbanColumnContent
+          value={value}
+          className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2"
+        >
+          {items.length === 0 ? (
+            <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground/50">—</p></div>
+          ) : items.map((d) => (
+            <DeliveryCard
+              key={d.orderId}
+              delivery={d}
+              asHandle={!isOverlay}
+              isOverlay={isOverlay}
+              isNew={animatedDeliveryIds?.has(d.orderId)}
+              isUpdated={updatedDeliveryIds?.has(d.orderId)}
+              onClick={onCardClick ? () => onCardClick(d) : undefined}
+            />
+          ))}
+        </KanbanColumnContent>
+      </Card>
+    </KanbanColumn>
   )
 }
 
@@ -181,12 +172,6 @@ export default function Delivery() {
   const [assigning, setAssigning] = useState(false)
   const [failureReason, setFailureReason] = useState('')
   const [showFailureDialog, setShowFailureDialog] = useState(false)
-  const [activeDragId, setActiveDragId] = useState<string | null>(null)
-  const draggedDelivery = useMemo(
-    () => (activeDragId ? deliveries.find(d => d.orderId === activeDragId) ?? null : null),
-    [activeDragId, deliveries]
-  )
-  const draggedFrom = draggedDelivery?.status ?? null
   const selectedDriverName = useMemo(() => {
     const driver = availableDrivers.find(d => d.userId === selectedDriverId)
     return driver ? `${driver.firstName} ${driver.lastName} — ${driver.licenseNumber}` : ''
@@ -306,15 +291,82 @@ export default function Delivery() {
     return result
   }, [deliveries, tripFilter, districtFilter, unassignedOnly, searchQuery])
 
-  const groupedDeliveries = useMemo(() => {
-    const map = new Map<DeliveryStatus, DeliveryResponse[]>()
-    for (const s of KANBAN_STATUSES) map.set(s, [])
+  const kanbanValue = useMemo(() => {
+    const record: Record<string, DeliveryResponse[]> = {}
+    for (const s of KANBAN_STATUSES) record[s] = []
     for (const d of filteredDeliveries) {
-      const list = map.get(d.status)
+      const list = record[d.status]
       if (list) list.push(d)
     }
-    return map
+    return record
   }, [filteredDeliveries])
+
+  const prevKanbanRef = useRef(kanbanValue)
+  useEffect(() => {
+    prevKanbanRef.current = kanbanValue
+  }, [kanbanValue])
+
+  const handleKanbanChange = useCallback(async (newValue: Record<string, DeliveryResponse[]>) => {
+    const prev = prevKanbanRef.current
+
+    let movedId: string | undefined
+    let fromStatus: DeliveryStatus | undefined
+    let toStatus: DeliveryStatus | undefined
+
+    for (const status of KANBAN_STATUSES) {
+      const prevIds = new Set((prev[status] || []).map(d => d.orderId))
+      const newIds = new Set((newValue[status] || []).map(d => d.orderId))
+
+      for (const id of newIds) {
+        if (!prevIds.has(id)) {
+          movedId = id
+          toStatus = status
+        }
+      }
+    }
+
+    if (movedId && toStatus) {
+      for (const status of KANBAN_STATUSES) {
+        if ((prev[status] || []).some(d => d.orderId === movedId)) {
+          fromStatus = status
+          break
+        }
+      }
+    }
+
+    if (!movedId || !fromStatus || !toStatus) {
+      prevKanbanRef.current = newValue
+      return
+    }
+
+    if (!isValidTransition(fromStatus, toStatus)) {
+      const allowed = allowedNextStatuses(fromStatus)
+        .map(s => STATUS_CONFIG[s].label)
+        .join(' or ')
+      toast.error(
+        allowed
+          ? `Can't move from ${STATUS_CONFIG[fromStatus].label} to ${STATUS_CONFIG[toStatus].label}. Next: ${allowed}.`
+          : `${STATUS_CONFIG[fromStatus].label} is final.`
+      )
+      return
+    }
+
+    prevKanbanRef.current = newValue
+
+    try {
+      await deliveryService.updateStatus(movedId, toStatus)
+      toast.success(`Moved to ${STATUS_CONFIG[toStatus].label}`)
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      const apiMessage = axiosErr.response?.data?.message
+      if (apiMessage) {
+        toast.error(apiMessage)
+      } else {
+        toast.error("Couldn't update status")
+      }
+      fetchDeliveries()
+    }
+  }, [fetchDeliveries])
 
   const openAssignDriver = async () => {
     try {
@@ -362,49 +414,6 @@ export default function Delivery() {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update status")
     }
-  }
-
-  const handleDragEnd = async (event: DragEndEvent) => {
-    const { active, over } = event
-    setActiveDragId(null)
-
-    if (!over) return
-
-    const deliveryId = active.id as string
-    const newStatus = over.id as DeliveryStatus
-
-    const delivery = deliveries.find(d => d.orderId === deliveryId)
-    if (!delivery || delivery.status === newStatus) return
-
-    try {
-      await deliveryService.updateStatus(deliveryId, newStatus)
-      toast.success(`Moved to ${STATUS_CONFIG[newStatus].label}`)
-      setDeliveries(prev => prev.map(d =>
-        d.orderId === deliveryId ? { ...d, status: newStatus } : d
-      ))
-    } catch (err: unknown) {
-      // Should be unreachable in normal use because invalid drop targets
-      // are disabled by the state machine, but show a useful message if
-      // the API still rejects (e.g. server-side race).
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      const apiMessage = axiosErr.response?.data?.message
-      if (apiMessage) {
-        toast.error(apiMessage)
-      } else {
-        const allowed = allowedNextStatuses(delivery.status)
-          .map(s => STATUS_CONFIG[s].label)
-          .join(' or ')
-        toast.error(
-          allowed
-            ? `Can't move from ${STATUS_CONFIG[delivery.status].label} to ${STATUS_CONFIG[newStatus].label}. Next: ${allowed}.`
-            : `${STATUS_CONFIG[delivery.status].label} is final.`
-        )
-      }
-    }
-  }
-
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveDragId(event.active.id as string)
   }
 
   const pendingCount = deliveries.filter(d => d.status === 'PENDING').length
@@ -497,53 +506,60 @@ export default function Delivery() {
             ))}
           </div>
         ) : (
-          <DndContext
-            collisionDetection={closestCenter}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
+          <Kanban
+            value={kanbanValue}
+            onValueChange={handleKanbanChange}
+            getItemValue={(item: DeliveryResponse) => item.orderId}
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full">
+            <KanbanBoard className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full auto-rows-auto">
               {KANBAN_STATUSES.map((status) => {
-                const items = groupedDeliveries.get(status) || []
+                const items = kanbanValue[status] || []
                 const config = STATUS_CONFIG[status]
                 return (
-                  <DroppableColumn
+                  <DeliveryColumn
                     key={status}
-                    status={status}
-                    items={items}
+                    value={status}
+                    deliveries={items}
                     config={config}
-                    onCardClick={(d) => { setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev }) }}
-                    activeDragId={activeDragId}
-                    draggedFrom={draggedFrom}
+                    onCardClick={(d) => {
+                      setSearchParams(prev => {
+                        prev.set('mode', 'view')
+                        prev.set('deliveryId', d.orderId)
+                        return prev
+                      })
+                    }}
                     animatedDeliveryIds={animatedDeliveryIds}
                     updatedDeliveryIds={updatedDeliveryIds}
                   />
                 )
               })}
-            </div>
-            <DragOverlay className="z-[9999]">
-              {activeDragId ? (() => {
-                const delivery = deliveries.find(d => d.orderId === activeDragId)
+            </KanbanBoard>
+            <KanbanOverlay>
+              {({ value, variant }) => {
+                if (variant === 'column') {
+                  const status = value as string
+                  const items = kanbanValue[status] || []
+                  const config = STATUS_CONFIG[status as DeliveryStatus]
+                  return config ? (
+                    <DeliveryColumn
+                      value={status}
+                      deliveries={items}
+                      config={config}
+                      isOverlay
+                    />
+                  ) : null
+                }
+
+                const delivery = Object.values(kanbanValue)
+                  .flat()
+                  .find((d) => d.orderId === value)
+
                 if (!delivery) return null
-                return (
-                  <div className="rounded-lg border border-border p-2.5 bg-card shadow-lg">
-                    <div className="flex items-center gap-1.5 mb-1.5">
-                      <GripVertical className="h-3 w-3 text-muted-foreground/40 shrink-0" />
-                      <p className="text-xs font-medium text-foreground truncate flex-1">{delivery.customerName || '—'}</p>
-                    </div>
-                    <p className="text-[10px] tabular-nums text-muted-foreground font-mono ml-4">{delivery.orderNumber}</p>
-                    <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground truncate ml-4">
-                      {delivery.driverName && <span>{delivery.driverName}</span>}
-                      {delivery.driverName && (delivery.district || delivery.scheduledDate) && <span className="text-muted-foreground/40">·</span>}
-                      {delivery.district && <span>{delivery.district}</span>}
-                      {delivery.district && delivery.scheduledDate && <span className="text-muted-foreground/40">·</span>}
-                      {delivery.scheduledDate && <span>{delivery.scheduledDate}</span>}
-                    </div>
-                  </div>
-                )
-              })() : null}
-            </DragOverlay>
-          </DndContext>
+
+                return <DeliveryCard delivery={delivery} isOverlay />
+              }}
+            </KanbanOverlay>
+          </Kanban>
         )}
       </div>
 

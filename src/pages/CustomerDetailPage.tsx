@@ -411,7 +411,7 @@ export default function CustomerDetailPage() {
                 <History size={14} className="text-brand-green" />
                 Customer Journey
               </h3>
-              <div className="relative border-l-2 border-brand-green/30 ml-5 pl-8 overflow-y-auto space-y-4 pr-1 max-h-[480px]">
+              <div className="relative overflow-y-auto space-y-0 pr-1 max-h-[480px]">
                 {ordersLoading ? (
                   <div className="flex justify-center py-6">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -422,60 +422,129 @@ export default function CustomerDetailPage() {
                     <p className="text-xs text-muted-foreground">No activity yet</p>
                   </div>
                 ) : (
-                  <>
-                    {orders.slice(0, 5).map(order => (
-                      <div key={order.id} className="relative">
-                        <div className="absolute -left-[35px] bg-card p-1 rounded-full border-2 border-brand-green text-brand-green">
-                          <ShoppingBag size={14} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-medium text-muted-foreground mb-0.5">{formatDateTime(order.createdAt)}</p>
-                          <div className="bg-muted/30 p-2 rounded-lg border border-border/50 inline-block">
-                            <p className="text-xs text-foreground"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
-                            <p className="text-xs font-mono tabular-nums text-foreground mt-0.5">{currency(order.totalAmount)}</p>
+                  <div className="relative">
+                    {/* Timeline items */}
+                    <div className="space-y-0">
+                      {/* End node - Now */}
+                      <div className="relative flex gap-3">
+                        <div className="relative flex flex-col items-center">
+                          <div className="relative z-10 size-6 rounded-full bg-muted border-2 border-border flex items-center justify-center shrink-0">
+                            <div className="size-2 rounded-full bg-muted-foreground/50" />
                           </div>
                         </div>
+                        <div className="flex-1 min-w-0 pt-0.5">
+                          <p className="text-[10px] text-muted-foreground">Now</p>
+                        </div>
                       </div>
-                    ))}
 
-                    {advanceHistory.slice(0, 3).map(tx => (
-                      <div key={tx.id} className="relative">
-                        <div className={cn('absolute -left-[35px] bg-card p-1 rounded-full border-2',
-                          tx.amount >= 0 ? 'border-brand-green text-brand-green' : 'border-destructive text-destructive'
-                        )}>
-                          {tx.amount >= 0 ? <PiggyBank size={14} /> : <AlertTriangle size={14} />}
+                      {/* Line segment */}
+                      <div className="flex gap-3">
+                        <div className="flex flex-col items-center w-6">
+                          <div className="w-0.5 h-4 bg-border" />
                         </div>
-                        <div>
-                          <p className="text-[10px] font-medium text-muted-foreground mb-0.5">{formatDateTime(tx.createdAt)}</p>
-                          <div className="bg-muted/30 p-2 rounded-lg border border-border/50 inline-block">
-                            <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
-                            <p className={cn('text-xs font-mono tabular-nums mt-0.5', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
-                              {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
-                            </p>
-                          </div>
-                        </div>
+                        <div className="flex-1" />
                       </div>
-                    ))}
 
-                    {ledgerEntries.slice(0, 3).map(entry => (
-                      <div key={entry.id} className="relative">
-                        <div className={cn('absolute -left-[35px] bg-card p-1 rounded-full border-2',
-                          entry.debit > 0 ? 'border-destructive text-destructive' : 'border-brand-green text-brand-green'
-                        )}>
-                          {entry.debit > 0 ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-medium text-muted-foreground mb-0.5">{formatDateTime(entry.createdAt)}</p>
-                          <div className="bg-muted/30 p-2 rounded-lg border border-border/50 inline-block">
-                            <p className="text-xs text-foreground">{entry.description}</p>
-                            <p className={cn('text-xs font-mono tabular-nums mt-0.5', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
-                              {entry.debit > 0 ? '-' : '+'}{currency(entry.debit > 0 ? entry.debit : entry.credit)}
-                            </p>
+                      {ledgerEntries.slice(0, 3).map((entry, idx) => (
+                        <div key={entry.id}>
+                          <div className="relative flex gap-3">
+                            <div className="relative flex flex-col items-center">
+                              <div className={cn('relative z-10 size-6 rounded-full border-2 flex items-center justify-center shrink-0',
+                                entry.debit > 0 ? 'bg-destructive/10 border-destructive' : 'bg-brand-green/10 border-brand-green'
+                              )}>
+                                {entry.debit > 0 ? <AlertTriangle size={10} className="text-destructive" /> : <CheckCircle size={10} className="text-brand-green" />}
+                              </div>
+                            </div>
+                            <div className="flex-1 min-w-0 pt-0.5">
+                              <p className="text-[10px] font-medium text-muted-foreground mb-1">{formatDateTime(entry.createdAt)}</p>
+                              <div className="bg-muted/30 p-2.5 rounded-lg border border-border/50">
+                                <p className="text-xs text-foreground">{entry.description}</p>
+                                <p className={cn('text-xs font-mono tabular-nums mt-1', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
+                                  {entry.debit > 0 ? '-' : '+'}{currency(entry.debit > 0 ? entry.debit : entry.credit)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          {/* Line segment */}
+                          <div className="flex gap-3">
+                            <div className="flex flex-col items-center w-6">
+                              <div className="w-0.5 h-4 bg-border" />
+                            </div>
+                            <div className="flex-1" />
                           </div>
                         </div>
+                      ))}
+
+                      {advanceHistory.slice(0, 3).map(tx => (
+                        <div key={tx.id}>
+                          <div className="relative flex gap-3">
+                            <div className="relative flex flex-col items-center">
+                              <div className={cn('relative z-10 size-6 rounded-full border-2 flex items-center justify-center shrink-0',
+                                tx.amount >= 0 ? 'bg-brand-green/10 border-brand-green' : 'bg-destructive/10 border-destructive'
+                              )}>
+                                {tx.amount >= 0 ? <PiggyBank size={10} className="text-brand-green" /> : <AlertTriangle size={10} className="text-destructive" />}
+                              </div>
+                            </div>
+                            <div className="flex-1 min-w-0 pt-0.5">
+                              <p className="text-[10px] font-medium text-muted-foreground mb-1">{formatDateTime(tx.createdAt)}</p>
+                              <div className="bg-muted/30 p-2.5 rounded-lg border border-border/50">
+                                <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
+                                <p className={cn('text-xs font-mono tabular-nums mt-1', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
+                                  {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          {/* Line segment */}
+                          <div className="flex gap-3">
+                            <div className="flex flex-col items-center w-6">
+                              <div className="w-0.5 h-4 bg-border" />
+                            </div>
+                            <div className="flex-1" />
+                          </div>
+                        </div>
+                      ))}
+
+                      {orders.slice(0, 5).map(order => (
+                        <div key={order.id}>
+                          <div className="relative flex gap-3">
+                            <div className="relative flex flex-col items-center">
+                              <div className="relative z-10 size-6 rounded-full bg-brand-green/10 border-2 border-brand-green flex items-center justify-center shrink-0">
+                                <ShoppingBag size={10} className="text-brand-green" />
+                              </div>
+                            </div>
+                            <div className="flex-1 min-w-0 pt-0.5">
+                              <p className="text-[10px] font-medium text-muted-foreground mb-1">{formatDateTime(order.createdAt)}</p>
+                              <div className="bg-muted/30 p-2.5 rounded-lg border border-border/50">
+                                <p className="text-xs text-foreground"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
+                                <p className="text-xs font-mono tabular-nums text-foreground mt-1">{currency(order.totalAmount)}</p>
+                              </div>
+                            </div>
+                          </div>
+                          {/* Line segment */}
+                          <div className="flex gap-3">
+                            <div className="flex flex-col items-center w-6">
+                              <div className="w-0.5 h-4 bg-border" />
+                            </div>
+                            <div className="flex-1" />
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Start node - Customer Created */}
+                      <div className="relative flex gap-3">
+                        <div className="relative flex flex-col items-center">
+                          <div className="relative z-10 size-6 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center shrink-0">
+                            <div className="size-2 rounded-full bg-primary" />
+                          </div>
+                        </div>
+                        <div className="flex-1 min-w-0 pt-0.5">
+                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(customer.createdAt)}</p>
+                          <p className="text-xs text-foreground mt-0.5">Customer created</p>
+                        </div>
                       </div>
-                    ))}
-                  </>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

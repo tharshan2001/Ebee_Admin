@@ -149,22 +149,20 @@ export default function CustomerDetailPage() {
           </header>
 
           {/* Profile Section */}
-          <section className="bg-card border border-border rounded-xl p-6">
+          <section className="bg-card border border-border rounded-xl p-6 relative">
+            <span className={cn(
+              'absolute top-4 right-4 px-2 py-0.5 rounded-md font-medium text-xs flex items-center gap-1',
+              hasDues ? 'bg-destructive/10 text-destructive border border-destructive/20' : 'bg-brand-green/10 text-brand-green-deep border border-brand-green/30'
+            )}>
+              {hasDues ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
+              {hasDues ? 'Has Dues' : 'Cleared'}
+            </span>
             <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
               <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand-green to-brand-green-deep flex items-center justify-center text-white text-2xl font-bold shadow-sm shrink-0">
                 {customer.firstName[0]}{customer.lastName[0]}
               </div>
               <div className="flex-1">
-                <div className="flex items-center gap-3 mb-1">
-                  <h2 className="text-xl font-semibold text-foreground tracking-tight">{customer.firstName} {customer.lastName}</h2>
-                  <span className={cn(
-                    'px-2 py-0.5 rounded-md font-medium text-xs flex items-center gap-1',
-                    hasDues ? 'bg-destructive/10 text-destructive border border-destructive/20' : 'bg-brand-green/10 text-brand-green-deep border border-brand-green/30'
-                  )}>
-                    {hasDues ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
-                    {hasDues ? 'Has Dues' : 'Cleared'}
-                  </span>
-                </div>
+                <h2 className="text-xl font-semibold text-foreground tracking-tight mb-1">{customer.firstName} {customer.lastName}</h2>
                 <p className="text-xs text-muted-foreground font-medium mb-4">Customer Code: {customer.customerCode}</p>
                 <div className="flex flex-wrap gap-x-8 gap-y-3">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -184,12 +182,90 @@ export default function CustomerDetailPage() {
                     </div>
                   )}
                   {addr && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <MapPin size={16} />
-                      <span>{addr.city}{addr.district ? `, ${addr.district}` : ''}</span>
+                    <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                      <MapPin size={16} className="shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">
+                        {[addr.street, addr.addressLine2].filter(Boolean).join(', ')}
+                        {addr.street || addr.addressLine2 ? ', ' : ''}
+                        {addr.city}{addr.district ? `, ${addr.district}` : ''}{addr.postalCode ? ` ${addr.postalCode}` : ''}
+                        {addr.country ? `, ${addr.country}` : ''}
+                      </span>
                     </div>
                   )}
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Key Metrics */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Outstanding Balance */}
+            <div className={cn(
+              'bg-card border border-border rounded-xl p-5 border-l-4',
+              hasDues ? 'border-l-destructive' : 'border-l-border'
+            )}>
+              <div className="flex justify-between items-start mb-2">
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Outstanding Balance</span>
+                {hasDues && <AlertTriangle size={16} className="text-destructive" />}
+              </div>
+              <p className={cn('text-2xl font-bold font-mono tabular-nums', hasDues ? 'text-destructive' : 'text-foreground')}>
+                {currency(outstandingBalance)}
+              </p>
+              {hasDues && (
+                <div className="mt-2 text-[10px] font-medium text-destructive bg-destructive/10 px-2 py-0.5 inline-block rounded">
+                  Has outstanding dues
+                </div>
+              )}
+            </div>
+
+            {/* Advance Balance */}
+            <div className="bg-card border border-border rounded-xl p-5 border-l-4 border-l-brand-green">
+              <div className="flex justify-between items-start mb-2">
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Advance Balance</span>
+                <PiggyBank size={16} className="text-brand-green" />
+              </div>
+              <p className="text-2xl font-bold font-mono tabular-nums text-brand-green-deep">
+                {currency(advanceBalance)}
+              </p>
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-[10px] text-muted-foreground">Available for orders</span>
+                <button 
+                  onClick={() => setShowAdjust(true)}
+                  className="text-brand-green hover:text-brand-green-deep font-medium text-[10px] underline"
+                >
+                  Adjust
+                </button>
+              </div>
+            </div>
+
+            {/* Net Position */}
+            <div className="bg-card border border-border rounded-xl p-5">
+              <div className="flex justify-between items-start mb-2">
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Net Position</span>
+                <PiggyBank size={16} className="text-muted-foreground" />
+              </div>
+              <p className={cn(
+                'text-2xl font-bold font-mono tabular-nums',
+                (advanceBalance - outstandingBalance) >= 0 ? 'text-brand-green-deep' : 'text-destructive'
+              )}>
+                {currency(advanceBalance - outstandingBalance)}
+              </p>
+              <div className="mt-2 text-[10px] text-muted-foreground">
+                {advanceBalance >= outstandingBalance ? 'Credit available' : 'Payable to company'}
+              </div>
+            </div>
+
+            {/* Credit Limit */}
+            <div className="bg-card border border-border rounded-xl p-5">
+              <div className="flex justify-between items-start mb-2">
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Limit</span>
+                <PiggyBank size={16} className="text-primary" />
+              </div>
+              <p className="text-2xl font-bold font-mono tabular-nums text-foreground">
+                {currency(customer.creditLimit)}
+              </p>
+              <div className="mt-2 text-[10px] text-muted-foreground">
+                {creditUsage > 80 ? 'Near limit' : creditUsage > 50 ? 'Moderate usage' : 'Standard tier'}
               </div>
             </div>
           </section>
@@ -198,143 +274,6 @@ export default function CustomerDetailPage() {
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Left Column */}
             <div className="lg:col-span-4 flex flex-col gap-4">
-              {/* Account Status */}
-              <div className="bg-card border border-border rounded-xl p-4">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
-                  <PiggyBank size={14} className="text-brand-green" />
-                  Account Status
-                </h3>
-                <div className="mb-5">
-                  <div className="flex justify-between items-end mb-2">
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Utilization</span>
-                    <span className="text-sm font-semibold text-foreground">{creditUsage.toFixed(1)}%</span>
-                  </div>
-                  <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden flex border border-border/50">
-                    <div
-                      className={cn('h-full rounded-full', creditUsage > 80 ? 'bg-destructive' : creditUsage > 50 ? 'bg-brand-warn' : 'bg-brand-green')}
-                      style={{ width: `${Math.min(creditUsage, 100)}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                    <span>{currency(outstandingBalance)} used</span>
-                    <span>{currency(customer.creditLimit - outstandingBalance)} available</span>
-                  </div>
-                </div>
-                <div className="space-y-4 pt-4 border-t border-border">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground flex items-center gap-2">
-                      <Verified size={16} /> Customer Tier
-                    </span>
-                    <span className="text-xs font-medium px-2 py-0.5 bg-brand-green/10 rounded text-brand-green-deep border border-brand-green/20">Premium</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground flex items-center gap-2">
-                      <ShoppingBag size={16} /> Total Orders YTD
-                    </span>
-                    <span className="text-sm font-semibold text-foreground">{customer.totalOrders}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Location */}
-              {addr && (
-                <div className="bg-card border border-border rounded-xl p-4">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
-                    <MapPin size={14} className="text-brand-green" />
-                    Primary Location
-                  </h3>
-                  <div className="w-full h-32 rounded-lg mb-4 overflow-hidden border border-border/50 bg-muted">
-                    <div className="w-full h-full bg-cover bg-center opacity-80" style={{ backgroundImage: `url('https://maps.googleapis.com/maps/api/staticmap?center=${encodeURIComponent(`${addr.city}, ${addr.country || 'Sri Lanka'}`)}&zoom=14&size=400x200&maptype=roadmap&markers=color:red%7C${encodeURIComponent(`${addr.street}, ${addr.city}`)}&key=YOUR_API_KEY')` }} />
-                  </div>
-                  <div className="text-sm">
-                    <p className="font-semibold text-foreground mb-1">{addr.street || 'Main Office'}</p>
-                    <p className="text-muted-foreground leading-relaxed">
-                      {[addr.street, addr.addressLine2].filter(Boolean).join(', ')}<br />
-                      {addr.city}{addr.district ? `, ${addr.district}` : ''}{addr.postalCode ? ` ${addr.postalCode}` : ''}
-                    </p>
-                  </div>
-                  <button className="mt-4 w-full py-2 border border-border rounded-lg text-primary font-medium text-xs hover:bg-muted transition-colors">
-                    View Map
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Right Column */}
-            <div className="lg:col-span-8 flex flex-col gap-4">
-              {/* Recent Orders */}
-              <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
-                <div className="px-5 py-4 border-b border-border flex justify-between items-center">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                    <ShoppingBag size={14} className="text-brand-green" />
-                    Recent Orders
-                  </h3>
-                  <button 
-                    onClick={() => navigate(`/customers/${id}/orders`)}
-                    className="text-brand-green font-medium text-xs hover:text-brand-green-deep transition-colors flex items-center gap-1"
-                  >
-                    View All
-                  </button>
-                </div>
-                {ordersLoading ? (
-                  <div className="flex justify-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  </div>
-                ) : orders.length === 0 ? (
-                  <div className="text-center py-8">
-                    <ShoppingBag size={16} className="mx-auto text-muted-foreground/20 mb-1" />
-                    <p className="text-xs text-muted-foreground">No orders yet</p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-muted/30 text-[10px] font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
-                          <th className="px-6 py-3">Order ID</th>
-                          <th className="px-6 py-3">Date</th>
-                          <th className="px-6 py-3">Status</th>
-                          <th className="px-6 py-3 text-right">Amount (LKR)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="text-sm">
-                        {orders.map(order => (
-                          <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/orders/${order.id}`)}>
-                            <td className="px-6 py-4 font-semibold text-primary">#{order.orderNumber}</td>
-                            <td className="px-6 py-4 text-muted-foreground">{formatDate(order.createdAt)}</td>
-                            <td className="px-6 py-4">
-                              <span className={cn(
-                                'px-2 py-0.5 rounded text-xs font-medium inline-flex items-center gap-1',
-                                order.status === 'DELIVERED' ? 'bg-primary/10 text-primary border border-primary/20' :
-                                order.status === 'CANCELLED' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
-                                'bg-muted text-muted-foreground border border-border'
-                              )}>
-                                {order.status.replace('_', ' ')}
-                              </span>
-                            </td>
-                            <td className={cn('px-6 py-4 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
-                              {currency(order.totalAmount)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {ordersTotalElements > 10 && (
-                      <div className="border-t border-border py-3 px-5 flex items-center justify-between text-sm text-muted-foreground">
-                        <p>Page {ordersPage + 1} of {ordersTotalPages}</p>
-                        <div className="flex items-center gap-1">
-                          <Button variant="outline" size="sm" disabled={ordersPage <= 0} onClick={() => setOrdersPage(p => Math.max(0, p - 1))} className="h-8">
-                            Prev
-                          </Button>
-                          <Button variant="outline" size="sm" disabled={ordersPage >= ordersTotalPages - 1} onClick={() => setOrdersPage(p => Math.min(ordersTotalPages - 1, p + 1))} className="h-8">
-                            Next
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
               {/* Customer Journey Timeline */}
               <div className="bg-card border border-border rounded-xl p-4">
                 <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
@@ -410,6 +349,117 @@ export default function CustomerDetailPage() {
                       ))}
                     </>
                   )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column */}
+            <div className="lg:col-span-8 flex flex-col gap-4">
+              {/* Recent Orders */}
+              <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
+                <div className="px-4 py-3 border-b border-border flex justify-between items-center">
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                    <ShoppingBag size={14} className="text-brand-green" />
+                    Recent Orders
+                  </h3>
+                  <button 
+                    onClick={() => navigate(`/customers/${id}/orders`)}
+                    className="text-brand-green font-medium text-xs hover:text-brand-green-deep transition-colors flex items-center gap-1"
+                  >
+                    View All
+                  </button>
+                </div>
+                {ordersLoading ? (
+                  <div className="flex justify-center py-6">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                  </div>
+                ) : orders.length === 0 ? (
+                  <div className="text-center py-6">
+                    <ShoppingBag size={14} className="mx-auto text-muted-foreground/20 mb-1" />
+                    <p className="text-xs text-muted-foreground">No orders yet</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-muted/30 text-[10px] font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
+                          <th className="px-4 py-2">Order ID</th>
+                          <th className="px-4 py-2">Date</th>
+                          <th className="px-4 py-2">Status</th>
+                          <th className="px-4 py-2 text-right">Amount (LKR)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="text-xs">
+                        {orders.slice(0, 5).map(order => (
+                          <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer last:border-0" onClick={() => navigate(`/orders/${order.id}`)}>
+                            <td className="px-4 py-2.5 font-semibold text-primary">#{order.orderNumber}</td>
+                            <td className="px-4 py-2.5 text-muted-foreground">{formatDate(order.createdAt)}</td>
+                            <td className="px-4 py-2.5">
+                              <span className={cn(
+                                'px-1.5 py-0.5 rounded text-[10px] font-medium inline-flex items-center gap-0.5',
+                                order.status === 'DELIVERED' ? 'bg-primary/10 text-primary border border-primary/20' :
+                                order.status === 'CANCELLED' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
+                                'bg-muted text-muted-foreground border border-border'
+                              )}>
+                                {order.status.replace('_', ' ')}
+                              </span>
+                            </td>
+                            <td className={cn('px-4 py-2.5 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
+                              {currency(order.totalAmount)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {ordersTotalElements > 5 && (
+                      <div className="border-t border-border py-2 px-4 flex items-center justify-end">
+                        <button 
+                          onClick={() => navigate(`/customers/${id}/orders`)}
+                          className="text-brand-green font-medium text-[10px] hover:text-brand-green-deep transition-colors"
+                        >
+                          View all {ordersTotalElements} orders →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Account Status */}
+              <div className="bg-card border border-border rounded-xl p-4">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
+                  <PiggyBank size={14} className="text-brand-green" />
+                  Account Status
+                </h3>
+                <div className="mb-5">
+                  <div className="flex justify-between items-end mb-2">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Utilization</span>
+                    <span className="text-sm font-semibold text-foreground">{creditUsage.toFixed(1)}%</span>
+                  </div>
+                  <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden flex border border-border/50">
+                    <div
+                      className={cn('h-full rounded-full', creditUsage > 80 ? 'bg-destructive' : creditUsage > 50 ? 'bg-brand-warn' : 'bg-brand-green')}
+                      style={{ width: `${Math.min(creditUsage, 100)}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                    <span>{currency(outstandingBalance)} used</span>
+                    <span>{currency(customer.creditLimit - outstandingBalance)} available</span>
+                  </div>
+                </div>
+                <div className="space-y-4 pt-4 border-t border-border">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground flex items-center gap-2">
+                      <Verified size={16} /> Customer Tier
+                    </span>
+                    <span className="text-xs font-medium px-2 py-0.5 bg-brand-green/10 rounded text-brand-green-deep border border-brand-green/20">Premium</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground flex items-center gap-2">
+                      <ShoppingBag size={16} /> Total Orders YTD
+                    </span>
+                    <span className="text-sm font-semibold text-foreground">{customer.totalOrders}</span>
+                  </div>
                 </div>
               </div>
             </div>

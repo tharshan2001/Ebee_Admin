@@ -201,14 +201,14 @@ export default function CustomerDetailPage() {
         </div>
 
         {/* Main Content (Three-Column) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Column - Profile & Contact */}
-          <div className="lg:col-span-3 flex flex-col gap-3">
+          <div className="lg:col-span-3 self-stretch flex flex-col gap-3">
             {/* Profile Card */}
-            <div className="bg-card border border-border rounded-xl p-4">
-              <div className="flex items-center gap-3">
-                <div className="size-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                  <span className="text-lg font-semibold text-primary">
+            <div className="bg-card border border-border rounded-xl p-4 flex-1">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="size-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                  <span className="text-sm font-semibold text-primary">
                     {customer.firstName.charAt(0)}{customer.lastName.charAt(0)}
                   </span>
                 </div>
@@ -217,52 +217,82 @@ export default function CustomerDetailPage() {
                   <p className="text-xs text-muted-foreground">{customer.customerCode}</p>
                 </div>
               </div>
-              <div className="mt-4 pt-4 border-t border-border grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Orders</p>
-                  <p className="text-sm font-semibold text-foreground">{customer.totalOrders}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Since</p>
-                  <p className="text-sm font-semibold text-foreground">{formatDate(customer.createdAt)}</p>
+
+              {/* Personal Information */}
+              <div className="pt-3 border-t border-border">
+                <h4 className="text-xs font-semibold text-foreground mb-2">Personal Information</h4>
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Customer Code</p>
+                    <p className="text-xs text-foreground">{customer.customerCode}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">First Name</p>
+                    <p className="text-xs text-foreground">{customer.firstName}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Last Name</p>
+                    <p className="text-xs text-foreground">{customer.lastName}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Phone</p>
+                    <p className="text-xs text-foreground">{customer.phoneNumber}</p>
+                  </div>
+                  {customer.email && (
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Email</p>
+                      <p className="text-xs text-foreground">{customer.email}</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Contact Info */}
-              <div className="pt-4 border-t border-border space-y-3">
-                <div className="flex items-center gap-2">
-                  <Phone size={14} className="text-muted-foreground shrink-0" />
-                  <span className="text-sm text-muted-foreground">{customer.phoneNumber}</span>
-                </div>
-                {customer.email && (
-                  <div className="flex items-center gap-2">
-                    <Mail size={14} className="text-muted-foreground shrink-0" />
-                    <span className="text-sm text-muted-foreground">{customer.email}</span>
-                  </div>
-                )}
-                {customer.bookNo && (
-                  <div className="flex items-center gap-2">
-                    <BookOpen size={14} className="text-muted-foreground shrink-0" />
-                    <span className="text-sm text-muted-foreground">Book No: {customer.bookNo}</span>
-                  </div>
-                )}
-                {addr && (
-                  <div className="flex items-start gap-2">
-                    <MapPin size={14} className="text-muted-foreground shrink-0 mt-0.5" />
-                    <span className="text-sm text-muted-foreground">
-                      {[addr.street, addr.addressLine2].filter(Boolean).join(', ')}
-                      {addr.street || addr.addressLine2 ? ', ' : ''}
+              {/* Address */}
+              {addr && (
+                <div className="pt-3 mt-3 border-t border-border">
+                  <h4 className="text-xs font-semibold text-foreground mb-2">Address</h4>
+                  <div className="space-y-0.5">
+                    {addr.street && <p className="text-xs text-foreground">{addr.street}</p>}
+                    {addr.addressLine2 && <p className="text-xs text-foreground">{addr.addressLine2}</p>}
+                    <p className="text-xs text-foreground">
                       {addr.city}{addr.district ? `, ${addr.district}` : ''}{addr.postalCode ? ` ${addr.postalCode}` : ''}
-                      {addr.country ? `, ${addr.country}` : ''}
-                    </span>
+                    </p>
+                    {addr.country && <p className="text-xs text-foreground">{addr.country}</p>}
                   </div>
-                )}
+                </div>
+              )}
+
+              {/* Timestamps */}
+              <div className="pt-3 mt-3 border-t border-border">
+                <h4 className="text-xs font-semibold text-foreground mb-2">Timestamps</h4>
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Created</p>
+                    <p className="text-xs text-foreground">{formatDate(customer.createdAt)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Updated</p>
+                    <p className="text-xs text-foreground">{formatDate(customer.updatedAt)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats */}
+              <div className="pt-3 mt-3 border-t border-border grid grid-cols-2 gap-3">
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Orders</p>
+                  <p className="text-xs font-semibold text-foreground">{customer.totalOrders}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Book No</p>
+                  <p className="text-xs font-semibold text-foreground">{customer.bookNo || '—'}</p>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Center Column - Orders & Account */}
-          <div className="lg:col-span-5 flex flex-col gap-3">
+          <div className="lg:col-span-5 self-stretch flex flex-col gap-3">
             {/* Recent Orders */}
             <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
               <div className="px-4 py-3 border-b border-border flex justify-between items-center shrink-0">
@@ -299,7 +329,7 @@ export default function CustomerDetailPage() {
                     </thead>
                     <tbody className="text-xs">
                       {orders.slice(0, 5).map(order => (
-                        <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer last:border-0" onClick={() => navigate(`/orders/${order.id}`)}>
+                        <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/orders/${order.id}`)}>
                           <td className="px-4 py-2.5 font-semibold text-primary">#{order.orderNumber}</td>
                           <td className="px-4 py-2.5 text-muted-foreground">{formatDate(order.createdAt)}</td>
                           <td className="px-4 py-2.5">
@@ -315,6 +345,14 @@ export default function CustomerDetailPage() {
                           <td className={cn('px-4 py-2.5 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
                             {currency(order.totalAmount)}
                           </td>
+                        </tr>
+                      ))}
+                      {Array.from({ length: Math.max(0, 5 - orders.length) }).map((_, i) => (
+                        <tr key={`empty-${i}`} className="border-b border-border/50 last:border-0">
+                          <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
+                          <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
+                          <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
+                          <td className="px-4 py-2.5 text-right text-muted-foreground/30">—</td>
                         </tr>
                       ))}
                     </tbody>
@@ -334,7 +372,7 @@ export default function CustomerDetailPage() {
             </div>
 
             {/* Account Status */}
-            <div className="bg-card border border-border rounded-xl p-4">
+            <div className="bg-card border border-border rounded-xl p-4 flex-1">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
                 <PiggyBank size={14} className="text-brand-green" />
                 Account Status
@@ -367,13 +405,13 @@ export default function CustomerDetailPage() {
           </div>
 
           {/* Right Column - Customer Journey */}
-          <div className="lg:col-span-4 self-start flex flex-col gap-3">
-            <div className="bg-card border border-border rounded-xl p-4 flex flex-col">
+          <div className="lg:col-span-4 self-stretch flex flex-col gap-3">
+            <div className="bg-card border border-border rounded-xl p-4 flex flex-col flex-1">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4 shrink-0">
                 <History size={14} className="text-brand-green" />
                 Customer Journey
               </h3>
-              <div className="relative border-l-2 border-brand-green/30 ml-5 pl-8 overflow-y-auto space-y-4 pr-1 max-h-[500px]">
+              <div className="relative border-l-2 border-brand-green/30 ml-5 pl-8 overflow-y-auto space-y-4 pr-1 max-h-[480px]">
                 {ordersLoading ? (
                   <div className="flex justify-center py-6">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

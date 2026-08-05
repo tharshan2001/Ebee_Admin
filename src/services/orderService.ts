@@ -20,6 +20,13 @@ export interface RecordPaymentRequest {
   proofFileUrl?: string;
 }
 
+export type RefundChoice = 'REFUND' | 'CREDIT_ADVANCE';
+
+export interface OrderSettlementRequest {
+  refundChoice: RefundChoice;
+  notes?: string;
+}
+
 export interface PaymentResponse {
   id: string;
   amount: number;
@@ -201,8 +208,8 @@ export const orderService = {
     return response.data.data!;
   },
 
-  returnOrder: async (id: string): Promise<OrderResponse> => {
-    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/return`);
+  returnOrder: async (id: string, request: OrderSettlementRequest): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/return`, request);
     return response.data.data!;
   },
 

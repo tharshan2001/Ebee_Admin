@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Wallet, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
-import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution } from '../services/orderService'
+import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse } from '../services/customerService'
 import { driverService, type DriverResponse } from '../services/driverService'
@@ -154,13 +154,13 @@ export default function OrderDetailPage() {
     }
   }
 
-  const handleReturnOrder = async () => {
+  const handleReturnOrder = async (refundChoice: RefundChoice, notes?: string) => {
     if (!order) return
     const prevOrder = order
     setOrder({ ...order, status: 'RETURNED' })
     setActionLoading('return')
     try {
-      const updated = await orderService.returnOrder(order.id)
+      const updated = await orderService.returnOrder(order.id, { refundChoice, notes })
       setOrder(updated)
       toast.success(`${updated.orderNumber} returned`)
     } catch {
@@ -243,14 +243,13 @@ export default function OrderDetailPage() {
     }
   }
 
-  const handleConfirmAction = async () => {
-    if (!orderConfirm) return
-    if (orderConfirm.action === 'cancel') {
+  const handleConfirmAction = async (state: OrderConfirmState) => {
+    if (state.action === 'cancel') {
       await handleCancelOrder()
-    } else if (orderConfirm.action === 'return') {
-      await handleReturnOrder()
-    } else if (orderConfirm.action === 'status' && orderConfirm.status) {
-      await handleStatusChange(orderConfirm.status as OrderStatus)
+    } else if (state.action === 'return') {
+      await handleReturnOrder(state.refundChoice ?? 'REFUND', state.notes)
+    } else if (state.action === 'status' && state.status) {
+      await handleStatusChange(state.status as OrderStatus)
     }
     setOrderConfirm(null)
   }

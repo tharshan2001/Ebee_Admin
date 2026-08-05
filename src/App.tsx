@@ -21,6 +21,7 @@ const Orders = lazy(() => import('./pages/Orders'))
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'))
 const Customers = lazy(() => import('./pages/Customers'))
 const CustomerDetailPage = lazy(() => import('./pages/CustomerDetailPage'))
+const CustomerOrdersPage = lazy(() => import('./pages/CustomerOrdersPage'))
 const Delivery = lazy(() => import('./pages/Delivery'))
 const Commissions = lazy(() => import('./pages/Commissions'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -125,6 +126,7 @@ const pageNames: Record<string, string> = {
   '/purchase-orders/new': 'New Purchase Order',
   '/customer-dues': 'Customer Dues',
   '/supplier-dues': 'Supplier Dues',
+  '/customer-orders': 'Customer Orders',
 }
 
 const pageSubtitles: Record<string, string> = {
@@ -156,6 +158,7 @@ const pageSubtitles: Record<string, string> = {
   '/purchase-orders/new': 'Create a new purchase order',
   '/customer-dues': 'Customers with outstanding balances',
   '/supplier-dues': 'Suppliers with outstanding balances',
+  '/customer-orders': 'View all orders for a customer',
 }
 
 function AppLayout() {
@@ -218,6 +221,7 @@ function App() {
               <Route path="/orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><OrderDetailPage /></RoleGuard>} />
               <Route path="/orders/quick" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><QuickOrder /></RoleGuard>} />
               <Route path="/orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Orders /></RoleGuard>} />
+              <Route path="/customers/:id/orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><CustomerOrdersPage /></RoleGuard>} />
               <Route path="/customers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><CustomerDetailPage /></RoleGuard>} />
               <Route path="/customers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Customers /></RoleGuard>} />
               <Route path="/delivery" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Delivery /></RoleGuard>} />

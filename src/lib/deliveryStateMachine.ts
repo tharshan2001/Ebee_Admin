@@ -1,11 +1,17 @@
 // User-facing delivery state machine — matches what
 // com.ebee.delivery.service.DeliveryStateMachine (backend) accepts via
-// updateDeliveryStatus. ASSIGNED was removed: drivers are now assigned
-// via trips, so a PENDING order keeps its PENDING status until a driver
-// picks it up (PICKED_UP).
+// updateDeliveryStatus.
 //
-// Used by the Kanban board to disable invalid drop targets and by the
-// error toast to show the user what the next valid step is.
+// NOTE: Frontend validation is disabled — the backend enforces the state
+// machine and returns error messages. This file is kept for reference only.
+//
+// State machine (enforced for everyone):
+//   PENDING → FAILED
+//   PICKED_UP → IN_TRANSIT, FAILED
+//   IN_TRANSIT → DELIVERED, FAILED
+//   FAILED → PENDING, FAILED_PERMANENT (admin only)
+//   DELIVERED → (terminal)
+//   FAILED_PERMANENT → (terminal)
 
 import type { DeliveryStatus } from '../services/deliveryService'
 

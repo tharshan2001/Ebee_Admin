@@ -34,7 +34,6 @@ import { driverService, type DriverResponse } from '../services/driverService'
 import { tripService, type TripResponse } from '../services/tripService'
 import { useDeliveryFeed } from '../hooks/useDeliveryFeed'
 import { useOrderFeed } from '../hooks/useOrderFeed'
-import { isValidTransition, allowedNextStatuses } from '../lib/deliveryStateMachine'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string; color: string }> = {
   PENDING: { label: 'Pending', variant: 'warning', dot: 'bg-gray-400', color: 'bg-gray-100' },
@@ -45,7 +44,7 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
   FAILED_PERMANENT: { label: 'Failed (Perm)', variant: 'error', dot: 'bg-red-700', color: 'bg-red-50' },
 }
 
-const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'FAILED_PERMANENT')
+const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[])
 
 interface DeliveryCardProps {
   delivery: DeliveryResponse
@@ -339,18 +338,7 @@ export default function Delivery() {
       return
     }
 
-    if (!isValidTransition(fromStatus, toStatus)) {
-      const allowed = allowedNextStatuses(fromStatus)
-        .map(s => STATUS_CONFIG[s].label)
-        .join(' or ')
-      toast.error(
-        allowed
-          ? `Can't move from ${STATUS_CONFIG[fromStatus].label} to ${STATUS_CONFIG[toStatus].label}. Next: ${allowed}.`
-          : `${STATUS_CONFIG[fromStatus].label} is final.`
-      )
-      return
-    }
-
+    // Optimistically update UI — backend enforces the state machine
     prevKanbanRef.current = newValue
 
     try {
@@ -358,12 +346,7 @@ export default function Delivery() {
       toast.success(`Moved to ${STATUS_CONFIG[toStatus].label}`)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      const apiMessage = axiosErr.response?.data?.message
-      if (apiMessage) {
-        toast.error(apiMessage)
-      } else {
-        toast.error("Couldn't update status")
-      }
+      toast.error(axiosErr.response?.data?.message || "Couldn't update status")
       fetchDeliveries()
     }
   }, [fetchDeliveries])
@@ -498,7 +481,7 @@ export default function Delivery() {
       </div>
 
       {/* Kanban Board */}
-      <div data-tour="delivery-actions" className="flex-1 overflow-y-auto min-h-0 py-3">
+      <div data-tour="delivery-actions" className="flex-1 overflow-auto min-h-0 py-3 pl-5">
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
             {Array.from({ length: 7 }).map((_, i) => (
@@ -511,7 +494,11 @@ export default function Delivery() {
             onValueChange={handleKanbanChange}
             getItemValue={(item: DeliveryResponse) => item.orderId}
           >
-            <KanbanBoard className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 h-full auto-rows-auto">
+            <KanbanBoard
+              render={(props) => (
+                <div {...props} className={cn(props.className, "grid gap-3 h-full")} style={{ gridTemplateColumns: 'repeat(7, 210px)' }} />
+              )}
+            >
               {KANBAN_STATUSES.map((status) => {
                 const items = kanbanValue[status] || []
                 const config = STATUS_CONFIG[status]
@@ -559,6 +546,7 @@ export default function Delivery() {
                 return <DeliveryCard delivery={delivery} isOverlay />
               }}
             </KanbanOverlay>
+            <div aria-hidden="true" className="hidden" />
           </Kanban>
         )}
       </div>

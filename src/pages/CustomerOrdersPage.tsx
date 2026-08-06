@@ -24,6 +24,7 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
   { value: 'DELIVERED', label: 'Delivered' },
   { value: 'CANCELLED', label: 'Cancelled' },
   { value: 'RETURNED', label: 'Returned' },
+  { value: 'RETURN_EXCHANGE', label: 'Return Exchange' },
   { value: 'FAILED', label: 'Failed' },
 ]
 

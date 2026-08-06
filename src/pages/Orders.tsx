@@ -45,6 +45,7 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | 
   { value: 'CANCELLED', label: 'Cancelled', variant: 'error' },
   { value: 'FAILED', label: 'Failed', variant: 'error' },
   { value: 'RETURNED', label: 'Returned', variant: 'neutral' },
+  { value: 'RETURN_EXCHANGE', label: 'Return Exchange', variant: 'warning' },
 ];
 
 const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [

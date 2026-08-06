@@ -90,7 +90,18 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
                       <Badge variant="outline" className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/30 text-emerald-600">Free</Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{item.productItemCode} · qty {item.quantity}</p>
+                  <p className="text-xs text-muted-foreground">{item.productItemCode} · qty {item.quantity}
+                    {item.returnedQuantity > 0 && (
+                      <span className="ml-1.5 text-amber-600 font-medium">
+                        · {item.returnedQuantity}/{item.quantity} returned
+                      </span>
+                    )}
+                    {item.returnableQuantity > 0 && item.returnableQuantity < item.quantity && (
+                      <span className="ml-1.5 text-muted-foreground/70">
+                        · {item.returnableQuantity} returnable
+                      </span>
+                    )}
+                  </p>
                 </div>
                 <div className="text-right shrink-0">
                   {hasDiscount ? (

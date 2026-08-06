@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Pencil, MapPin, Phone, Mail, ShoppingBag, History, Loader2, BookOpen, ChevronRightIcon, AlertTriangle, PiggyBank, CheckCircle } from 'lucide-react'
+import { Pencil, MapPin, Phone, Mail, ShoppingBag, History, Loader2, BookOpen, ChevronRightIcon, AlertTriangle, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,6 +11,8 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
 import { orderService, type OrderResponse } from '../services/orderService'
+import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
 import '@/css/scrollbar-hide.css'
 
 const CURRENCY_FORMATTER = new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
@@ -38,6 +40,7 @@ export default function CustomerDetailPage() {
   const [ordersPage, setOrdersPage] = useState(0)
   const [ordersTotalPages, setOrdersTotalPages] = useState(1)
   const [ordersTotalElements, setOrdersTotalElements] = useState(0)
+  const [generatingBook, setGeneratingBook] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -100,6 +103,183 @@ export default function CustomerDetailPage() {
     }
   }
 
+  const handleGenerateBook = async () => {
+    if (!customer || !id) return
+    setGeneratingBook(true)
+    try {
+      const allOrders = await orderService.getOrdersByCustomerId(id)
+      if (allOrders.length === 0) {
+        toast.error('No orders found for this customer')
+        return
+      }
+
+      const advanceUsedMap = new Map<string, number>()
+      advanceHistory
+        .filter(t => t.transactionType === 'ADVANCE_USED' && t.orderId)
+        .forEach(t => {
+          advanceUsedMap.set(t.orderId!, (advanceUsedMap.get(t.orderId!) || 0) + t.amount)
+        })
+
+      const rows: { no: number; itemCode: string; amount: number; invoiceNo: string; cash: number; credit: number; discount: number; returnAmount: number; due: number; advUsed: number; pm: string; ps: string }[] = []
+      let no = 1
+
+      for (const order of allOrders) {
+        for (const item of order.items) {
+          const isCash = order.paymentMethod === 'CASH' || order.paymentMethod === 'COD'
+          const isCredit = order.paymentMethod === 'CREDIT'
+          const discount = item.discountValue ? (item.discountType === 'FIXED'
+            ? item.discountValue * item.quantity
+            : (item.originalUnitPrice ?? item.unitPrice) * item.quantity * item.discountValue / 100) : 0
+
+          rows.push({
+            no,
+            itemCode: item.productItemCode,
+            amount: item.subtotal,
+            invoiceNo: order.orderNumber,
+            cash: isCash ? item.subtotal : 0,
+            credit: isCredit ? item.subtotal : 0,
+            discount: Math.round(discount * 100) / 100,
+            returnAmount: item.returnedQuantity > 0 ? item.unitPrice * item.returnedQuantity : 0,
+            due: order.outstandingBalance > 0 ? order.outstandingBalance : 0,
+            advUsed: advanceUsedMap.get(order.id) || 0,
+            pm: order.paymentMethod || '',
+            ps: order.paymentStatus,
+          })
+          no++
+        }
+      }
+
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+      const green: [number, number, number] = [5, 150, 105]
+      const lightGray: [number, number, number] = [245, 245, 245]
+      const amberBg: [number, number, number] = [255, 251, 235]
+      const advanceBal = balance?.advanceBalance ?? 0
+
+      doc.setFontSize(14)
+      doc.setTextColor(...green)
+      doc.text(`Customer Book — ${customer.customerCode}`, 14, 15)
+      doc.setFontSize(9)
+      doc.setTextColor(100, 116, 139)
+      const headerRight = `Advance: ${advanceBal > 0 ? 'LKR ' + advanceBal.toLocaleString('en-LK', { minimumFractionDigits: 2 }) : '—'}`
+      doc.text(`${customer.firstName} ${customer.lastName}  |  ${customer.phoneNumber}  |  ${headerRight}  |  Generated: ${new Date().toLocaleString()}`, 14, 22)
+
+      const fmt = (n: number) => n > 0 ? n.toLocaleString('en-LK', { minimumFractionDigits: 2 }) : ''
+
+      const totalDue = rows.reduce((s, r) => s + r.due, 0)
+      const totalAdvUsed = rows.reduce((s, r) => s + r.advUsed, 0)
+      const totalAmount = rows.reduce((s, r) => s + r.amount, 0)
+      const totalCash = rows.reduce((s, r) => s + r.cash, 0)
+      const totalCredit = rows.reduce((s, r) => s + r.credit, 0)
+      const totalDiscount = rows.reduce((s, r) => s + r.discount, 0)
+      const totalReturn = rows.reduce((s, r) => s + r.returnAmount, 0)
+
+      const tableData = rows.map(r => ({
+        no: String(r.no),
+        itemCode: r.itemCode,
+        amount: fmt(r.amount),
+        invoiceNo: r.invoiceNo,
+        cash: fmt(r.cash),
+        credit: fmt(r.credit),
+        discount: fmt(r.discount),
+        returnAmount: fmt(r.returnAmount),
+        due: fmt(r.due),
+        advUsed: fmt(r.advUsed),
+        pm: r.pm,
+        ps: r.ps,
+      }))
+
+      tableData.push({
+        no: '',
+        itemCode: 'TOTAL',
+        amount: fmt(totalAmount),
+        invoiceNo: '',
+        cash: fmt(totalCash),
+        credit: fmt(totalCredit),
+        discount: fmt(totalDiscount),
+        returnAmount: fmt(totalReturn),
+        due: fmt(totalDue),
+        advUsed: fmt(totalAdvUsed),
+        pm: '',
+        ps: '',
+      })
+
+      autoTable(doc, {
+        columns: [
+          { header: 'No.', dataKey: 'no' },
+          { header: 'Item Code', dataKey: 'itemCode' },
+          { header: 'Amount', dataKey: 'amount' },
+          { header: 'Invoice #', dataKey: 'invoiceNo' },
+          { header: 'Cash', dataKey: 'cash' },
+          { header: 'Credit', dataKey: 'credit' },
+          { header: 'Discount', dataKey: 'discount' },
+          { header: 'Return', dataKey: 'returnAmount' },
+          { header: 'Due', dataKey: 'due' },
+          { header: 'Adv Used', dataKey: 'advUsed' },
+          { header: 'PM', dataKey: 'pm' },
+          { header: 'PS', dataKey: 'ps' },
+        ],
+        body: tableData,
+        startY: 28,
+        theme: 'grid',
+        headStyles: { fillColor: green, textColor: 255, fontStyle: 'bold', fontSize: 7, halign: 'center', cellPadding: 2 },
+        bodyStyles: { fontSize: 7, textColor: [31, 41, 55], cellPadding: 1.5 },
+        alternateRowStyles: { fillColor: lightGray },
+        columnStyles: {
+          no: { halign: 'center', cellWidth: 10 },
+          itemCode: { cellWidth: 18 },
+          amount: { halign: 'right', cellWidth: 22 },
+          invoiceNo: { cellWidth: 40 },
+          cash: { halign: 'right', cellWidth: 22 },
+          credit: { halign: 'right', cellWidth: 22 },
+          discount: { halign: 'right', cellWidth: 20 },
+          returnAmount: { halign: 'right', cellWidth: 18 },
+          due: { halign: 'right', cellWidth: 22 },
+          advUsed: { halign: 'right', cellWidth: 20 },
+          pm: { halign: 'center', cellWidth: 14 },
+          ps: { halign: 'center', cellWidth: 14 },
+        },
+        margin: { left: 14, right: 14 },
+        didParseCell: (data) => {
+          if (data.section === 'body') {
+            const idx = data.row.index
+            if (idx === tableData.length - 1) {
+              data.cell.styles.fontStyle = 'bold'
+              data.cell.styles.fillColor = [230, 245, 235]
+            }
+            if (data.column.dataKey === 'due') {
+              const val = data.cell.raw as string
+              if (val && val !== '') {
+                data.cell.styles.textColor = [220, 38, 38]
+                data.cell.styles.fontStyle = 'bold'
+              }
+            }
+            if (data.column.dataKey === 'advUsed') {
+              const val = data.cell.raw as string
+              if (val && val !== '') {
+                data.cell.styles.fillColor = amberBg
+              }
+            }
+          }
+        },
+      })
+
+      const totalPages = doc.getNumberOfPages()
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i)
+        doc.setFontSize(7)
+        doc.setTextColor(150, 150, 150)
+        doc.text(`Page ${i} of ${totalPages}`, doc.internal.pageSize.width - 30, doc.internal.pageSize.height - 8)
+      }
+
+      doc.save(`customer-book-${customer.customerCode}.pdf`)
+      toast.success(`Customer book generated with ${rows.length} items`)
+    } catch {
+      toast.error('Failed to generate customer book')
+    } finally {
+      setGeneratingBook(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="h-full flex flex-col">
@@ -137,8 +317,8 @@ export default function CustomerDetailPage() {
           <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/customers?mode=edit&customerId=${customer.id}`)}>
             <Pencil size={14} /> Edit
           </Button>
-          <Button size="sm" className="h-8 gap-1.5 rounded-md">
-            <BookOpen size={14} /> Generate Book
+          <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={handleGenerateBook} disabled={generatingBook}>
+            {generatingBook ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />} Generate Book
           </Button>
         </div>
       </div>

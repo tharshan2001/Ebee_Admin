@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ChevronRightIcon, UserCheck, XCircle, Undo2, DownloadIcon, FileText, Receipt, Truck, MoreVertical, Printer, Wallet, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
-import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice } from '../services/orderService'
+import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice, type ReturnItemRequest } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse } from '../services/customerService'
 import { driverService, type DriverResponse } from '../services/driverService'
@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
 import { useAuthStore } from '@/stores/authStore'
 import { downloadBlob } from '@/lib/download'
 import { cn } from '@/lib/utils'
@@ -73,8 +74,8 @@ export default function OrderDetailPage() {
   const [returnExchangeDialogOpen, setReturnExchangeDialogOpen] = useState(false)
   const [returnExchangeReviewOpen, setReturnExchangeReviewOpen] = useState(false)
   const [returnExchange, setReturnExchange] = useState<ReturnExchangeResponse | null>(null)
-  const [returnExchangeAmount, setReturnExchangeAmount] = useState('')
   const [returnExchangeReason, setReturnExchangeReason] = useState('')
+  const [returnExchangeItems, setReturnExchangeItems] = useState<Record<string, { selected: boolean; quantity: number }>>({})
   const [returnExchangeInitiating, setReturnExchangeInitiating] = useState(false)
   const [reviewAmount, setReviewAmount] = useState('')
   const [reviewResolution, setReviewResolution] = useState<ReturnExchangeResolution>('ADVANCE')
@@ -154,13 +155,13 @@ export default function OrderDetailPage() {
     }
   }
 
-  const handleReturnOrder = async (refundChoice: RefundChoice, notes?: string) => {
+  const handleReturnOrder = async (refundChoice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => {
     if (!order) return
     const prevOrder = order
     setOrder({ ...order, status: 'RETURNED' })
     setActionLoading('return')
     try {
-      const updated = await orderService.returnOrder(order.id, { refundChoice, notes })
+      const updated = await orderService.returnOrder(order.id, { items: returnItems ?? null, refundChoice, notes })
       setOrder(updated)
       toast.success(`${updated.orderNumber} returned`)
     } catch {
@@ -199,20 +200,23 @@ export default function OrderDetailPage() {
   }
 
   const handleInitiateReturnExchange = async () => {
-    if (!order || !returnExchangeAmount || !returnExchangeReason.trim()) return
-    const amount = Number.parseFloat(returnExchangeAmount)
-    if (isNaN(amount) || amount <= 0) {
-      toast.error('Enter a valid amount')
+    if (!order || !returnExchangeReason.trim()) return
+    const items: ReturnItemRequest[] = []
+    Object.entries(returnExchangeItems).forEach(([id, { selected, quantity }]) => {
+      if (selected) items.push({ orderItemId: id, quantity })
+    })
+    if (items.length === 0) {
+      toast.error('Select at least one item')
       return
     }
     setReturnExchangeInitiating(true)
     try {
-      const result = await orderService.initiateReturnExchange(order.id, amount, returnExchangeReason.trim())
+      const result = await orderService.initiateReturnExchange(order.id, items, returnExchangeReason.trim())
       setReturnExchange(result)
       setOrder({ ...order, status: 'RETURN_EXCHANGE' })
       setReturnExchangeDialogOpen(false)
-      setReturnExchangeAmount('')
       setReturnExchangeReason('')
+      setReturnExchangeItems({})
       toast.success('Return exchange initiated')
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't initiate return exchange")
@@ -247,7 +251,7 @@ export default function OrderDetailPage() {
     if (state.action === 'cancel') {
       await handleCancelOrder()
     } else if (state.action === 'return') {
-      await handleReturnOrder(state.refundChoice ?? 'REFUND', state.notes)
+      await handleReturnOrder(state.refundChoice ?? 'REFUND', state.notes, state.returnItems)
     } else if (state.action === 'status' && state.status) {
       await handleStatusChange(state.status as OrderStatus)
     }
@@ -289,7 +293,7 @@ export default function OrderDetailPage() {
   const canShip = order.status === 'PROCESSING'
   const canCancel = order.status === 'PENDING'
   const canReturn = order.status !== 'CANCELLED' && order.status !== 'RETURNED' && order.status !== 'RETURN_EXCHANGE' && isAdmin
-  const canRequestReturnExchange = order.status === 'DELIVERED' && isAdmin
+  const canRequestReturnExchange = order.status === 'DELIVERED' && (isAdmin || currentUser?.role === 'AGENT')
   const canReviewReturnExchange = order.status === 'RETURN_EXCHANGE' && isAdmin && returnExchange?.status === 'PENDING_REVIEW'
   const canRecordPayment = isAdmin && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED' && order.status !== 'RETURNED'
   const primaryAction = canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : null
@@ -360,7 +364,13 @@ export default function OrderDetailPage() {
               )}
               {canRequestReturnExchange && (
                 <DropdownMenuItem onClick={() => {
-                  setReturnExchangeAmount(String(order.totalAmount))
+                  const initial: Record<string, { selected: boolean; quantity: number }> = {}
+                  order.items.forEach(item => {
+                    if (item.returnableQuantity > 0) {
+                      initial[item.id] = { selected: true, quantity: item.returnableQuantity }
+                    }
+                  })
+                  setReturnExchangeItems(initial)
                   setReturnExchangeDialogOpen(true)
                 }}>
                   <Undo2 className="size-3.5" /> Request Return Exchange
@@ -369,6 +379,7 @@ export default function OrderDetailPage() {
               {canReviewReturnExchange && (
                 <DropdownMenuItem onClick={() => {
                   setReviewAmount(String(returnExchange?.requestedAmount ?? 0))
+                  setReviewResolution('ADVANCE')
                   setReturnExchangeReviewOpen(true)
                 }}>
                   <Undo2 className="size-3.5" /> Review Return Exchange
@@ -474,29 +485,58 @@ export default function OrderDetailPage() {
         state={orderConfirm}
         onOpenChange={(open) => { if (!open) setOrderConfirm(null) }}
         onConfirm={handleConfirmAction}
+        items={order.items}
       />
 
       {/* Request Return Exchange Dialog */}
       <Dialog open={returnExchangeDialogOpen} onOpenChange={setReturnExchangeDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Request Return Exchange</DialogTitle>
             <DialogDescription>
-              Enter the value of items to be exchanged and the reason.
+              Select items to return and provide a reason.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="space-y-4 py-2 max-h-80 overflow-y-auto">
             <div className="space-y-2">
-              <Label htmlFor="return-amount">Requested Amount (LKR)</Label>
-              <Input
-                id="return-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={returnExchangeAmount}
-                onChange={e => setReturnExchangeAmount(e.target.value)}
-                placeholder="0.00"
-              />
+              <Label className="text-xs font-medium">Items</Label>
+              {order.items.filter(i => i.returnableQuantity > 0).map(item => {
+                const sel = returnExchangeItems[item.id]
+                return (
+                  <div key={item.id} className="flex items-center gap-3 py-1.5 border-b border-border/40 last:border-0">
+                    <Checkbox
+                      checked={sel?.selected ?? false}
+                      onCheckedChange={() => setReturnExchangeItems(prev => ({
+                        ...prev,
+                        [item.id]: { ...prev[item.id], selected: !prev[item.id]?.selected }
+                      }))}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{item.productName}</p>
+                      <p className="text-xs text-muted-foreground">{item.productItemCode} · {item.returnableQuantity} available · LKR {item.unitPrice.toLocaleString()}</p>
+                    </div>
+                    {sel?.selected && (
+                      <div className="flex items-center gap-1">
+                        <Label className="text-xs text-muted-foreground">Qty:</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={item.returnableQuantity}
+                          value={sel.quantity}
+                          onChange={e => setReturnExchangeItems(prev => ({
+                            ...prev,
+                            [item.id]: { ...prev[item.id], quantity: Math.max(1, Math.min(parseInt(e.target.value) || 1, item.returnableQuantity)) }
+                          }))}
+                          className="w-16 h-7 text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+              {order.items.filter(i => i.returnableQuantity > 0).length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-3">No items available for return.</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="return-reason">Reason</Label>
@@ -511,7 +551,7 @@ export default function OrderDetailPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReturnExchangeDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleInitiateReturnExchange} disabled={returnExchangeInitiating || !returnExchangeAmount || !returnExchangeReason.trim()}>
+            <Button onClick={handleInitiateReturnExchange} disabled={returnExchangeInitiating || !returnExchangeReason.trim() || Object.values(returnExchangeItems).every(v => !v.selected)}>
               {returnExchangeInitiating && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
               Submit Request
             </Button>
@@ -521,18 +561,32 @@ export default function OrderDetailPage() {
 
       {/* Return Exchange Review Dialog (Admin only) */}
       <Dialog open={returnExchangeReviewOpen} onOpenChange={setReturnExchangeReviewOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Review Return Exchange</DialogTitle>
             <DialogDescription>
-              {returnExchange ? `Customer requested: LKR ${returnExchange.requestedAmount.toLocaleString()}` : ''}
+              {returnExchange ? `Requested: LKR ${returnExchange.requestedAmount.toLocaleString()}` : ''}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="space-y-4 py-2 max-h-80 overflow-y-auto">
             <div className="rounded-lg border p-3 space-y-1">
               <p className="text-sm font-medium">Reason:</p>
               <p className="text-sm text-muted-foreground">{returnExchange?.reason}</p>
             </div>
+            {returnExchange?.items && returnExchange.items.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">Items being returned</Label>
+                {returnExchange.items.map(item => (
+                  <div key={item.id} className="flex items-center justify-between py-1.5 border-b border-border/40 last:border-0">
+                    <div>
+                      <p className="text-sm">{item.productName}</p>
+                      <p className="text-xs text-muted-foreground">{item.productItemCode} · qty {item.quantity}</p>
+                    </div>
+                    <span className="text-sm font-medium tabular-nums">LKR {item.subtotal.toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="review-amount">Approved Amount (LKR)</Label>
               <Input
@@ -573,10 +627,9 @@ export default function OrderDetailPage() {
             <Button variant="outline" onClick={() => setReturnExchangeReviewOpen(false)}>Cancel</Button>
             <Button variant="destructive" onClick={async () => {
               if (returnExchange) {
-                setReviewAmount(String(returnExchange.requestedAmount))
                 setReviewing(true)
                 try {
-                  const result = await orderService.reviewReturnExchange(returnExchange.id, Number.parseFloat(String(returnExchange.requestedAmount)), 'CASH', reviewNotes || undefined)
+                  const result = await orderService.reviewReturnExchange(returnExchange.id, returnExchange.requestedAmount, 'REJECTED', reviewNotes || undefined)
                   setReturnExchange(result)
                   setReturnExchangeReviewOpen(false)
                   toast.success('Return exchange rejected')

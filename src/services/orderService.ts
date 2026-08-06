@@ -22,6 +22,17 @@ export interface RecordPaymentRequest {
 
 export type RefundChoice = 'REFUND' | 'CREDIT_ADVANCE';
 
+export interface ReturnItemRequest {
+  orderItemId: string;
+  quantity: number;
+}
+
+export interface ReturnOrderItemRequest {
+  items: ReturnItemRequest[] | null;
+  refundChoice: RefundChoice;
+  notes?: string;
+}
+
 export interface OrderSettlementRequest {
   refundChoice: RefundChoice;
   notes?: string;
@@ -63,6 +74,8 @@ export interface OrderItemResponse {
   comboId: string | null;
   comboName: string | null;
   isFreeProduct: boolean | null;
+  returnedQuantity: number;
+  returnableQuantity: number;
 }
 
 export interface OrderResponse {
@@ -211,7 +224,7 @@ export const orderService = {
     return response.data.data!;
   },
 
-  returnOrder: async (id: string, request: OrderSettlementRequest): Promise<OrderResponse> => {
+  returnOrder: async (id: string, request: ReturnOrderItemRequest): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/return`, request);
     return response.data.data!;
   },
@@ -249,9 +262,9 @@ export const orderService = {
     return response.data.data!.url;
   },
 
-  initiateReturnExchange: async (orderId: string, requestedAmount: number, reason: string): Promise<ReturnExchangeResponse> => {
+  initiateReturnExchange: async (orderId: string, items: ReturnItemRequest[], reason: string): Promise<ReturnExchangeResponse> => {
     const response = await api.post<ApiResponse<ReturnExchangeResponse>>(`/orders/${orderId}/return-exchange`, {
-      requestedAmount,
+      items,
       reason,
     });
     return response.data.data!;
@@ -282,6 +295,16 @@ export const orderService = {
   },
 };
 
+export interface ReturnRequestItemResponse {
+  id: string;
+  orderItemId: string;
+  productName: string;
+  productItemCode: string | null;
+  quantity: number;
+  unitRefundAmount: number;
+  subtotal: number;
+}
+
 export interface ReturnExchangeResponse {
   id: string;
   orderId: string;
@@ -297,9 +320,10 @@ export interface ReturnExchangeResponse {
   reviewedByName: string | null;
   reviewedAt: string | null;
   createdAt: string;
+  items: ReturnRequestItemResponse[];
 }
 
 export type ReturnExchangeStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
-export type ReturnExchangeResolution = 'ADVANCE' | 'CASH' | 'BANK_TRANSFER';
+export type ReturnExchangeResolution = 'ADVANCE' | 'CASH' | 'BANK_TRANSFER' | 'REJECTED';
 
 export default orderService;

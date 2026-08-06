@@ -13,6 +13,7 @@ dist-ssr
 *.local
 
 # Per-developer and per-environment env overrides
+.env
 .env.local
 .env.*.local
 

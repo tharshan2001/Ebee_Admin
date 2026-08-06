@@ -37,7 +37,6 @@ import { useOrderFeed } from '../hooks/useOrderFeed'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string; color: string }> = {
   PENDING: { label: 'Pending', variant: 'warning', dot: 'bg-gray-400', color: 'bg-gray-100' },
-  ASSIGNED: { label: 'Assigned', variant: 'info', dot: 'bg-blue-500', color: 'bg-blue-50' },
   PICKED_UP: { label: 'Picked Up', variant: 'info', dot: 'bg-purple-500', color: 'bg-purple-50' },
   IN_TRANSIT: { label: 'In Transit', variant: 'warning', dot: 'bg-amber-500', color: 'bg-amber-50' },
   DELIVERED: { label: 'Delivered', variant: 'success', dot: 'bg-emerald-500', color: 'bg-emerald-50' },
@@ -45,7 +44,7 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
   FAILED_PERMANENT: { label: 'Failed (Perm)', variant: 'error', dot: 'bg-red-700', color: 'bg-red-50' },
 }
 
-const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[])
+const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'ASSIGNED')
 
 interface DeliveryCardProps {
   delivery: DeliveryResponse
@@ -484,7 +483,7 @@ export default function Delivery() {
       {/* Kanban Board */}
       <div data-tour="delivery-actions" className="flex-1 overflow-auto min-h-0 py-3 pl-5">
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
             {Array.from({ length: 7 }).map((_, i) => (
               <Skeleton key={i} className="h-48 rounded-xl" />
             ))}
@@ -497,7 +496,7 @@ export default function Delivery() {
           >
             <KanbanBoard
               render={(props) => (
-                <div {...props} className={cn(props.className, "grid gap-3 h-full")} style={{ gridTemplateColumns: 'repeat(7, 210px)' }} />
+                <div {...props} className={cn(props.className, "grid gap-3 h-full")} style={{ gridTemplateColumns: 'repeat(6, 210px)' }} />
               )}
             >
               {KANBAN_STATUSES.map((status) => {

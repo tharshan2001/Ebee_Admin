@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { toast } from '@/lib/toast'
-import { SearchIcon, XIcon, ArrowLeft, Check, Plus } from 'lucide-react'
+import { SearchIcon, XIcon, ArrowLeft, Check, Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { orderService, type OrderResponse } from '../services/orderService'
 import { tripService, type TripResponse } from '../services/tripService'
+import type { PageResponse } from '@/lib/pageResponse'
 import { cn } from '@/lib/utils'
 
 const DELIVERY_STATUS_CONFIG: Record<string, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
@@ -26,28 +27,32 @@ export default function AssignOrdersPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
 
-  const [orders, setOrders] = useState<OrderResponse[]>([])
+  const [pageData, setPageData] = useState<PageResponse<OrderResponse> | null>(null)
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [districtFilter, setDistrictFilter] = useState('')
   const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set())
   const [submitting, setSubmitting] = useState(false)
+  const [page, setPage] = useState(0)
+  const pageSize = 20
 
   const loadOrders = useCallback(async () => {
     try {
       setLoading(true)
-      const data = await orderService.getUnassignedOrders()
-      setOrders(data)
+      const data = await orderService.getUnassignedOrders({ page, size: pageSize, sort: 'createdAt,desc' })
+      setPageData(data)
     } catch {
       toast.error("Couldn't load orders")
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     loadOrders()
   }, [loadOrders])
+
+  const orders = useMemo(() => pageData?.content ?? [], [pageData])
 
   const districts = useMemo(() => {
     const set = new Set(orders.map(o => o.district).filter(Boolean) as string[])
@@ -244,6 +249,56 @@ export default function AssignOrdersPage() {
           </div>
         )}
       </div>
+
+      {/* Pagination */}
+      {pageData && pageData.totalPages > 1 && (
+        <div className="shrink-0 border-t border-border bg-card px-6 py-3 flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, pageData.totalElements)} of {pageData.totalElements}
+          </p>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(p => Math.max(0, p - 1))}
+              disabled={pageData.first}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            {Array.from({ length: Math.min(pageData.totalPages, 5) }, (_, i) => {
+              let pageNum: number
+              if (pageData.totalPages <= 5) {
+                pageNum = i
+              } else if (page < 3) {
+                pageNum = i
+              } else if (page > pageData.totalPages - 4) {
+                pageNum = pageData.totalPages - 5 + i
+              } else {
+                pageNum = page - 2 + i
+              }
+              return (
+                <Button
+                  key={pageNum}
+                  variant={pageNum === page ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPage(pageNum)}
+                  className="w-9"
+                >
+                  {pageNum + 1}
+                </Button>
+              )
+            })}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(p => Math.min(pageData.totalPages - 1, p + 1))}
+              disabled={pageData.last}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Bottom Bar */}
       {selectedOrderIds.size > 0 && (

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, MapPin, DollarSign } from 'lucide-react'
+import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, MapPin, DollarSign, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ import { expenseService, EXPENSE_CATEGORY_LABELS, EXPENSE_CATEGORIES, type Expen
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/authStore'
+import type { PageResponse } from '@/lib/pageResponse'
 
 const STATUS_CONFIG: Record<TripStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
   PLANNED: { label: 'Planning', variant: 'info' },
@@ -106,6 +107,8 @@ export default function TripDetail() {
   const [trip, setTrip] = useState<TripResponse | null>(null)
   const [orders, setOrders] = useState<OrderResponse[]>([])
   const [unassignedOrders, setUnassignedOrders] = useState<OrderResponse[]>([])
+  const [unassignedPageData, setUnassignedPageData] = useState<PageResponse<OrderResponse> | null>(null)
+  const [unassignedPage, setUnassignedPage] = useState(0)
   const [drivers, setDrivers] = useState<DriverResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [assignOpen, setAssignOpen] = useState(false)
@@ -135,16 +138,17 @@ export default function TripDetail() {
   const loadOrders = useCallback(async () => {
     if (!id) return
     try {
-      const [tripData, unassigned] = await Promise.all([
+      const [tripData, unassignedData] = await Promise.all([
         tripService.getTripById(id),
-        orderService.getUnassignedOrders ? orderService.getUnassignedOrders() : Promise.resolve([]),
+        orderService.getUnassignedOrders({ page: unassignedPage, size: 20, sort: 'createdAt,desc' }),
       ])
       setTrip(tripData)
-      setUnassignedOrders(unassigned)
+      setUnassignedOrders(unassignedData.content)
+      setUnassignedPageData(unassignedData)
     } catch {
       toast.error("Couldn't load orders")
     }
-  }, [id])
+  }, [id, unassignedPage])
 
   useEffect(() => {
     setLoading(true)
@@ -207,10 +211,10 @@ export default function TripDetail() {
   const openAssignDialog = async () => {
     setSelectedOrderIds(new Set())
     setAssignOpen(true)
-    const unassigned = await orderService.getUnassignedOrders({
-      includeFailedDelivery: assignFilter === 'all',
-    })
-    setUnassignedOrders(unassigned)
+    setUnassignedPage(0)
+    const unassignedData = await orderService.getUnassignedOrders({ page: 0, size: 20, sort: 'createdAt,desc' })
+    setUnassignedOrders(unassignedData.content)
+    setUnassignedPageData(unassignedData)
   }
 
   const toggleOrder = (orderId: string) => {
@@ -495,10 +499,10 @@ export default function TripDetail() {
             <Label className="text-sm shrink-0">Show:</Label>
             <Select value={assignFilter} onValueChange={async (v) => {
               setAssignFilter(v as 'all' | 'failed')
-              const reloaded = await orderService.getUnassignedOrders({
-                includeFailedDelivery: v === 'all',
-              })
-              setUnassignedOrders(reloaded)
+              setUnassignedPage(0)
+              const reloaded = await orderService.getUnassignedOrders({ page: 0, size: 20, sort: 'createdAt,desc' })
+              setUnassignedOrders(reloaded.content)
+              setUnassignedPageData(reloaded)
               setSelectedOrderIds(new Set())
             }}>
               <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
@@ -509,7 +513,7 @@ export default function TripDetail() {
             </Select>
           </div>
           <div className="flex gap-4 min-h-[400px]">
-            <DroppableColumn id="unassigned" title={`Available Orders (${unassignedOrders.length})`}>
+            <DroppableColumn id="unassigned" title={`Available Orders (${unassignedPageData?.totalElements ?? unassignedOrders.length})`}>
               {unassignedOrders.map(order => (
                 <div
                   key={order.id}
@@ -528,6 +532,25 @@ export default function TripDetail() {
                   </div>
                 </div>
               ))}
+              {unassignedPageData && unassignedPageData.totalPages > 1 && (
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
+                  <p className="text-xs text-muted-foreground">
+                    {unassignedPage * 20 + 1}–{Math.min((unassignedPage + 1) * 20, unassignedPageData.totalElements)} of {unassignedPageData.totalElements}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <Button variant="outline" size="sm" className="h-7 w-7 p-0"
+                      onClick={() => setUnassignedPage(p => Math.max(0, p - 1))}
+                      disabled={unassignedPageData.first}>
+                      <ChevronLeft className="h-3 w-3" />
+                    </Button>
+                    <Button variant="outline" size="sm" className="h-7 w-7 p-0"
+                      onClick={() => setUnassignedPage(p => Math.min(unassignedPageData.totalPages - 1, p + 1))}
+                      disabled={unassignedPageData.last}>
+                      <ChevronRight className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </DroppableColumn>
             <DroppableColumn id="selected" title={`Selected (${selectedOrderIds.size})`}>
               {Array.from(selectedOrderIds).map(orderId => {

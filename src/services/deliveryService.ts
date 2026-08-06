@@ -1,6 +1,6 @@
 import api from './api';
 
-export type DeliveryStatus = 'PENDING' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED' | 'FAILED_PERMANENT';
+export type DeliveryStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED' | 'FAILED_PERMANENT';
 
 export interface DeliveryResponse {
   orderId: string;

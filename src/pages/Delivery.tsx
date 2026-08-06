@@ -189,7 +189,7 @@ export default function Delivery() {
     try {
       setLoading(true)
       const data = await deliveryService.getDeliveries()
-      setDeliveries(data)
+      setDeliveries(data.content)
     } catch {
       toast.error("Couldn't load deliveries")
     } finally {

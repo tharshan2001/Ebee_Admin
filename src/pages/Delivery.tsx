@@ -300,56 +300,28 @@ export default function Delivery() {
     return record
   }, [filteredDeliveries])
 
-  const prevKanbanRef = useRef(kanbanValue)
-  useEffect(() => {
-    prevKanbanRef.current = kanbanValue
-  }, [kanbanValue])
+  const handleKanbanMove = useCallback(async ({ activeContainer, overContainer, activeIndex }: { activeContainer: string; overContainer: string; activeIndex: number }) => {
+    if (activeContainer === overContainer) return
 
-  const handleKanbanChange = useCallback(async (newValue: Record<string, DeliveryResponse[]>) => {
-    const prev = prevKanbanRef.current
+    const movedDelivery = kanbanValue[activeContainer]?.[activeIndex]
+    if (!movedDelivery) return
 
-    let movedId: string | undefined
-    let fromStatus: DeliveryStatus | undefined
-    let toStatus: DeliveryStatus | undefined
+    const toStatus = overContainer as DeliveryStatus
 
-    for (const status of KANBAN_STATUSES) {
-      const prevIds = new Set((prev[status] || []).map(d => d.orderId))
-      const newIds = new Set((newValue[status] || []).map(d => d.orderId))
-
-      for (const id of newIds) {
-        if (!prevIds.has(id)) {
-          movedId = id
-          toStatus = status
-        }
-      }
-    }
-
-    if (movedId && toStatus) {
-      for (const status of KANBAN_STATUSES) {
-        if ((prev[status] || []).some(d => d.orderId === movedId)) {
-          fromStatus = status
-          break
-        }
-      }
-    }
-
-    if (!movedId || !fromStatus || !toStatus) {
-      prevKanbanRef.current = newValue
-      return
-    }
-
-    // Optimistically update UI — backend enforces the state machine
-    prevKanbanRef.current = newValue
+    // Optimistically update UI
+    setDeliveries(prev => prev.map(d =>
+      d.orderId === movedDelivery.orderId ? { ...d, status: toStatus } : d
+    ))
 
     try {
-      await deliveryService.updateStatus(movedId, toStatus)
+      await deliveryService.updateStatus(movedDelivery.orderId, toStatus)
       toast.success(`Moved to ${STATUS_CONFIG[toStatus].label}`)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update status")
       fetchDeliveries()
     }
-  }, [fetchDeliveries])
+  }, [kanbanValue, fetchDeliveries])
 
   const openAssignDriver = async () => {
     try {
@@ -491,7 +463,7 @@ export default function Delivery() {
         ) : (
           <Kanban
             value={kanbanValue}
-            onValueChange={handleKanbanChange}
+            onMove={handleKanbanMove}
             getItemValue={(item: DeliveryResponse) => item.orderId}
           >
             <KanbanBoard

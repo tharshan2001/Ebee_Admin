@@ -36,6 +36,7 @@ import { useDeliveryFeed } from '../hooks/useDeliveryFeed'
 import { useOrderFeed } from '../hooks/useOrderFeed'
 
 const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string; color: string }> = {
+  PENDING: { label: 'Pending', variant: 'warning', dot: 'bg-gray-400', color: 'bg-gray-100' },
   ASSIGNED: { label: 'Assigned', variant: 'info', dot: 'bg-blue-500', color: 'bg-blue-50' },
   PICKED_UP: { label: 'Picked Up', variant: 'info', dot: 'bg-purple-500', color: 'bg-purple-50' },
   IN_TRANSIT: { label: 'In Transit', variant: 'warning', dot: 'bg-amber-500', color: 'bg-amber-50' },
@@ -44,7 +45,7 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
   FAILED_PERMANENT: { label: 'Failed (Perm)', variant: 'error', dot: 'bg-red-700', color: 'bg-red-50' },
 }
 
-const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[])
+const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'PENDING')
 
 interface DeliveryCardProps {
   delivery: DeliveryResponse
@@ -463,6 +464,7 @@ export default function Delivery() {
         ) : (
           <Kanban
             value={kanbanValue}
+            onValueChange={() => {}}
             onMove={handleKanbanMove}
             getItemValue={(item: DeliveryResponse) => item.orderId}
           >

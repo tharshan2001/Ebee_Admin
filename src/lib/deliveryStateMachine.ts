@@ -8,6 +8,7 @@
 // Current flow:
 //   Transition          Driver  Admin  How
 //   PENDING → ASSIGNED   No     Yes    Trip start (TripService.startTrip)
+//   PENDING → PICKED_UP  Yes    Yes    Driver app or admin
 //   PENDING → FAILED     No     Yes    DeliveryService.updateDeliveryStatus
 //   ASSIGNED → PICKED_UP Yes    Yes    Driver app or admin
 //   ASSIGNED → FAILED    Yes    Yes    Driver app or admin
@@ -23,7 +24,7 @@
 import type { DeliveryStatus } from '../services/deliveryService'
 
 const VALID_TRANSITIONS: Record<DeliveryStatus, readonly DeliveryStatus[]> = {
-  PENDING: ['ASSIGNED', 'FAILED'],
+  PENDING: ['ASSIGNED', 'PICKED_UP', 'FAILED'],
   ASSIGNED: ['PICKED_UP', 'FAILED'],
   PICKED_UP: ['IN_TRANSIT', 'FAILED'],
   IN_TRANSIT: ['DELIVERED', 'FAILED'],

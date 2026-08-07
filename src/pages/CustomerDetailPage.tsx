@@ -134,7 +134,7 @@ export default function CustomerDetailPage() {
     setAdjusting(true)
     try {
       const result = await customerService.adjustOutstanding(id, amount, adjustDate, adjustDescription.trim())
-      toast.success(`Outstanding increased by ${formatCurrency(result.amountAdded)}`)
+      toast.success(`Outstanding increased by ${currency(result.amountAdded)}`)
       setShowAdjust(false)
       setAdjustAmount('')
       setAdjustDate('')
@@ -162,7 +162,7 @@ export default function CustomerDetailPage() {
     try {
       const result = await customerService.recordCustomerPayment(id, amount, bulkPayMethod)
       setBulkPayResult(result)
-      toast.success(`Payment of ${formatCurrency(amount)} recorded`)
+      toast.success(`Payment of ${currency(amount)} recorded`)
       refreshData()
     } catch {
       toast.error("Couldn't record payment")
@@ -175,7 +175,7 @@ export default function CustomerDetailPage() {
     if (!payingOrder) return
     try {
       await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl })
-      toast.success(`Payment of ${formatCurrency(amount)} recorded for ${payingOrder.orderNumber}`)
+      toast.success(`Payment of ${currency(amount)} recorded for ${payingOrder.orderNumber}`)
       setShowSinglePayment(false)
       setPayingOrder(null)
       refreshData()
@@ -188,7 +188,7 @@ export default function CustomerDetailPage() {
     if (!payingOrder) return
     try {
       await orderService.useAdvance(payingOrder.id, amount)
-      toast.success(`${formatCurrency(amount)} applied from advance`)
+      toast.success(`${currency(amount)} applied from advance`)
       setShowSinglePayment(false)
       setPayingOrder(null)
       refreshData()
@@ -994,9 +994,9 @@ export default function CustomerDetailPage() {
                 <p className="text-sm font-medium">Payment recorded successfully</p>
               </div>
               <div className="rounded-lg border p-3 space-y-1 text-sm">
-                <p className="flex justify-between"><span className="text-muted-foreground">Amount paid</span><span>{formatCurrency(bulkPayResult.amountPaid)}</span></p>
+                <p className="flex justify-between"><span className="text-muted-foreground">Amount paid</span><span>{currency(bulkPayResult.amountPaid)}</span></p>
                 <p className="flex justify-between"><span className="text-muted-foreground">Orders settled</span><span>{bulkPayResult.ordersSettled}</span></p>
-                <p className="flex justify-between"><span className="text-muted-foreground">Remaining balance</span><span>{formatCurrency(bulkPayResult.customerRemainingBalance)}</span></p>
+                <p className="flex justify-between"><span className="text-muted-foreground">Remaining balance</span><span>{currency(bulkPayResult.customerRemainingBalance)}</span></p>
               </div>
               <Button className="w-full" variant="outline" onClick={() => { setShowBulkPayment(false); setBulkPayResult(null) }}>
                 Done
@@ -1088,9 +1088,9 @@ export default function CustomerDetailPage() {
                   </div>
                   <div className="text-right">
                     <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-600' : 'text-destructive')}>
-                      {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}
+                      {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
                     </p>
-                    <p className="text-xs text-muted-foreground">Bal: {formatCurrency(tx.balanceAfter)}</p>
+                    <p className="text-xs text-muted-foreground">Bal: {currency(tx.balanceAfter)}</p>
                   </div>
                 </div>
               ))}

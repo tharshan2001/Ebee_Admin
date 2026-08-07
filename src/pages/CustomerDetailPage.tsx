@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Pencil, MapPin, Phone, Mail, ShoppingBag, History, Loader2, BookOpen, ChevronRightIcon, AlertTriangle, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
@@ -8,9 +8,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
-import { orderService, type OrderResponse } from '../services/orderService'
+import { customerService, type CustomerResponse, type CustomerBalanceResponse, type CustomerPaymentResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
+import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
+import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
+import { useCustomerDuesFeed, type CustomerDuesChangedEvent } from '../hooks/useCustomerDuesFeed'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import '@/css/scrollbar-hide.css'
@@ -41,6 +44,29 @@ export default function CustomerDetailPage() {
   const [ordersTotalPages, setOrdersTotalPages] = useState(1)
   const [ordersTotalElements, setOrdersTotalElements] = useState(0)
   const [generatingBook, setGeneratingBook] = useState(false)
+
+  // Payment state
+  const [showBulkPayment, setShowBulkPayment] = useState(false)
+  const [bulkPayAmount, setBulkPayAmount] = useState('')
+  const [bulkPayMethod, setBulkPayMethod] = useState<PaymentMethod>('CASH')
+  const [bulkPaySaving, setBulkPaySaving] = useState(false)
+  const [bulkPayResult, setBulkPayResult] = useState<CustomerPaymentResponse | null>(null)
+  const [payingOrder, setPayingOrder] = useState<OrderResponse | null>(null)
+  const [showSinglePayment, setShowSinglePayment] = useState(false)
+
+  // Advance history state
+  const [showAdvanceHistory, setShowAdvanceHistory] = useState(false)
+  const [fullAdvanceHistory, setFullAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+
+  // Credit limit state
+  const [showCreditLimit, setShowCreditLimit] = useState(false)
+  const [creditLimitValue, setCreditLimitValue] = useState('')
+  const [savingLimit, setSavingLimit] = useState(false)
+
+  // Adjust tabs
+  const [adjustTab, setAdjustTab] = useState<'advance' | 'outstanding'>('advance')
+  const [adjustDate, setAdjustDate] = useState('')
 
   useEffect(() => {
     if (!id) return
@@ -90,18 +116,150 @@ export default function CustomerDetailPage() {
       setShowAdjust(false)
       setAdjustAmount('')
       setAdjustDescription('')
-      const [bal, hist] = await Promise.all([
-        customerService.getCustomerBalance(id),
-        customerService.getAdvanceHistory(id),
-      ])
-      setBalance(bal)
-      setAdvanceHistory(hist.content)
+      refreshData()
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't adjust advance")
     } finally {
       setAdjusting(false)
     }
   }
+
+  const handleAdjustOutstanding = async () => {
+    if (!id || !adjustAmount || !adjustDate || !adjustDescription.trim()) return
+    const amount = parseFloat(adjustAmount)
+    if (isNaN(amount) || amount <= 0) {
+      toast.error('Enter a valid positive amount')
+      return
+    }
+    setAdjusting(true)
+    try {
+      const result = await customerService.adjustOutstanding(id, amount, adjustDate, adjustDescription.trim())
+      toast.success(`Outstanding increased by ${formatCurrency(result.amountAdded)}`)
+      setShowAdjust(false)
+      setAdjustAmount('')
+      setAdjustDate('')
+      setAdjustDescription('')
+      refreshData()
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't adjust outstanding")
+    } finally {
+      setAdjusting(false)
+    }
+  }
+
+  const handleBulkPayment = async () => {
+    if (!id) return
+    const amount = parseFloat(bulkPayAmount)
+    if (!amount || amount <= 0) {
+      toast.error('Enter a valid amount')
+      return
+    }
+    if (amount > outstandingBalance) {
+      toast.error('Amount exceeds outstanding balance')
+      return
+    }
+    setBulkPaySaving(true)
+    try {
+      const result = await customerService.recordCustomerPayment(id, amount, bulkPayMethod)
+      setBulkPayResult(result)
+      toast.success(`Payment of ${formatCurrency(amount)} recorded`)
+      refreshData()
+    } catch {
+      toast.error("Couldn't record payment")
+    } finally {
+      setBulkPaySaving(false)
+    }
+  }
+
+  const handlePayOrder = async (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string) => {
+    if (!payingOrder) return
+    try {
+      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl })
+      toast.success(`Payment of ${formatCurrency(amount)} recorded for ${payingOrder.orderNumber}`)
+      setShowSinglePayment(false)
+      setPayingOrder(null)
+      refreshData()
+    } catch {
+      toast.error("Couldn't record payment")
+    }
+  }
+
+  const handleUseAdvance = async (amount: number) => {
+    if (!payingOrder) return
+    try {
+      await orderService.useAdvance(payingOrder.id, amount)
+      toast.success(`${formatCurrency(amount)} applied from advance`)
+      setShowSinglePayment(false)
+      setPayingOrder(null)
+      refreshData()
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't use advance")
+    }
+  }
+
+  const handleUpdateCreditLimit = async () => {
+    if (!id) return
+    const limit = parseFloat(creditLimitValue)
+    if (limit < 0 || isNaN(limit)) {
+      toast.error('Enter a valid credit limit')
+      return
+    }
+    setSavingLimit(true)
+    try {
+      await customerService.updateCreditLimit(id, limit)
+      toast.success('Credit limit updated')
+      setShowCreditLimit(false)
+      refreshData()
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't update credit limit")
+    } finally {
+      setSavingLimit(false)
+    }
+  }
+
+  const handleViewAdvanceHistory = async () => {
+    if (!id) return
+    setShowAdvanceHistory(true)
+    setHistoryLoading(true)
+    try {
+      const hist = await customerService.getAdvanceHistory(id)
+      setFullAdvanceHistory(hist.content)
+    } catch {
+      toast.error("Couldn't load advance history")
+    } finally {
+      setHistoryLoading(false)
+    }
+  }
+
+  const refreshData = useCallback(async () => {
+    if (!id) return
+    const [cust, bal, hist, ledger, ordersRes] = await Promise.all([
+      customerService.getCustomerById(id),
+      customerService.getCustomerBalance(id),
+      customerService.getAdvanceHistory(id),
+      customerService.getCustomerLedger(id),
+      orderService.getCustomerOrdersPaginated(id, { page: ordersPage, size: 5, sort: 'createdAt,desc' }),
+    ])
+    setCustomer(cust)
+    setBalance(bal)
+    setAdvanceHistory(hist.content)
+    setLedgerEntries(ledger.content)
+    setOrders(ordersRes.content)
+    setOrdersTotalPages(ordersRes.totalPages)
+    setOrdersTotalElements(ordersRes.totalElements)
+  }, [id, ordersPage])
+
+  const handleDuesUpdate = useCallback((event: CustomerDuesChangedEvent) => {
+    if (event.customerId !== id) return
+    setBalance(prev => prev ? {
+      ...prev,
+      outstandingBalance: event.outstandingBalance,
+      advanceBalance: event.advanceBalance,
+    } : prev)
+    setCustomer(prev => prev ? { ...prev, outstandingBalance: event.outstandingBalance } : prev)
+  }, [id])
+
+  useCustomerDuesFeed(handleDuesUpdate)
 
   const handleGenerateBook = async () => {
     if (!customer || !id) return
@@ -334,10 +492,15 @@ export default function CustomerDetailPage() {
             <span className={cn('text-lg font-semibold font-mono tabular-nums', hasDues ? 'text-destructive' : 'text-foreground')}>
               {currency(outstandingBalance)}
             </span>
-            {hasDues && (
-              <span className="text-[10px] font-medium text-destructive bg-destructive/10 px-1.5 py-0.5 inline-block rounded mt-1 w-fit">
-                Has dues
-              </span>
+            {hasDues ? (
+              <button
+                onClick={() => { setBulkPayAmount(String(outstandingBalance)); setBulkPayResult(null); setShowBulkPayment(true) }}
+                className="text-destructive hover:text-destructive/80 font-medium text-[10px] underline mt-1 text-left"
+              >
+                Pay
+              </button>
+            ) : (
+              <span className="text-[10px] text-muted-foreground mt-1">No dues</span>
             )}
           </div>
 
@@ -349,12 +512,20 @@ export default function CustomerDetailPage() {
             <span className="text-lg font-semibold font-mono tabular-nums text-brand-green-deep">
               {currency(advanceBalance)}
             </span>
-            <button 
-              onClick={() => setShowAdjust(true)}
-              className="text-brand-green hover:text-brand-green-deep font-medium text-[10px] underline mt-1 text-left"
-            >
-              Adjust
-            </button>
+            <div className="flex items-center gap-2 mt-1">
+              <button
+                onClick={() => { setAdjustTab('advance'); setAdjustAmount(''); setAdjustDescription(''); setAdjustDate(''); setShowAdjust(true) }}
+                className="text-brand-green hover:text-brand-green-deep font-medium text-[10px] underline text-left"
+              >
+                Adjust
+              </button>
+              <button
+                onClick={handleViewAdvanceHistory}
+                className="text-brand-green hover:text-brand-green-deep font-medium text-[10px] underline text-left"
+              >
+                History
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col border-r border-border px-2">
@@ -371,7 +542,16 @@ export default function CustomerDetailPage() {
           </div>
 
           <div className="flex flex-col pl-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Limit</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Limit</span>
+              <button
+                onClick={() => { setCreditLimitValue(String(customer.creditLimit)); setShowCreditLimit(true) }}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                title="Edit credit limit"
+              >
+                <Pencil size={11} />
+              </button>
+            </div>
             <span className="text-lg font-semibold font-mono tabular-nums text-foreground">
               {currency(customer.creditLimit)}
             </span>
@@ -491,12 +671,13 @@ export default function CustomerDetailPage() {
                         <th className="px-4 py-2.5">Date</th>
                         <th className="px-4 py-2.5">Status</th>
                         <th className="px-4 py-2.5 text-right">Amount (LKR)</th>
+                        <th className="px-4 py-2.5 w-16"></th>
                       </tr>
                     </thead>
                     <tbody className="text-xs">
                       {orders.slice(0, 5).map(order => (
-                        <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/orders/${order.id}`)}>
-                          <td className="px-4 py-2.5 font-semibold text-primary">#{order.orderNumber}</td>
+                        <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                          <td className="px-4 py-2.5 font-semibold text-primary cursor-pointer" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
                           <td className="px-4 py-2.5 text-muted-foreground">{formatDate(order.createdAt)}</td>
                           <td className="px-4 py-2.5">
                             <span className={cn(
@@ -509,7 +690,22 @@ export default function CustomerDetailPage() {
                             </span>
                           </td>
                           <td className={cn('px-4 py-2.5 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
-                            {currency(order.totalAmount)}
+                            <div>{currency(order.totalAmount)}</div>
+                            {order.outstandingBalance > 0 && (
+                              <div className="text-[10px] text-destructive">Due: {currency(order.outstandingBalance)}</div>
+                            )}
+                          </td>
+                          <td className="px-2 py-2.5 text-right">
+                            {order.outstandingBalance > 0 && order.status !== 'CANCELLED' && order.status !== 'RETURNED' && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 px-2 text-[10px] text-destructive hover:text-destructive"
+                                onClick={(e) => { e.stopPropagation(); setPayingOrder(order); setShowSinglePayment(true) }}
+                              >
+                                Pay
+                              </Button>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -519,6 +715,7 @@ export default function CustomerDetailPage() {
                           <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
                           <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
                           <td className="px-4 py-2.5 text-right text-muted-foreground/30">—</td>
+                          <td className="px-4 py-2.5"></td>
                         </tr>
                       ))}
                     </tbody>
@@ -666,42 +863,272 @@ export default function CustomerDetailPage() {
         </div>
       </div>
 
-      {/* Adjust Advance Dialog */}
+      {/* Adjust Dialog (Advance + Outstanding tabs) */}
       <Dialog open={showAdjust} onOpenChange={setShowAdjust}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Adjust Balance</DialogTitle>
+            <DialogDescription>
+              {customer.firstName} {customer.lastName}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex border-b mb-4">
+            <button
+              onClick={() => setAdjustTab('advance')}
+              className={cn(
+                'flex-1 py-2 text-sm font-medium transition-colors border-b-2',
+                adjustTab === 'advance'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Advance
+            </button>
+            <button
+              onClick={() => setAdjustTab('outstanding')}
+              className={cn(
+                'flex-1 py-2 text-sm font-medium transition-colors border-b-2',
+                adjustTab === 'outstanding'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Outstanding
+            </button>
+          </div>
+          {adjustTab === 'advance' ? (
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                Current Advance: <span className="font-medium text-foreground">{currency(advanceBalance)}</span>
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-amount">Amount</Label>
+                <Input
+                  id="adjust-amount"
+                  type="number"
+                  step="0.01"
+                  value={adjustAmount}
+                  onChange={e => setAdjustAmount(e.target.value)}
+                  placeholder="Positive adds, negative deducts"
+                />
+                <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-description">Description</Label>
+                <Input
+                  id="adjust-description"
+                  value={adjustDescription}
+                  onChange={e => setAdjustDescription(e.target.value)}
+                  placeholder="Reason for adjustment"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                Current Outstanding: <span className="font-medium text-foreground">{currency(outstandingBalance)}</span>
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-outstanding-amount">Amount</Label>
+                <Input
+                  id="adjust-outstanding-amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={adjustAmount}
+                  onChange={e => setAdjustAmount(e.target.value)}
+                  placeholder="Enter amount to add"
+                />
+                <p className="text-xs text-muted-foreground">Only positive amounts — adds to outstanding</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-date">Effective Date</Label>
+                <Input
+                  id="adjust-date"
+                  type="date"
+                  value={adjustDate}
+                  onChange={e => setAdjustDate(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="adjust-outstanding-description">Description</Label>
+                <Input
+                  id="adjust-outstanding-description"
+                  value={adjustDescription}
+                  onChange={e => setAdjustDescription(e.target.value)}
+                  placeholder="Reason for adjustment"
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" size="sm" className="h-8" onClick={() => setShowAdjust(false)}>Cancel</Button>
+            {adjustTab === 'advance' ? (
+              <Button size="sm" className="h-8 gap-1.5" onClick={handleAdjustAdvance} disabled={adjusting || !adjustAmount || !adjustDescription.trim()}>
+                {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Save
+              </Button>
+            ) : (
+              <Button size="sm" className="h-8 gap-1.5" onClick={handleAdjustOutstanding} disabled={adjusting || !adjustAmount || !adjustDate || !adjustDescription.trim()}>
+                {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Add Outstanding
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Payment Dialog */}
+      <Dialog open={showBulkPayment} onOpenChange={(open) => { if (!open) setBulkPayResult(null); setShowBulkPayment(open) }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Adjust Advance Balance</DialogTitle>
+            <DialogTitle>Record Payment</DialogTitle>
             <DialogDescription>
-              {customer.firstName} {customer.lastName} — Current: {currency(advanceBalance)}
+              {customer.firstName} {customer.lastName} — Outstanding: {currency(outstandingBalance)}
+            </DialogDescription>
+          </DialogHeader>
+          {bulkPayResult ? (
+            <div className="space-y-3 py-4">
+              <div className="flex items-center gap-2 text-emerald-600">
+                <CheckCircle size={18} />
+                <p className="text-sm font-medium">Payment recorded successfully</p>
+              </div>
+              <div className="rounded-lg border p-3 space-y-1 text-sm">
+                <p className="flex justify-between"><span className="text-muted-foreground">Amount paid</span><span>{formatCurrency(bulkPayResult.amountPaid)}</span></p>
+                <p className="flex justify-between"><span className="text-muted-foreground">Orders settled</span><span>{bulkPayResult.ordersSettled}</span></p>
+                <p className="flex justify-between"><span className="text-muted-foreground">Remaining balance</span><span>{formatCurrency(bulkPayResult.customerRemainingBalance)}</span></p>
+              </div>
+              <Button className="w-full" variant="outline" onClick={() => { setShowBulkPayment(false); setBulkPayResult(null) }}>
+                Done
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="payall-method" className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
+                  <Select value={bulkPayMethod} onValueChange={(v) => setBulkPayMethod(v as PaymentMethod)}>
+                    <SelectTrigger id="payall-method" className="h-9 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CASH">Cash</SelectItem>
+                      <SelectItem value="COD">COD</SelectItem>
+                      <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                      <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                      <SelectItem value="CHEQUE">Cheque</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-amount">Payment Amount</Label>
+                  <Input
+                    id="bulk-amount"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    max={outstandingBalance}
+                    value={bulkPayAmount}
+                    onChange={e => setBulkPayAmount(e.target.value)}
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowBulkPayment(false)}>Cancel</Button>
+                <Button onClick={handleBulkPayment} disabled={bulkPaySaving}>
+                  {bulkPaySaving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                  Record Payment
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Per-Order Payment Dialog */}
+      {payingOrder && (
+        <RecordPaymentDialog
+          open={showSinglePayment}
+          onOpenChange={(open) => {
+            if (!open) setPayingOrder(null)
+            setShowSinglePayment(open)
+          }}
+          order={payingOrder}
+          customerAdvanceBalance={advanceBalance}
+          onRecordPayment={handlePayOrder}
+          onUseAdvance={handleUseAdvance}
+        />
+      )}
+
+      {/* Advance History Dialog */}
+      <Dialog open={showAdvanceHistory} onOpenChange={setShowAdvanceHistory}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Advance History — {customer.firstName} {customer.lastName}</DialogTitle>
+            <DialogDescription>
+              Current Advance: {currency(advanceBalance)}
+            </DialogDescription>
+          </DialogHeader>
+          {historyLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : fullAdvanceHistory.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-6">No advance transactions yet</p>
+          ) : (
+            <div className="max-h-80 overflow-y-auto space-y-2">
+              {fullAdvanceHistory.map(tx => (
+                <div key={tx.id} className="flex items-start justify-between p-3 rounded-lg border">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium">{tx.description}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(tx.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-600' : 'text-destructive')}>
+                      {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Bal: {formatCurrency(tx.balanceAfter)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAdvanceHistory(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Credit Limit Dialog */}
+      <Dialog open={showCreditLimit} onOpenChange={setShowCreditLimit}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Update Credit Limit</DialogTitle>
+            <DialogDescription>
+              {customer.firstName} {customer.lastName}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="adjust-amount">Amount</Label>
+              <Label htmlFor="credit-limit">Credit Limit</Label>
               <Input
-                id="adjust-amount"
+                id="credit-limit"
                 type="number"
                 step="0.01"
-                value={adjustAmount}
-                onChange={e => setAdjustAmount(e.target.value)}
-                placeholder="Positive adds, negative deducts"
-              />
-              <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="adjust-description">Description</Label>
-              <Input
-                id="adjust-description"
-                value={adjustDescription}
-                onChange={e => setAdjustDescription(e.target.value)}
-                placeholder="Reason for adjustment"
+                min="0"
+                value={creditLimitValue}
+                onChange={e => setCreditLimitValue(e.target.value)}
+                placeholder="0.00"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setShowAdjust(false)}>Cancel</Button>
-            <Button size="sm" className="h-8 gap-1.5" onClick={handleAdjustAdvance} disabled={adjusting || !adjustAmount || !adjustDescription.trim()}>
-              {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            <Button variant="outline" onClick={() => setShowCreditLimit(false)}>Cancel</Button>
+            <Button onClick={handleUpdateCreditLimit} disabled={savingLimit}>
+              {savingLimit ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
               Save
             </Button>
           </DialogFooter>

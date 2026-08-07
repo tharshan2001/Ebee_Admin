@@ -459,7 +459,7 @@ export default function CustomerDetailPage() {
   const creditUsage = customer.creditLimit > 0 ? (outstandingBalance / customer.creditLimit) * 100 : 0
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-y-auto">
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-4">
         <div className="flex items-start gap-3 min-w-0">

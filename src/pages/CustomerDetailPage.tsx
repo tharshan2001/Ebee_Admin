@@ -459,60 +459,52 @@ export default function CustomerDetailPage() {
   const creditUsage = customer.creditLimit > 0 ? (outstandingBalance / customer.creditLimit) * 100 : 0
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Top bar */}
-      <div className="flex items-center justify-between shrink-0 mb-4">
+      <div className="flex items-center justify-between shrink-0 mb-3">
         <div className="flex items-start gap-3 min-w-0">
-          <button onClick={() => navigate('/customers')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to customers">
-            <ChevronRightIcon size={16} className="rotate-180" />
+          <button onClick={() => navigate('/customers')} className="flex items-center justify-center size-8 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to customers">
+            <ChevronRightIcon size={14} className="rotate-180" />
           </button>
-          <div className="min-w-0 space-y-0.5">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{customer.firstName} {customer.lastName}</h1>
-            <p className="text-xs font-medium"><span className="text-muted-foreground">Customer Code: </span><span className="text-foreground">{customer.customerCode}</span></p>
+          <div className="min-w-0">
+            <h1 className="text-base font-semibold text-foreground tracking-tight truncate">{customer.firstName} {customer.lastName}</h1>
+            <p className="text-[10px] font-medium"><span className="text-muted-foreground">Code: </span><span className="text-foreground">{customer.customerCode}</span></p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/customers?mode=edit&customerId=${customer.id}`)}>
-            <Pencil size={14} /> Edit
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button variant="outline" size="sm" className="h-7 gap-1 rounded-md text-xs" onClick={() => navigate(`/customers?mode=edit&customerId=${customer.id}`)}>
+            <Pencil size={12} /> Edit
           </Button>
-          <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={handleGenerateBook} disabled={generatingBook}>
-            {generatingBook ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />} Generate Book
+          <Button size="sm" className="h-7 gap-1 rounded-md text-xs" onClick={handleGenerateBook} disabled={generatingBook}>
+            {generatingBook ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} Book
           </Button>
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col gap-5">
-        {/* Key Metrics - Single row card like ProductDetailPage */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-card border border-border rounded-xl p-4 shrink-0">
+      <div className="flex-1 min-h-0 flex flex-col gap-3">
+        {/* Key Metrics */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 bg-card border border-border rounded-xl p-3 shrink-0">
           <div className={cn('flex flex-col border-r border-border pr-2', !hasDues && 'border-r-border')}>
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Outstanding</span>
-              {hasDues && <AlertTriangle size={12} className="text-destructive" />}
-            </div>
-            <span className={cn('text-lg font-semibold', hasDues ? 'text-destructive' : 'text-foreground')}>
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Outstanding</span>
+            <span className={cn('text-base font-semibold', hasDues ? 'text-destructive' : 'text-foreground')}>
               {currency(outstandingBalance)}
             </span>
-            {hasDues ? (
+            {hasDues && (
               <button
                 onClick={() => { setBulkPayAmount(String(outstandingBalance)); setBulkPayResult(null); setShowBulkPayment(true) }}
-                className="text-destructive hover:text-destructive/80 font-medium text-[10px] underline mt-1 text-left"
+                className="text-destructive hover:text-destructive/80 font-medium text-[10px] underline mt-0.5 text-left"
               >
                 Pay
               </button>
-            ) : (
-              <span className="text-[10px] text-muted-foreground mt-1">No dues</span>
             )}
           </div>
 
           <div className="flex flex-col border-r border-border px-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Advance</span>
-              <PiggyBank size={12} className="text-brand-green" />
-            </div>
-            <span className="text-lg font-semibold text-foreground">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Advance</span>
+            <span className="text-base font-semibold text-foreground">
               {currency(advanceBalance)}
             </span>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex items-center gap-2 mt-0.5">
               <button
                 onClick={() => { setAdjustTab('advance'); setAdjustAmount(''); setAdjustDescription(''); setAdjustDate(''); setShowAdjust(true) }}
                 className="text-primary hover:text-primary/80 font-medium text-[10px] underline text-left"
@@ -531,13 +523,10 @@ export default function CustomerDetailPage() {
           <div className="flex flex-col border-r border-border px-2">
             <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Net Position</span>
             <span className={cn(
-              'text-lg font-semibold',
+              'text-base font-semibold',
               (advanceBalance - outstandingBalance) >= 0 ? 'text-foreground' : 'text-destructive'
             )}>
               {currency(advanceBalance - outstandingBalance)}
-            </span>
-            <span className="text-[10px] text-muted-foreground mt-1">
-              {advanceBalance >= outstandingBalance ? 'Credit available' : 'Payable'}
             </span>
           </div>
 
@@ -549,82 +538,50 @@ export default function CustomerDetailPage() {
                 className="text-muted-foreground hover:text-foreground transition-colors"
                 title="Edit credit limit"
               >
-                <Pencil size={11} />
+                <Pencil size={10} />
               </button>
             </div>
-            <span className="text-lg font-semibold text-foreground">
+            <span className="text-base font-semibold text-foreground">
               {currency(customer.creditLimit)}
-            </span>
-            <span className="text-[10px] text-muted-foreground mt-1">
-              {creditUsage > 80 ? 'Near limit' : creditUsage > 50 ? 'Moderate' : 'Standard'}
             </span>
           </div>
         </div>
 
-        {/* Main Content (Three-Column) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left Column - Profile & Contact */}
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          {/* Left Column - Profile */}
           <div className="lg:col-span-3 flex flex-col gap-3">
-            {/* Profile Card */}
-            <div className="bg-card border border-border rounded-xl p-4 flex-1">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="size-10 rounded-full bg-brand-green/10 flex items-center justify-center shrink-0">
-                  <span className="text-sm font-semibold text-brand-green-deep">
+            <div className="bg-card border border-border rounded-xl p-3 flex-1">
+              <div className="flex items-center gap-2.5 mb-2">
+                <div className="size-8 rounded-full bg-brand-green/10 flex items-center justify-center shrink-0">
+                  <span className="text-xs font-semibold text-brand-green-deep">
                     {customer.firstName.charAt(0)}{customer.lastName.charAt(0)}
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
-                  <p className="text-xs text-muted-foreground">{customer.customerCode}</p>
+                  <h3 className="text-xs font-semibold text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
+                  <p className="text-[10px] text-muted-foreground">{customer.phoneNumber}</p>
                 </div>
               </div>
 
-              {/* Personal Information */}
-              <div className="pt-3 border-t border-border">
-                <h4 className="text-xs font-semibold text-foreground mb-2">Personal Information</h4>
-                <div className="space-y-2">
+              <div className="pt-2 border-t border-border space-y-1.5">
+                {customer.email && (
                   <div>
-                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Customer Code</p>
-                    <p className="text-xs text-foreground">{customer.customerCode}</p>
+                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Email</p>
+                    <p className="text-[11px] text-foreground">{customer.email}</p>
                   </div>
+                )}
+                {addr && (
                   <div>
-                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">First Name</p>
-                    <p className="text-xs text-foreground">{customer.firstName}</p>
-                  </div>
-                  <div>
-                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Last Name</p>
-                    <p className="text-xs text-foreground">{customer.lastName}</p>
-                  </div>
-                  <div>
-                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Phone</p>
-                    <p className="text-xs text-foreground">{customer.phoneNumber}</p>
-                  </div>
-                  {customer.email && (
-                    <div>
-                      <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Email</p>
-                      <p className="text-xs text-foreground">{customer.email}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Address */}
-              {addr && (
-                <div className="pt-3 mt-3 border-t border-border">
-                  <h4 className="text-xs font-semibold text-foreground mb-2">Address</h4>
-                  <div className="space-y-0.5">
-                    {addr.street && <p className="text-xs text-foreground">{addr.street}</p>}
-                    {addr.addressLine2 && <p className="text-xs text-foreground">{addr.addressLine2}</p>}
-                    <p className="text-xs text-foreground">
-                      {addr.city}{addr.district ? `, ${addr.district}` : ''}{addr.postalCode ? ` ${addr.postalCode}` : ''}
+                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Address</p>
+                    <p className="text-[11px] text-foreground">
+                      {addr.street}{addr.addressLine2 ? `, ${addr.addressLine2}` : ''}, {addr.city}{addr.district ? `, ${addr.district}` : ''} {addr.postalCode || ''}
                     </p>
-                    {addr.country && <p className="text-xs text-foreground">{addr.country}</p>}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
-              {/* Stats */}
-              <div className="pt-3 mt-3 border-t border-border grid grid-cols-2 gap-3">
+              <div className="pt-2 mt-2 border-t border-border grid grid-cols-2 gap-2">
                 <div>
                   <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Orders</p>
                   <p className="text-xs font-semibold text-foreground">{customer.totalOrders}</p>
@@ -637,18 +594,18 @@ export default function CustomerDetailPage() {
             </div>
           </div>
 
-          {/* Center Column - Orders & Account */}
+          {/* Center Column */}
           <div className="lg:col-span-5 self-stretch flex flex-col gap-3">
             {/* Recent Orders */}
             <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col flex-1">
-              <div className="px-4 py-3 border-b border-border flex justify-between items-center shrink-0">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                  <ShoppingBag size={14} className="text-muted-foreground" />
+              <div className="px-3 py-2 border-b border-border flex justify-between items-center shrink-0">
+                <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <ShoppingBag size={12} className="text-muted-foreground" />
                   Recent Orders
                 </h3>
                 <button 
                   onClick={() => navigate(`/customers/${id}/orders`)}
-                  className="text-primary font-medium text-xs hover:text-primary/80 transition-colors flex items-center gap-1"
+                  className="text-primary font-medium text-[10px] hover:text-primary/80 transition-colors"
                 >
                   View All
                 </button>
@@ -667,21 +624,21 @@ export default function CustomerDetailPage() {
                   <table className="w-full text-left border-collapse">
                     <thead className="sticky top-0 bg-card z-10">
                       <tr className="bg-muted/30 text-[10px] font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
-                        <th className="px-4 py-2.5">Order ID</th>
-                        <th className="px-4 py-2.5">Date</th>
-                        <th className="px-4 py-2.5">Status</th>
-                        <th className="px-4 py-2.5 text-right">Amount (LKR)</th>
-                        <th className="px-4 py-2.5 w-16"></th>
+                        <th className="px-3 py-1.5">Order</th>
+                        <th className="px-3 py-1.5">Date</th>
+                        <th className="px-3 py-1.5">Status</th>
+                        <th className="px-3 py-1.5 text-right">Amount</th>
+                        <th className="px-3 py-1.5 w-14"></th>
                       </tr>
                     </thead>
-                    <tbody className="text-xs">
+                    <tbody className="text-[11px]">
                       {orders.slice(0, 5).map(order => (
                         <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-                          <td className="px-4 py-2.5 font-semibold text-primary cursor-pointer" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
-                          <td className="px-4 py-2.5 text-muted-foreground">{formatDate(order.createdAt)}</td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-1.5 font-semibold text-primary cursor-pointer" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{formatDate(order.createdAt)}</td>
+                          <td className="px-3 py-1.5">
                             <span className={cn(
-                              'px-1.5 py-0.5 rounded text-[10px] font-medium inline-flex items-center gap-0.5',
+                              'px-1.5 py-0.5 rounded text-[9px] font-medium inline-flex items-center gap-0.5',
                               order.status === 'DELIVERED' ? 'bg-primary/10 text-primary border border-primary/20' :
                               order.status === 'CANCELLED' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
                               'bg-muted text-muted-foreground border border-border'
@@ -689,18 +646,18 @@ export default function CustomerDetailPage() {
                               {order.status.replace('_', ' ')}
                             </span>
                           </td>
-                          <td className={cn('px-4 py-2.5 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
+                          <td className={cn('px-3 py-1.5 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
                             <div>{currency(order.totalAmount)}</div>
                             {order.outstandingBalance > 0 && (
-                              <div className="text-[10px] text-destructive">Due: {currency(order.outstandingBalance)}</div>
+                              <div className="text-[9px] text-destructive">Due: {currency(order.outstandingBalance)}</div>
                             )}
                           </td>
-                          <td className="px-2 py-2.5 text-right">
+                          <td className="px-2 py-1.5 text-right">
                             {order.outstandingBalance > 0 && order.status !== 'CANCELLED' && order.status !== 'RETURNED' && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-6 px-2 text-[10px] text-destructive hover:text-destructive"
+                                className="h-5 px-1.5 text-[9px] text-destructive hover:text-destructive"
                                 onClick={(e) => { e.stopPropagation(); setPayingOrder(order); setShowSinglePayment(true) }}
                               >
                                 Pay
@@ -711,17 +668,17 @@ export default function CustomerDetailPage() {
                       ))}
                       {Array.from({ length: Math.max(0, 5 - orders.length) }).map((_, i) => (
                         <tr key={`empty-${i}`} className="border-b border-border/50 last:border-0">
-                          <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2.5 text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2.5 text-right text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2.5"></td>
+                          <td className="px-3 py-1.5 text-muted-foreground/30">—</td>
+                          <td className="px-3 py-1.5 text-muted-foreground/30">—</td>
+                          <td className="px-3 py-1.5 text-muted-foreground/30">—</td>
+                          <td className="px-3 py-1.5 text-right text-muted-foreground/30">—</td>
+                          <td className="px-3 py-1.5"></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                   {ordersTotalElements > 5 && (
-                    <div className="border-t border-border py-2 px-4 flex items-center justify-end">
+                    <div className="border-t border-border py-1.5 px-3 flex items-center justify-end">
                       <button 
                         onClick={() => navigate(`/customers/${id}/orders`)}
                         className="text-primary font-medium text-[10px] hover:text-primary/80 transition-colors"
@@ -735,33 +692,33 @@ export default function CustomerDetailPage() {
             </div>
 
             {/* Account Status */}
-            <div className="bg-card border border-border rounded-xl p-4 flex-1">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
-                <PiggyBank size={14} className="text-muted-foreground" />
+            <div className="bg-card border border-border rounded-xl p-3">
+              <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5 mb-3">
+                <PiggyBank size={12} className="text-muted-foreground" />
                 Account Status
               </h3>
-              <div className="mb-4">
-                <div className="flex justify-between items-end mb-2">
+              <div className="mb-3">
+                <div className="flex justify-between items-end mb-1.5">
                   <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Utilization</span>
-                  <span className="text-sm font-semibold text-foreground">{creditUsage.toFixed(1)}%</span>
+                  <span className="text-xs font-semibold text-foreground">{creditUsage.toFixed(1)}%</span>
                 </div>
-                <div className="w-full bg-muted rounded-full h-2 overflow-hidden flex border border-border/50">
+                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden flex border border-border/50">
                   <div
                     className={cn('h-full rounded-full', creditUsage > 80 ? 'bg-destructive' : creditUsage > 50 ? 'bg-brand-warn' : 'bg-brand-green')}
                     style={{ width: `${Math.min(creditUsage, 100)}%` }}
                   />
                 </div>
-                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <div className="flex justify-between mt-1.5 text-[10px] text-muted-foreground">
                   <span>{currency(outstandingBalance)} used</span>
                   <span>{currency(customer.creditLimit - outstandingBalance)} available</span>
                 </div>
               </div>
-              <div className="pt-4 border-t border-border">
+              <div className="pt-2 border-t border-border">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground flex items-center gap-2">
-                    <ShoppingBag size={14} /> Total Orders
+                  <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <ShoppingBag size={12} /> Total Orders
                   </span>
-                  <span className="text-sm font-semibold text-foreground">{customer.totalOrders}</span>
+                  <span className="text-xs font-semibold text-foreground">{customer.totalOrders}</span>
                 </div>
               </div>
             </div>
@@ -769,12 +726,12 @@ export default function CustomerDetailPage() {
 
           {/* Right Column - Customer Journey */}
           <div className="lg:col-span-4 self-stretch flex flex-col gap-3">
-            <div className="bg-card border border-border rounded-xl p-4 flex flex-col flex-1">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4 shrink-0">
-                <History size={14} className="text-muted-foreground" />
+            <div className="bg-card border border-border rounded-xl p-3 flex flex-col flex-1">
+              <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5 mb-3 shrink-0">
+                <History size={12} className="text-muted-foreground" />
                 Customer Journey
               </h3>
-              <div className="relative overflow-y-auto space-y-0 pr-1 max-h-[480px] scrollbar-hide">
+              <div className="relative overflow-y-auto space-y-0 pr-1 max-h-[360px] scrollbar-hide">
                 {ordersLoading ? (
                   <div className="flex justify-center py-6">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

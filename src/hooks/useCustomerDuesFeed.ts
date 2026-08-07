@@ -13,12 +13,25 @@ interface CustomerDuesChangedMessage {
   changeType: string;
 }
 
+export type DuesChangeType =
+  | 'ORDER_CREATED'
+  | 'PAYMENT_OUTSTANDING'
+  | 'PAYMENT_ADVANCE'
+  | 'CANCEL_UNPAID'
+  | 'CANCEL_REFUND'
+  | 'CANCEL_ADVANCE'
+  | 'RETURN_REFUND'
+  | 'RETURN_ADVANCE'
+  | 'ADVANCE_CREDITED'
+  | 'ADVANCE_USED'
+  | 'MANUAL_ADJUSTMENT';
+
 export interface CustomerDuesChangedEvent {
   customerId: string;
   customerName: string;
   outstandingBalance: number;
   advanceBalance: number;
-  changeType: 'OUTSTANDING_CHANGED' | 'ADVANCE_CHANGED';
+  changeType: DuesChangeType;
 }
 
 function getAuthToken(): string | null {
@@ -55,7 +68,7 @@ export function useCustomerDuesFeed(onUpdate: (event: CustomerDuesChangedEvent) 
               customerName: msg.customerName,
               outstandingBalance: msg.newOutstanding,
               advanceBalance: msg.newAdvance,
-              changeType: msg.changeType as 'OUTSTANDING_CHANGED' | 'ADVANCE_CHANGED',
+              changeType: msg.changeType as DuesChangeType,
             };
             onUpdateRef.current(event);
           } catch {

@@ -48,6 +48,7 @@ export interface CustomerResponse {
   totalOrders: number;
   creditLimit: number;
   outstandingBalance: number;
+  advanceBalance: number;
   address: AddressResponse | null;
   createdAt: string;
   updatedAt: string;
@@ -230,7 +231,7 @@ export interface OutstandingAdjustmentResponse {
 export interface LedgerEntry {
   id: string;
   entityId: string;
-  transactionType: 'INVOICE' | 'PAYMENT' | 'REFUND' | 'ADVANCE';
+  transactionType: 'INVOICE' | 'PAYMENT' | 'REFUND' | 'ADVANCE' | 'ADJUSTMENT' | 'RETURN_EXCHANGE_CREDIT';
   debit: number;
   credit: number;
   description: string;

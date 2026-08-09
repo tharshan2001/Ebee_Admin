@@ -231,7 +231,7 @@ export interface OutstandingAdjustmentResponse {
 export interface LedgerEntry {
   id: string;
   entityId: string;
-  transactionType: 'INVOICE' | 'PAYMENT' | 'REFUND' | 'ADVANCE' | 'ADJUSTMENT' | 'RETURN_EXCHANGE_CREDIT';
+  transactionType: 'INVOICE' | 'PAYMENT' | 'REFUND' | 'ADVANCE' | 'ADJUSTMENT' | 'RETURN_EXCHANGE_CREDIT' | 'CREDIT_NOTE' | 'RETURN_REFUND' | 'DEBIT' | 'CREDIT';
   debit: number;
   credit: number;
   description: string;

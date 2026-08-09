@@ -1,7 +1,7 @@
 import api from './api';
 import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
-export type CommissionStatus = 'CALCULATED' | 'APPROVED' | 'PROCESSING' | 'PAID' | 'REJECTED' | 'CANCELLED';
+export type CommissionStatus = 'PENDING' | 'CALCULATED' | 'APPROVED' | 'PROCESSING' | 'PAID' | 'REJECTED' | 'ERROR' | 'CANCELLED';
 
 export interface CommissionCalculateRequest {
   orderId: string;

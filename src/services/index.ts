@@ -10,7 +10,7 @@ export { driverService } from './driverService';
 export { payoutService } from './payoutService';
 export { leadService } from './leadService';
 export { agentService, type AgentRequest, type AgentUpdateRequest, type AgentResponse } from './agentService';
-export { customerService, type CustomerRequest, type CustomerUpdateRequest, type CustomerResponse, type AddressRequest, type AddressResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type PageResponse, type LedgerEntry } from './customerService';
+export { customerService, type CustomerRequest, type CustomerUpdateRequest, type CustomerResponse, type AddressRequest, type AddressResponse, type CustomerBalanceResponse, type CustomerPaymentResponse, type AdvanceTransactionResponse, type PageResponse, type LedgerEntry } from './customerService';
 export { categoryService, type Category } from './categoryService';
 export { profileService, type ProfileResponse, type UpdateSettingsRequest, type PhotoUploadResponse } from './profileService';
 export { messageService } from './messageService';

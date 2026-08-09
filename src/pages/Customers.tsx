@@ -4,7 +4,6 @@ import { toast } from '@/lib/toast';
 import { customerService, type CustomerResponse, type CustomerRequest, type CustomerUpdateRequest } from '../services/customerService';
 import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { MetricCard } from '@/components/ui/metric-card';
 import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Input } from '@/components/ui/input';
@@ -12,7 +11,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -323,77 +322,75 @@ export default function Customers() {
 
       {/* Table area */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0 overflow-visible">
-            <CardContent className="p-0">
-            <Table>
-              <TableHeader>
+        <div className="overflow-hidden rounded-xl border border-border/50">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/30">
+                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer Name</TableHead>
+                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Code</TableHead>
+                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Book No</TableHead>
+                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Phone</TableHead>
+                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Email</TableHead>
+                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Orders</TableHead>
+                <TableHead className="px-6 bg-transparent" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="[&_tr:last-child]:border-0">
+              {paginatedCustomers.length === 0 ? (
                 <TableRow>
-                  <TableHead>Customer Name</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Book No</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Orders</TableHead>
-                  <TableHead></TableHead>
+                  <TableCell colSpan={7} className="px-6 py-8 text-center">
+                    <EmptyState icon={UsersIcon} title="No customers found" size="sm" className="py-0" />
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {paginatedCustomers.length === 0 ? (
-                  <tr>
-                    <TableCell colSpan={5} className="h-32 text-center"><EmptyState icon={UsersIcon} title="No customers found" size="sm" className="py-0" /></TableCell>
-                  </tr>
-                ) : (
-                  paginatedCustomers.map((customer) => (
-                    <tr key={customer.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell className="pl-4 sm:pl-6 lg:pl-8">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
-                              {customer.firstName?.[0] || customer.lastName?.[0] || '?'}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-foreground">{customer.firstName} {customer.lastName}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-mono text-xs text-muted-foreground">{customer.customerCode}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-mono text-xs text-muted-foreground">{customer.bookNo ?? '—'}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="inline-flex items-center gap-1">
-                          <PhoneIcon className="w-3 h-3 text-muted-foreground" />
-                          {customer.phoneNumber}
+              ) : (
+                paginatedCustomers.map((customer) => (
+                  <TableRow key={customer.id} className="group">
+                    <TableCell className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
+                            {customer.firstName?.[0] || customer.lastName?.[0] || '?'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-sm">{customer.firstName} {customer.lastName}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <span className="font-mono text-xs text-muted-foreground">{customer.customerCode}</span>
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <span className="font-mono text-xs text-muted-foreground">{customer.bookNo ?? '—'}</span>
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <span className="inline-flex items-center gap-1 text-sm">
+                        <PhoneIcon className="w-3 h-3 text-muted-foreground" />
+                        {customer.phoneNumber}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      {customer.email ? (
+                        <span className="inline-flex items-center gap-1 text-sm">
+                          <MailIcon className="w-3 h-3 text-muted-foreground" />
+                          {customer.email}
                         </span>
-                      </TableCell>
-                      <TableCell>
-                        {customer.email ? (
-                          <span className="inline-flex items-center gap-1">
-                            <MailIcon className="w-3 h-3 text-muted-foreground" />
-                            {customer.email}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground/50">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="tabular-nums text-foreground">
-                        {customer.totalOrders}
-                      </TableCell>
-                      <TableCell data-tour="customers-actions">
-                        <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/customers/${customer.id}`)}>
-                          <ExternalLinkIcon className="size-3.5" />
-                        </Button>
-                      </TableCell>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </Table>
-          </CardContent>
-        </Card>
+                      ) : (
+                        <span className="text-muted-foreground/50">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-6 py-4 tabular-nums text-sm">
+                      {customer.totalOrders}
+                    </TableCell>
+                    <TableCell className="px-6 py-4" data-tour="customers-actions">
+                      <Button variant="ghost" size="icon" className="size-7" onClick={() => navigate(`/customers/${customer.id}`)}>
+                        <ExternalLinkIcon className="size-3.5" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
 
       {/* Pagination */}
@@ -445,8 +442,8 @@ export default function Customers() {
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
-              <DialogTitle className="text-base">{selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">{selectedCustomer?.phoneNumber}</p>
+              <DialogTitle className="text-lg font-semibold">{selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">{selectedCustomer?.phoneNumber}</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
@@ -457,11 +454,11 @@ export default function Customers() {
             <div className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
               {/* Contact Information */}
               <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contact Information</span>
+                <div className="flex items-center gap-2 mb-3">
+                  <UserIcon className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Contact Information</span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">First Name:</span>
                     <span className="font-medium text-right">{selectedCustomer.firstName}</span>
@@ -506,11 +503,11 @@ export default function Customers() {
 
                   {/* Address */}
                   <section>
-                    <div className="flex items-center gap-2 mb-2">
-                      <MapPinIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
+                    <div className="flex items-center gap-2 mb-3">
+                      <MapPinIcon className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Street:</span>
                         <span className="font-medium text-right">{selectedCustomer.address.street || '—'}</span>
@@ -544,9 +541,9 @@ export default function Customers() {
 
               {/* Orders */}
               <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <ShoppingCartIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Orders</span>
+                <div className="flex items-center gap-2 mb-3">
+                  <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Orders</span>
                 </div>
                 {ordersLoading ? (
                   <div className="py-4"><SkeletonTable rows={4} /></div>
@@ -556,10 +553,10 @@ export default function Customers() {
                   <>
                     <div className="space-y-1.5">
                       {customerOrders.slice(0, ordersPage * ORDERS_PER_PAGE).map((order) => (
-                        <div key={order.id} className="flex items-center justify-between py-1.5 px-2 rounded hover:bg-muted/50">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-mono font-medium truncate">{order.orderNumber}</p>
-                            <p className="text-xs text-muted-foreground">
+                          <div key={order.id} className="flex items-center justify-between py-2 px-2 rounded hover:bg-muted/50">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-mono font-medium truncate">{order.orderNumber}</p>
+                              <p className="text-sm text-muted-foreground">
                               LKR {order.totalAmount.toLocaleString()}
                               {order.outstandingBalance > 0 && (
                                 <span className="text-destructive ml-2">
@@ -585,7 +582,7 @@ export default function Customers() {
                     </div>
                     {customerOrders.length > ORDERS_PER_PAGE && (
                       <div className="flex items-center justify-between pt-2">
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           Showing {Math.min(ordersPage * ORDERS_PER_PAGE, customerOrders.length)} of {customerOrders.length}
                         </p>
                         <div className="flex gap-1">
@@ -624,7 +621,7 @@ export default function Customers() {
       <Dialog open={mode === 'create' || mode === 'edit'} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-base">{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
+            <DialogTitle className="text-lg font-semibold">{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>
@@ -633,7 +630,7 @@ export default function Customers() {
           <form onSubmit={handleSubmit} className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">First Name *</Label>
+                <Label className="text-sm text-muted-foreground">First Name *</Label>
                 <Input
                   value={formData.firstName}
                   onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
@@ -643,7 +640,7 @@ export default function Customers() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Last Name *</Label>
+                <Label className="text-sm text-muted-foreground">Last Name *</Label>
                 <Input
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
@@ -655,7 +652,7 @@ export default function Customers() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Phone Number *</Label>
+              <Label className="text-sm text-muted-foreground">Phone Number *</Label>
               <Input
                 value={formData.phoneNumber}
                 onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
@@ -667,7 +664,7 @@ export default function Customers() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Email (optional)</Label>
+              <Label className="text-sm text-muted-foreground">Email (optional)</Label>
               <Input
                 type="email"
                 value={formData.email || ''}
@@ -681,13 +678,13 @@ export default function Customers() {
             <Separator />
 
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <MapPinIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
+              <div className="flex items-center gap-2 mb-3">
+                <MapPinIcon className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Address</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Street *</Label>
+                  <Label className="text-sm text-muted-foreground">Street *</Label>
                   <Input
                     value={formData.address?.street || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, street: e.target.value } })}
@@ -697,7 +694,7 @@ export default function Customers() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Address Line 2</Label>
+                  <Label className="text-sm text-muted-foreground">Address Line 2</Label>
                   <Input
                     value={formData.address?.addressLine2 || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, addressLine2: e.target.value } })}
@@ -706,7 +703,7 @@ export default function Customers() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">City *</Label>
+                  <Label className="text-sm text-muted-foreground">City *</Label>
                   <Input
                     value={formData.address?.city || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, city: e.target.value } })}
@@ -716,7 +713,7 @@ export default function Customers() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">District *</Label>
+                  <Label className="text-sm text-muted-foreground">District *</Label>
                   <Select value={formData.address?.district || ''} onValueChange={(value) => setFormData({ ...formData, address: { ...formData.address!, district: value ?? '' } })}>
                     <SelectTrigger className="h-8 text-sm" data-testid="customer-district">
                       <SelectValue placeholder="Select District" />
@@ -729,7 +726,7 @@ export default function Customers() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Postal Code *</Label>
+                  <Label className="text-sm text-muted-foreground">Postal Code *</Label>
                   <Input
                     value={formData.address?.postalCode || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, postalCode: e.target.value } })}
@@ -739,7 +736,7 @@ export default function Customers() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Country</Label>
+                  <Label className="text-sm text-muted-foreground">Country</Label>
                   <Input
                     value={formData.address?.country || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, country: e.target.value } })}

@@ -1,10 +1,13 @@
 import api from './api';
+import type { TripResponse } from './tripService';
 
 export interface DashboardResponse {
   period: { start: string; end: string };
   summary: { totalRevenue: number; totalOrders: number; averageOrderValue: number; totalCommission: number };
   today: { ordersToday: number; ordersYesterday: number; deliveriesToday: number; deliveriesYesterday: number };
   previousPeriod: { totalRevenue: number; totalOrders: number; totalCommission: number };
+  activeTrips: TripResponse[];
+  activeTripsCount: number;
 }
 
 export interface SalesSummary {

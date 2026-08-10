@@ -20,6 +20,8 @@ export interface TripResponse {
   driverId: string | null;
   driverName: string | null;
   orderCount: number;
+  deliveredOrderCount: number;
+  failedOrderCount: number;
   paidOrderCount: number;
   partialOrderCount: number;
   unpaidOrderCount: number;

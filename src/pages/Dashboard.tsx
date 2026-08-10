@@ -6,11 +6,12 @@ import { Card, CardContent } from '@/components/ui/card'
 import { useDashboardData } from '@/hooks/useDashboardData'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import DashboardKpiGrid from '@/components/dashboard/DashboardKpiGrid'
-import DashboardCustomerRow from '@/components/dashboard/DashboardCustomerRow'
 import DashboardCharts from '@/components/dashboard/DashboardCharts'
 import DashboardSummaryRow from '@/components/dashboard/DashboardSummaryRow'
 import DashboardTables from '@/components/dashboard/DashboardTables'
 import DashboardDataSections from '@/components/dashboard/DashboardDataSections'
+import DashboardActiveTrips from '@/components/dashboard/DashboardActiveTrips'
+import DashboardTodayOrders from '@/components/dashboard/DashboardTodayOrders'
 import { useTourStep } from '@/hooks/useTourStep'
 
 function SkeletonCard({ className }: { className?: string }) {
@@ -23,11 +24,11 @@ export default function Dashboard() {
   const {
     period, setPeriod, loading, chartView, setChartView,
     salesSummary, prevSalesSummary, inventorySummary, profitLoss,
-    customerSummary, orderSummary, todayOrders,
     trendData, salesBySource, salesByStatus,
     deliverySummary, commissionLiability,
     topCustomers, leaderboard, activityAudit, failureReasons,
     driverPerformance, topSellers, productsByCategory, lowStockItems,
+    todayOrders,
   } = useDashboardData()
 
   return (
@@ -56,12 +57,10 @@ export default function Dashboard() {
                 />
               </div>
 
-              <DashboardCustomerRow
-                customerSummary={customerSummary}
-                orderSummary={orderSummary}
-                salesSummary={salesSummary}
-                todayOrders={todayOrders}
-              />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <DashboardActiveTrips />
+                <DashboardTodayOrders todayOrders={todayOrders} />
+              </div>
 
               <div data-tour="dashboard-charts">
                 <DashboardCharts

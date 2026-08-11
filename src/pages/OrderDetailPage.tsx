@@ -163,6 +163,9 @@ export default function OrderDetailPage() {
     try {
       const updated = await orderService.returnOrder(order.id, { items: returnItems ?? null, refundChoice, notes })
       setOrder(updated)
+      if (order.customerId) {
+        customerService.getCustomerBalance(order.customerId).then(setCustomerBalance).catch(() => {})
+      }
       toast.success(`${updated.orderNumber} returned`)
     } catch {
       setOrder(prevOrder)
@@ -239,6 +242,9 @@ export default function OrderDetailPage() {
       setReturnExchangeReviewOpen(false)
       setReviewAmount('')
       setReviewNotes('')
+      if (order?.customerId) {
+        customerService.getCustomerBalance(order.customerId).then(setCustomerBalance).catch(() => {})
+      }
       toast.success(`Return exchange ${result.status === 'APPROVED' ? 'approved' : 'rejected'}`)
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't review return exchange")

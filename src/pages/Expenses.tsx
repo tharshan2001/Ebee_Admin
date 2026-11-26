@@ -180,6 +180,7 @@ export default function Expenses() {
       toast.success('Expense created successfully')
       closeModal()
       if (isAdmin) {
+        setReloadKey(k => k + 1) // refresh the approval queue so the new expense shows there too
         expenseService.getAllExpenses(0, ITEMS_PER_PAGE).then(res => {
           setExpenses(res.content)
           setExpensesPage(0)

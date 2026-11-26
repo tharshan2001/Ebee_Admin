@@ -1,372 +1,322 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert } from 'lucide-react'
 import { toast } from '@/lib/toast'
-import { Calendar, Lock, Unlock, Archive, Loader2, ChevronLeftIcon, ChevronRightIcon, AlertTriangle } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import { accountingService, type AccountingPeriod, type PeriodActionRequest } from '../services'
+import { useAuth } from '../contexts/AuthContext'
+import { accountingService, type AccountingPeriod, type PeriodSummary } from '@/services/accountingService'
+import { expenseService } from '@/services/expenseService'
+import { commissionService } from '@/services/commissionService'
+import { stockControlService } from '@/services/stockControlService'
+import { taxService } from '@/services/taxService'
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-]
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const money = (n: number) => `LKR ${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const day = (s: string | null | undefined) => s ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)) : '—'
+const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
 
-const STATUS_COLORS = {
-  OPEN: 'success',
-  CLOSED: 'warning',
-  ARCHIVED: 'neutral',
-} as const
+const STATUS: Record<AccountingPeriod['status'], { label: string; variant: 'success' | 'warning' | 'neutral' }> = {
+  OPEN: { label: 'Open', variant: 'success' },
+  CLOSED: { label: 'Closed', variant: 'warning' },
+  ARCHIVED: { label: 'Archived', variant: 'neutral' },
+}
 
+/** Plain names for what each kind of posting was. Keyed by reference type, then "reference|transaction". */
+const KIND: Record<string, string> = {
+  'ORDER|INVOICE': 'Orders invoiced to customers',
+  'ORDER|CREDIT_NOTE': 'Credit notes to customers (returns)',
+  'PAYMENT|PAYMENT': 'Payments from customers',
+  'REFUND|REFUND': 'Refunds to customers',
+  'ADVANCE|ADVANCE_TRANSFER': 'Customer advances used on orders',
+  ADJUSTMENT: 'Customer balance adjustments',
+  SUPPLIER_INVOICE: 'Supplier bills',
+  SUPPLIER_PAYMENT: 'Payments to suppliers',
+  SUPPLIER_EXPENSE: 'Returns to suppliers',
+  SUPPLIER_ADJUSTMENT: 'Supplier balance adjustments',
+  AGENT_COMMISSION: 'Commissions earned by agents',
+  AGENT_PAYOUT: 'Commissions paid to agents',
+}
+const kindLabel = (ref: string | null, type: string) =>
+  KIND[`${ref}|${type}`] ?? KIND[ref ?? ''] ?? `${(ref ?? 'Other').replace(/_/g, ' ').toLowerCase()} · ${type.replace(/_/g, ' ').toLowerCase()}`
+
+interface Check { key: string; ok: boolean; title: string; detail: string; href: string }
+type Action = { kind: 'open'; month: number } | { kind: 'close' | 'reopen' | 'archive'; period: AccountingPeriod }
+
+/** Accounting periods: one row per month, what was posted in it, and a check list before closing. */
 export default function Accounting() {
-  const [periods, setPeriods] = useState<AccountingPeriod[]>([])
-  const [loading, setLoading] = useState(true)
-  const [actionDialog, setActionDialog] = useState<{
-    type: 'close' | 'reopen' | 'archive' | 'open'
-    period: AccountingPeriod | null
-    year?: number
-    month?: number
-  } | null>(null)
-  const [reason, setReason] = useState('')
-  const [actioning, setActioning] = useState(false)
-  const [currentYear, setCurrentYear] = useState(new Date().getFullYear())
+  const { user } = useAuth()
+  const isSuper = user?.role === 'SUPER_ADMIN'
+  const now = useMemo(() => new Date(), [])
+  const thisMonth = now.getMonth() + 1
+  const thisYear = now.getFullYear()
 
-  const fetchPeriods = async () => {
-    try {
-      const data = await accountingService.getPeriodsByYear(currentYear)
-      setPeriods(data)
-    } catch {
-      toast.error("Couldn't load periods")
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [year, setYear] = useState(thisYear)
+  const [periods, setPeriods] = useState<AccountingPeriod[] | null>(null)
+  const [month, setMonth] = useState(thisMonth)
+  const [summary, setSummary] = useState<PeriodSummary | null | 'unavailable'>(null)
+  const [checks, setChecks] = useState<Check[] | null>(null)
+  const [action, setAction] = useState<Action | null>(null)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    fetchPeriods()
-  }, [currentYear])
+    let cancelled = false
+    accountingService.getPeriodsByYear(year)
+      .then(p => { if (!cancelled) setPeriods(p) })
+      .catch(err => { if (!cancelled) { setPeriods([]); toast.error(errorMessage(err, "Couldn't load periods")) } })
+    return () => { cancelled = true }
+  }, [year, reloadKey])
 
-  const handleOpenPeriod = async () => {
-    if (!actionDialog?.year || !actionDialog?.month) return
-    setActioning(true)
-    try {
-      const newPeriod = await accountingService.openPeriod(actionDialog.year, actionDialog.month)
-      setPeriods(prev => [...prev.filter(p => !(p.month === newPeriod.month && p.year === newPeriod.year)), newPeriod])
-      toast.success(`Opened ${MONTHS[newPeriod.month - 1]} ${newPeriod.year}`)
-      setActionDialog(null)
-      setReason('')
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || "Couldn't open period")
-    } finally {
-      setActioning(false)
-    }
-  }
+  const period = periods?.find(p => p.month === month) ?? null
 
-  const handlePeriodAction = async () => {
-    if (!actionDialog?.period || !reason.trim()) return
-    const request: PeriodActionRequest = {
-      periodId: actionDialog.period.id,
-      reason: reason.trim(),
-    }
-    setActioning(true)
-    try {
-      let updated: AccountingPeriod
-      if (actionDialog.type === 'close') {
-        updated = await accountingService.closePeriod(request)
-      } else if (actionDialog.type === 'reopen') {
-        updated = await accountingService.reopenPeriod(request)
-      } else {
-        updated = await accountingService.archivePeriod(request)
+  // What was posted in the selected month.
+  useEffect(() => {
+    if (!period) return
+    let cancelled = false
+    accountingService.getPeriodSummary(period.id)
+      .then(s => { if (!cancelled) setSummary(s) })
+      .catch(() => { if (!cancelled) setSummary('unavailable') })
+    return () => { cancelled = true }
+  }, [period])
+
+  // Before-closing checks for an open month.
+  useEffect(() => {
+    if (period?.status !== 'OPEN') return
+    let cancelled = false
+    const from = iso(year, month, 1)
+    const to = iso(year, month, new Date(year, month, 0).getDate())
+    Promise.allSettled([
+      expenseService.getAllExpenses(0, 200), // the API caps page size at 200
+      stockControlService.reconcileCustomers(true),
+      commissionService.getCommissionsByStatus('PROCESSING'),
+      taxService.getSettings(),
+      taxService.vatReport(from, to),
+    ]).then(([exp, mis, com, tax, vat]) => {
+      if (cancelled) return
+      const list: Check[] = []
+      if (exp.status === 'fulfilled') {
+        const pending = exp.value.content.filter(e => e.status === 'PENDING' && e.dateIncurred >= from && e.dateIncurred <= to)
+        list.push({ key: 'exp', ok: pending.length === 0, href: '/expenses',
+          title: pending.length ? `${pending.length} expense${pending.length === 1 ? '' : 's'} from ${MONTHS[month - 1]} not yet approved` : 'Every expense for the month is decided',
+          detail: pending.length ? `${money(pending.reduce((s, e) => s + e.amount, 0))}. Approve or reject them so the month's costs are complete.` : 'No expenses waiting for approval.' })
       }
-      setPeriods(prev => prev.map(p => p.id === updated.id ? updated : p))
-      toast.success(`${actionDialog.type === 'close' ? 'Closed' : actionDialog.type === 'reopen' ? 'Reopened' : 'Archived'} ${MONTHS[updated.month - 1]} ${updated.year}`)
-      setActionDialog(null)
-      setReason('')
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || `Couldn't ${actionDialog.type} period`)
-    } finally {
-      setActioning(false)
-    }
+      if (mis.status === 'fulfilled') list.push({ key: 'mis', ok: mis.value.length === 0, href: '/accounting/checks',
+        title: mis.value.length ? `${mis.value.length} customer balance${mis.value.length === 1 ? '' : 's'} don't agree` : 'Customer balances agree',
+        detail: mis.value.length ? 'Ledger, orders and stored balance differ. Look at them before you lock the month.' : 'Ledger, orders and stored balances match.' })
+      if (com.status === 'fulfilled') list.push({ key: 'com', ok: com.value.length === 0, href: '/commissions?view=ready',
+        title: com.value.length ? `${com.value.length} commission${com.value.length === 1 ? '' : 's'} ready to pay` : 'No commissions waiting to be paid',
+        detail: com.value.length ? `${money(com.value.reduce((s, c) => s + c.commissionAmount, 0))}. Pay them now if they belong to this month.` : 'Agents are up to date.' })
+      if (tax.status === 'fulfilled' && tax.value.vatRegistered && vat.status === 'fulfilled') list.push({ key: 'vat', ok: true, href: '/finance/vat',
+        title: `VAT for ${MONTHS[month - 1]}: ${money(Math.max(0, vat.value.vatPayable))} payable`,
+        detail: `Output ${money(vat.value.outputTax)} − input ${money(vat.value.inputTax)}. Check it against your VAT return.` })
+      setChecks(list)
+    })
+    return () => { cancelled = true }
+  }, [period, year, month])
+
+  const pick = (m: number) => { if (m !== month) { setMonth(m); setSummary(null); setChecks(null) } }
+  const changeYear = (y: number) => { setYear(y); setPeriods(null); setMonth(y === thisYear ? thisMonth : 12); setSummary(null); setChecks(null) }
+  const canOpen = (m: number) => year < thisYear || (year === thisYear && m <= thisMonth)
+  const isCurrent = (p: AccountingPeriod) => p.year === thisYear && p.month === thisMonth
+
+  const run = async () => {
+    if (!action) return
+    setBusy(true)
+    try {
+      if (action.kind === 'open') await accountingService.openPeriod(year, action.month)
+      else {
+        const req = { periodId: action.period.id, reason: reason.trim() }
+        if (action.kind === 'close') await accountingService.closePeriod(req)
+        else if (action.kind === 'reopen') await accountingService.reopenPeriod(req)
+        else await accountingService.archivePeriod(req)
+      }
+      toast.success(action.kind === 'open' ? 'Period opened' : action.kind === 'close' ? 'Month closed' : action.kind === 'reopen' ? 'Month reopened' : 'Month archived')
+      setAction(null); setReason(''); setSummary(null); setChecks(null); setReloadKey(k => k + 1)
+    } catch (err) { toast.error(errorMessage(err, "Couldn't change the period")) }
+    finally { setBusy(false) }
   }
 
-  const canOpenPeriod = (year: number, month: number) => {
-    const now = new Date()
-    const currentMonth = now.getMonth() + 1
-    const currentYear = now.getFullYear()
-    if (year > currentYear || (year === currentYear && month > currentMonth)) return false
-    return !periods.some(p => p.year === year && p.month === month)
-  }
+  const open = (checks ?? []).filter(c => !c.ok)
+  const s = summary && summary !== 'unavailable' ? summary : null
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <Calendar className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold font-display">Accounting Periods</h2>
-            <p className="text-sm text-muted-foreground">
-              Manage monthly accounting periods and their status.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setCurrentYear(y => y - 1)}
-          >
-            <ChevronLeftIcon className="h-4 w-4" />
-          </Button>
-          <span className="text-sm font-medium w-16 text-center">{currentYear}</span>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setCurrentYear(y => y + 1)}
-            disabled={currentYear >= new Date().getFullYear()}
-          >
-            <ChevronRightIcon className="h-4 w-4" />
-          </Button>
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">Each month's postings, and the checks to do before you close it.</p>
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="icon" className="h-8 w-8" aria-label="Previous year" onClick={() => changeYear(year - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+          <span className="text-sm font-medium w-14 text-center tabular-nums">{year}</span>
+          <Button variant="outline" size="icon" className="h-8 w-8" aria-label="Next year" onClick={() => changeYear(year + 1)} disabled={year >= thisYear}><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-brand-green/10">
-                <Unlock className="h-4 w-4 text-brand-green-deep" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Open Periods</p>
-                <p className="text-xl font-bold">{periods.filter(p => p.status === 'OPEN').length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-50">
-                <Lock className="h-4 w-4 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Closed Periods</p>
-                <p className="text-xl font-bold">{periods.filter(p => p.status === 'CLOSED').length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-muted">
-                <Archive className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Archived</p>
-                <p className="text-xl font-bold">{periods.filter(p => p.status === 'ARCHIVED').length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Periods Grid */}
-      {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 rounded-lg" />
-          ))}
+      <div className="grid grid-cols-[280px_1fr] gap-5 items-start">
+        {/* Months */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="period-months">
+          {!periods ? <div className="p-3 space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div> : (
+            <ul className="divide-y divide-border">
+              {MONTHS.map((name, i) => {
+                const m = i + 1
+                const p = periods.find(x => x.month === m)
+                if (!p && !canOpen(m)) return null
+                return (
+                  <li key={m}>
+                    <button type="button" onClick={() => pick(m)} aria-current={month === m ? 'true' : undefined}
+                      className={cn('w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition-colors',
+                        month === m ? 'bg-primary/8 text-primary font-medium' : 'hover:bg-muted/50')}>
+                      <span>{name}{year === thisYear && m === thisMonth && <span className="text-xs font-normal text-muted-foreground"> · this month</span>}</span>
+                      {p ? <Badge variant={STATUS[p.status].variant}>{STATUS[p.status].label}</Badge> : <span className="text-xs text-muted-foreground">Not opened</span>}
+                    </button>
+                  </li>
+                )
+              }).reverse()}
+            </ul>
+          )}
         </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {periods.map(period => (
-            <Card
-              key={period.id}
-              className={cn(
-                'transition-colors',
-                period.status === 'OPEN' && 'border-brand-green/30 bg-brand-green/5'
+
+        {/* Selected month */}
+        <div className="space-y-5 min-w-0">
+          <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+                {MONTHS[month - 1]} {year} {period && <Badge variant={STATUS[period.status].variant}>{STATUS[period.status].label}</Badge>}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {!period ? 'No period yet. It opens by itself with the first posting of the month.'
+                  : period.status === 'OPEN' ? `Open since ${day(period.openedAt)}.${isCurrent(period) ? ' Sales, payments and bills are being recorded here.' : ''}`
+                  : period.status === 'CLOSED' ? `Closed ${day(period.closedAt)}.${isCurrent(period) ? ' Nothing can be recorded until it is reopened.' : ''}`
+                  : 'Archived. It can no longer be reopened.'}
+              </p>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              {!period && canOpen(month) && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'open', month })}>Open period</Button>}
+              {period?.status === 'OPEN' && <Button size="sm" onClick={() => setAction({ kind: 'close', period })} data-testid="close-month">Close month</Button>}
+              {period?.status === 'CLOSED' && isSuper && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'reopen', period })}>Reopen</Button>}
+              {period?.status === 'CLOSED' && isSuper && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'archive', period })}>Archive</Button>}
+            </div>
+          </div>
+
+          {period?.status === 'OPEN' && (
+            <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="close-checks">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-foreground">Before you close</h3>
+                {checks && <span className="text-xs text-muted-foreground">{open.length ? `${open.length} to look at` : 'All clear'}</span>}
+              </div>
+              {!checks ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-10" />)}</div> : (
+                <ul className="divide-y divide-border">
+                  {[...open, ...checks.filter(c => c.ok)].map(c => (
+                    <li key={c.key} className="flex items-center gap-3 px-4 py-3">
+                      {c.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : <CircleAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />}
+                      <div className="min-w-0 flex-1">
+                        <p className={cn('text-sm', c.ok ? 'text-muted-foreground' : 'font-medium text-foreground')}>{c.title}</p>
+                        <p className="text-xs text-muted-foreground">{c.detail}</p>
+                      </div>
+                      {!c.ok && <Link to={c.href} className="text-sm font-medium text-primary hover:underline underline-offset-2 shrink-0">Open</Link>}
+                    </li>
+                  ))}
+                </ul>
               )}
-            >
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">
-                    {MONTHS[period.month - 1]}
-                  </CardTitle>
-                  <Badge variant={STATUS_COLORS[period.status]} className="text-xs">
-                    {period.status}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="text-xs text-muted-foreground space-y-1">
-                  {period.openedAt && (
-                    <p>Opened: {new Date(period.openedAt).toLocaleDateString()}</p>
-                  )}
-                  {period.closedAt && (
-                    <p>Closed: {new Date(period.closedAt).toLocaleDateString()}</p>
-                  )}
-                </div>
-                <Separator />
-                <div className="flex gap-2">
-                  {period.status === 'OPEN' && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1 h-7 text-xs"
-                        onClick={() => setActionDialog({ type: 'close', period })}
-                      >
-                        <Lock className="h-3 w-3 mr-1" /> Close
-                      </Button>
-                    </>
-                  )}
-                  {period.status === 'CLOSED' && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1 h-7 text-xs"
-                        onClick={() => setActionDialog({ type: 'reopen', period })}
-                      >
-                        <Unlock className="h-3 w-3 mr-1" /> Reopen
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1 h-7 text-xs"
-                        onClick={() => setActionDialog({ type: 'archive', period })}
-                      >
-                        <Archive className="h-3 w-3 mr-1" /> Archive
-                      </Button>
-                    </>
-                  )}
-                  {period.status === 'ARCHIVED' && (
-                    <p className="text-xs text-muted-foreground text-center w-full py-1">Permanently archived</p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+            </div>
+          )}
 
-          {/* Empty months that can be opened */}
-          {MONTHS.map((month, idx) => {
-            const monthNum = idx + 1
-            const existing = periods.find(p => p.month === monthNum)
-            if (existing) return null
-            if (!canOpenPeriod(currentYear, monthNum)) return null
-
-            return (
-              <Card
-                key={`new-${monthNum}`}
-                className="border-dashed border-2 hover:border-primary/50 transition-colors"
-              >
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base text-muted-foreground">
-                      {month}
-                    </CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full h-7 text-xs"
-                    onClick={() => setActionDialog({ type: 'open', period: null, year: currentYear, month: monthNum })}
-                  >
-                    <Unlock className="h-3 w-3 mr-1" /> Open Period
-                  </Button>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      )}
-
-      {/* Open Period Dialog */}
-      <Dialog
-        open={actionDialog?.type === 'open'}
-        onOpenChange={(open) => { if (!open) { setActionDialog(null); setReason('') } }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Open Accounting Period</DialogTitle>
-            <DialogDescription>
-              {actionDialog?.month && actionDialog?.year
-                ? `Open ${MONTHS[actionDialog.month - 1]} ${actionDialog.year}? This will allow transactions to be recorded for this period.`
-                : 'Open a new accounting period.'}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setActionDialog(null)}>Cancel</Button>
-            <Button onClick={handleOpenPeriod} disabled={actioning}>
-              {actioning && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
-              Open Period
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Action Dialog (Close/Reopen/Archive) */}
-      <Dialog
-        open={actionDialog !== null && actionDialog?.type !== 'open'}
-        onOpenChange={(open) => { if (!open) { setActionDialog(null); setReason('') } }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>
-              {actionDialog?.type === 'close' && 'Close Accounting Period'}
-              {actionDialog?.type === 'reopen' && 'Reopen Accounting Period'}
-              {actionDialog?.type === 'archive' && 'Archive Accounting Period'}
-            </DialogTitle>
-            <DialogDescription>
-              {actionDialog?.period && `${MONTHS[actionDialog.period.month - 1]} ${actionDialog.period.year}`}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="flex items-start gap-3 rounded-md bg-amber-50 p-3 border border-amber-200">
-              <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-              <div className="text-xs text-amber-800">
-                {actionDialog?.type === 'close' && 'Closing a period will lock all transactions. You can reopen later if needed.'}
-                {actionDialog?.type === 'reopen' && 'Reopening will allow new transactions to be recorded for this period.'}
-                {actionDialog?.type === 'archive' && 'Archiving is permanent and cannot be undone. All data will be preserved but locked.'}
+          {period && (
+            <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="period-postings">
+              <div className="px-4 py-3 border-b border-border">
+                <h3 className="text-sm font-semibold text-foreground">
+                  What was recorded {s && <span className="text-xs font-normal text-muted-foreground">· {s.postingCount} posting{s.postingCount === 1 ? '' : 's'}</span>}
+                </h3>
               </div>
+              {summary === null ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div>
+                : summary === 'unavailable' ? <p className="px-4 py-6 text-sm text-muted-foreground">The month's details aren't available from the server yet (it needs the latest backend).</p>
+                : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow><TableHead>What</TableHead><TableHead className="text-right">Entries</TableHead><TableHead className="text-right">Amount</TableHead></TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {summary.lines.map(l => (
+                        <TableRow key={`${l.referenceType}|${l.transactionType}`}>
+                          <TableCell className="text-sm first-letter:uppercase">{kindLabel(l.referenceType, l.transactionType)}</TableCell>
+                          <TableCell className="text-right tabular-nums text-sm">{l.count}</TableCell>
+                          <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">
+                            {l.debit && l.credit ? `+${money(l.debit)} / −${money(l.credit)}` : money(l.debit || l.credit)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {summary.lines.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-sm text-muted-foreground py-6">Nothing recorded in this month.</TableCell></TableRow>}
+                    </TableBody>
+                  </Table>
+                )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="reason">Reason</Label>
-              <Input
-                id="reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Enter reason for this action"
-              />
+          )}
+
+          {s && s.history.length > 0 && (
+            <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border"><h3 className="text-sm font-semibold text-foreground">History</h3></div>
+              <ul className="divide-y divide-border">
+                {s.history.map((h, i) => (
+                  <li key={i} className="px-4 py-2.5 text-sm flex items-baseline justify-between gap-4">
+                    <span>
+                      {h.previousStatus ? `${STATUS[h.previousStatus].label} → ` : ''}<span className="font-medium">{STATUS[h.newStatus].label}</span>
+                      {h.reason && <span className="text-muted-foreground"> · {h.reason}</span>}
+                    </span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">{day(h.changedAt)}{h.changedByName ? ` · ${h.changedByName}` : ''}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          )}
+        </div>
+      </div>
+
+      <Dialog open={!!action} onOpenChange={o => { if (!o) { setAction(null); setReason('') } }}>
+        <DialogContent className="max-w-md">
+          {action?.kind === 'open' ? (
+            <DialogHeader>
+              <DialogTitle>Open {MONTHS[action.month - 1]} {year}?</DialogTitle>
+              <DialogDescription>Creates the period for this month. Months normally open by themselves with their first posting.</DialogDescription>
+            </DialogHeader>
+          ) : action && (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  {action.kind === 'close' ? 'Close' : action.kind === 'reopen' ? 'Reopen' : 'Archive'} {MONTHS[action.period.month - 1]} {action.period.year}?
+                </DialogTitle>
+                <DialogDescription>
+                  {action.kind === 'close' && 'Saves the month\'s totals as a snapshot and marks it closed.'}
+                  {action.kind === 'reopen' && 'Lets postings into this month again. Close it again when you are done.'}
+                  {action.kind === 'archive' && 'Archived months can never be reopened.'}
+                </DialogDescription>
+              </DialogHeader>
+              {action.kind === 'close' && isCurrent(action.period) && (
+                <p className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  This is the current month. Until it is reopened, new orders, payments, bills and commissions can't be recorded.
+                </p>
+              )}
+              {action.kind === 'close' && open.length > 0 && (
+                <p className="text-sm text-muted-foreground">{open.length} check{open.length === 1 ? '' : 's'} still need{open.length === 1 ? 's' : ''} a look. You can close anyway.</p>
+              )}
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Reason</Label>
+                <Input value={reason} onChange={e => setReason(e.target.value)} placeholder={action.kind === 'close' ? 'e.g. Month end, books checked' : 'Why?'} />
+              </div>
+            </>
+          )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setActionDialog(null)}>Cancel</Button>
-            <Button
-              onClick={handlePeriodAction}
-              disabled={actioning || !reason.trim()}
-              variant={actionDialog?.type === 'archive' ? 'destructive' : 'default'}
-            >
-              {actioning && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
-              {actionDialog?.type === 'close' && 'Close Period'}
-              {actionDialog?.type === 'reopen' && 'Reopen Period'}
-              {actionDialog?.type === 'archive' && 'Archive Period'}
+            <Button variant="outline" onClick={() => { setAction(null); setReason('') }}>Cancel</Button>
+            <Button disabled={busy || (action?.kind !== 'open' && !reason.trim())} variant={action?.kind === 'archive' ? 'destructive' : 'default'} onClick={run}>
+              {action?.kind === 'open' ? 'Open' : action?.kind === 'close' ? 'Close month' : action?.kind === 'reopen' ? 'Reopen' : 'Archive'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { BalanceMismatchBanner } from '@/components/finance/BalanceCheck'
 import { toast } from '@/lib/toast'
 import { Clock, RefreshCw, AlertTriangle, ChevronDown, ChevronRight, Phone, Mail } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -83,6 +84,7 @@ export default function AgingReport() {
 
   return (
     <div className="space-y-6">
+      <BalanceMismatchBanner />
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">

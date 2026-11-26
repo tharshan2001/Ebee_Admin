@@ -1,3 +1,4 @@
+import { BalanceMismatchBanner } from '@/components/finance/BalanceCheck'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { Receipt, ArrowUpRight, Loader2, History } from 'lucide-react'
@@ -295,6 +296,7 @@ export default function CustomerDues() {
 
   return (
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
+      <BalanceMismatchBanner />
       <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <motion.div variants={staggerItem}>
           <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Outstanding" value={formatCurrency(totalOutstanding)} />
@@ -363,9 +365,13 @@ export default function CustomerDues() {
                         <TableCell className="font-medium">{customer.firstName} {customer.lastName}</TableCell>
                         <TableCell>{customer.phoneNumber}</TableCell>
                         <TableCell>
-                          <Badge variant={customer.outstandingBalance > 0 ? 'destructive' : 'secondary'}>
-                            {formatCurrency(customer.outstandingBalance)}
-                          </Badge>
+                          {customer.outstandingBalance < 0 ? (
+                            <Badge variant="secondary">In credit {formatCurrency(-customer.outstandingBalance)}</Badge>
+                          ) : (
+                            <Badge variant={customer.outstandingBalance > 0 ? 'destructive' : 'secondary'}>
+                              {formatCurrency(customer.outstandingBalance)}
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Badge variant={(bal?.advanceBalance ?? 0) > 0 ? 'default' : 'secondary'} className={(bal?.advanceBalance ?? 0) > 0 ? 'bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : ''}>

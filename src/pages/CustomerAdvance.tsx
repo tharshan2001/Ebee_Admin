@@ -1,3 +1,4 @@
+import { BalanceMismatchBanner } from '@/components/finance/BalanceCheck'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { Receipt, ArrowUpRight, Loader2, History, Plus, CreditCard, SearchIcon } from 'lucide-react'
@@ -190,6 +191,7 @@ export default function CustomerAdvance() {
 
   return (
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
+      <BalanceMismatchBanner />
       <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <motion.div variants={staggerItem}>
           <MetricCard icon={() => <KpiSquircleIcon icon={CreditCard} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Advance Balance" value={formatCurrency(totalAdvance)} />
@@ -243,9 +245,14 @@ export default function CustomerAdvance() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={(bal?.outstandingBalance ?? 0) > 0 ? 'destructive' : 'secondary'}>
-                            {formatCurrency(bal?.outstandingBalance ?? 0)}
-                          </Badge>
+                          {/* A negative balance means the customer is in credit, not that they owe a negative amount. */}
+                          {(bal?.outstandingBalance ?? 0) < 0 ? (
+                            <Badge variant="secondary">In credit {formatCurrency(-(bal?.outstandingBalance ?? 0))}</Badge>
+                          ) : (
+                            <Badge variant={(bal?.outstandingBalance ?? 0) > 0 ? 'destructive' : 'secondary'}>
+                              {formatCurrency(bal?.outstandingBalance ?? 0)}
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">

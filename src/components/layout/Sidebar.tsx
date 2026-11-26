@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import { Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, FileText, Clock, Route, BookOpen } from 'lucide-react'
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/animate-ui/components/animate/tooltip'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -221,6 +220,9 @@ function flattenSectionItems(section: Section): { name: string; href: string; ic
   })
 }
 
+/** Short names shown under the rail icons (section keys stay as they are for routing / roles). */
+const SECTION_LABELS: Record<string, string> = { Main: 'Home' }
+
 export default function Sidebar() {
   const { user, logout } = useAuth()
   const location = useLocation()
@@ -325,7 +327,7 @@ export default function Sidebar() {
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
         <div className="w-[80px] h-full bg-card/50 border-r border-border/50 flex flex-col py-4 items-center shrink-0 relative z-50">
-          <button onClick={() => navigate('/settings')} className="mt-0 mb-5 shrink-0">
+          <button onClick={() => navigate('/settings')} className="mt-0 mb-5 shrink-0" aria-label="Ebee settings">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
               <img src="/logo.png" alt="Ebee" width="40" height="34" className="w-10 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
@@ -333,35 +335,32 @@ export default function Sidebar() {
           </button>
 
           <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
-            <TooltipProvider>
-            {sections.map((section, idx) => {
+            {/* Icon + visible name: operators shouldn't have to hover to find a section. */}
+            <nav aria-label="Main navigation" className="flex flex-col items-center gap-1">
+            {sections.map((section) => {
               const Icon = section.icon
               const isActive = activeSection === section.name
+              const label = SECTION_LABELS[section.name] ?? section.name
               return (
-                <div key={idx} className="flex flex-col items-center">
-                  {idx > 0 && (
-                    <div className="w-6 border-t border-border/40 my-1.5" />
+                <button
+                  key={section.name}
+                  type="button"
+                  onClick={() => handleSectionClick(section)}
+                  aria-label={label}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isActive
+                      ? 'bg-primary/8 text-primary font-medium'
+                      : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground'
                   )}
-                  <Tooltip side="right" sideOffset={8}>
-                    <TooltipTrigger
-                      onClick={() => handleSectionClick(section)}
-                      className={cn(
-                        'w-11 h-11 grid place-items-center rounded-lg transition-colors',
-                        isActive
-                          ? 'bg-primary/8 text-primary font-medium'
-                          : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
-                      )}
-                    >
-                      <Icon className="w-5 h-5" strokeWidth={2} />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {section.name}
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
+                >
+                  <Icon className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
+                  <span className="text-xs leading-none">{label}</span>
+                </button>
               )
             })}
-            </TooltipProvider>
+            </nav>
           </div>
 
           <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center gap-1">
@@ -369,6 +368,7 @@ export default function Sidebar() {
               onClick={() => { navigate('/settings'); setSelectedSection(null) }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
               title="Settings"
+              aria-label="Settings"
             >
               <Settings className="w-5 h-5" strokeWidth={2} />
             </button>
@@ -383,6 +383,7 @@ export default function Sidebar() {
               }}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
               title={selectedSection ? 'Close panel' : 'Open panel'}
+              aria-label={selectedSection ? 'Close menu panel' : 'Open menu panel'}
             >
               {selectedSection ? <PanelLeftClose className="w-5 h-5" strokeWidth={2} /> : <PanelLeftOpen className="w-5 h-5" strokeWidth={2} />}
             </button>

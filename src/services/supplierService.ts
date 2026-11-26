@@ -13,7 +13,8 @@ export interface SupplierResponse {
   postalCode: string | null;
   district: string | null;
   country: string | null;
-  active: boolean;
+  /** The API field is isActive (Java record boolean isActive). */
+  isActive: boolean;
   outstandingBalance: number | null;
   createdAt: string;
   updatedAt: string;
@@ -125,7 +126,7 @@ class SupplierService {
   async getAllActiveSuppliers(): Promise<SupplierResponse[]> {
     const MAX_SIZE = 200;
     const { data } = await api.get<ApiResponse<PageResponse<SupplierResponse> | SupplierResponse[]>>(`/suppliers?page=0&size=${MAX_SIZE}`);
-    return extractContent(data.data).filter(s => s.active);
+    return extractContent(data.data).filter(s => s.isActive);
   }
 
   async getSupplierById(id: string): Promise<SupplierResponse> {

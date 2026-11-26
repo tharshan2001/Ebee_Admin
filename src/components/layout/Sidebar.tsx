@@ -69,7 +69,7 @@ function useFilteredSections() {
           icon: Package,
           children: [
             { name: 'All Products', href: '/products', icon: Package },
-            { name: 'Categories', href: '/categories', icon: Tags },
+            { name: 'Categories', href: '/categories', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Combos', href: '/combos', icon: Layers, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
@@ -85,9 +85,9 @@ function useFilteredSections() {
           icon: Users,
           children: [
             { name: 'Customers', href: '/customers', icon: Handshake },
-            { name: 'Suppliers', href: '/suppliers', icon: Store },
-            { name: 'Agents', href: '/agents', icon: UserCheck },
-            { name: 'Drivers', href: '/drivers', icon: Navigation },
+            { name: 'Suppliers', href: '/suppliers', icon: Store, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Agents', href: '/agents', icon: UserCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Drivers', href: '/drivers', icon: Navigation, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
@@ -97,7 +97,7 @@ function useFilteredSections() {
       name: 'Purchasing',
       icon: Factory,
       items: [
-        { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList },
+        { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -149,8 +149,8 @@ function useFilteredSections() {
           name: 'Tools',
           icon: Rocket,
           children: [
-            { name: 'Calendar', href: '/calendar', icon: Calendar },
-            { name: 'Messaging', href: '/messaging', icon: Mail },
+            { name: 'Calendar', href: '/calendar', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Messaging', href: '/messaging', icon: Mail, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
@@ -164,7 +164,7 @@ function useFilteredSections() {
           name: 'Admin',
           icon: Shield,
           children: [
-            { name: 'DB Backup', href: '/database-backup', icon: Database },
+            { name: 'DB Backup', href: '/database-backup', icon: Database, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Admin Mgmt', href: '/admin/users', icon: UserCog, roles: ['SUPER_ADMIN'] },
             { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
             { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },

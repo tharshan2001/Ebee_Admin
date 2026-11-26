@@ -30,7 +30,7 @@ import {
   KanbanOverlay,
 } from '@/components/reui/kanban'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
-import { driverService, type DriverResponse } from '../services/driverService'
+import type { RefundChoice } from '../services/orderService'
 import { tripService, type TripResponse } from '../services/tripService'
 import { useDeliveryFeed } from '../hooks/useDeliveryFeed'
 import { useOrderFeed } from '../hooks/useOrderFeed'
@@ -44,6 +44,9 @@ const STATUS_CONFIG: Record<DeliveryStatus, { label: string; variant: "success" 
   FAILED: { label: 'Failed', variant: 'error', dot: 'bg-destructive', color: 'bg-red-50' },
   FAILED_PERMANENT: { label: 'Failed (Perm)', variant: 'error', dot: 'bg-red-700', color: 'bg-red-50' },
 }
+
+/** Has the customer paid anything for this order? Then a permanent failure needs a refund choice. */
+const hasPaid = (d: DeliveryResponse) => (d.paidAmount ?? 0) > 0
 
 const KANBAN_STATUSES = (Object.keys(STATUS_CONFIG) as DeliveryStatus[]).filter(s => s !== 'PENDING')
 
@@ -166,16 +169,18 @@ export default function Delivery() {
     return null
   }, [deliveryId, mode, deliveries])
   const [showAssignDialog, setShowAssignDialog] = useState(false)
-  const [pendingAssignDelivery, setPendingAssignDelivery] = useState<DeliveryResponse | null>(null)
-  const [availableDrivers, setAvailableDrivers] = useState<DriverResponse[]>([])
-  const [selectedDriverId, setSelectedDriverId] = useState('')
+  const [selectedTripId, setSelectedTripId] = useState('')
   const [assigning, setAssigning] = useState(false)
   const [failureReason, setFailureReason] = useState('')
   const [showFailureDialog, setShowFailureDialog] = useState(false)
-  const selectedDriverName = useMemo(() => {
-    const driver = availableDrivers.find(d => d.userId === selectedDriverId)
-    return driver ? `${driver.firstName} ${driver.lastName} — ${driver.licenseNumber}` : ''
-  }, [availableDrivers, selectedDriverId])
+  // Failing permanently an order the customer has paid for: ask what happens to the money.
+  const [refundTarget, setRefundTarget] = useState<{ delivery: DeliveryResponse; reason?: string } | null>(null)
+  // Deliveries reach a driver by joining a trip that is still planned or under way.
+  const openTrips = useMemo(() => trips.filter(t => t.status === 'PLANNED' || t.status === 'IN_PROGRESS'), [trips])
+  const selectedTripLabel = useMemo(() => {
+    const t = openTrips.find(x => x.id === selectedTripId)
+    return t ? `${t.name}${t.driverName ? ` — ${t.driverName}` : ''}` : ''
+  }, [openTrips, selectedTripId])
 
   const closeModal = useCallback(() => {
     setSearchParams(prev => {
@@ -189,8 +194,7 @@ export default function Delivery() {
   const fetchDeliveries = useCallback(async () => {
     try {
       setLoading(true)
-      const data = await deliveryService.getDeliveries()
-      setDeliveries(data.content)
+      setDeliveries(await deliveryService.getAllDeliveries())
     } catch {
       toast.error("Couldn't load deliveries")
     } finally {
@@ -309,6 +313,11 @@ export default function Delivery() {
 
     const toStatus = overContainer as DeliveryStatus
 
+    if (toStatus === 'FAILED_PERMANENT' && hasPaid(movedDelivery)) {
+      setRefundTarget({ delivery: movedDelivery })
+      return
+    }
+
     // Optimistically update UI
     setDeliveries(prev => prev.map(d =>
       d.orderId === movedDelivery.orderId ? { ...d, status: toStatus } : d
@@ -324,47 +333,48 @@ export default function Delivery() {
     }
   }, [kanbanValue, fetchDeliveries])
 
-  const openAssignDriver = async () => {
-    try {
-      const drivers = (await driverService.getAllDrivers()).filter(d => d.availability !== 'SUSPENDED')
-      setAvailableDrivers(drivers)
-      setSelectedDriverId('')
-      setShowAssignDialog(true)
-    } catch {
-      toast.error("Couldn't load drivers")
-    }
+  const openAssignDriver = () => {
+    setSelectedTripId('')
+    setShowAssignDialog(true)
   }
 
-  const handleAssignDriver = async () => {
-    if (!pendingAssignDelivery || !selectedDriverId) return
+  const handleAssignToTrip = async () => {
+    if (!selectedDelivery || !selectedTripId) return
+    const delivery = selectedDelivery
+    const trip = openTrips.find(t => t.id === selectedTripId)
     setAssigning(true)
     try {
-      const selectedDriver = availableDrivers.find(d => d.userId === selectedDriverId)
-      await deliveryService.assignDriver(pendingAssignDelivery.orderId, selectedDriverId)
-      toast.success('Driver assigned')
+      await tripService.addOrdersToTrip(selectedTripId, { orderIdsToAdd: [delivery.orderId], orderIdsToRemove: [] })
+      toast.success(`Added to ${trip?.name ?? 'trip'}`)
       setShowAssignDialog(false)
-      setPendingAssignDelivery(null)
       setDeliveries(prev => prev.map(d =>
-        d.orderId === pendingAssignDelivery.orderId
-          ? { ...d, status: 'PENDING' as DeliveryStatus, driverId: selectedDriverId, driverName: selectedDriver ? `${selectedDriver.firstName} ${selectedDriver.lastName}` : d.driverName }
+        d.orderId === delivery.orderId
+          ? { ...d, tripId: selectedTripId, tripName: trip?.name ?? d.tripName, driverName: trip?.driverName ?? d.driverName }
           : d
       ))
+      fetchDeliveries()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || "Couldn't assign driver")
+      toast.error(axiosErr.response?.data?.message || "Couldn't add to trip")
     } finally {
       setAssigning(false)
     }
   }
 
-  const handleUpdateStatus = async (status: DeliveryStatus, reason?: string) => {
-    if (!selectedDelivery) return
+  const handleUpdateStatus = async (status: DeliveryStatus, reason?: string, refundChoice?: RefundChoice,
+                                    delivery: DeliveryResponse | null = selectedDelivery) => {
+    if (!delivery) return
+    if (status === 'FAILED_PERMANENT' && hasPaid(delivery) && !refundChoice) {
+      setRefundTarget({ delivery, reason })
+      return
+    }
     try {
-      await deliveryService.updateStatus(selectedDelivery.orderId, status, reason)
+      await deliveryService.updateStatus(delivery.orderId, status, reason, refundChoice)
       toast.success(`Status updated to ${STATUS_CONFIG[status].label}`)
       closeModal()
+      setRefundTarget(null)
       setDeliveries(prev => prev.map(d =>
-        d.orderId === selectedDelivery.orderId ? { ...d, status } : d
+        d.orderId === delivery.orderId ? { ...d, status } : d
       ))
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
@@ -638,7 +648,7 @@ export default function Delivery() {
                 <div className="flex gap-2 flex-wrap">
                   {selectedDelivery.status === 'PENDING' && (
                     <Button size="sm" onClick={openAssignDriver} data-testid="assign-driver-button">
-                      <UserIcon className="h-3.5 w-3.5 mr-1" /> Assign Driver
+                      <UserIcon className="h-3.5 w-3.5 mr-1" /> Add to trip
                     </Button>
                   )}
                   {selectedDelivery.status === 'PICKED_UP' && (
@@ -684,38 +694,73 @@ export default function Delivery() {
         </DialogContent>
       </Dialog>
 
-      {/* Assign Driver Dialog */}
+      {/* Add to Trip Dialog */}
       <Dialog open={showAssignDialog} onOpenChange={(open) => { if (!open) setShowAssignDialog(false) }}>
         <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-sm font-semibold">Assign Driver</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Add to trip</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowAssignDialog(false)}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
           <div className="px-6 py-5 space-y-4">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Driver for <span className="font-medium text-foreground">{pendingAssignDelivery?.orderNumber}</span></Label>
-              <Select value={selectedDriverId} onValueChange={(v) => setSelectedDriverId(v ?? '')}>
-                <SelectTrigger className="h-9 text-sm" data-testid="driver-select">
-                  {selectedDriverName || <SelectValue placeholder="Choose a driver..." />}
+              <Label className="text-xs text-muted-foreground mb-1.5 block">
+                Trip for <span className="font-medium text-foreground">{selectedDelivery?.orderNumber}</span>
+              </Label>
+              <Select value={selectedTripId} onValueChange={(v) => setSelectedTripId(v ?? '')}>
+                <SelectTrigger className="h-9 text-sm" data-testid="trip-select">
+                  {selectedTripLabel || <SelectValue placeholder="Choose a trip..." />}
                 </SelectTrigger>
                 <SelectContent>
-                  {availableDrivers.length === 0 ? (
-                    <SelectItem value="" disabled>No available drivers</SelectItem>
-                  ) : availableDrivers.map(d => (
-                    <SelectItem key={d.id} value={d.userId}>
-                      {d.firstName} {d.lastName} — {d.licenseNumber}
+                  {openTrips.length === 0 ? (
+                    <SelectItem value="" disabled>No planned or active trips</SelectItem>
+                  ) : openTrips.map(t => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}{t.driverName ? ` — ${t.driverName}` : ''}{t.status === 'IN_PROGRESS' ? ' (in progress)' : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-[11px] text-muted-foreground mt-2">
+                The trip's driver gets the delivery. No suitable trip?{' '}
+                <button type="button" className="underline" onClick={() => navigate('/trips')}>Plan one</button>.
+              </p>
             </div>
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
             <Button variant="ghost" size="sm" onClick={() => setShowAssignDialog(false)}>Cancel</Button>
-            <Button size="sm" disabled={!selectedDriverId || assigning} onClick={handleAssignDriver} data-testid="assign-driver-submit">
-              {assigning ? 'Assigning...' : 'Assign'}
+            <Button size="sm" disabled={!selectedTripId || assigning} onClick={handleAssignToTrip} data-testid="assign-trip-submit">
+              {assigning ? 'Adding...' : 'Add to trip'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Refund choice for a paid order that fails permanently */}
+      <Dialog open={!!refundTarget} onOpenChange={(open) => { if (!open) { setRefundTarget(null); fetchDeliveries() } }}>
+        <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden" showCloseButton={false}>
+          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
+            <DialogTitle className="text-sm font-semibold">Fail permanently</DialogTitle>
+            <Button variant="ghost" size="icon" className="size-7" onClick={() => { setRefundTarget(null); fetchDeliveries() }}>
+              <XIcon className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="px-6 py-5 space-y-2">
+            <p className="text-xs text-muted-foreground">
+              The customer has paid <span className="font-medium text-foreground">LKR {(refundTarget?.delivery.paidAmount ?? 0).toLocaleString()}</span>{' '}
+              for <span className="font-medium text-foreground">{refundTarget?.delivery.orderNumber}</span>. The stock goes back on the shelf. What happens to the money?
+            </p>
+          </div>
+          <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
+            <Button variant="ghost" size="sm" onClick={() => { setRefundTarget(null); fetchDeliveries() }}>Cancel</Button>
+            <Button size="sm" variant="outline" data-testid="refund-credit-advance"
+              onClick={() => refundTarget && handleUpdateStatus('FAILED_PERMANENT', refundTarget.reason, 'CREDIT_ADVANCE', refundTarget.delivery)}>
+              Keep as advance
+            </Button>
+            <Button size="sm" variant="destructive" data-testid="refund-refund"
+              onClick={() => refundTarget && handleUpdateStatus('FAILED_PERMANENT', refundTarget.reason, 'REFUND', refundTarget.delivery)}>
+              Refund customer
             </Button>
           </div>
         </DialogContent>

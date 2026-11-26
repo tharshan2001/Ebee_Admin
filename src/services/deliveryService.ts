@@ -2,6 +2,8 @@ import api from './api';
 import { toPageResponse } from '../lib/pageResponse';
 import type { PageResponse } from '../lib/pageResponse';
 
+import type { RefundChoice } from './orderService';
+
 export type DeliveryStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED' | 'FAILED_PERMANENT';
 
 export interface DeliveryResponse {
@@ -49,6 +51,19 @@ export const deliveryService = {
     return toPageResponse(response.data.data);
   },
 
+  /**
+   * Every delivery matching the filters. The board used to call getDeliveries() with no size, so it
+   * only ever showed the newest 20. Pages through at the backend's maximum page size (200).
+   */
+  getAllDeliveries: async (params?: { status?: string; district?: string; tripId?: string }): Promise<DeliveryResponse[]> => {
+    const all: DeliveryResponse[] = [];
+    for (let page = 0; ; page++) {
+      const res = await deliveryService.getDeliveries({ ...params, page, size: 200 });
+      all.push(...res.content);
+      if (res.last || res.content.length === 0 || page + 1 >= res.totalPages) return all;
+    }
+  },
+
   getMyDeliveries: async (params?: { includeCompleted?: boolean; page?: number; size?: number; sort?: string }): Promise<PageResponse<DeliveryResponse>> => {
     const response = await api.get<ApiResponse<PageResponse<DeliveryResponse>>>('/deliveries/mine', { params });
     return toPageResponse(response.data.data);
@@ -59,14 +74,16 @@ export const deliveryService = {
     return response.data.data!;
   },
 
-  assignDriver: async (orderId: string, driverId: string): Promise<DeliveryResponse> => {
-    const response = await api.patch<ApiResponse<DeliveryResponse>>(`/deliveries/${orderId}/assign`, { driverId });
-    return response.data.data!;
-  },
-
-  updateStatus: async (orderId: string, status: DeliveryStatus, reason?: string): Promise<DeliveryResponse> => {
-    const body: { status: DeliveryStatus; reason?: string } = { status };
+  /**
+   * refundChoice is required by the backend when marking FAILED_PERMANENT an order the customer has
+   * already paid something for: give the money back (REFUND) or keep it as advance (CREDIT_ADVANCE).
+   * Drivers are given deliveries by adding the order to a trip (tripService.addOrdersToTrip).
+   */
+  updateStatus: async (orderId: string, status: DeliveryStatus, reason?: string,
+                       refundChoice?: RefundChoice): Promise<DeliveryResponse> => {
+    const body: { status: DeliveryStatus; reason?: string; refundChoice?: RefundChoice } = { status };
     if (reason) body.reason = reason;
+    if (refundChoice) body.refundChoice = refundChoice;
     const response = await api.patch<ApiResponse<DeliveryResponse>>(`/deliveries/${orderId}/status`, body);
     return response.data.data!;
   },

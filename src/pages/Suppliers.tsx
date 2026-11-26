@@ -215,8 +215,8 @@ export default function Suppliers() {
                       <TableCell className="text-sm text-muted-foreground">{supplier.phone || '—'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{supplier.email || '—'}</TableCell>
                       <TableCell className="text-center">
-                        <Badge variant={supplier.active ? 'success' : 'neutral'} className={supplier.active ? '' : 'opacity-60'}>
-                          {supplier.active ? 'Active' : 'Inactive'}
+                        <Badge variant={supplier.isActive ? 'success' : 'neutral'} className={supplier.isActive ? '' : 'opacity-60'}>
+                          {supplier.isActive ? 'Active' : 'Inactive'}
                         </Badge>
                       </TableCell>
                       <TableCell className={`text-sm text-right tabular-nums font-medium ${(supplier.outstandingBalance ?? 0) > 0 ? 'text-destructive' : ''}`}>
@@ -224,7 +224,7 @@ export default function Suppliers() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-0.5">
-                          {supplier.active && (
+                          {supplier.isActive && (
                             <>
                               <Button
                                 variant="ghost"

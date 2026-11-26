@@ -13,13 +13,12 @@ import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogHeader, DialogD
 import { Label } from '@/components/ui/label'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
-import { ipWhitelistService, type IpWhitelistEntry, type IpWhitelistConfig } from '../services/ipWhitelistService'
+import { ipWhitelistService, type IpWhitelistEntry } from '../services/ipWhitelistService'
 import { userService } from '../services'
 import type { UserResponse } from '../types'
 
 export default function IpWhitelist() {
   const [entries, setEntries] = useState<IpWhitelistEntry[]>([])
-  const [config, setConfig] = useState<IpWhitelistConfig | null>(null)
   const [whitelistEnabled, setWhitelistEnabled] = useState(true)
   const [toggling, setToggling] = useState(false)
   const [admins, setAdmins] = useState<UserResponse[]>([])
@@ -35,13 +34,11 @@ export default function IpWhitelist() {
 
   const fetchEntries = useCallback(async () => {
     try {
-      const [entriesRes, configRes, statusRes] = await Promise.all([
+      const [entriesRes, statusRes] = await Promise.all([
         ipWhitelistService.getAll(),
-        ipWhitelistService.getConfig().catch(() => null),
         ipWhitelistService.getStatus().catch(() => null),
       ])
       setEntries(entriesRes)
-      setConfig(configRes)
       if (statusRes) setWhitelistEnabled(statusRes.enabled)
     } catch {
       toast.error("Couldn't load whitelist")
@@ -132,36 +129,6 @@ export default function IpWhitelist() {
 
   return (
     <div className="space-y-6">
-      {/* Super Admin Config Card */}
-      {config && (
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <ShieldCheckIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">Super Admin IP Whitelist</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {config.configured
-                    ? `Access restricted to: ${config.superAdminIps.join(', ')}`
-                    : 'Not configured — access allowed from any IP'}
-                </p>
-                {config.configured && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {config.superAdminIps.map(ip => (
-                      <Badge key={ip} variant="outline" className="text-xs font-mono">
-                        <GlobeIcon className="h-3 w-3 mr-1" />
-                        {ip}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <p className="text-[10px] text-muted-foreground/50 uppercase tracking-wider shrink-0">Env Config</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Global Toggle */}
       <Card>
         <CardContent className="p-4">

@@ -76,9 +76,9 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 };
 
 export const expenseService = {
-  getAllExpenses: async (page = 0, size = 20): Promise<PageResponse<ExpenseResponse>> => {
+  getAllExpenses: async (page = 0, size = 20, status?: ExpenseStatus): Promise<PageResponse<ExpenseResponse>> => {
     const response = await api.get<ApiResponse<PageResponse<ExpenseResponse>>>('/expenses', {
-      params: { page, size },
+      params: { page, size, status },
     });
     return response.data.data!;
   },
@@ -107,8 +107,11 @@ export const expenseService = {
     return response.data.data!;
   },
 
-  approveExpense: async (id: string): Promise<ExpenseResponse> => {
-    const response = await api.put<ApiResponse<ExpenseResponse>>(`/expenses/${id}/approve`);
+  /** Approve, paying from `accountId` (or the default expense account when omitted). */
+  approveExpense: async (id: string, accountId?: string): Promise<ExpenseResponse> => {
+    const response = await api.put<ApiResponse<ExpenseResponse>>(`/expenses/${id}/approve`, null, {
+      params: { accountId },
+    });
     return response.data.data!;
   },
 

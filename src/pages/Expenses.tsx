@@ -30,6 +30,8 @@ import {
   EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_LABELS,
 } from '@/services/expenseService'
+import { ApprovalQueue, PayFromSelect } from '@/components/expenses/ApprovalQueue'
+import { useExpenseAccounts } from '@/components/expenses/useExpenseAccounts'
 
 const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
   PETROL: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -65,7 +67,8 @@ const ITEMS_PER_PAGE = 20
 export default function Expenses() {
   const [searchParams, setSearchParams] = useSearchParams()
   const user = useAuthStore(s => s.user)
-  const isAdmin = user?.role === 'ADMIN'
+  // Super admins approve too (this used to check ADMIN only, so they saw just their own expenses).
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
   const currentTab = searchParams.get('tab') || 'expenses'
   const mode = searchParams.get('mode')
   const expenseId = searchParams.get('id')
@@ -97,6 +100,9 @@ export default function Expenses() {
   // Approve/reject
   const [rejectReason, setRejectReason] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
+  const { accounts, defaultId } = useExpenseAccounts()
+  const [payFrom, setPayFrom] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -114,7 +120,7 @@ export default function Expenses() {
     if (currentTab !== 'expenses') return
     setExpensesLoading(true) // eslint-disable-line react-hooks/set-state-in-effect
     const fetch = isAdmin
-      ? expenseService.getAllExpenses(expensesPage, ITEMS_PER_PAGE)
+      ? expenseService.getAllExpenses(expensesPage, ITEMS_PER_PAGE, (statusFilter || undefined) as ExpenseStatus | undefined)
       : expenseService.getMyExpenses().then(data => ({ content: data, totalPages: 1, totalElements: data.length, number: 0, size: data.length }))
     fetch
       .then(res => {
@@ -128,7 +134,7 @@ export default function Expenses() {
         toast.error("Couldn't load expenses")
       })
       .finally(() => setExpensesLoading(false))
-  }, [currentTab, expensesPage, isAdmin])
+  }, [currentTab, expensesPage, isAdmin, statusFilter, reloadKey])
 
   useEffect(() => {
     if (mode === 'view' && expenseId) {
@@ -196,10 +202,11 @@ export default function Expenses() {
     if (!selectedExpense) return
     setActionLoading(true)
     try {
-      const updated = await expenseService.approveExpense(selectedExpense.id)
+      const updated = await expenseService.approveExpense(selectedExpense.id, (payFrom ?? defaultId) || undefined)
       setSelectedExpense(updated)
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense approved')
+      setReloadKey(k => k + 1)
     } catch (err: unknown) {
       console.error('[Expenses] Failed to approve expense:', err)
       const axiosErr = err as { response?: { data?: { message?: string } } }
@@ -217,6 +224,7 @@ export default function Expenses() {
       setSelectedExpense(updated)
       setExpenses(prev => prev.map(e => e.id === updated.id ? updated : e))
       toast.success('Expense rejected')
+      setReloadKey(k => k + 1)
       setRejectReason('')
     } catch (err: unknown) {
       console.error('[Expenses] Failed to reject expense:', err)
@@ -229,7 +237,7 @@ export default function Expenses() {
 
   const filteredExpenses = expenses.filter(e => {
     if (categoryFilter && e.category !== categoryFilter) return false
-    if (statusFilter && e.status !== statusFilter) return false
+    if (!isAdmin && statusFilter && e.status !== statusFilter) return false
     if (searchQuery && !e.description.toLowerCase().includes(searchQuery.toLowerCase())) return false
     return true
   })
@@ -242,6 +250,10 @@ export default function Expenses() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex-1 overflow-y-auto min-h-0 pt-4">
         <div className="space-y-4">
+          {isAdmin && (
+            <ApprovalQueue key={reloadKey} onChanged={() => setReloadKey(k => k + 1)}
+              onOpen={id => updateSearchParams({ tab: 'expenses', mode: 'view', id })} />
+          )}
           <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-xs">
               <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -590,6 +602,10 @@ export default function Expenses() {
                   <Separator />
                   <div className="space-y-3">
                     <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Actions</p>
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs text-muted-foreground">Pay from</Label>
+                      <PayFromSelect accounts={accounts} value={payFrom ?? defaultId} onChange={setPayFrom} defaultId={defaultId} />
+                    </div>
                     <div className="flex gap-2">
                       <Button
                         size="sm"

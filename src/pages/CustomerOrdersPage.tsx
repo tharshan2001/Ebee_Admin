@@ -225,12 +225,12 @@ export default function CustomerOrdersPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
-                  <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
-                  <TableHead className="px-6 bg-transparent text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Amount</TableHead>
-                  <TableHead className="px-6 bg-transparent text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Action</TableHead>
+                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
+                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
+                  <TableHead className="px-6 bg-transparent text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Amount</TableHead>
+                  <TableHead className="px-6 bg-transparent text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">

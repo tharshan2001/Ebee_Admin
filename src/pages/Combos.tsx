@@ -53,15 +53,15 @@ const emptyForm: ComboFormState = {
 }
 
 function ruleBadge(combo: ComboResponse) {
-  if (!combo.rule) return <Badge variant="outline" className="text-[10px]">Bundle</Badge>
+  if (!combo.rule) return <Badge variant="outline" className="text-xs">Bundle</Badge>
   if (combo.rule.ruleType === 'FREE_PRODUCT') {
-    return <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-700 bg-emerald-50">Free Product</Badge>
+    return <Badge variant="outline" className="text-xs border-emerald-300 text-emerald-700 bg-emerald-50">Free Product</Badge>
   }
   if (combo.rule.ruleType === 'DISCOUNT') {
     const label = combo.rule.discountType === 'PERCENTAGE'
       ? `${combo.rule.discountValue}% off`
       : `LKR ${combo.rule.discountValue} off`
-    return <Badge variant="outline" className="text-[10px] border-amber-300 text-amber-700 bg-amber-50">{label}</Badge>
+    return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50">{label}</Badge>
   }
   return null
 }
@@ -398,7 +398,7 @@ export default function Combos() {
                     <TableCell colSpan={6}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
                         <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                          <Package className="h-7 w-7 text-muted-foreground/50" />
+                          <Package className="h-7 w-7 text-muted-foreground" />
                         </div>
                         <EmptyState icon={Package} title="No combos yet" size="sm" />
                         <p className="text-xs text-muted-foreground mt-1">Create your first combo above</p>
@@ -579,7 +579,7 @@ export default function Combos() {
                     <div key={item.productId} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-border/50">
                       <div className="flex-1 min-w-0">
                         <span className="text-sm font-medium">{item.productName}</span>
-                        <span className="text-[10px] text-muted-foreground">{item.productItemCode} &middot; LKR {item.productPrice.toLocaleString()}</span>
+                        <span className="text-xs text-muted-foreground">{item.productItemCode} &middot; LKR {item.productPrice.toLocaleString()}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Input
@@ -622,10 +622,10 @@ export default function Combos() {
                       >
                         <div className="flex-1 min-w-0">
                           <span className="font-medium">{p.name}</span>
-                          <span className="text-[10px] text-muted-foreground">{p.itemCode} &middot; LKR {p.price.toLocaleString()}</span>
+                          <span className="text-xs text-muted-foreground">{p.itemCode} &middot; LKR {p.price.toLocaleString()}</span>
                         </div>
                         {p.inventory && (
-                          <Badge variant="outline" className="text-[10px] shrink-0">
+                          <Badge variant="outline" className="text-xs shrink-0">
                             {p.inventory.availableQuantity} in stock
                           </Badge>
                         )}
@@ -716,10 +716,10 @@ export default function Combos() {
                           >
                             <div className="flex-1 min-w-0">
                               <span className="font-medium">{p.name}</span>
-                              <span className="text-[10px] text-muted-foreground">{p.itemCode} &middot; LKR {p.price.toLocaleString()}</span>
+                              <span className="text-xs text-muted-foreground">{p.itemCode} &middot; LKR {p.price.toLocaleString()}</span>
                             </div>
                             {p.inventory && (
-                              <Badge variant="outline" className="text-[10px] shrink-0">
+                              <Badge variant="outline" className="text-xs shrink-0">
                                 {p.inventory.availableQuantity} in stock
                               </Badge>
                             )}
@@ -825,7 +825,7 @@ export default function Combos() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <span className="text-sm font-medium">{item.productName}</span>
-                          <span className="text-[10px] text-muted-foreground">{item.productItemCode}</span>
+                          <span className="text-xs text-muted-foreground">{item.productItemCode}</span>
                         </div>
                         <div className="text-right shrink-0">
                           <span className="text-xs text-muted-foreground">x{item.quantity}</span>
@@ -846,14 +846,14 @@ export default function Combos() {
                     <div className="p-2.5 rounded-xl bg-muted/30 border border-border/50">
                       {viewCombo.rule.ruleType === 'FREE_PRODUCT' && (
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-700 bg-emerald-50">Free Product</Badge>
+                          <Badge variant="outline" className="text-xs border-emerald-300 text-emerald-700 bg-emerald-50">Free Product</Badge>
                           <span className="text-sm">{viewCombo.rule.freeProductName}</span>
                           <span className="text-xs text-muted-foreground">({viewCombo.rule.freeProductItemCode})</span>
                         </div>
                       )}
                       {viewCombo.rule.ruleType === 'DISCOUNT' && (
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="text-[10px] border-amber-300 text-amber-700 bg-amber-50">Discount</Badge>
+                          <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50">Discount</Badge>
                           <span className="text-sm">
                             {viewCombo.rule.discountType === 'PERCENTAGE'
                               ? `${viewCombo.rule.discountValue}% off`

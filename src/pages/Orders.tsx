@@ -809,13 +809,13 @@ export default function Orders() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
-                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
-                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
-                  <TableHead className="px-4 bg-transparent text-right text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
-                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
-                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
-                  <TableHead className="px-4 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead data-tour="orders-actions" className="px-4 bg-transparent text-right w-[80px] text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
+                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
+                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
+                  <TableHead className="px-4 bg-transparent text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
+                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
+                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
+                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                  <TableHead data-tour="orders-actions" className="px-4 bg-transparent text-right w-[80px] text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
@@ -886,13 +886,13 @@ export default function Orders() {
                               <Button size="icon-sm" onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
                                 <CheckIcon className="size-3.5" />
                               </Button>
-                              <span className="text-[9px] text-muted-foreground">Confirm</span>
+                              <span className="text-xs text-muted-foreground">Confirm</span>
                             </div>
                             <div className="flex flex-col items-center gap-0.5">
                               <Button size="icon-sm" variant="destructive" onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">
                                 <XIcon className="size-3.5" />
                               </Button>
-                              <span className="text-[9px] text-muted-foreground">Cancel</span>
+                              <span className="text-xs text-muted-foreground">Cancel</span>
                             </div>
                           </>
                         )}
@@ -901,7 +901,7 @@ export default function Orders() {
                             <Button size="icon-sm" variant="outline" onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
                               <PlayIcon className="size-3.5" />
                             </Button>
-                            <span className="text-[9px] text-muted-foreground">Process</span>
+                            <span className="text-xs text-muted-foreground">Process</span>
                           </div>
                         )}
                         {order.status === 'PROCESSING' && (
@@ -909,14 +909,14 @@ export default function Orders() {
                             <Button size="icon-sm" variant="outline" onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
                               <Truck className="size-3.5" />
                             </Button>
-                            <span className="text-[9px] text-muted-foreground">Ship</span>
+                            <span className="text-xs text-muted-foreground">Ship</span>
                           </div>
                         )}
                         <div className="flex flex-col items-center gap-0.5">
                           <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
                             <ExternalLinkIcon className="size-3.5" />
                           </Button>
-                          <span className="text-[9px] text-muted-foreground">View</span>
+                          <span className="text-xs text-muted-foreground">View</span>
                         </div>
                       </div>
                     </TableCell>

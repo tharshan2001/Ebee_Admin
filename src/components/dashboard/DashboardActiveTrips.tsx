@@ -39,9 +39,9 @@ export default function DashboardActiveTrips() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs font-medium">{trip.name}</span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">{trip.driverName ?? 'Unassigned'}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{trip.driverName ?? 'Unassigned'}</span>
                   </div>
-                  <div className="mt-1.5 flex items-center gap-3 text-[10px] text-muted-foreground">
+                  <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{trip.orderCount}</span>
                     <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="h-3 w-3" />{trip.deliveredOrderCount}</span>
                     <span className="flex items-center gap-1 text-destructive"><XCircle className="h-3 w-3" />{trip.failedOrderCount}</span>

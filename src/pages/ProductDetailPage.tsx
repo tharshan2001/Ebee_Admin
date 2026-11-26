@@ -201,25 +201,25 @@ export default function ProductDetailPage() {
       <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-hidden">
         <div className="grid grid-cols-3 md:grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4">
           <div className="flex flex-col border-r border-border pr-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Eff. Price</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Eff. Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
           </div>
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Cost Price</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Cost Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
             <button
               onClick={() => navigate(`/products/${product.id}/cost-layers`)}
-              className="text-[10px] text-primary hover:text-primary/80 transition-colors flex items-center justify-end gap-1 mt-0.5"
+              className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center justify-end gap-1 mt-0.5"
             >
               Cost Layers <ExternalLink size={10} />
             </button>
           </div>
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Base Price</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Base Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>
           </div>
           <div className="flex flex-col border-r border-border px-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Discount</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Discount</span>
             <span className="text-lg font-semibold text-foreground">
               {product.discountValue != null && product.discountType != null
                 ? formatDiscount(product.discountType, product.discountValue)
@@ -227,7 +227,7 @@ export default function ProductDetailPage() {
             </span>
           </div>
           <div className="flex flex-col border-r border-border px-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Max Disc.</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Max Disc.</span>
             <span className="text-lg font-semibold text-foreground">
               {product.maxDiscountValue != null && product.maxDiscountType != null
                 ? formatDiscount(product.maxDiscountType, product.maxDiscountValue)
@@ -235,7 +235,7 @@ export default function ProductDetailPage() {
             </span>
           </div>
           <div className="flex flex-col pl-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Updated</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Updated</span>
             <span className="text-lg font-semibold text-foreground">{formatDate(product.updatedAt)}</span>
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function ProductDetailPage() {
                 <Badge
                   variant="outline"
                   className={cn(
-                    'absolute top-2 left-2 z-10 text-[10px] px-2 py-0.5 font-medium flex items-center gap-1 bg-white/80 backdrop-blur-sm border-black/20',
+                    'absolute top-2 left-2 z-10 text-xs px-2 py-0.5 font-medium flex items-center gap-1 bg-white/80 backdrop-blur-sm border-black/20',
                     product.isActive ? 'text-brand-green-deep' : 'text-destructive'
                   )}
                 >
@@ -292,12 +292,12 @@ export default function ProductDetailPage() {
                   </div>
                   <div className="p-4 space-y-5 flex-1">
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Description</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Description</p>
                       <p className="text-xs text-foreground">{product.description?.trim() ? product.description.trim() : <span className="text-muted-foreground/40">—</span>}</p>
                     </div>
 
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Specifications</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Specifications</p>
                       {product.specifications.length > 0 ? (
                         <div className="divide-y divide-border/60">
                           {[...product.specifications].sort((a, b) => a.sortOrder - b.sortOrder).map((spec) => (
@@ -313,17 +313,17 @@ export default function ProductDetailPage() {
                     </div>
 
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Category</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Category</p>
                       <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground/40">—</span>}</p>
                     </div>
 
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Brand</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Brand</p>
                       <p className="text-xs text-foreground">{product.brand?.trim() ? product.brand.trim() : <span className="text-muted-foreground/40">—</span>}</p>
                     </div>
 
                     <div>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Tags</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Tags</p>
                       {(() => {
                         const tagList = (product.tags ?? '').split(',').map((t) => t.trim()).filter(Boolean)
                         return tagList.length > 0 ? (
@@ -354,7 +354,7 @@ export default function ProductDetailPage() {
                   <Badge
                     variant="outline"
                     className={cn(
-                      'text-[10px] px-1.5 py-0 font-medium',
+                      'text-xs px-1.5 py-0 font-medium',
                       inv?.isLowStock
                         ? 'border-destructive/30 text-destructive bg-destructive/5'
                         : 'border-brand-green/30 text-brand-green-deep bg-brand-green/10'
@@ -369,14 +369,14 @@ export default function ProductDetailPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4 text-xs mb-5">
                   <div className="space-y-1">
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-brand-green-deep inline-block" />
                       Available
                     </span>
                     <p className="font-semibold text-foreground">{inv?.availableQuantity ?? 0}</p>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-muted-foreground/50 inline-block" />
                       Reserved
                     </span>
@@ -426,7 +426,7 @@ export default function ProductDetailPage() {
                   )}
                 </div>
                 <div className="flex justify-end pt-3 mt-3 border-t border-border">
-                  <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
+                  <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors">
                     View History <ExternalLink size={11} />
                   </button>
                 </div>

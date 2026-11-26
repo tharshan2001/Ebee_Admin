@@ -489,19 +489,19 @@ export default function Commissions() {
                           {c.status === 'CALCULATED' && (
                             <Button variant="ghost" size="sm" onClick={() => handleAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <XCircle className="size-3.5 text-destructive" />
-                              <span className="text-[10px] leading-none text-destructive font-medium">Reject</span>
+                              <span className="text-xs leading-none text-destructive font-medium">Reject</span>
                             </Button>
                           )}
                           {c.status === 'APPROVED' && (
                             <Button variant="ghost" size="sm" onClick={() => handleAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <PlayIcon className="size-3.5 text-purple-600" />
-                              <span className="text-[10px] leading-none text-purple-600 font-medium">Process</span>
+                              <span className="text-xs leading-none text-purple-600 font-medium">Process</span>
                             </Button>
                           )}
                           {c.status === 'PROCESSING' && (
                             <Button variant="ghost" size="sm" onClick={() => handleAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <CreditCardIcon className="size-3.5 text-emerald-600" />
-                              <span className="text-[10px] leading-none text-emerald-600 font-medium">Pay</span>
+                              <span className="text-xs leading-none text-emerald-600 font-medium">Pay</span>
                             </Button>
                           )}
                         </div>

@@ -413,7 +413,7 @@ export default function ProductForm() {
                       >
                         &times;
                       </button>
-                      <span className="absolute bottom-1 left-1 bg-black/60 text-[9px] text-white px-1.5 py-0.5 rounded">Existing</span>
+                      <span className="absolute bottom-1 left-1 bg-black/60 text-xs text-white px-1.5 py-0.5 rounded">Existing</span>
                     </div>
                   )
                 }
@@ -443,7 +443,7 @@ export default function ProductForm() {
                     className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-muted/30 transition-colors"
                   >
                     <UploadIcon className="h-4 w-4 text-muted-foreground/40" />
-                    <span className="text-[9px] text-muted-foreground/40">Slot {i + 1}</span>
+                    <span className="text-xs text-muted-foreground/40">Slot {i + 1}</span>
                   </button>
                 )
               })}

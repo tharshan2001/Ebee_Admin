@@ -213,7 +213,7 @@ export default function AssignOrdersPage() {
                         {order.customerName || '—'}
                       </p>
                       {order.deliveryStatus && (
-                        <Badge variant={DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.variant || 'neutral'} className="text-[10px] px-1.5 py-0">
+                        <Badge variant={DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.variant || 'neutral'} className="text-xs px-1.5 py-0">
                           {DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.label || order.deliveryStatus}
                         </Badge>
                       )}

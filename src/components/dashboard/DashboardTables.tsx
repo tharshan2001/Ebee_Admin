@@ -109,14 +109,14 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
                   <TableRow key={a.agentId} className={a.currentUser ? 'bg-primary/5' : ''}>
                     <TableCell className="text-xs">
                       {a.rank === 1 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
-                       a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-gray-400" /> :
+                       a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-muted-foreground" /> :
                        a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
                        <span className="text-muted-foreground">{a.rank}</span>}
                     </TableCell>
                     <TableCell className="text-xs font-medium">
                       <div className="flex items-center gap-1.5">
                         {a.agentName}
-                        {a.currentUser && <span className="text-[10px] px-1 py-0.5 rounded bg-primary/10 text-primary font-medium">You</span>}
+                        {a.currentUser && <span className="text-xs px-1 py-0.5 rounded bg-primary/10 text-primary font-medium">You</span>}
                       </div>
                     </TableCell>
                     <TableCell className="text-xs text-right tabular-nums">{a.totalOrders}</TableCell>

@@ -222,7 +222,7 @@ export default function RecordPaymentDialog({
                 >
                   <UploadIcon className="h-5 w-5 text-muted-foreground" />
                   <span className="text-xs text-muted-foreground">Click to upload slip or receipt</span>
-                  <span className="text-[10px] text-muted-foreground/70">JPG, PNG, or PDF (max 10MB)</span>
+                  <span className="text-xs text-muted-foreground/70">JPG, PNG, or PDF (max 10MB)</span>
                 </button>
               ) : (
                 <div className="border border-border rounded-lg p-3 flex items-center gap-3">
@@ -233,7 +233,7 @@ export default function RecordPaymentDialog({
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate">{proofFile.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
+                    <p className="text-xs text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
                   </div>
                   <Button variant="ghost" size="icon" className="size-7" onClick={removeProof}>
                     <XIcon className="h-3.5 w-3.5" />

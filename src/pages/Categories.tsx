@@ -226,7 +226,7 @@ export default function Categories() {
                     <TableCell colSpan={3}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
                         <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                          <Tags className="h-7 w-7 text-muted-foreground/50" />
+                          <Tags className="h-7 w-7 text-muted-foreground" />
                         </div>
                         <EmptyState icon={Tags} title="No categories yet" size="sm" />
                         <p className="text-xs text-muted-foreground mt-1">Create your first category above</p>

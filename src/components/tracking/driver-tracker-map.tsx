@@ -173,7 +173,7 @@ export function DriverTrackerMap({
           {isLive ? "Live" : "Offline"}
           {isLive && <Badge variant="secondary">{speedKmh.toFixed(0)} km/h</Badge>}
         </div>
-        <div className="font-mono text-[10px] text-muted-foreground">
+        <div className="font-mono text-xs text-muted-foreground">
           H: {heading.toFixed(0)}°
         </div>
       </div>

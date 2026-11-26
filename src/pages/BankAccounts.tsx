@@ -248,7 +248,7 @@ export default function BankAccounts() {
                     <TableRow key={a.id} className={cn(!a.active && 'opacity-50')} data-testid="account-row">
                       <TableCell className="font-medium">
                         <span className="inline-flex items-center gap-2"><Icon className="h-3.5 w-3.5 text-muted-foreground" />{a.name}</span>
-                        {!a.active && <Badge variant="outline" className="ml-2 text-[10px]">Inactive</Badge>}
+                        {!a.active && <Badge variant="outline" className="ml-2 text-xs">Inactive</Badge>}
                       </TableCell>
                       <TableCell className="text-muted-foreground">{TYPE_LABEL[a.type] ?? a.type}</TableCell>
                       <TableCell className="text-muted-foreground text-xs">{[a.bankName, a.accountNumber].filter(Boolean).join(' · ') || '—'}</TableCell>

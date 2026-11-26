@@ -111,7 +111,7 @@ export default function FinancialStatements() {
                 <Row label="Total liabilities" value={sheet.totalLiabilities} strong />
                 <Row label="Owner's equity (assets − liabilities)" value={sheet.equity} strong />
                 {sheet.stockValuedAtCurrentCost && (
-                  <p className="text-[11px] text-muted-foreground mt-2">Stock for a past date is valued at today's cost.</p>
+                  <p className="text-xs text-muted-foreground mt-2">Stock for a past date is valued at today's cost.</p>
                 )}
               </CardContent>
             </Card>
@@ -140,7 +140,7 @@ export default function FinancialStatements() {
               <FlowSection title="Other" lines={flow.other} net={flow.netOther} />
               <Row label="Net change" value={flow.netChange} strong />
               <Row label={`Cash and bank on ${flow.to}`} value={flow.closingCash} strong />
-              <p className="text-[11px] text-muted-foreground">Transfers between your own accounts and cheque deposits aren't income or spending, so they're left out.</p>
+              <p className="text-xs text-muted-foreground">Transfers between your own accounts and cheque deposits aren't income or spending, so they're left out.</p>
             </CardContent>
           </Card>
         )}

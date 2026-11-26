@@ -160,7 +160,7 @@ export default function PurchaseOrders() {
                     <TableCell colSpan={9}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
                         <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                          <Receipt className="h-7 w-7 text-muted-foreground/50" />
+                          <Receipt className="h-7 w-7 text-muted-foreground" />
                         </div>
                         <EmptyState icon={Receipt} title="No purchase orders yet" size="sm" />
                         <p className="text-xs text-muted-foreground mt-1">Create your first purchase order above</p>
@@ -174,17 +174,17 @@ export default function PurchaseOrders() {
                       <TableCell><span className="text-sm font-medium font-mono">{order.poNumber}</span></TableCell>
                       <TableCell className="text-sm text-muted-foreground">{order.supplierName}</TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-2 py-0.5">
+                        <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-2 py-0.5">
                           {order.status}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         {order.paymentStatus ? (
-                          <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]} className="text-[10px] px-2 py-0.5">
+                          <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]} className="text-xs px-2 py-0.5">
                             {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partial' : order.paymentStatus.charAt(0) + order.paymentStatus.slice(1).toLowerCase()}
                           </Badge>
                         ) : (
-                          <span className="text-[10px] text-muted-foreground">—</span>
+                          <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </TableCell>
                       <TableCell className="text-sm text-center tabular-nums text-muted-foreground">{order.items?.length || 0}</TableCell>

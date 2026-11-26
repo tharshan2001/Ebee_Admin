@@ -26,6 +26,10 @@ export interface ProductResponse {
   imageUrls: string[];
   inventory: InventoryResponse | null;
   specifications: ProductSpecification[];
+  /** VAT rate charged on sales (null = no VAT). */
+  taxRateId?: string | null;
+  /** Batches must carry an expiry date; sold earliest-expiry first. */
+  tracksExpiry?: boolean | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -148,6 +152,8 @@ export interface CreateProductRequest {
   maxDiscountValue?: number | null;
   images?: File[];
   specifications?: ProductSpecification[];
+  taxRateId?: string | null;
+  tracksExpiry?: boolean;
 }
 
 export interface UpdateProductRequest {
@@ -166,6 +172,8 @@ export interface UpdateProductRequest {
   images?: File[];
   removeImageUrls?: string[];
   specifications?: ProductSpecification[];
+  taxRateId?: string | null;
+  tracksExpiry?: boolean;
 }
 
 export interface StockAdjustRequest {
@@ -249,6 +257,9 @@ class ProductService {
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description) formData.append('description', request.description);
     if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
+    // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
+    if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
+    if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
     if (request.discountType !== undefined && request.discountType !== null) {
       formData.append('discountType', request.discountType);
     }
@@ -299,6 +310,9 @@ class ProductService {
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);
     if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
+    // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
+    if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
+    if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
     if (request.discountType !== undefined) {
       formData.append('discountType', request.discountType ?? '');
     }

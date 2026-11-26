@@ -1,5 +1,6 @@
 import type { ProductResponse } from '@/services/productService'
 import type { ComboResponse } from '@/types/combo'
+import type { ProductUnit } from '@/services/pricingService'
 import type { OrderResponse, PaymentMethod } from '@/services/orderService'
 
 export interface OrderLine {
@@ -20,6 +21,10 @@ export interface OrderLine {
   applyDiscount?: boolean
   discountType?: 'PERCENTAGE' | 'FIXED'
   discountValue?: number
+  /** Packs this product is sold in (loaded when the line is added). Empty = sold by the unit only. */
+  units?: ProductUnit[]
+  /** Chosen pack (product unit id); undefined = by the unit. Quantity then counts packs. */
+  unitId?: string
 }
 
 export interface SearchResult {

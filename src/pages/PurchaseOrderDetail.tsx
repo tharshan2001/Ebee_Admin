@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import AccountSelect from '@/components/finance/AccountSelect'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus, type PurchasePaymentStatus, type PurchasePaymentMethod } from '../services/purchaseOrderService'
@@ -48,10 +50,16 @@ export default function PurchaseOrderDetail() {
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
   const [paymentAmount, setPaymentAmount] = useState(0)
   const [paymentMethod, setPaymentMethod] = useState<PurchasePaymentMethod>('CASH')
+  const [paymentAccountId, setPaymentAccountId] = useState('')
   const [recordingPayment, setRecordingPayment] = useState(false)
 
   const [receiveDialogOpen, setReceiveDialogOpen] = useState(false)
   const [receiveQuantities, setReceiveQuantities] = useState<Record<string, number>>({})
+  // Batch details per PO line for this receipt.
+  const [receiveLots, setReceiveLots] = useState<Record<string, { lotNumber: string; expiryDate: string; manufacturedDate: string }>>({})
+  const [closeShortOpen, setCloseShortOpen] = useState(false)
+  const [closeShortReason, setCloseShortReason] = useState('')
+  const [closingShort, setClosingShort] = useState(false)
   const [receivingItems, setReceivingItems] = useState(false)
 
   const [returnDialogOpen, setReturnDialogOpen] = useState(false)
@@ -127,6 +135,7 @@ export default function PurchaseOrderDetail() {
   const openPaymentDialog = () => {
     setPaymentAmount(order?.outstandingBalance ?? 0)
     setPaymentMethod('CASH')
+    setPaymentAccountId('')
     setPaymentDialogOpen(true)
   }
 
@@ -137,6 +146,7 @@ export default function PurchaseOrderDetail() {
       const updated = await purchaseOrderService.recordPayment(order.id, {
         amount: paymentAmount,
         paymentMethod,
+        ...(paymentAccountId ? { accountId: paymentAccountId } : {}),
       })
       setOrder(updated)
       setPaymentDialogOpen(false)
@@ -156,6 +166,7 @@ export default function PurchaseOrderDetail() {
       initial[item.id] = 0
     }
     setReceiveQuantities(initial)
+    setReceiveLots({})
     setReceiveDialogOpen(true)
   }
 
@@ -165,10 +176,16 @@ export default function PurchaseOrderDetail() {
     try {
       const items = Object.entries(receiveQuantities)
         .filter(([_, qty]) => qty > 0)
-        .map(([itemId, qty]) => ({
-          itemId,
-          receivedQuantity: qty,
-        }))
+        .map(([itemId, qty]) => {
+          const lot = receiveLots[itemId]
+          return {
+            itemId,
+            receivedQuantity: qty,
+            lotNumber: lot?.lotNumber.trim() || undefined,
+            expiryDate: lot?.expiryDate || undefined,
+            manufacturedDate: lot?.manufacturedDate || undefined,
+          }
+        })
       if (items.length === 0) {
         toast.error('Select at least one item to receive')
         setReceivingItems(false)
@@ -183,6 +200,22 @@ export default function PurchaseOrderDetail() {
       toast.error(axiosErr.response?.data?.message || "Couldn't receive items")
     } finally {
       setReceivingItems(false)
+    }
+  }
+
+  const handleCloseShort = async () => {
+    if (!order) return
+    setClosingShort(true)
+    try {
+      const updated = await purchaseOrderService.closeShort(order.id, closeShortReason.trim() || undefined)
+      setOrder(updated)
+      setCloseShortOpen(false)
+      toast.success('Closed short: the PO total is now what arrived')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || "Couldn't close the purchase order")
+    } finally {
+      setClosingShort(false)
     }
   }
 
@@ -292,6 +325,12 @@ export default function PurchaseOrderDetail() {
                 >
                   <BoxIcon className="h-3.5 w-3.5" /> Receive Items
                 </Button>
+                {order.status === 'PARTIALLY_RECEIVED' && (
+                  <Button size="sm" variant="outline" className="rounded-lg" data-testid="close-short-button"
+                    onClick={() => { setCloseShortReason(''); setCloseShortOpen(true) }}>
+                    Close short
+                  </Button>
+                )}
               </div>
             )}
             {order.status === 'RECEIVED' && (
@@ -482,21 +521,49 @@ export default function PurchaseOrderDetail() {
         </div>
       </div>
 
+      {/* Close Short Dialog */}
+      <Dialog open={closeShortOpen} onOpenChange={setCloseShortOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Close short</DialogTitle>
+            <DialogDescription>
+              Mark <strong>{order.poNumber}</strong> as fully received with what has arrived. The rest won't come; the PO total and
+              what you owe the supplier become the value received.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2">
+            <Label className="text-xs text-muted-foreground">Reason (optional)</Label>
+            <Input value={closeShortReason} onChange={e => setCloseShortReason(e.target.value)} placeholder="e.g. Supplier out of stock" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-lg" onClick={() => setCloseShortOpen(false)}>Cancel</Button>
+            <Button className="rounded-lg" onClick={handleCloseShort} disabled={closingShort} data-testid="close-short-confirm">
+              {closingShort ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              Close short
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Receive Items Dialog */}
       <Dialog open={receiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>Receive Items</DialogTitle>
             <DialogDescription>
-              Specify quantities to receive for <strong>{order.poNumber}</strong>
+              Specify quantities to receive for <strong>{order.poNumber}</strong>. Products that track expiry need an expiry date.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2 max-h-80 overflow-y-auto">
             {order.items.map(item => {
               const received = item.receivedQuantity ?? 0
-              const remaining = item.quantity - received
+              // Returned units can't be received again (the backend counts them as used up).
+              const remaining = item.quantity - received - (item.returnedQuantity ?? 0)
+              const lot = receiveLots[item.id] ?? { lotNumber: '', expiryDate: '', manufacturedDate: '' }
+              const setLot = (patch: Partial<typeof lot>) => setReceiveLots(prev => ({ ...prev, [item.id]: { ...lot, ...patch } }))
               return (
-                <div key={item.id} className="flex items-center gap-3">
+                <div key={item.id} className="space-y-2 border-b border-border/50 pb-3 last:border-0">
+                <div className="flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{item.productName}</p>
                     <p className="text-[10px] text-muted-foreground">Ordered: {item.quantity} | Received: {received} | Remaining: {remaining}</p>
@@ -512,6 +579,23 @@ export default function PurchaseOrderDetail() {
                       setReceiveQuantities(prev => ({ ...prev, [item.id]: val }))
                     }}
                   />
+                </div>
+                {(receiveQuantities[item.id] ?? 0) > 0 && (
+                  <div className="grid grid-cols-3 gap-2" data-testid={`lot-fields-${item.id}`}>
+                    <div>
+                      <Label className="text-[10px] text-muted-foreground">Batch no.</Label>
+                      <Input className="h-8 text-xs" value={lot.lotNumber} onChange={e => setLot({ lotNumber: e.target.value })} placeholder="Optional" />
+                    </div>
+                    <div>
+                      <Label className="text-[10px] text-muted-foreground">Expiry date</Label>
+                      <Input type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
+                    </div>
+                    <div>
+                      <Label className="text-[10px] text-muted-foreground">Made on</Label>
+                      <Input type="date" className="h-8 text-xs" value={lot.manufacturedDate} onChange={e => setLot({ manufacturedDate: e.target.value })} />
+                    </div>
+                  </div>
+                )}
                 </div>
               )
             })}
@@ -623,6 +707,7 @@ export default function PurchaseOrderDetail() {
                 </SelectContent>
               </Select>
             </div>
+            <AccountSelect value={paymentAccountId} onChange={setPaymentAccountId} label="Paid from" id="po-payment-account" />
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-lg" onClick={() => setPaymentDialogOpen(false)}>Cancel</Button>

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import AccountSelect from '@/components/finance/AccountSelect'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ interface RecordPaymentDialogProps {
   onOpenChange: (open: boolean) => void
   order: OrderResponse
   customerAdvanceBalance?: number
-  onRecordPayment: (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string) => Promise<void>
+  onRecordPayment: (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string, accountId?: string) => Promise<void>
   onUseAdvance?: (amount: number) => Promise<void>
 }
 
@@ -41,6 +42,7 @@ export default function RecordPaymentDialog({
   const [method, setMethod] = useState<PaymentMethod>('CASH')
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [chequeNumber, setChequeNumber] = useState('')
+  const [accountId, setAccountId] = useState('')
   const [proofPreview, setProofPreview] = useState<string | null>(null)
   const [uploadingProof, setUploadingProof] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -128,7 +130,10 @@ export default function RecordPaymentDialog({
         proofUrl = await orderService.uploadPaymentProof(proofFile)
         setUploadingProof(false)
       }
-      await onRecordPayment(parsedAmount, method, requiresCheque ? chequeNumber.trim() : undefined, proofUrl)
+      // Paying from the customer's advance (CREDIT) moves no real money, so no account.
+      await onRecordPayment(parsedAmount, method, requiresCheque ? chequeNumber.trim() : undefined, proofUrl,
+        !isCredit && accountId ? accountId : undefined)
+      setAccountId('')
       setAmount('')
       setMethod('CASH')
       setProofFile(null)
@@ -184,6 +189,10 @@ export default function RecordPaymentDialog({
               </SelectContent>
             </Select>
           </div>
+
+          {!isCredit && (
+            <AccountSelect value={accountId} onChange={setAccountId} label="Money goes into" />
+          )}
 
           {isCredit && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">

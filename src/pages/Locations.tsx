@@ -1,0 +1,273 @@
+import { useEffect, useMemo, useState } from 'react'
+import { toast } from '@/lib/toast'
+import { Plus, Pencil, Warehouse, Store, Search } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
+import { locationService, type LocationStock, type LocationType, type StockLocation } from '@/services/locationService'
+import { agentService, type AgentResponse } from '@/services/agentService'
+import { productService, type ProductResponse } from '@/services/productService'
+
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
+const selectClass = 'h-9 w-full rounded-md border border-border bg-background px-2 text-sm'
+
+interface LocationForm { code: string; name: string; type: LocationType; district: string; address: string; active: boolean; makeDefault: boolean }
+const EMPTY: LocationForm = { code: '', name: '', type: 'SHOP', district: '', address: '', active: true, makeDefault: false }
+
+/** Stock locations, which agent ships from where, and a product's stock at each location (/api/locations). */
+export default function Locations() {
+  const [locations, setLocations] = useState<StockLocation[]>([])
+  const [agents, setAgents] = useState<AgentResponse[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const [editing, setEditing] = useState<StockLocation | 'new' | null>(null)
+  const [form, setForm] = useState<LocationForm>(EMPTY)
+  const [saving, setSaving] = useState(false)
+
+  const [productQuery, setProductQuery] = useState('')
+  const [productResults, setProductResults] = useState<ProductResponse[]>([])
+  const [stockProduct, setStockProduct] = useState<ProductResponse | null>(null)
+  const [stock, setStock] = useState<LocationStock[] | null>(null)
+
+  // First load: state is only set once the data arrives.
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([locationService.list(), agentService.getAllAgents({ size: 200 })])
+      .then(([ls, as]) => { if (!cancelled) { setLocations(ls); setAgents(as) } })
+      .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load locations")) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
+
+  const active = useMemo(() => locations.filter(l => l.active), [locations])
+
+  // ── locations ──────────────────────────────────────────────────
+  const openEdit = (l: StockLocation | 'new') => {
+    setForm(l === 'new' ? EMPTY : { code: l.code, name: l.name, type: l.type, district: l.district ?? '', address: l.address ?? '', active: l.active, makeDefault: false })
+    setEditing(l)
+  }
+  const save = async () => {
+    if (!form.code.trim() || !form.name.trim()) { toast.error('Give the location a code and a name'); return }
+    setSaving(true)
+    try {
+      const body = {
+        code: form.code.trim(), name: form.name.trim(), type: form.type,
+        district: form.district.trim() || null, address: form.address.trim() || null,
+        active: form.active, makeDefault: form.makeDefault || undefined,
+      }
+      if (editing === 'new') await locationService.create(body)
+      else if (editing) await locationService.update(editing.id, body)
+      setLocations(await locationService.list())
+      toast.success('Location saved')
+      setEditing(null)
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't save the location"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // ── agents' home locations ─────────────────────────────────────
+  const setAgentHome = async (agent: AgentResponse, locationId: string) => {
+    try {
+      await locationService.setAgentHome(agent.id, locationId || null)
+      const loc = locations.find(l => l.id === locationId)
+      setAgents(prev => prev.map(a => a.id === agent.id ? { ...a, locationId: locationId || null, locationName: loc?.name ?? null } : a))
+      toast.success(`${agent.fullName ?? agent.agentCode} now ships from ${loc?.name ?? 'the default location'}`)
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't change the agent's location"))
+    }
+  }
+
+  // ── stock per location ─────────────────────────────────────────
+  const searchProducts = async () => {
+    if (!productQuery.trim()) return
+    try { setProductResults(await productService.searchProducts(productQuery.trim(), 8)) }
+    catch (err) { toast.error(errorMessage(err, "Couldn't search products")) }
+  }
+  const showStock = async (p: ProductResponse) => {
+    setStockProduct(p)
+    setProductResults([])
+    setStock(null)
+    try { setStock(await locationService.stockByLocation(p.id)) }
+    catch (err) { toast.error(errorMessage(err, "Couldn't load stock")) }
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Locations */}
+      <Card>
+        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-sm">Locations</CardTitle>
+            <p className="text-xs text-muted-foreground">Where stock is kept. Orders ship from the agent's location, else the default.</p>
+          </div>
+          <Button size="sm" onClick={() => openEdit('new')} data-testid="new-location"><Plus className="h-3.5 w-3.5 mr-1" /> New location</Button>
+        </CardHeader>
+        <CardContent className="p-0">
+          {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
+            <Table>
+              <TableHeader>
+                <TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>District</TableHead><TableHead /><TableHead className="w-[1%]" /></TableRow>
+              </TableHeader>
+              <TableBody>
+                {locations.map(l => {
+                  const Icon = l.type === 'WAREHOUSE' ? Warehouse : Store
+                  return (
+                    <TableRow key={l.id} className={cn(!l.active && 'opacity-50')} data-testid="location-row">
+                      <TableCell className="font-mono text-xs">{l.code}</TableCell>
+                      <TableCell className="font-medium"><span className="inline-flex items-center gap-2"><Icon className="h-3.5 w-3.5 text-muted-foreground" />{l.name}</span></TableCell>
+                      <TableCell className="text-muted-foreground">{l.type === 'WAREHOUSE' ? 'Warehouse' : 'Shop'}</TableCell>
+                      <TableCell className="text-muted-foreground">{l.district ?? '—'}</TableCell>
+                      <TableCell>
+                        {l.isDefault && <Badge variant="success">Default</Badge>}
+                        {!l.active && <Badge variant="outline">Inactive</Badge>}
+                      </TableCell>
+                      <TableCell><Button size="icon" variant="ghost" className="size-7" onClick={() => openEdit(l)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button></TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Stock per location */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">Stock by location</CardTitle>
+          <p className="text-xs text-muted-foreground">Find a product to see how much is at each location.</p>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex gap-2 max-w-md">
+            <Input value={productQuery} onChange={e => setProductQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') searchProducts() }}
+              placeholder="Product name or item code" data-testid="stock-product-search" />
+            <Button size="sm" variant="outline" onClick={searchProducts}><Search className="h-3.5 w-3.5" /></Button>
+          </div>
+          {productResults.length > 0 && (
+            <div className="border border-border rounded-md divide-y divide-border max-w-md">
+              {productResults.map(p => (
+                <button key={p.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50" onClick={() => showStock(p)}>
+                  {p.name} <span className="text-xs text-muted-foreground">{p.itemCode}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {stockProduct && (
+            stock === null ? <Skeleton className="h-16 w-full" /> : (
+              <div>
+                <p className="text-sm font-medium mb-1">{stockProduct.name} <span className="text-xs text-muted-foreground">{stockProduct.itemCode}</span></p>
+                <Table>
+                  <TableHeader>
+                    <TableRow><TableHead>Location</TableHead><TableHead className="text-right">On hand</TableHead><TableHead className="text-right">Reserved</TableHead><TableHead className="text-right">Available</TableHead></TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {stock.map(s => (
+                      <TableRow key={s.id} data-testid="stock-row">
+                        <TableCell>{s.locationName}</TableCell>
+                        <TableCell className="text-right tabular-nums">{s.quantity}</TableCell>
+                        <TableCell className="text-right tabular-nums text-muted-foreground">{s.reservedQuantity}</TableCell>
+                        <TableCell className={cn('text-right tabular-nums font-medium', s.isLowStock && 'text-destructive')}>{s.availableQuantity}</TableCell>
+                      </TableRow>
+                    ))}
+                    {stock.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-xs text-muted-foreground py-4">No stock anywhere yet.</TableCell></TableRow>}
+                  </TableBody>
+                </Table>
+              </div>
+            )
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Agents' home locations */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">Agents' locations</CardTitle>
+          <p className="text-xs text-muted-foreground">An agent's orders ship from their location unless the order picks another.</p>
+        </CardHeader>
+        <CardContent className="p-0">
+          {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
+            <Table>
+              <TableHeader><TableRow><TableHead>Agent</TableHead><TableHead>Code</TableHead><TableHead className="w-64">Ships from</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {agents.map(a => (
+                  <TableRow key={a.id} data-testid="agent-location-row">
+                    <TableCell>{a.fullName ?? `${a.firstName} ${a.lastName}`}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{a.agentCode}</TableCell>
+                    <TableCell>
+                      <select className={selectClass} value={a.locationId ?? ''} onChange={e => setAgentHome(a, e.target.value)}>
+                        <option value="">Default location</option>
+                        {active.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                      </select>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {agents.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-xs text-muted-foreground py-4">No agents.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Create / edit */}
+      <Dialog open={!!editing} onOpenChange={o => { if (!o) setEditing(null) }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{editing === 'new' ? 'New location' : 'Edit location'}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Code *</Label>
+                <Input value={form.code} maxLength={20} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="JF" />
+              </div>
+              <div className="col-span-2">
+                <Label className="text-xs text-muted-foreground mb-1 block">Name *</Label>
+                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Jaffna shop" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
+                <select className={selectClass} value={form.type} onChange={e => setForm({ ...form, type: e.target.value as LocationType })}>
+                  <option value="SHOP">Shop</option>
+                  <option value="WAREHOUSE">Warehouse</option>
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">District</Label>
+                <Input value={form.district} onChange={e => setForm({ ...form, district: e.target.value })} placeholder="Optional" />
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Address</Label>
+              <Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Optional" />
+            </div>
+            {!(editing !== 'new' && editing?.isDefault) && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={form.makeDefault} onChange={e => setForm({ ...form, makeDefault: e.target.checked })} />
+                Make this the default location
+              </label>
+            )}
+            {editing !== 'new' && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={form.active} disabled={editing?.isDefault} onChange={e => setForm({ ...form, active: e.target.checked })} />
+                Active{editing?.isDefault ? ' (the default location stays active)' : ''}
+              </label>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button onClick={save} disabled={saving}>Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

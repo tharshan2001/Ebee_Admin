@@ -135,16 +135,6 @@ export const customerService = {
     return response.data.data!;
   },
 
-  recalculateAllOutstanding: async (): Promise<string> => {
-    const response = await api.post<ApiResponse<null>>('/customers/recalculate-outstanding');
-    return response.data.message;
-  },
-
-  recalculateCustomerOutstanding: async (customerId: string): Promise<CustomerResponse> => {
-    const response = await api.post<ApiResponse<CustomerResponse>>(`/customers/${customerId}/recalculate-outstanding`);
-    return response.data.data!;
-  },
-
   getCustomerBalance: async (customerId: string): Promise<CustomerBalanceResponse> => {
     const response = await api.get<ApiResponse<CustomerBalanceResponse>>(`/customers/${customerId}/balance`);
     return response.data.data!;

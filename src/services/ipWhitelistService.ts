@@ -14,11 +14,6 @@ export interface IpWhitelistRequest {
   ipAddress: string;
 }
 
-export interface IpWhitelistConfig {
-  superAdminIps: string[];
-  configured: boolean;
-}
-
 function mapEntry(raw: Record<string, unknown>): IpWhitelistEntry {
   return {
     id: String(raw.id ?? ''),
@@ -38,11 +33,6 @@ export const ipWhitelistService = {
   getAll: async (): Promise<IpWhitelistEntry[]> => {
     const response = await api.get('/ip-whitelist');
     return (response.data.data || []).map(mapEntry);
-  },
-
-  getConfig: async (): Promise<IpWhitelistConfig> => {
-    const response = await api.get('/ip-whitelist/config');
-    return response.data.data;
   },
 
   getStatus: async (): Promise<WhitelistStatus> => {

@@ -691,13 +691,13 @@ export default function OrderForm({
                     {!proofFile ? (
                       <button type="button" onClick={() => proofFileInputRef.current?.click()} className="w-full border border-dashed border-border rounded-lg p-3 flex flex-col items-center gap-1 hover:bg-muted/50 transition-colors">
                         <UploadIcon className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-[11px] text-muted-foreground">Click to upload slip or receipt</span>
+                        <span className="text-xs text-muted-foreground">Click to upload slip or receipt</span>
                       </button>
                     ) : (
                       <div className="border border-border rounded-lg p-2 flex items-center gap-2">
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium truncate">{proofFile.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
+                          <p className="text-xs text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
                         </div>
                         <Button type="button" variant="ghost" size="icon" className="size-6" onClick={() => { setProofFile(null); if (proofFileInputRef.current) proofFileInputRef.current.value = '' }}>
                           <XIcon className="h-3 w-3" />
@@ -714,7 +714,7 @@ export default function OrderForm({
                   <Package className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items</span>
                   {orderLines.length > 0 && (
-                    <Badge variant="secondary" className="text-[10px] ml-1">{orderLines.length}</Badge>
+                    <Badge variant="secondary" className="text-xs ml-1">{orderLines.length}</Badge>
                   )}
                 </div>
 
@@ -744,7 +744,7 @@ export default function OrderForm({
                           {/* Products section */}
                           {searchResults.some(r => r.type === 'product') && (
                             <>
-                              <div className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">Products</div>
+                              <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">Products</div>
                               {searchResults.filter(r => r.type === 'product').map(r => (
                                 <button
                                   key={r.id}
@@ -757,7 +757,7 @@ export default function OrderForm({
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <span className="font-medium truncate block">{r.name}</span>
-                                    <span className="text-[10px] text-muted-foreground">{r.subtitle}</span>
+                                    <span className="text-xs text-muted-foreground">{r.subtitle}</span>
                                   </div>
                                   <span className="text-muted-foreground tabular-nums shrink-0">Stock: {r.stock}</span>
                                   <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString()}</span>
@@ -768,7 +768,7 @@ export default function OrderForm({
                           {/* Combos section */}
                           {searchResults.some(r => r.type === 'combo') && (
                             <>
-                              <div className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">Combos</div>
+                              <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">Combos</div>
                               {searchResults.filter(r => r.type === 'combo').map(r => (
                                 <button
                                   key={r.id}
@@ -785,11 +785,11 @@ export default function OrderForm({
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <span className="font-medium truncate block">{r.name}</span>
-                                    <span className="text-[10px] text-muted-foreground">{r.subtitle}</span>
+                                    <span className="text-xs text-muted-foreground">{r.subtitle}</span>
                                   </div>
                                   <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString()}</span>
                                   {r.combo?.rule && (
-                                    <Badge variant="outline" className="text-[9px] shrink-0">
+                                    <Badge variant="outline" className="text-xs shrink-0">
                                       {r.combo.rule.ruleType === 'FREE_PRODUCT' ? 'Free' : 'Discount'}
                                     </Badge>
                                   )}
@@ -827,15 +827,15 @@ export default function OrderForm({
                                 <Package className="w-3.5 h-3.5 text-blue-500" />
                               )}
                             </div>
-                            <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
-                            <span className="text-[10px] text-muted-foreground shrink-0">{line.comboItems?.length} items</span>
+                            <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
+                            <span className="text-xs text-muted-foreground shrink-0">{line.comboItems?.length} items</span>
                             <span className="text-xs font-semibold tabular-nums shrink-0">LKR {(line.comboPrice ?? 0).toLocaleString()}</span>
                             {line.hasFreeProductRule && (
                               <button
                                 type="button"
                                 onClick={() => handleToggleFreeProductDiscount(line.id)}
                                 className={cn(
-                                  'text-[9px] px-1.5 py-0.5 rounded-md border transition-colors shrink-0',
+                                  'text-xs px-1.5 py-0.5 rounded-md border transition-colors shrink-0',
                                   line.applyFreeProductAsDiscount
                                     ? 'border-amber-300 text-amber-700 bg-amber-50'
                                     : 'border-border text-muted-foreground hover:text-foreground'
@@ -857,7 +857,7 @@ export default function OrderForm({
                               {line.comboItems.map((ci, i) => {
                                 const ciProduct = productsByCode[ci.productItemCode] || products.find(p => p.itemCode === ci.productItemCode)
                                 return (
-                                  <div key={i} className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                  <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
                                     <div className="w-5 h-5 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
                                       {ciProduct?.imageUrls?.[0] ? (
                                         <img src={ciProduct.imageUrls[0]} alt={ci.productName} className="w-full h-full object-cover" />
@@ -895,7 +895,7 @@ export default function OrderForm({
                         {/* Name + code */}
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium truncate">{line.productName || line.productItemCode}</p>
-                          <p className="text-[10px] text-muted-foreground">{line.productItemCode}</p>
+                          <p className="text-xs text-muted-foreground">{line.productItemCode}</p>
                         </div>
                         {/* Sell by the unit or by a pack */}
                         {line.units && line.units.length > 0 && (
@@ -963,7 +963,7 @@ export default function OrderForm({
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs font-medium">Admin Discount</span>
                                   {p.maxDiscountValue != null && (
-                                    <span className="text-[10px] text-amber-700 bg-amber-500/10 border border-amber-500/20 rounded-full px-1.5 py-0.5 inline-flex items-center gap-0.5">
+                                    <span className="text-xs text-amber-700 bg-amber-500/10 border border-amber-500/20 rounded-full px-1.5 py-0.5 inline-flex items-center gap-0.5">
                                       <Shield className="h-2.5 w-2.5" /> Cap: {p.maxDiscountValue}{p.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'}
                                     </span>
                                   )}
@@ -1020,10 +1020,10 @@ export default function OrderForm({
                                     </div>
                                   )
                                 })() : (
-                                  <p className="text-[10px] text-muted-foreground">Enter a value to preview</p>
+                                  <p className="text-xs text-muted-foreground">Enter a value to preview</p>
                                 )}
                                 {!p.maxDiscountValue && line.applyDiscount && (
-                                  <p className="text-[10px] text-amber-700 inline-flex items-center gap-1">
+                                  <p className="text-xs text-amber-700 inline-flex items-center gap-1">
                                     <span className="text-amber-500">!</span> No discount cap configured. Order may be rejected.
                                   </p>
                                 )}
@@ -1036,7 +1036,7 @@ export default function OrderForm({
                                       ))
                                       setDiscountPopoverLineId(null)
                                     }}
-                                    className="text-[10px] text-muted-foreground hover:text-destructive"
+                                    className="text-xs text-muted-foreground hover:text-destructive"
                                   >
                                     Remove discount
                                   </button>
@@ -1101,7 +1101,7 @@ export default function OrderForm({
                   {/* Customer info */}
                   {(customerSearch || formData.customerPhoneNumber) && (
                     <div className="px-5 py-3 border-b border-border bg-muted/20">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Customer</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider">Customer</p>
                       <p className="text-sm font-medium mt-0.5">{customerSearch || formData.customerPhoneNumber}</p>
                     </div>
                   )}
@@ -1111,7 +1111,7 @@ export default function OrderForm({
                     <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-5">
                       <Package className="h-8 w-8 text-muted-foreground/30 mb-2" />
                       <p className="text-xs text-muted-foreground">No items added yet</p>
-                      <p className="text-[10px] text-muted-foreground/60 mt-1">Search above to add products or combos</p>
+                      <p className="text-xs text-muted-foreground mt-1">Search above to add products or combos</p>
                     </div>
                   ) : (
                     <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2 min-h-0">
@@ -1132,10 +1132,10 @@ export default function OrderForm({
                                     <Package className="w-3 h-3 text-blue-500/50" />
                                   )}
                                 </div>
-                                <Badge variant="outline" className="text-[9px] border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
+                                <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
                                 <span className="text-muted-foreground truncate">{line.comboItems?.length} items</span>
                                 {line.applyFreeProductAsDiscount && (
-                                  <Badge variant="outline" className="text-[9px] border-amber-300 text-amber-700 bg-amber-50 shrink-0">Deducted</Badge>
+                                  <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50 shrink-0">Deducted</Badge>
                                 )}
                               </div>
                               <span className="font-medium tabular-nums shrink-0">LKR {comboTotal.toLocaleString()}</span>
@@ -1178,7 +1178,7 @@ export default function OrderForm({
                         <>
                           <div className="flex justify-between text-xs">
                             <span className="text-muted-foreground">Subtotal</span>
-                            <span className="tabular-nums line-through text-muted-foreground/60">
+                            <span className="tabular-nums line-through text-muted-foreground">
                               LKR {orderSummary.originalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
                           </div>

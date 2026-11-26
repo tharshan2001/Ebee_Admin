@@ -116,7 +116,7 @@ export default function NotificationBell() {
       <PopoverTrigger render={<Button variant="ghost" size="icon" className="relative" aria-label="View notifications" />}>
         <BellIcon className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-2 z-10 flex min-w-5 h-5 items-center justify-center rounded-full bg-destructive text-[10px] text-destructive-foreground px-1 leading-none">
+          <span className="absolute -top-1 -right-2 z-10 flex min-w-5 h-5 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground px-1 leading-none">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -159,7 +159,7 @@ export default function NotificationBell() {
             </div>
           ) : isEmpty ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <BellIcon className="h-10 w-10 text-muted-foreground/50" />
+              <BellIcon className="h-10 w-10 text-muted-foreground" />
               <p className="mt-3 text-sm font-medium text-foreground">No notifications</p>
               <p className="mt-0.5 text-xs text-muted-foreground">You have no notifications at this time</p>
             </div>

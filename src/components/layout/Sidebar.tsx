@@ -412,7 +412,7 @@ export default function Sidebar() {
 
           {/* Section label */}
           <div className="px-4 pt-5 pb-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {selectedSection}
             </p>
           </div>

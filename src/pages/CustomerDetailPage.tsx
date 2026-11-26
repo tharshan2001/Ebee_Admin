@@ -508,14 +508,14 @@ export default function CustomerDetailPage() {
         {/* Key Metrics */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-card border border-border rounded-xl p-4 shrink-0">
           <div className={cn('flex flex-col border-r border-border pr-2', !hasDues && 'border-r-border')}>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Outstanding</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Outstanding</span>
             <span className={cn('text-lg font-semibold', hasDues ? 'text-destructive' : 'text-foreground')}>
               {currency(outstandingBalance)}
             </span>
             {hasDues && (
               <button
                 onClick={() => { setBulkPayAmount(String(outstandingBalance)); setBulkPayResult(null); setShowBulkPayment(true) }}
-                className="text-destructive hover:text-destructive/80 font-medium text-[10px] underline mt-0.5 text-left"
+                className="text-destructive hover:text-destructive/80 font-medium text-xs underline mt-0.5 text-left"
               >
                 Pay
               </button>
@@ -523,20 +523,20 @@ export default function CustomerDetailPage() {
           </div>
 
           <div className="flex flex-col border-r border-border px-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Advance</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Advance</span>
             <span className="text-lg font-semibold text-foreground">
               {currency(advanceBalance)}
             </span>
             <div className="flex items-center gap-2 mt-0.5">
               <button
                 onClick={() => { setAdjustTab('advance'); setAdjustAmount(''); setAdjustDescription(''); setAdjustDate(''); setShowAdjust(true) }}
-                className="text-primary hover:text-primary/80 font-medium text-[10px] underline text-left"
+                className="text-primary hover:text-primary/80 font-medium text-xs underline text-left"
               >
                 Adjust
               </button>
               <button
                 onClick={handleViewAdvanceHistory}
-                className="text-primary hover:text-primary/80 font-medium text-[10px] underline text-left"
+                className="text-primary hover:text-primary/80 font-medium text-xs underline text-left"
               >
                 History
               </button>
@@ -544,7 +544,7 @@ export default function CustomerDetailPage() {
           </div>
 
           <div className="flex flex-col border-r border-border px-2">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Net Position</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Net Position</span>
             <span className={cn(
               'text-lg font-semibold',
               (advanceBalance - outstandingBalance) >= 0 ? 'text-foreground' : 'text-destructive'
@@ -555,7 +555,7 @@ export default function CustomerDetailPage() {
 
           <div className="flex flex-col pl-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Limit</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit Limit</span>
               <button
                 onClick={() => { setCreditLimitValue(String(customer.creditLimit)); setShowCreditLimit(true) }}
                 className="text-muted-foreground hover:text-foreground transition-colors"
@@ -583,21 +583,21 @@ export default function CustomerDetailPage() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-xs font-semibold text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
-                  <p className="text-[10px] text-muted-foreground">{customer.phoneNumber}</p>
+                  <p className="text-xs text-muted-foreground">{customer.phoneNumber}</p>
                 </div>
               </div>
 
               <div className="pt-2 border-t border-border space-y-1.5">
                 {customer.email && (
                   <div>
-                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Email</p>
-                    <p className="text-[11px] text-foreground">{customer.email}</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Email</p>
+                    <p className="text-xs text-foreground">{customer.email}</p>
                   </div>
                 )}
                 {addr && (
                   <div>
-                    <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Address</p>
-                    <p className="text-[11px] text-foreground">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Address</p>
+                    <p className="text-xs text-foreground">
                       {addr.street}{addr.addressLine2 ? `, ${addr.addressLine2}` : ''}, {addr.city}{addr.district ? `, ${addr.district}` : ''} {addr.postalCode || ''}
                     </p>
                   </div>
@@ -606,17 +606,17 @@ export default function CustomerDetailPage() {
 
               <div className="pt-2 mt-2 border-t border-border grid grid-cols-2 gap-2">
                 <div>
-                  <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Orders</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Orders</p>
                   <p className="text-xs font-semibold text-foreground">{customer.totalOrders}</p>
                 </div>
                 <div>
-                  <p className="text-[7px] text-muted-foreground uppercase tracking-wider">Book No</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Book No</p>
                   <p className="text-xs font-semibold text-foreground">{customer.bookNo || '—'}</p>
                 </div>
               </div>
               {priceGroups.length > 0 && (
                 <div className="pt-2 mt-2 border-t border-border">
-                  <label htmlFor="price-group" className="text-[7px] text-muted-foreground uppercase tracking-wider block mb-1">Price group</label>
+                  <label htmlFor="price-group" className="text-xs text-muted-foreground uppercase tracking-wider block mb-1">Price group</label>
                   <select id="price-group" data-testid="customer-price-group" disabled={savingGroup}
                     value={customer.priceGroupId ?? ''}
                     onChange={(e) => handlePriceGroupChange(e.target.value || null)}
@@ -640,7 +640,7 @@ export default function CustomerDetailPage() {
                 </h3>
                 <button 
                   onClick={() => navigate(`/customers/${id}/orders`)}
-                  className="text-primary font-medium text-[10px] hover:text-primary/80 transition-colors"
+                  className="text-primary font-medium text-xs hover:text-primary/80 transition-colors"
                 >
                   View All
                 </button>
@@ -658,7 +658,7 @@ export default function CustomerDetailPage() {
                 <div className="flex-1 min-h-0">
                   <table className="w-full text-left border-collapse">
                     <thead className="sticky top-0 bg-card z-10">
-                      <tr className="bg-muted/30 text-[10px] font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
+                      <tr className="bg-muted/30 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
                         <th className="px-4 py-2">Order</th>
                         <th className="px-4 py-2">Date</th>
                         <th className="px-4 py-2">Status</th>
@@ -673,7 +673,7 @@ export default function CustomerDetailPage() {
                           <td className="px-4 py-2 text-muted-foreground text-xs">{formatDate(order.createdAt)}</td>
                           <td className="px-4 py-2">
                             <span className={cn(
-                              'px-1.5 py-0.5 rounded text-[9px] font-medium inline-flex items-center gap-0.5',
+                              'px-1.5 py-0.5 rounded text-xs font-medium inline-flex items-center gap-0.5',
                               order.status === 'DELIVERED' ? 'bg-primary/10 text-primary border border-primary/20' :
                               order.status === 'CANCELLED' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
                               'bg-muted text-muted-foreground border border-border'
@@ -684,7 +684,7 @@ export default function CustomerDetailPage() {
                           <td className={cn('px-4 py-2 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
                             <div>{currency(order.totalAmount)}</div>
                             {order.outstandingBalance > 0 && (
-                              <div className="text-[9px] text-destructive">Due: {currency(order.outstandingBalance)}</div>
+                              <div className="text-xs text-destructive">Due: {currency(order.outstandingBalance)}</div>
                             )}
                           </td>
                           <td className="px-4 py-2 text-right">
@@ -692,7 +692,7 @@ export default function CustomerDetailPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-5 px-1.5 text-[9px] text-destructive hover:text-destructive"
+                                className="h-5 px-1.5 text-xs text-destructive hover:text-destructive"
                                 onClick={(e) => { e.stopPropagation(); setPayingOrder(order); setShowSinglePayment(true) }}
                               >
                                 Pay
@@ -722,7 +722,7 @@ export default function CustomerDetailPage() {
               </h3>
               <div className="mb-3">
                 <div className="flex justify-between items-end mb-1.5">
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Credit Utilization</span>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit Utilization</span>
                   <span className="text-xs font-semibold text-foreground">{creditUsage.toFixed(1)}%</span>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden flex border border-border/50">
@@ -731,7 +731,7 @@ export default function CustomerDetailPage() {
                     style={{ width: `${Math.min(creditUsage, 100)}%` }}
                   />
                 </div>
-                <div className="flex justify-between mt-1.5 text-[10px] text-muted-foreground">
+                <div className="flex justify-between mt-1.5 text-xs text-muted-foreground">
                   <span>{currency(outstandingBalance)} used</span>
                   <span>{currency(customer.creditLimit - outstandingBalance)} available</span>
                 </div>
@@ -776,7 +776,7 @@ export default function CustomerDetailPage() {
                         <div className="absolute -left-8 size-6 rounded-full bg-muted border-2 border-border flex items-center justify-center z-10">
                           <div className="size-2 rounded-full bg-muted-foreground/50" />
                         </div>
-                        <p className="text-[10px] text-muted-foreground font-medium pt-1">Now</p>
+                        <p className="text-xs text-muted-foreground font-medium pt-1">Now</p>
                       </div>
 
                       {ledgerEntries.slice(0, 3).map(entry => (
@@ -786,7 +786,7 @@ export default function CustomerDetailPage() {
                           )}>
                             {entry.debit > 0 ? <AlertTriangle size={10} className="text-destructive" /> : <CheckCircle size={10} className="text-brand-green" />}
                           </div>
-                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(entry.createdAt)}</p>
+                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(entry.createdAt)}</p>
                           <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
                             <p className="text-xs text-foreground leading-relaxed">{entry.description}</p>
                             <p className={cn('text-xs font-mono font-medium tabular-nums mt-1.5', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
@@ -803,7 +803,7 @@ export default function CustomerDetailPage() {
                           )}>
                             {tx.amount >= 0 ? <PiggyBank size={10} className="text-brand-green" /> : <AlertTriangle size={10} className="text-destructive" />}
                           </div>
-                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(tx.createdAt)}</p>
+                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(tx.createdAt)}</p>
                           <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
                             <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
                             <p className={cn('text-xs font-mono font-medium tabular-nums mt-1.5', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
@@ -818,7 +818,7 @@ export default function CustomerDetailPage() {
                           <div className="absolute -left-8 size-6 rounded-full bg-brand-green/10 border-2 border-brand-green flex items-center justify-center z-10">
                             <ShoppingBag size={10} className="text-brand-green" />
                           </div>
-                          <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(order.createdAt)}</p>
+                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(order.createdAt)}</p>
                           <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
                             <p className="text-xs text-foreground leading-relaxed"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
                             <p className="text-xs font-mono font-medium tabular-nums text-foreground mt-1.5">{currency(order.totalAmount)}</p>
@@ -831,7 +831,7 @@ export default function CustomerDetailPage() {
                         <div className="absolute -left-8 size-6 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center z-10">
                           <div className="size-2 rounded-full bg-primary" />
                         </div>
-                        <p className="text-[10px] font-medium text-muted-foreground">{formatDateTime(customer.createdAt)}</p>
+                        <p className="text-xs font-medium text-muted-foreground">{formatDateTime(customer.createdAt)}</p>
                         <p className="text-xs text-foreground mt-1">Customer created</p>
                       </div>
                     </div>

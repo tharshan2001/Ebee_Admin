@@ -206,7 +206,7 @@ export default function Accounting() {
                   <CardTitle className="text-base">
                     {MONTHS[period.month - 1]}
                   </CardTitle>
-                  <Badge variant={STATUS_COLORS[period.status]} className="text-[10px]">
+                  <Badge variant={STATUS_COLORS[period.status]} className="text-xs">
                     {period.status}
                   </Badge>
                 </div>

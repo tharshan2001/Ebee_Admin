@@ -297,7 +297,7 @@ export default function Calendar() {
                   <Clock className="h-3 w-3 shrink-0 text-muted-foreground" />
                   <span className="text-muted-foreground w-14 shrink-0">{formatTime(r.reminderTime)}</span>
                   <span className={cn('font-medium truncate', r.status === 'COMPLETED' && 'line-through')}>{r.title}</span>
-                  {r.category && <Badge variant="outline" className="ml-auto text-[10px]">{r.category}</Badge>}
+                  {r.category && <Badge variant="outline" className="ml-auto text-xs">{r.category}</Badge>}
                 </button>
               ))}
             </div>
@@ -362,7 +362,7 @@ export default function Calendar() {
                     {r.title}
                   </span>
                   {r.category && (
-                    <Badge variant="outline" className="shrink-0 text-[10px]">{r.category}</Badge>
+                    <Badge variant="outline" className="shrink-0 text-xs">{r.category}</Badge>
                   )}
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
@@ -371,13 +371,13 @@ export default function Calendar() {
                   {r.description && <span className="truncate">· {r.description}</span>}
                 </div>
                 {r.sendEmail || r.sendSms ? (
-                  <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                     {r.sendEmail && <span>📧 Email</span>}
                     {r.sendSms && <span>💬 SMS</span>}
                   </div>
                 ) : null}
               </div>
-              <Badge className={cn('shrink-0 text-[10px]', getPriorityBadge(r.priority))}>
+              <Badge className={cn('shrink-0 text-xs', getPriorityBadge(r.priority))}>
                 {r.priority}
               </Badge>
             </motion.button>

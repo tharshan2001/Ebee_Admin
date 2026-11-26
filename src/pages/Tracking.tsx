@@ -551,23 +551,23 @@ export default function Tracking() {
           <div className="absolute bottom-3 left-3 right-3 z-10 bg-white/40 backdrop-blur-md border border-white/20 rounded-lg px-3 py-2 shadow-sm">
             <div className="grid grid-cols-4 gap-4">
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Speed</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Speed</p>
                 <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver && selectedDriver.speed !== null
                     ? (selectedDriver.speed * 3.6).toFixed(0)
                     : '0'}
-                  <span className="text-[10px] font-medium text-gray-500 ml-0.5">km/h</span>
+                  <span className="text-xs font-medium text-gray-500 ml-0.5">km/h</span>
                 </p>
               </div>
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Heading</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Heading</p>
                 <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver ? selectedDriver.heading.toFixed(0) : '—'}
-                  <span className="text-[10px] font-medium text-gray-500 ml-0.5">°</span>
+                  <span className="text-xs font-medium text-gray-500 ml-0.5">°</span>
                 </p>
               </div>
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Position</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Position</p>
                 <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver
                     ? `${selectedDriver.lat.toFixed(4)}, ${selectedDriver.lng.toFixed(4)}`
@@ -575,12 +575,12 @@ export default function Tracking() {
                 </p>
               </div>
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Orders</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Orders</p>
                 <p className="text-base font-bold tabular-nums text-gray-900">
                   {totalCount > 0
                     ? `${geocodedCount}/${totalCount}`
                     : ordersLoading ? '…' : '0'}
-                  <span className="text-[10px] font-medium text-gray-500 ml-0.5">pins</span>
+                  <span className="text-xs font-medium text-gray-500 ml-0.5">pins</span>
                 </p>
               </div>
             </div>
@@ -595,7 +595,7 @@ export default function Tracking() {
         >
           {sidebarOpen && (
             <div className="p-3 space-y-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                 Active Drivers
               </p>
               {driversWithPosition.length === 0 && (
@@ -620,7 +620,7 @@ export default function Tracking() {
                       />
                     ) : (
                       <div
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
                         style={{ backgroundColor: `hsl(${hue}, 55%, 50%)` }}
                       >
                         {getInitials(driver.driverName)}
@@ -628,7 +628,7 @@ export default function Tracking() {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium truncate">{driver.driverName}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {driver.speed !== null ? `${(driver.speed * 3.6).toFixed(0)} km/h` : '—'}
                       </p>
                     </div>

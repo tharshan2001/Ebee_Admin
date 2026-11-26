@@ -36,7 +36,7 @@ function MetricCard({ icon: Icon, iconColor, label, value, subtitle, trend, clas
           <p className={cn("truncate", isLight ? "text-foreground/70" : "text-muted-foreground", size === "default" ? "text-sm" : "text-xs")}>{label}</p>
           <p className={cn("font-semibold tracking-tight tabular-nums truncate", isLight ? "text-foreground" : "text-foreground", size === "default" ? "mt-0.5 text-2xl" : "mt-0.5 text-xl")}>{value}</p>
           {subtitle && (
-            <p className={cn("mt-0.5 text-[10px] truncate", isLight ? "text-muted-foreground" : "text-muted-foreground")}>{subtitle}</p>
+            <p className={cn("mt-0.5 text-xs truncate", isLight ? "text-muted-foreground" : "text-muted-foreground")}>{subtitle}</p>
           )}
           {trend && (
             <p className={cn("mt-0.5 flex items-center gap-1 text-xs", trend.direction === "up" ? "text-emerald-400" : "text-red-300")}>

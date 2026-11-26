@@ -53,7 +53,7 @@ export function DiscountDetails({
     return (
       <div className={cn('flex items-baseline gap-2 tabular-nums leading-none', className)}>
         {savings > 0 && (
-          <span className="text-xs text-muted-foreground/60 line-through">
+          <span className="text-xs text-muted-foreground line-through">
             {fmt(price)}
           </span>
         )}
@@ -66,7 +66,7 @@ export function DiscountDetails({
           LKR {fmt(sellingPrice)}
         </span>
         {savings > 0 && (
-          <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 rounded px-1.5 py-0.5">
+          <span className="inline-flex items-center gap-0.5 text-xs font-medium text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 rounded px-1.5 py-0.5">
             <TrendingDownIcon className="h-2.5 w-2.5" /> {savingsPercent.toFixed(0)}%
           </span>
         )}
@@ -80,12 +80,12 @@ export function DiscountDetails({
       <div className="rounded-lg border border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-emerald-500/[0.02] px-4 py-3">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
               Selling Price
             </p>
             <div className="flex items-baseline gap-2">
               {savings > 0 ? (
-                <span className="text-xs text-muted-foreground/60 line-through tabular-nums">
+                <span className="text-xs text-muted-foreground line-through tabular-nums">
                   LKR {fmt(price)}
                 </span>
               ) : null}
@@ -115,7 +115,7 @@ export function DiscountDetails({
       {/* Discount breakdown */}
       {(hasProductDiscount || hasMaxDiscount) && (
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground px-0.5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-0.5">
             Discount Configuration
           </p>
 

@@ -108,7 +108,7 @@ export default function AgentDetailPage() {
             <p className="text-xs text-muted-foreground font-medium">{agent.agentCode}</p>
           </div>
         </div>
-        <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-medium ${agent.isActive ? 'border-emerald-500/30 text-emerald-600' : 'border-destructive/30 text-destructive'}`}>
+        <Badge variant="outline" className={`text-xs px-2 py-0.5 font-medium ${agent.isActive ? 'border-emerald-500/30 text-emerald-600' : 'border-destructive/30 text-destructive'}`}>
           {agent.isActive ? 'Active' : 'Suspended'}
         </Badge>
       </div>
@@ -154,7 +154,7 @@ export default function AgentDetailPage() {
               <dd className="text-sm text-foreground font-medium">{agent.phoneNumber || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
               <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
               <dd>
-                <Badge variant="outline" className={`text-[10px] px-2 py-0.5 font-semibold ${agent.isActive ? 'border-emerald-500/30 text-emerald-600' : 'border-destructive/30 text-destructive'}`}>
+                <Badge variant="outline" className={`text-xs px-2 py-0.5 font-semibold ${agent.isActive ? 'border-emerald-500/30 text-emerald-600' : 'border-destructive/30 text-destructive'}`}>
                   {agent.isActive ? 'Active' : 'Suspended'}
                 </Badge>
               </dd>

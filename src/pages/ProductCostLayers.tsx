@@ -105,12 +105,12 @@ export default function ProductCostLayersPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Layer ID</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Received</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Unit Cost</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Qty</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Remaining</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Value</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Layer ID</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Received</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Unit Cost</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Qty</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Remaining</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="[&_tr:last-child]:border-0">

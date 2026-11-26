@@ -116,7 +116,7 @@ function WorkspaceSwitcher({ selected, onSelect }: { selected?: string, onSelect
             <span className="text-xs text-muted-foreground leading-none">Pro Plan</span>
           </div>
         </div>
-        <ChevronDown className="w-4 h-4 text-muted-foreground/50 group-hover:text-foreground/70 transition-colors shrink-0" strokeWidth={1.5} />
+        <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-foreground/70 transition-colors shrink-0" strokeWidth={1.5} />
       </div>
 
       {isOpen && (
@@ -190,7 +190,7 @@ function NavItem({
         <div className="flex items-center gap-2.5">
           <item.icon 
             className={`w-5 h-5 transition-colors
-              ${isActive ? 'text-primary' : level > 0 ? 'text-muted-foreground/60 group-hover:text-foreground/60' : 'text-muted-foreground/70 group-hover:text-foreground/70'}
+              ${isActive ? 'text-primary' : level > 0 ? 'text-muted-foreground group-hover:text-foreground/60' : 'text-muted-foreground/70 group-hover:text-foreground/70'}
             `} 
             strokeWidth={1.5} 
           />
@@ -201,7 +201,7 @@ function NavItem({
         
         <div className="flex items-center gap-2">
           {item.shortcut && (
-             <kbd className="hidden group-hover:inline-flex items-center justify-center h-5 px-1.5 text-xs font-medium font-mono text-muted-foreground/60 bg-background/50 border border-border/50 rounded shadow-xs">
+             <kbd className="hidden group-hover:inline-flex items-center justify-center h-5 px-1.5 text-xs font-medium font-mono text-muted-foreground bg-background/50 border border-border/50 rounded shadow-xs">
                {item.shortcut}
              </kbd>
           )}
@@ -212,7 +212,7 @@ function NavItem({
           )}
           {hasChildren && (
             <ChevronRight 
-              className={`w-3.5 h-3.5 text-muted-foreground/50 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} 
+              className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} 
               strokeWidth={2}
             />
           )}
@@ -468,7 +468,7 @@ export default function SidebarNavPreview() {
                 <Search className="w-[18px] h-[18px] text-muted-foreground/70 mr-3 shrink-0" strokeWidth={1.5} />
                 <input 
                   autoFocus
-                  className="flex-1 bg-transparent py-4 outline-none text-sm text-foreground placeholder:text-muted-foreground/50"
+                  className="flex-1 bg-transparent py-4 outline-none text-sm text-foreground placeholder:text-muted-foreground"
                   placeholder="Search projects, docs, or actions..."
                 />
                 <kbd 

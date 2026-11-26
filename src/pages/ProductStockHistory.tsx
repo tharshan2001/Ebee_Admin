@@ -115,11 +115,11 @@ export default function ProductStockHistoryPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30">
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground text-right">Quantity</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">By</TableHead>
-                  <TableHead className="px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Notes</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Quantity</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Type</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">By</TableHead>
+                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Notes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="[&_tr:last-child]:border-0">
@@ -156,7 +156,7 @@ export default function ProductStockHistoryPage() {
                           {displayChange}
                         </TableCell>
                         <TableCell className="px-5 py-3">
-                          <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded-md', isReservedMovement ? 'bg-amber-50 text-amber-700' : isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
+                          <span className={cn('text-xs font-medium px-2 py-0.5 rounded-md', isReservedMovement ? 'bg-amber-50 text-amber-700' : isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
                             {STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}
                           </span>
                         </TableCell>

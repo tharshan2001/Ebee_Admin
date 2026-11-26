@@ -73,8 +73,8 @@ function DeliveryCard({ delivery, asHandle, isOverlay, isNew, isUpdated, onClick
         <GripVertical className="h-3 w-3 text-muted-foreground/40 shrink-0" />
         <p className="text-xs font-medium text-foreground truncate flex-1">{delivery.customerName || '—'}</p>
       </div>
-      <p className="text-[10px] tabular-nums text-muted-foreground font-mono ml-4">{delivery.orderNumber}</p>
-      <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground truncate ml-4">
+      <p className="text-xs tabular-nums text-muted-foreground font-mono ml-4">{delivery.orderNumber}</p>
+      <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground truncate ml-4">
         {delivery.driverName && <span>{delivery.driverName}</span>}
         {delivery.driverName && (delivery.district || delivery.scheduledDate) && <span className="text-muted-foreground/40">·</span>}
         {delivery.district && <span>{delivery.district}</span>}
@@ -121,7 +121,7 @@ function DeliveryColumn({ value, deliveries: items, config, isOverlay, onCardCli
           className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2"
         >
           {items.length === 0 ? (
-            <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground/50">—</p></div>
+            <div className="flex items-center justify-center py-8"><p className="text-xs text-muted-foreground">—</p></div>
           ) : items.map((d) => (
             <DeliveryCard
               key={d.orderId}
@@ -542,7 +542,7 @@ export default function Delivery() {
             <div className="flex items-center gap-3">
               <DialogTitle className="text-base">{selectedDelivery?.orderNumber}</DialogTitle>
               {selectedDelivery && (
-                <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant} className="text-[10px] px-1.5 py-0">
+                <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant} className="text-xs px-1.5 py-0">
                   {STATUS_CONFIG[selectedDelivery.status]?.label}
                 </Badge>
               )}
@@ -574,11 +574,11 @@ export default function Delivery() {
                 </dd>
                 <dt className="text-xs text-muted-foreground self-center">Driver</dt>
                 <dd className="text-xs font-medium text-foreground flex items-center gap-1">
-                  <UserIcon className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.driverName || <span className="text-muted-foreground/50">Unassigned</span>}
+                  <UserIcon className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.driverName || <span className="text-muted-foreground">Unassigned</span>}
                 </dd>
                 <dt className="text-xs text-muted-foreground self-center">Scheduled</dt>
                 <dd className="text-xs font-medium text-foreground flex items-center gap-1">
-                  <CalendarDays className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.scheduledDate ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(selectedDelivery.scheduledDate)) : <span className="text-muted-foreground/50">—</span>}
+                  <CalendarDays className="h-3 w-3 text-muted-foreground" /> {selectedDelivery.scheduledDate ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(selectedDelivery.scheduledDate)) : <span className="text-muted-foreground">—</span>}
                 </dd>
                 {selectedDelivery.notes && (
                   <>
@@ -722,7 +722,7 @@ export default function Delivery() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground mt-2">
+              <p className="text-xs text-muted-foreground mt-2">
                 The trip's driver gets the delivery. No suitable trip?{' '}
                 <button type="button" className="underline" onClick={() => navigate('/trips')}>Plan one</button>.
               </p>
@@ -783,7 +783,7 @@ export default function Delivery() {
               value={failureReason}
               onChange={(e) => setFailureReason(e.target.value)}
               placeholder="e.g. Customer not available after 3 attempts"
-              className="w-full min-h-[80px] rounded-lg border border-border bg-background px-3 py-2 text-xs resize-none outline-none focus:border-foreground/30 placeholder:text-muted-foreground/40"
+              className="w-full min-h-[80px] rounded-lg border border-border bg-background px-3 py-2 text-xs resize-none outline-none focus:border-foreground/30 placeholder:text-muted-foreground"
               autoFocus
             />
           </div>

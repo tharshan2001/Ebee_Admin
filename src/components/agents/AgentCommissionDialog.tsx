@@ -64,7 +64,7 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
                 onClick={() => { setCommissionType('DEFAULT'); setError(null) }}
               >
                 <span className="text-sm font-medium">DEFAULT</span>
-                <span className="text-[10px] opacity-70">Global config rate</span>
+                <span className="text-xs opacity-70">Global config rate</span>
               </Button>
               <Button
                 type="button"
@@ -73,7 +73,7 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
                 onClick={() => { setCommissionType('PERFORMANCE'); setError(null) }}
               >
                 <span className="text-sm font-medium">PERFORMANCE</span>
-                <span className="text-[10px] opacity-70">Own custom rate</span>
+                <span className="text-xs opacity-70">Own custom rate</span>
               </Button>
             </div>
           </div>

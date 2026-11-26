@@ -272,7 +272,7 @@ export default function Agents() {
                           <Badge variant="secondary">
                             {(agent.effectiveCommissionRate ?? agent.commissionRate)}%
                           </Badge>
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 font-normal text-muted-foreground">
+                          <Badge variant="outline" className="text-xs px-1.5 py-0 h-5 font-normal text-muted-foreground">
                             {agent.commissionType}
                           </Badge>
                         </div>

@@ -63,7 +63,7 @@ export default function OrderPaymentsTab({ order, customerAdvanceBalance = 0, on
         <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
           <Wallet className="h-3 w-3" /> PAYMENT INFO
           <div className="ml-auto">
-            <Badge variant="outline" className={cn('text-[10px] px-2 py-0.5 font-medium', PAYMENT_STATUS_STYLES[order.paymentStatus])}>
+            <Badge variant="outline" className={cn('text-xs px-2 py-0.5 font-medium', PAYMENT_STATUS_STYLES[order.paymentStatus])}>
               {order.paymentStatus === 'PAID' ? 'Paid' : order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus === 'UNPAID' ? 'Unpaid' : 'Refunded'}
             </Badge>
           </div>
@@ -108,7 +108,7 @@ export default function OrderPaymentsTab({ order, customerAdvanceBalance = 0, on
                         {PAYMENT_METHOD_LABELS[payment.paymentMethod] || payment.paymentMethod}
                       </span>
                       {payment.chequeNumber && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">CHEQUE: {payment.chequeNumber}</Badge>
+                        <Badge variant="outline" className="text-xs px-1.5 py-0">CHEQUE: {payment.chequeNumber}</Badge>
                       )}
                     </div>
                     {payment.proofFileUrl && (

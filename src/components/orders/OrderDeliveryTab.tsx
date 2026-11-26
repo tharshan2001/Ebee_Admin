@@ -114,7 +114,7 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
             <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
             <dd>
               <Badge variant="outline" className={cn(
-                'text-[10px] px-2 py-0.5 font-medium',
+                'text-xs px-2 py-0.5 font-medium',
                 orderDriver.availability === 'AVAILABLE' ? 'border-emerald-500/30 text-emerald-600' :
                 orderDriver.availability === 'ON_TRIP' ? 'border-blue-500/30 text-blue-600' :
                 orderDriver.availability === 'OFFLINE' ? 'border-gray-500/30 text-gray-600' :

@@ -84,10 +84,10 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium text-foreground">{item.productName}</p>
                     {item.comboName && (
-                      <Badge variant="outline" className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-blue-500/30 text-blue-600">{item.comboName}</Badge>
+                      <Badge variant="outline" className="shrink-0 text-xs px-1.5 py-0 h-4 font-normal border-blue-500/30 text-blue-600">{item.comboName}</Badge>
                     )}
                     {item.isFreeProduct && (
-                      <Badge variant="outline" className="shrink-0 text-[10px] px-1.5 py-0 h-4 font-normal border-emerald-500/30 text-emerald-600">Free</Badge>
+                      <Badge variant="outline" className="shrink-0 text-xs px-1.5 py-0 h-4 font-normal border-emerald-500/30 text-emerald-600">Free</Badge>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">{item.productItemCode} · qty {item.quantity}

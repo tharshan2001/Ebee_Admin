@@ -331,7 +331,7 @@ export default function ProductList() {
                 ? 'bg-foreground border-foreground text-background'
                 : 'border-muted-foreground/40'
             )}>
-              {showActiveOnly && <span className="text-[9px]">&#10003;</span>}
+              {showActiveOnly && <span className="text-xs">&#10003;</span>}
             </span>
             Active
           </button>
@@ -380,7 +380,7 @@ export default function ProductList() {
                     <p className="text-xs text-muted-foreground mt-0.5">Total</p>
                     {selectedProduct.inventory?.averageCost != null && selectedProduct.inventory.averageCost > 0 && (
                       <>
-                        <p className="text-[11px] text-muted-foreground/70 mt-1">@ LKR {selectedProduct.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        <p className="text-xs text-muted-foreground/70 mt-1">@ LKR {selectedProduct.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         <p className="text-xs font-medium text-muted-foreground mt-0.5">
                           LKR {(selectedProduct.inventory.averageCost * (selectedProduct.inventory.quantity || 0)).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
@@ -546,7 +546,7 @@ export default function ProductList() {
                             <span className={`font-medium tabular-nums shrink-0 ${isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-destructive'}`}>
                               {displayChange}
                             </span>
-                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4.5 font-normal shrink-0">
+                            <Badge variant="outline" className="text-xs px-1.5 py-0 h-4.5 font-normal shrink-0">
                               {typeLabel}
                             </Badge>
                             {movement.notes && (

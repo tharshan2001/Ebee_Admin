@@ -118,13 +118,13 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-medium text-foreground">{log.action}</span>
-                        <span className="rounded border border-border px-1 py-0.5 text-[10px] text-muted-foreground uppercase">
+                        <span className="rounded border border-border px-1 py-0.5 text-xs text-muted-foreground uppercase">
                           {log.entityType}
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground truncate">{log.summary}</p>
                     </div>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo(log.createdAt)}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(log.createdAt)}</span>
                   </div>
                 )
               })}
@@ -133,7 +133,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
         </div>
 
         <div className="sticky bottom-0 z-10 bg-popover flex items-center justify-between border-t border-border px-6 py-3">
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Page {logPage + 1} of {logTotalPages}
           </p>
           <div className="flex items-center gap-1">

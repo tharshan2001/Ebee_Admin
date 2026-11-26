@@ -59,7 +59,7 @@ export default function OrderStatusStepper({ currentStatus, className }: Props) 
               </div>
               <span
                 className={cn(
-                  'text-[10px] font-medium leading-none',
+                  'text-xs font-medium leading-none',
                   isCurrent && 'text-brand-green font-semibold',
                   isCompleted && 'text-foreground',
                   isFuture && 'text-muted-foreground'

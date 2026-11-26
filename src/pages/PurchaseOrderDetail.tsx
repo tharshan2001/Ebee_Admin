@@ -285,7 +285,7 @@ export default function PurchaseOrderDetail() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-semibold text-foreground font-mono truncate">{order.poNumber}</h1>
-            <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-2 py-0.5 shrink-0">{order.status}</Badge>
+            <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-2 py-0.5 shrink-0">{order.status}</Badge>
             {(order.status === 'DRAFT' || order.status === 'PENDING') && (
               <Button
                 variant="outline"
@@ -381,7 +381,7 @@ export default function PurchaseOrderDetail() {
                 <span className="text-muted-foreground">Status:</span>
                 <span className="ml-1">
                   {order.paymentStatus ? (
-                    <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]} className="text-[10px] px-2 py-0.5">
+                    <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]} className="text-xs px-2 py-0.5">
                       {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus.charAt(0) + order.paymentStatus.slice(1).toLowerCase()}
                     </Badge>
                   ) : (
@@ -492,11 +492,11 @@ export default function PurchaseOrderDetail() {
                         <ExternalLinkIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
                       </a>
                       {att.fileSize != null && (
-                        <span className="text-[10px] text-muted-foreground shrink-0">
+                        <span className="text-xs text-muted-foreground shrink-0">
                           ({(att.fileSize / 1024).toFixed(1)} KB)
                         </span>
                       )}
-                      <span className="text-[10px] text-muted-foreground shrink-0">
+                      <span className="text-xs text-muted-foreground shrink-0">
                         by {att.uploadedByName}
                       </span>
                     </div>
@@ -566,7 +566,7 @@ export default function PurchaseOrderDetail() {
                 <div className="flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{item.productName}</p>
-                    <p className="text-[10px] text-muted-foreground">Ordered: {item.quantity} | Received: {received} | Remaining: {remaining}</p>
+                    <p className="text-xs text-muted-foreground">Ordered: {item.quantity} | Received: {received} | Remaining: {remaining}</p>
                   </div>
                   <Input
                     type="number"
@@ -583,15 +583,15 @@ export default function PurchaseOrderDetail() {
                 {(receiveQuantities[item.id] ?? 0) > 0 && (
                   <div className="grid grid-cols-3 gap-2" data-testid={`lot-fields-${item.id}`}>
                     <div>
-                      <Label className="text-[10px] text-muted-foreground">Batch no.</Label>
+                      <Label className="text-xs text-muted-foreground">Batch no.</Label>
                       <Input className="h-8 text-xs" value={lot.lotNumber} onChange={e => setLot({ lotNumber: e.target.value })} placeholder="Optional" />
                     </div>
                     <div>
-                      <Label className="text-[10px] text-muted-foreground">Expiry date</Label>
+                      <Label className="text-xs text-muted-foreground">Expiry date</Label>
                       <Input type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
                     </div>
                     <div>
-                      <Label className="text-[10px] text-muted-foreground">Made on</Label>
+                      <Label className="text-xs text-muted-foreground">Made on</Label>
                       <Input type="date" className="h-8 text-xs" value={lot.manufacturedDate} onChange={e => setLot({ manufacturedDate: e.target.value })} />
                     </div>
                   </div>
@@ -632,7 +632,7 @@ export default function PurchaseOrderDetail() {
                 <div key={item.id} className="flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{item.productName}</p>
-                    <p className="text-[10px] text-muted-foreground">Received: {received} | Returned: {returned} | Available: {available}</p>
+                    <p className="text-xs text-muted-foreground">Received: {received} | Returned: {returned} | Available: {available}</p>
                   </div>
                   <Input
                     type="number"

@@ -326,12 +326,12 @@ export default function Customers() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/30">
-                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Customer Name</TableHead>
-                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Code</TableHead>
-                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Book No</TableHead>
-                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Phone</TableHead>
-                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Email</TableHead>
-                <TableHead className="px-6 bg-transparent text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Orders</TableHead>
+                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Customer Name</TableHead>
+                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Code</TableHead>
+                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Book No</TableHead>
+                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Phone</TableHead>
+                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Email</TableHead>
+                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Orders</TableHead>
                 <TableHead className="px-6 bg-transparent" />
               </TableRow>
             </TableHeader>
@@ -374,7 +374,7 @@ export default function Customers() {
                           {customer.email}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground/50">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell className="px-6 py-4 tabular-nums text-sm">
@@ -570,10 +570,10 @@ export default function Customers() {
                               order.paymentStatus === 'PAID' ? 'success' :
                               order.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
                               order.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
-                            } className="text-[10px] px-1.5 py-0 font-medium">
+                            } className="text-xs px-1.5 py-0 font-medium">
                               {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partial' : order.paymentStatus}
                             </Badge>
-                            <Badge variant={STATUS_VARIANTS[order.status]} className="text-[10px] px-1.5 py-0 font-medium">
+                            <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-1.5 py-0 font-medium">
                               {order.status}
                             </Badge>
                           </div>

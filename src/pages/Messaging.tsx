@@ -677,14 +677,14 @@ export default function Messaging() {
                           {r.sentSms ? (
                             <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
                           ) : (
-                            <XCircle className="inline-block h-4 w-4 text-muted-foreground/50" />
+                            <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
                           )}
                         </TableCell>
                         <TableCell className="text-center">
                           {r.sentEmail ? (
                             <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
                           ) : (
-                            <XCircle className="inline-block h-4 w-4 text-muted-foreground/50" />
+                            <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
                           )}
                         </TableCell>
                     </tr>

@@ -1,7 +1,6 @@
-import { BalanceMismatchBanner } from '@/components/finance/BalanceCheck'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'motion/react'
-import { Receipt, ArrowUpRight, Loader2, History, Plus, CreditCard, SearchIcon } from 'lucide-react'
+import { ArrowUpRight, Loader2, History, Plus, CreditCard, SearchIcon } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -11,8 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Label } from '@/components/ui/label'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { toast } from '@/lib/toast'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services/customerService'
 import { orderService, type OrderResponse } from '../services/orderService'
@@ -25,15 +22,7 @@ const pageTransition = {
   animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
 }
 
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-}
 
-const staggerItem = {
-  hidden: { opacity: 0, y: 8 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
-}
 
 export default function CustomerAdvance() {
   const [allCustomers, setAllCustomers] = useState<CustomerResponse[]>([])
@@ -191,18 +180,20 @@ export default function CustomerAdvance() {
 
   return (
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
-      <BalanceMismatchBanner />
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={CreditCard} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Advance Balance" value={formatCurrency(totalAdvance)} />
-        </motion.div>
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={Receipt} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Customers with Advance" value={String(customersWithAdvance)} />
-        </motion.div>
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={CreditCard} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Average Advance" value={customersWithAdvance > 0 ? formatCurrency(totalAdvance / customersWithAdvance) : formatCurrency(0)} />
-        </motion.div>
-      </motion.div>
+      <div className="grid grid-cols-3 gap-3 bg-card border border-border rounded-xl p-4">
+        <div className="flex flex-col border-r border-border pr-2">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Advances held</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(totalAdvance)}</span>
+        </div>
+        <div className="flex flex-col border-r border-border pr-2 pl-2">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Customers with an advance</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{customersWithAdvance}</span>
+        </div>
+        <div className="flex flex-col pl-2">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Average advance</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{customersWithAdvance > 0 ? formatCurrency(totalAdvance / customersWithAdvance) : formatCurrency(0)}</span>
+        </div>
+      </div>
 
       <Card>
         <CardContent className="p-4 sm:p-6 space-y-4">

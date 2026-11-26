@@ -84,7 +84,7 @@ export default function FinanceOverview() {
     })
     const overdue = data.aging ? data.aging.summary.days30 + data.aging.summary.days60 + data.aging.summary.days90 + data.aging.summary.days90Plus : 0
     if (data.aging) tasks.push({
-      key: 'overdue', done: overdue === 0, href: '/accounting/aging', action: 'See who owes',
+      key: 'overdue', done: overdue === 0, href: '/customer-money?tab=aging', action: 'See who owes',
       title: overdue > 0 ? `${money(overdue)} overdue from customers` : 'No overdue customer payments',
       detail: overdue > 0 ? `${money(data.aging.summary.days90Plus)} is more than 90 days old` : 'Every customer is within terms.',
     })
@@ -106,7 +106,7 @@ export default function FinanceOverview() {
   const vatOn = data?.tax?.vatRegistered
   const position = s ? [
     { label: 'Cash and bank', value: s.totalCashAndBank, href: '/finance/accounts', note: `${s.cashAndBank.length} account${s.cashAndBank.length === 1 ? '' : 's'}` },
-    { label: 'Customers owe us', value: s.customerReceivables, href: '/customer-dues', note: s.customerAdvances ? `${money(s.customerAdvances)} held as advance` : 'No advances held' },
+    { label: 'Customers owe us', value: s.customerReceivables, href: '/customer-money', note: s.customerAdvances ? `${money(s.customerAdvances)} held as advance` : 'No advances held' },
     { label: 'We owe suppliers', value: s.supplierPayables, href: '/supplier-dues', note: s.supplierAdvances ? `${money(s.supplierAdvances)} prepaid` : 'Nothing prepaid' },
     { label: vatOn ? 'VAT due this month' : 'VAT', value: vatOn ? Math.max(0, data?.vat?.vatPayable ?? 0) : 0, href: '/finance/vat', note: vatOn ? 'Output minus input VAT so far' : 'Not VAT registered' },
   ] : []

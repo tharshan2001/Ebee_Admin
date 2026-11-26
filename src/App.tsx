@@ -37,8 +37,7 @@ const QuickOrder = lazy(() => import('./pages/QuickOrder'))
 const Drivers = lazy(() => import('./pages/Drivers'))
 const Expenses = lazy(() => import('./pages/Expenses'))
 const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
-const CustomerDues = lazy(() => import('./pages/CustomerDues'))
-const CustomerAdvance = lazy(() => import('./pages/CustomerAdvance'))
+const CustomerMoney = lazy(() => import('./pages/CustomerMoney'))
 const SupplierDues = lazy(() => import('./pages/SupplierDues'))
 const AgentApplications = lazy(() => import('./pages/AgentApplications'))
 const AdminManagement = lazy(() => import('./pages/AdminManagement'))
@@ -52,7 +51,6 @@ const AssignOrdersPage = lazy(() => import('./pages/AssignOrdersPage'))
 const Accounting = lazy(() => import('./pages/Accounting'))
 const Ledgers = lazy(() => import('./pages/Ledgers'))
 const BalanceCheck = lazy(() => import('./pages/BalanceCheck'))
-const AgingReport = lazy(() => import('./pages/AgingReport'))
 const Pricing = lazy(() => import('./pages/Pricing'))
 const StockControl = lazy(() => import('./pages/StockControl'))
 const Locations = lazy(() => import('./pages/Locations'))
@@ -123,7 +121,6 @@ const pageNames: Record<string, string> = {
   '/accounting': 'Accounting',
   '/accounting/ledgers': 'Ledgers',
   '/accounting/checks': 'Balance Check',
-  '/accounting/aging': 'AR Aging',
   '/finance/vat': 'VAT',
   '/finance': 'Finance',
   '/finance/accounts': 'Bank & Cash',
@@ -144,7 +141,7 @@ const pageNames: Record<string, string> = {
   '/suppliers': 'Suppliers',
   '/purchase-orders': 'Purchase Orders',
   '/purchase-orders/new': 'New Purchase Order',
-  '/customer-dues': 'Customer Dues',
+  '/customer-money': 'Customer Balances',
   '/supplier-dues': 'Supplier Dues',
   '/customer-orders': 'Customer Orders',
 }
@@ -165,7 +162,6 @@ const pageSubtitles: Record<string, string> = {
   '/accounting': 'Manage accounting periods and status',
   '/accounting/ledgers': 'Customer, supplier and agent ledgers',
   '/accounting/checks': 'Do ledger, orders and stored balances agree?',
-  '/accounting/aging': 'Accounts receivable aging report',
   '/finance/vat': 'VAT registration, rates and VAT return',
   '/finance': 'Overview of money in, money out and the books',
   '/finance/accounts': 'Bank and cash accounts, transfers and opening balances',
@@ -186,7 +182,7 @@ const pageSubtitles: Record<string, string> = {
   '/suppliers': 'Manage suppliers and vendor information',
   '/purchase-orders': 'Create and manage purchase orders',
   '/purchase-orders/new': 'Create a new purchase order',
-  '/customer-dues': 'Customers with outstanding balances',
+  '/customer-money': 'What customers owe us, and what they hold with us',
   '/supplier-dues': 'Suppliers with outstanding balances',
   '/customer-orders': 'View all orders for a customer',
 }
@@ -281,7 +277,7 @@ function App() {
               <Route path="/accounting/ledgers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Ledgers /></RoleGuard>} />
               <Route path="/accounting/trial-balance" element={<Navigate to="/accounting/ledgers" replace />} />
               <Route path="/accounting/checks" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><BalanceCheck /></RoleGuard>} />
-              <Route path="/accounting/aging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgingReport /></RoleGuard>} />
+              <Route path="/accounting/aging" element={<Navigate to="/customer-money?tab=aging" replace />} />
               <Route path="/finance/vat" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><VatSettings /></RoleGuard>} />
               <Route path="/finance" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><FinanceOverview /></RoleGuard>} />
               <Route path="/finance/accounts" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><BankAccounts /></RoleGuard>} />
@@ -292,9 +288,10 @@ function App() {
               <Route path="/purchase-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PurchaseOrders /></RoleGuard>} />
               <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Messaging /></RoleGuard>} />
               <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Drivers /></RoleGuard>} />
-              <Route path="/customer-dues" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerDues /></RoleGuard>} />
+              <Route path="/customer-money" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerMoney /></RoleGuard>} />
+              <Route path="/customer-dues" element={<Navigate to="/customer-money" replace />} />
               <Route path="/supplier-dues" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><SupplierDues /></RoleGuard>} />
-              <Route path="/customer-advance" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerAdvance /></RoleGuard>} />
+              <Route path="/customer-advance" element={<Navigate to="/customer-money?tab=advances" replace />} />
               <Route path="/agent-applications" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgentApplications /></RoleGuard>} />
               <Route path="/database-backup" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><DatabaseBackup /></RoleGuard>} />
               <Route path="/admin/users" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><AdminManagement /></RoleGuard>} />

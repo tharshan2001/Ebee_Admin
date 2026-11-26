@@ -115,9 +115,7 @@ function useFilteredSections() {
           name: 'Money in',
           icon: Wallet,
           children: [
-            { name: 'Customer Dues', href: '/customer-dues', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Customer Advance', href: '/customer-advance', icon: CreditCard, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'AR Aging', href: '/accounting/aging', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Customer Balances', href: '/customer-money', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
         {

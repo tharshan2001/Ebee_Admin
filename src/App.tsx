@@ -52,6 +52,7 @@ const AssignOrdersPage = lazy(() => import('./pages/AssignOrdersPage'))
 const Accounting = lazy(() => import('./pages/Accounting'))
 const TrialBalance = lazy(() => import('./pages/TrialBalance'))
 const AgingReport = lazy(() => import('./pages/AgingReport'))
+const VatSettings = lazy(() => import('./pages/VatSettings'))
 const BankAccounts = lazy(() => import('./pages/BankAccounts'))
 const FinancialStatements = lazy(() => import('./pages/FinancialStatements'))
 const Suppliers = lazy(() => import('./pages/Suppliers'))
@@ -110,6 +111,7 @@ const pageNames: Record<string, string> = {
   '/accounting': 'Accounting',
   '/accounting/trial-balance': 'Trial Balance',
   '/accounting/aging': 'AR Aging',
+  '/finance/vat': 'VAT',
   '/finance/accounts': 'Bank & Cash',
   '/finance/statements': 'Financial Statements',
   '/calendar': 'Calendar',
@@ -144,6 +146,7 @@ const pageSubtitles: Record<string, string> = {
   '/accounting': 'Manage accounting periods and status',
   '/accounting/trial-balance': 'View ledger trial balance',
   '/accounting/aging': 'Accounts receivable aging report',
+  '/finance/vat': 'VAT registration, rates and VAT return',
   '/finance/accounts': 'Bank and cash accounts, transfers and opening balances',
   '/finance/statements': 'Balance sheet and cash flow',
   '/calendar': 'Schedule events and reminders',
@@ -251,6 +254,7 @@ function App() {
               <Route path="/accounting" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Accounting /></RoleGuard>} />
               <Route path="/accounting/trial-balance" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><TrialBalance /></RoleGuard>} />
               <Route path="/accounting/aging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgingReport /></RoleGuard>} />
+              <Route path="/finance/vat" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><VatSettings /></RoleGuard>} />
               <Route path="/finance/accounts" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><BankAccounts /></RoleGuard>} />
               <Route path="/finance/statements" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><FinancialStatements /></RoleGuard>} />
               <Route path="/suppliers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Suppliers /></RoleGuard>} />

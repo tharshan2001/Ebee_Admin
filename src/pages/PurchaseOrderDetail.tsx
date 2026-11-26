@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import AccountSelect from '@/components/finance/AccountSelect'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus, type PurchasePaymentStatus, type PurchasePaymentMethod } from '../services/purchaseOrderService'
 
@@ -27,11 +28,21 @@ const NEXT_TRANSITIONS: Record<PurchaseOrderStatus, { status: PurchaseOrderStatu
   DRAFT: [{ status: 'PENDING', label: 'Submit' }],
   PENDING: [{ status: 'APPROVED', label: 'Approve' }, { status: 'CANCELLED', label: 'Cancel' }],
   APPROVED: [{ status: 'CANCELLED', label: 'Cancel' }],
-  PARTIALLY_RECEIVED: [{ status: 'CANCELLED', label: 'Cancel' }],
-  RECEIVED: [{ status: 'RETURNED', label: 'Return All' }],
+  // Once stock has arrived the backend refuses cancel / return-all: use Close short or Return items.
+  PARTIALLY_RECEIVED: [],
+  RECEIVED: [],
   RETURNED: [],
   CANCELLED: [],
 }
+
+const STATUS_LABELS: Record<PurchaseOrderStatus, string> = {
+  DRAFT: 'Draft', PENDING: 'Waiting for approval', APPROVED: 'Approved', PARTIALLY_RECEIVED: 'Partly received',
+  RECEIVED: 'Received', RETURNED: 'Returned', CANCELLED: 'Cancelled',
+}
+
+const PAYMENT_LABELS: Record<PurchasePaymentStatus, string> = { PAID: 'Paid', PARTIALLY_PAID: 'Partly paid', UNPAID: 'Unpaid' }
+
+const day = (s: string | null | undefined) => s ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)) : '—'
 
 const PAYMENT_STATUS_VARIANTS: Record<PurchasePaymentStatus, 'success' | 'warning' | 'error'> = {
   PAID: 'success',
@@ -45,6 +56,7 @@ export default function PurchaseOrderDetail() {
   const [order, setOrder] = useState<PurchaseOrderResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [transitioning, setTransitioning] = useState<string | null>(null)
+  const [confirmTransition, setConfirmTransition] = useState<PurchaseOrderStatus | null>(null)
   const [uploadingFile, setUploadingFile] = useState(false)
   const [deletingAttachment, setDeletingAttachment] = useState<string | null>(null)
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
@@ -265,261 +277,235 @@ export default function PurchaseOrderDetail() {
   if (loading) {
     return (
       <div className="h-full flex flex-col">
-        <div className="flex items-center gap-3 mb-4 shrink-0">
-          <Skeleton className="size-8 rounded-lg" />
-          <div><Skeleton className="h-6 w-48" /><Skeleton className="h-3 w-32 mt-1" /></div>
+        <div className="flex items-center gap-2 pb-2 shrink-0">
+          <Skeleton className="size-9 rounded-lg" />
+          <Skeleton className="h-5 w-40" />
         </div>
-        <div className="flex-1 space-y-4"><Skeleton className="h-32 w-full rounded-lg" /><Skeleton className="h-48 w-full rounded-lg" /></div>
+        <div className="flex-1 space-y-3"><Skeleton className="h-20 w-full rounded-xl" /><Skeleton className="h-48 w-full rounded-xl" /></div>
       </div>
     )
   }
 
   if (!order) return null
 
+  const ordered = order.items.reduce((s, i) => s + i.quantity, 0)
+  const received = order.items.reduce((s, i) => s + (i.receivedQuantity ?? 0), 0)
+  const outstanding = order.outstandingBalance ?? 0
+  const methodLabel = order.paymentMethod
+    ? order.paymentMethod === 'BANK_TRANSFER' ? 'Bank transfer' : order.paymentMethod === 'CARD_PAYMENT' ? 'Card' : order.paymentMethod.charAt(0) + order.paymentMethod.slice(1).toLowerCase()
+    : null
+  const canPay = (order.paymentStatus === 'UNPAID' || order.paymentStatus === 'PARTIALLY_PAID') && outstanding > 0
+  const runTransition = (status: PurchaseOrderStatus) =>
+    status === 'CANCELLED' ? setConfirmTransition(status) : handleTransition(status)
+
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center gap-3 mb-4 shrink-0">
-        <Button variant="ghost" size="icon" className="size-8" onClick={() => navigate('/purchase-orders')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold text-foreground font-mono truncate">{order.poNumber}</h1>
-            <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-2 py-0.5 shrink-0">{order.status}</Badge>
-            {(order.status === 'DRAFT' || order.status === 'PENDING') && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs gap-1 ml-auto"
-                onClick={() => navigate('/purchase-orders/new', { state: { purchaseOrder: order } })}
-              >
-                <Pencil className="h-3 w-3" /> Edit
-              </Button>
-            )}
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Top bar */}
+      <div className="flex items-center justify-between shrink-0 mb-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <button onClick={() => navigate('/purchase-orders')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to purchase orders">
+            <ArrowLeft size={16} />
+          </button>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{order.poNumber}</h1>
+              <Badge variant={STATUS_VARIANTS[order.status]}>{STATUS_LABELS[order.status]}</Badge>
+            </div>
+            <p className="text-xs"><span className="text-muted-foreground">Supplier: </span><span className="text-foreground font-medium">{order.supplierName}</span></p>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">{order.supplierName}</p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {(order.status === 'APPROVED' || order.status === 'PARTIALLY_RECEIVED') && (
+            <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={openReceiveDialog}>
+              <BoxIcon size={14} /> Receive items
+            </Button>
+          )}
+          {NEXT_TRANSITIONS[order.status].filter(a => a.status !== 'CANCELLED' && a.status !== 'RETURNED').map(action => (
+            <Button key={action.status} size="sm" className="h-8 rounded-md" onClick={() => handleTransition(action.status)} disabled={transitioning === action.status}>
+              {transitioning === action.status ? 'Working…' : action.label}
+            </Button>
+          ))}
+          {(order.status === 'DRAFT' || order.status === 'PENDING') && (
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate('/purchase-orders/new', { state: { purchaseOrder: order } })}>
+              <Pencil size={14} /> Edit
+            </Button>
+          )}
+          {order.status === 'PARTIALLY_RECEIVED' && (
+            <Button size="sm" variant="outline" className="h-8 rounded-md" data-testid="close-short-button" onClick={() => { setCloseShortReason(''); setCloseShortOpen(true) }}>
+              Close short
+            </Button>
+          )}
+          {order.status === 'RECEIVED' && (
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-md" onClick={openReturnDialog}>
+              <ReplyIcon size={14} /> Return items
+            </Button>
+          )}
+          {NEXT_TRANSITIONS[order.status].filter(a => a.status === 'CANCELLED' || a.status === 'RETURNED').map(action => (
+            <Button key={action.status} size="sm" variant="outline" className="h-8 rounded-md text-destructive hover:text-destructive" onClick={() => runTransition(action.status)} disabled={transitioning === action.status}>
+              {action.label}
+            </Button>
+          ))}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-        <div className="space-y-4 pb-4">
-          {/* Info & Actions */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-              <div><span className="text-muted-foreground">Supplier:</span> <span className="font-medium ml-1">{order.supplierName}</span></div>
-              <div><span className="text-muted-foreground">Created by:</span> <span className="font-medium ml-1">{order.createdByName}</span></div>
-              <div><span className="text-muted-foreground">Created at:</span> <span className="font-medium ml-1">{new Date(order.createdAt).toLocaleString()}</span></div>
-              <div><span className="text-muted-foreground">Updated at:</span> <span className="font-medium ml-1">{new Date(order.updatedAt).toLocaleString()}</span></div>
-            </div>
-            {order.notes && (
-              <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border/50">
-                <span className="text-muted-foreground/70">Notes:</span> {order.notes}
-              </p>
-            )}
-            {(order.status === 'APPROVED' || order.status === 'PARTIALLY_RECEIVED') && (
-              <div className="flex gap-2 mt-4 pt-4 border-t border-border/50 flex-wrap">
-                <Button
-                  size="sm"
-                  className="rounded-lg gap-1"
-                  onClick={openReceiveDialog}
-                >
-                  <BoxIcon className="h-3.5 w-3.5" /> Receive Items
-                </Button>
-                {order.status === 'PARTIALLY_RECEIVED' && (
-                  <Button size="sm" variant="outline" className="rounded-lg" data-testid="close-short-button"
-                    onClick={() => { setCloseShortReason(''); setCloseShortOpen(true) }}>
-                    Close short
-                  </Button>
-                )}
-              </div>
-            )}
-            {order.status === 'RECEIVED' && (
-              <div className="flex gap-2 mt-4 pt-4 border-t border-border/50 flex-wrap">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="rounded-lg gap-1"
-                  onClick={openReturnDialog}
-                >
-                  <ReplyIcon className="h-3.5 w-3.5" /> Return Items
-                </Button>
-              </div>
-            )}
-            {NEXT_TRANSITIONS[order.status].length > 0 && (
-              <div className="flex gap-2 mt-4 pt-4 border-t border-border/50 flex-wrap">
-                {NEXT_TRANSITIONS[order.status].map(action => (
-                  <Button
-                    key={action.status}
-                    size="sm"
-                    variant={action.status === 'CANCELLED' ? 'destructive' : 'default'}
-                    className="rounded-lg"
-                    onClick={() => handleTransition(action.status)}
-                    disabled={transitioning === action.status}
-                  >
-                    {transitioning === action.status ? 'Processing...' : action.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </section>
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pb-6">
+        {/* Summary strip */}
+        <div className="grid grid-cols-5 gap-3 bg-card border border-border rounded-xl p-4" data-testid="po-summary">
+          <div className="flex flex-col border-r border-border pr-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Total</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{totalFormatted(order.totalAmount)}</span>
+          </div>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Paid</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{totalFormatted(order.paidAmount)}</span>
+            {order.paymentStatus && <span className="text-xs text-muted-foreground">{PAYMENT_LABELS[order.paymentStatus]}</span>}
+          </div>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">We owe</span>
+            <span className={cn('text-lg font-semibold tabular-nums', outstanding > 0 ? 'text-amber-700' : 'text-foreground')}>{totalFormatted(outstanding)}</span>
+          </div>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Received</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{received} of {ordered}</span>
+            <span className="text-xs text-muted-foreground">{order.receivedAt ? `Done ${day(order.receivedAt)}` : 'units'}</span>
+          </div>
+          <div className="flex flex-col pl-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Created</span>
+            <span className="text-lg font-semibold text-foreground">{day(order.createdAt)}</span>
+            <span className="text-xs text-muted-foreground">by {order.createdByName}</span>
+          </div>
+        </div>
 
-          {/* Payment */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <DollarSignIcon className="h-4 w-4 text-muted-foreground" />
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment</h4>
-              </div>
-              {order.paymentStatus && (order.paymentStatus === 'UNPAID' || order.paymentStatus === 'PARTIALLY_PAID') && (
-                <Button variant="default" size="sm" className="h-7 text-xs gap-1" onClick={openPaymentDialog}>
-                  <DollarSignIcon className="h-3 w-3" /> Record Payment
-                </Button>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-              <div>
-                <span className="text-muted-foreground">Status:</span>
-                <span className="ml-1">
-                  {order.paymentStatus ? (
-                    <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]} className="text-xs px-2 py-0.5">
-                      {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus.charAt(0) + order.paymentStatus.slice(1).toLowerCase()}
-                    </Badge>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Method:</span>
-                <span className="font-medium ml-1">
-                  {order.paymentMethod
-                    ? order.paymentMethod === 'BANK_TRANSFER' ? 'Bank Transfer'
-                      : order.paymentMethod === 'CARD_PAYMENT' ? 'Card Payment'
-                      : order.paymentMethod.charAt(0) + order.paymentMethod.slice(1).toLowerCase()
-                    : '—'}
-                </span>
-              </div>
-              <div><span className="text-muted-foreground">Paid Amount:</span> <span className="font-medium ml-1">{totalFormatted(order.paidAmount)}</span></div>
-              <div><span className="text-muted-foreground">Outstanding:</span> <span className={`font-medium ml-1 ${(order.outstandingBalance ?? 0) > 0 ? 'text-destructive' : ''}`}>{totalFormatted(order.outstandingBalance)}</span></div>
-              {order.paidAt && (
-                <div className="col-span-2"><span className="text-muted-foreground">Paid at:</span> <span className="font-medium ml-1">{new Date(order.paidAt).toLocaleString()}</span></div>
-              )}
-            </div>
-          </section>
-
+        <div className="grid grid-cols-12 gap-5 items-start">
           {/* Items */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Items</h4>
-            <div className="border border-border/50 rounded-lg overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border/50 bg-muted/30 text-xs text-muted-foreground">
-                    <th className="text-left px-3 py-2 font-medium">Product</th>
-                    <th className="text-right px-3 py-2 font-medium w-14">Qty</th>
-                    <th className="text-right px-3 py-2 font-medium w-14">Received</th>
-                    <th className="text-right px-3 py-2 font-medium w-12">Rtn</th>
-                    <th className="text-right px-3 py-2 font-medium w-28">Unit Cost</th>
-                    <th className="text-right px-3 py-2 font-medium w-28">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.items.map(item => (
-                    <tr key={item.id} className="border-b border-border/50 last:border-0">
-                      <td className="px-3 py-2">
-                        <span className="font-medium">{item.productName}</span>
-                        <span className="text-muted-foreground ml-1">({item.productItemCode})</span>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{item.quantity}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                        {item.receivedQuantity != null ? item.receivedQuantity : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                        {item.returnedQuantity != null ? item.returnedQuantity : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{totalFormatted(item.unitPrice)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums font-medium">{totalFormatted(item.subtotal)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-border/50 bg-muted/20">
-                    <td colSpan={5} className="px-3 py-2 text-right font-medium text-sm">Total</td>
-                    <td className="px-3 py-2 text-right tabular-nums font-bold">{totalFormatted(order.totalAmount)}</td>
-                  </tr>
-                </tfoot>
-              </table>
+          <div className="col-span-8 bg-card border border-border rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <BoxIcon size={14} className="text-muted-foreground" /> Items <span className="text-xs font-normal text-muted-foreground">· {order.items.length}</span>
+              </h3>
             </div>
-          </section>
-
-          {/* Attachments */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Attachments</h4>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs gap-1 relative"
-                disabled={uploadingFile}
-              >
-                <input
-                  type="file"
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                  onChange={handleUploadAttachment}
-                  disabled={uploadingFile}
-                />
-                {uploadingFile ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <UploadIcon className="h-3 w-3" />
-                )}
-                Upload
-              </Button>
-            </div>
-            {order.attachments.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No attachments</p>
-            ) : (
-              <div className="space-y-1">
-                {order.attachments.map(att => (
-                  <div key={att.id} className="flex items-center justify-between bg-muted/30 rounded-lg px-3 py-2">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <a
-                        href={att.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-foreground hover:text-primary truncate flex items-center gap-1.5"
-                      >
-                        <span className="truncate">{att.fileName}</span>
-                        <ExternalLinkIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
-                      </a>
-                      {att.fileSize != null && (
-                        <span className="text-xs text-muted-foreground shrink-0">
-                          ({(att.fileSize / 1024).toFixed(1)} KB)
-                        </span>
-                      )}
-                      <span className="text-xs text-muted-foreground shrink-0">
-                        by {att.uploadedByName}
-                      </span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="size-6 rounded-lg text-muted-foreground hover:text-destructive shrink-0 ml-2"
-                      onClick={() => handleDeleteAttachment(att.id)}
-                      disabled={deletingAttachment === att.id}
-                    >
-                      {deletingAttachment === att.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Trash2Icon className="h-3 w-3" />
-                      )}
-                    </Button>
-                  </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="text-left px-4 py-2 font-medium">Product</th>
+                  <th className="text-right px-3 py-2 font-medium">Ordered</th>
+                  <th className="text-right px-3 py-2 font-medium">Received</th>
+                  <th className="text-right px-3 py-2 font-medium">Returned</th>
+                  <th className="text-right px-3 py-2 font-medium">Unit cost</th>
+                  <th className="text-right px-4 py-2 font-medium">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {order.items.map(item => (
+                  <tr key={item.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-2.5">
+                      <span className="font-medium">{item.productName}</span>
+                      <span className="block text-xs text-muted-foreground">{item.productItemCode}</span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{item.quantity}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{item.receivedQuantity ?? '—'}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{item.returnedQuantity || '—'}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{totalFormatted(item.unitPrice)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums font-medium whitespace-nowrap">{totalFormatted(item.subtotal)}</td>
+                  </tr>
                 ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-border">
+                  <td colSpan={5} className="px-3 py-2.5 text-right text-sm font-medium">Total</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{totalFormatted(order.totalAmount)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div className="col-span-4 flex flex-col gap-5">
+            {/* Payment */}
+            <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <DollarSignIcon size={14} className="text-muted-foreground" /> Payment
+                </h3>
+                {canPay && (
+                  <Button size="sm" className="h-7 text-xs gap-1" onClick={openPaymentDialog}>Record payment</Button>
+                )}
               </div>
-            )}
-          </section>
+              <dl className="p-4 grid grid-cols-2 gap-x-4 gap-y-4">
+                <div>
+                  <dt className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Status</dt>
+                  <dd>{order.paymentStatus ? <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]}>{PAYMENT_LABELS[order.paymentStatus]}</Badge> : <span className="text-sm text-muted-foreground">—</span>}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Method</dt>
+                  <dd className="text-sm text-foreground">{methodLabel ?? <span className="text-muted-foreground">—</span>}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last paid</dt>
+                  <dd className="text-sm text-foreground">{order.paidAt ? day(order.paidAt) : <span className="text-muted-foreground">—</span>}</dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Notes */}
+            <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <h3 className="text-sm font-semibold text-foreground">Notes</h3>
+              </div>
+              <p className="p-4 text-sm text-foreground whitespace-pre-line">{order.notes?.trim() || <span className="text-muted-foreground">—</span>}</p>
+            </div>
+
+            {/* Attachments */}
+            <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-foreground">Attachments <span className="text-xs font-normal text-muted-foreground">· {order.attachments.length}</span></h3>
+                <Button variant="outline" size="sm" className="h-7 text-xs gap-1 relative" disabled={uploadingFile}>
+                  <input type="file" className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Upload attachment" onChange={handleUploadAttachment} disabled={uploadingFile} />
+                  {uploadingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadIcon size={14} />}
+                  Upload
+                </Button>
+              </div>
+              {order.attachments.length === 0 ? (
+                <p className="p-4 text-sm text-muted-foreground">No attachments.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {order.attachments.map(att => (
+                    <li key={att.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
+                      <div className="min-w-0">
+                        <a href={att.fileUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-foreground hover:text-primary flex items-center gap-1.5 min-w-0">
+                          <span className="truncate">{att.fileName}</span>
+                          <ExternalLinkIcon size={14} className="shrink-0 text-muted-foreground" />
+                        </a>
+                        <span className="text-xs text-muted-foreground">
+                          {att.fileSize != null ? `${(att.fileSize / 1024).toFixed(1)} KB · ` : ''}by {att.uploadedByName}
+                        </span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive shrink-0" aria-label={`Delete ${att.fileName}`}
+                        onClick={() => handleDeleteAttachment(att.id)} disabled={deletingAttachment === att.id}>
+                        {deletingAttachment === att.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2Icon size={14} />}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
         </div>
       </div>
+
+      <Dialog open={!!confirmTransition} onOpenChange={o => { if (!o) setConfirmTransition(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Cancel this purchase order?</DialogTitle>
+            <DialogDescription>{`${order.poNumber} for ${order.supplierName} is cancelled and can't be received.`}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmTransition(null)}>Keep it</Button>
+            <Button variant="destructive" onClick={() => { const st = confirmTransition; setConfirmTransition(null); if (st) handleTransition(st) }}>
+              Cancel order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Close Short Dialog */}
       <Dialog open={closeShortOpen} onOpenChange={setCloseShortOpen}>

@@ -1,29 +1,49 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Banknote, Pencil, FileText, UserCheck, UserX, KeyRound, Award } from 'lucide-react'
-import { ChevronRightIcon, ExternalLinkIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
+import { Banknote, ExternalLink, Pencil, FileText, UserCheck, UserX, KeyRound } from 'lucide-react'
+import { ChevronRightIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Separator } from '@/components/ui/separator'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { agentService, type AgentResponse } from '../services'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 
-function buildTabs() {
-  return [
-    { key: 'basic', label: 'Metadata', icon: FileText },
-    { key: 'commission', label: 'Commission', icon: Award },
-  ]
+const money = (n: number | null | undefined) => `LKR ${(n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const day = (s: string | null | undefined) => s ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)) : '—'
+
+/** One labelled value in a details card. */
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{label}</dt>
+      <dd className="text-sm text-foreground">{children || <span className="text-muted-foreground">—</span>}</dd>
+    </div>
+  )
 }
+
+/** A details card with the standard header row. */
+function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ size?: number; className?: string }>; title: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="px-4 py-3 border-b border-border">
+        <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Icon size={14} className="text-muted-foreground" /> {title}</h3>
+      </div>
+      <dl className="p-4 grid grid-cols-2 gap-x-6 gap-y-4">{children}</dl>
+    </div>
+  )
+}
+
+const DocLink = ({ url }: { url?: string }) => url
+  ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline underline-offset-2"><ExternalLink size={14} /> View document</a>
+  : null
 
 export default function AgentDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [agent, setAgent] = useState<AgentResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('basic')
   const [showCommissionDialog, setShowCommissionDialog] = useState(false)
   const [agentConfirm, setAgentConfirm] = useState<{ action: 'reset-password' | 'activate' | 'deactivate'; agent: AgentResponse } | null>(null)
 
@@ -59,219 +79,121 @@ export default function AgentDetailPage() {
     }
   }
 
-  const tabs = buildTabs()
 
   if (loading) {
     return (
       <div className="h-full flex flex-col">
-        <div className="flex items-center gap-3 mb-6 shrink-0">
-          <Skeleton className="size-8 rounded-lg" />
-          <div><Skeleton className="h-6 w-48" /><Skeleton className="h-3 w-24 mt-1" /></div>
+        <div className="flex items-center gap-2 pb-2 shrink-0">
+          <Skeleton className="size-9 rounded-lg" />
+          <Skeleton className="h-5 w-40" />
         </div>
-        <div className="flex-1 space-y-4"><Skeleton className="h-32 w-full rounded-lg" /><Skeleton className="h-48 w-full rounded-lg" /></div>
+        <div className="flex-1 space-y-3"><Skeleton className="h-20 w-full rounded-xl" /><Skeleton className="h-48 w-full rounded-xl" /></div>
       </div>
     )
   }
 
   if (!agent) return null
 
+  const rate = agent.effectiveCommissionRate ?? agent.commissionRate
+
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Top bar */}
-      <div className="flex items-center justify-between shrink-0 mb-2">
-        <div className="flex items-center gap-1.5 text-sm">
-          <button onClick={() => navigate('/agents')} className="text-muted-foreground hover:text-foreground transition-colors">
-            <ChevronRightIcon size={14} className="rotate-180" />
+      <div className="flex items-center justify-between shrink-0 mb-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <button onClick={() => navigate('/agents')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to agents">
+            <ChevronRightIcon size={16} className="rotate-180" />
           </button>
-          <span className="text-foreground">{agent.fullName}</span>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{agent.fullName}</h1>
+              <Badge variant={agent.isActive ? 'success' : 'error'}>{agent.isActive ? 'Active' : 'Suspended'}</Badge>
+            </div>
+            <p className="text-xs font-medium cursor-pointer hover:text-foreground transition-colors" onClick={() => { navigator.clipboard.writeText(agent.agentCode); toast.success('Agent code copied') }}>
+              <span className="text-muted-foreground">Agent Code: </span><span className="text-foreground">{agent.agentCode}</span>
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" className="h-8 gap-1 rounded-md" onClick={() => navigate(`/agents/${agent.id}/edit`)}>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/agents/${agent.id}/edit`)}>
             <Pencil size={14} /> Edit
           </Button>
           <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setShowCommissionDialog(true)}>
-            <Banknote size={15} /> Commission
+            <Banknote size={14} /> Commission rate
           </Button>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setAgentConfirm({ action: 'reset-password', agent })}>
+            <KeyRound size={14} /> Reset password
+          </Button>
+          {agent.isActive ? (
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md text-destructive hover:text-destructive" onClick={() => setAgentConfirm({ action: 'deactivate', agent })}>
+              <UserX size={14} /> Deactivate
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setAgentConfirm({ action: 'activate', agent })}>
+              <UserCheck size={14} /> Activate
+            </Button>
+          )}
         </div>
       </div>
 
-      <hr className="border-border mb-4" />
-
-      {/* Record header */}
-      <div className="flex items-start justify-between shrink-0 mb-4 py-3">
-        <div className="flex items-start gap-5">
-          <div className="flex size-20 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-deep text-white shadow-sm overflow-hidden shrink-0">
-            <span className="text-lg font-bold">{agent.firstName[0]}{agent.lastName[0]}</span>
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pb-6">
+        {/* Summary strip */}
+        <div className="grid grid-cols-5 gap-3 bg-card border border-border rounded-xl p-4" data-testid="agent-summary">
+          <div className="flex flex-col border-r border-border pr-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Commission rate</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{rate}%</span>
+            <span className="text-xs text-muted-foreground">{agent.commissionType === 'PERFORMANCE' ? 'Performance tiers' : 'Default rate'}</span>
           </div>
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight">{agent.fullName}</h1>
-            <p className="text-xs text-muted-foreground font-medium">{agent.agentCode}</p>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Total sales</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{money(agent.totalSales)}</span>
+          </div>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Commission earned</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{money(agent.totalCommission)}</span>
+            <Link to={`/commissions/${agent.id}`} className="text-xs text-primary hover:underline underline-offset-2">See commissions</Link>
+          </div>
+          <div className="flex flex-col border-r border-border px-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">District</span>
+            <span className="text-lg font-semibold text-foreground">{agent.district || '—'}</span>
+            {agent.locationName && <span className="text-xs text-muted-foreground">Ships from {agent.locationName}</span>}
+          </div>
+          <div className="flex flex-col pl-2">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Joined</span>
+            <span className="text-lg font-semibold text-foreground">{day(agent.createdAt)}</span>
           </div>
         </div>
-        <Badge variant="outline" className={`text-xs px-2 py-0.5 font-medium ${agent.isActive ? 'border-emerald-500/30 text-emerald-600' : 'border-destructive/30 text-destructive'}`}>
-          {agent.isActive ? 'Active' : 'Suspended'}
-        </Badge>
-      </div>
 
-      {/* Tabs */}
-      <div className="flex shrink-0 border-t border-b border-border/50 mb-4 bg-card">
-        {tabs.map(tab => {
-          const isActive = activeTab === tab.key
-          const Icon = tab.icon
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`flex-1 flex items-center justify-center py-2 rounded-lg transition-colors ${
-                isActive
-                  ? 'text-brand-green-deep bg-brand-green/10'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              }`}
-            >
-              {Icon ? <Icon size={22} /> : <span className="text-sm font-medium">{tab.label}</span>}
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Scrollable body */}
-      <div className="flex-1 min-h-0 flex flex-col">
-        {/* Basic Information */}
-        {activeTab === 'basic' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            {/* Personal Information */}
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <UserIcon className="h-3 w-3" /> Personal Information
-              </dt>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Email</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.email}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">First Name</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.firstName}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Last Name</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.lastName}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Phone</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.phoneNumber || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Status</dt>
-              <dd>
-                <Badge variant="outline" className={`text-xs px-2 py-0.5 font-semibold ${agent.isActive ? 'border-emerald-500/30 text-emerald-600' : 'border-destructive/30 text-destructive'}`}>
-                  {agent.isActive ? 'Active' : 'Suspended'}
-                </Badge>
-              </dd>
-            </dl>
-
-            <hr className="border-border mx-5" />
-
-            {/* Address */}
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <MapPinIcon className="h-3 w-3" /> Address
-              </dt>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Address Line 1</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.addressLine1 || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Address Line 2</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.addressLine2 || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">City</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.city || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">District</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.district}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Postal Code</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.postalCode || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Country</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.country || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-            </dl>
-
-            <hr className="border-border mx-5" />
-
-            {/* Identity */}
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <FileText className="h-3 w-3" /> Identity
-              </dt>
-              <dt className="text-sm font-medium text-muted-foreground self-center">NIC Number</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.nicNumber || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">NIC Document</dt>
-              <dd className="text-sm text-foreground font-medium">
-                {agent.nicDocumentUrl ? (
-                  <a href={agent.nicDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline text-sm">
-                    <ExternalLinkIcon className="h-3.5 w-3.5" /> View Document
-                  </a>
-                ) : <span className="text-muted-foreground/40 font-normal">—</span>}
-              </dd>
-            </dl>
-
-            <hr className="border-border mx-5" />
-
-            {/* Bank Details */}
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-              <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-                <CreditCardIcon className="h-3 w-3" /> Bank Details
-              </dt>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Bank Name</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.bankName || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Branch</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.bankBranch || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Account Number</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.bankAccountNumber || <span className="text-muted-foreground/40 font-normal">—</span>}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Passbook</dt>
-              <dd className="text-sm text-foreground font-medium">
-                {agent.bankPassbookDocumentUrl ? (
-                  <a href={agent.bankPassbookDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-green hover:underline text-sm">
-                    <ExternalLinkIcon className="h-3.5 w-3.5" /> View Document
-                  </a>
-                ) : <span className="text-muted-foreground/40 font-normal">—</span>}
-              </dd>
-            </dl>
+        <div className="grid grid-cols-12 gap-5 items-start">
+          <div className="col-span-7 flex flex-col gap-5">
+            <Section icon={UserIcon} title="Contact">
+              <Field label="First name">{agent.firstName}</Field>
+              <Field label="Last name">{agent.lastName}</Field>
+              <Field label="Email">{agent.email}</Field>
+              <Field label="Phone">{agent.phoneNumber}</Field>
+            </Section>
+            <Section icon={MapPinIcon} title="Address">
+              <Field label="Address line 1">{agent.addressLine1}</Field>
+              <Field label="Address line 2">{agent.addressLine2}</Field>
+              <Field label="City">{agent.city}</Field>
+              <Field label="District">{agent.district}</Field>
+              <Field label="Postal code">{agent.postalCode}</Field>
+              <Field label="Country">{agent.country}</Field>
+            </Section>
           </div>
-        )}
-
-        {/* Commission */}
-        {activeTab === 'commission' && (
-          <div className="flex-1 overflow-y-auto pb-4">
-            <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-              <dt className="text-sm font-medium text-muted-foreground self-center">Commission Type</dt>
-              <dd className="text-sm text-foreground font-medium">{agent.commissionType}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Commission Rate</dt>
-              <dd className="text-sm text-foreground font-medium">{(agent.effectiveCommissionRate ?? agent.commissionRate)}%</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Total Earned</dt>
-              <dd className="text-sm text-foreground font-medium">LKR {agent.totalCommission?.toLocaleString() || '0'}</dd>
-              <dt className="text-sm font-medium text-muted-foreground self-center">Total Sales</dt>
-              <dd className="text-sm text-foreground font-medium">LKR {agent.totalSales?.toLocaleString() || '0'}</dd>
-            </dl>
+          <div className="col-span-5 flex flex-col gap-5">
+            <Section icon={FileText} title="Identity">
+              <Field label="NIC number">{agent.nicNumber}</Field>
+              <Field label="NIC document"><DocLink url={agent.nicDocumentUrl} /></Field>
+            </Section>
+            <Section icon={CreditCardIcon} title="Bank details">
+              <Field label="Bank">{agent.bankName}</Field>
+              <Field label="Branch">{agent.bankBranch}</Field>
+              <Field label="Account number">{agent.bankAccountNumber}</Field>
+              <Field label="Passbook"><DocLink url={agent.bankPassbookDocumentUrl} /></Field>
+            </Section>
           </div>
-        )}
-      </div>
-
-      {/* Action buttons */}
-      <div className="shrink-0 border-t border-border bg-muted/30 py-3 px-5 flex items-center gap-2">
-        <span className="text-xs font-medium text-muted-foreground mr-auto">Danger Zone</span>
-        <Button
-          size="sm"
-          variant="outline"
-          className="text-amber-600 border-amber-600/30 hover:bg-amber-500/10"
-          onClick={() => setAgentConfirm({ action: 'reset-password', agent })}
-        >
-          <KeyRound className="h-3.5 w-3.5" /> Reset Password
-        </Button>
-        {agent.isActive ? (
-          <Button
-            size="sm"
-            variant="outline"
-            className="text-destructive border-destructive/30 hover:bg-destructive/10"
-            onClick={() => setAgentConfirm({ action: 'deactivate', agent })}
-          >
-            <UserX className="h-3.5 w-3.5" /> Deactivate
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            className="text-emerald-600 border-emerald-600/30 hover:bg-emerald-500/10"
-            onClick={() => setAgentConfirm({ action: 'activate', agent })}
-          >
-            <UserCheck className="h-3.5 w-3.5" /> Activate
-          </Button>
-        )}
+        </div>
       </div>
 
       {/* Commission Dialog */}
@@ -291,17 +213,17 @@ export default function AgentDetailPage() {
             <AlertDialogHeader>
               <AlertDialogTitle>
                 {agentConfirm.action === 'reset-password'
-                  ? 'Reset Password'
+                  ? 'Reset password?'
                   : agentConfirm.action === 'deactivate'
-                    ? 'Deactivate Agent'
-                    : 'Activate Agent'}
+                    ? 'Deactivate this agent?'
+                    : 'Activate this agent?'}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {agentConfirm.action === 'reset-password'
                   ? `New password will be sent to ${agentConfirm.agent.agentCode}'s email.`
                   : agentConfirm.action === 'deactivate'
-                    ? `Deactivate ${agentConfirm.agent.agentCode}?`
-                    : `Activate ${agentConfirm.agent.agentCode}?`}
+                    ? `${agentConfirm.agent.agentCode} won't be able to sign in or place orders until reactivated.`
+                    : `${agentConfirm.agent.agentCode} can sign in and place orders again.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

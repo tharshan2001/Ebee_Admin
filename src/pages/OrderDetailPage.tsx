@@ -41,6 +41,16 @@ function buildTabs() {
   ]
 }
 
+const PAYMENT_LABELS: Record<string, string> = {
+  UNPAID: 'Unpaid', PARTIALLY_PAID: 'Part paid', PAID: 'Paid', REFUNDED: 'Refunded',
+}
+const PAYMENT_STYLES: Record<string, string> = {
+  UNPAID: 'border-red-500/30 text-red-700',
+  PARTIALLY_PAID: 'border-amber-500/30 text-amber-700',
+  PAID: 'border-emerald-500/30 text-emerald-700',
+  REFUNDED: 'border-border text-muted-foreground',
+}
+
 const FULFILLMENT_STYLES: Record<OrderStatus, { label: string; color: string }> = {
   PENDING:      { label: 'Pending', color: 'border-amber-500/30 text-amber-600' },
   CONFIRMED:    { label: 'Confirmed', color: 'border-teal-500/30 text-teal-600' },
@@ -327,8 +337,19 @@ export default function OrderDetailPage() {
                 {order.customerPhone || orderCustomer?.phoneNumber}
               </p>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Placed {new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(order.createdAt))}
+            </p>
+            {/* Money at a glance: what's owed on this order, without opening the Payments tab. */}
+            <p className="flex items-center gap-2 pt-1 text-xs" data-testid="order-payment-summary">
+              <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 font-medium', PAYMENT_STYLES[order.paymentStatus] ?? 'border-border text-muted-foreground')}>
+                {PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}
+              </span>
+              {order.outstandingBalance > 0 && order.status !== 'CANCELLED' && order.status !== 'RETURNED' ? (
+                <span className="font-medium text-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })} owing</span>
+              ) : order.paidAmount > 0 ? (
+                <span className="text-muted-foreground tabular-nums">LKR {order.paidAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} paid</span>
+              ) : null}
             </p>
           </div>
         </div>
@@ -339,6 +360,18 @@ export default function OrderDetailPage() {
           <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-md" onClick={handleDownloadInvoice}>
             <DownloadIcon size={14} /> Export
           </Button>
+          {canRecordPayment && (
+            // One primary action per page: payment is primary only when there's no fulfilment step left.
+            <Button
+              size="sm"
+              variant={primaryAction ? 'outline' : 'default'}
+              className="h-8 gap-1 rounded-md"
+              onClick={() => setRecordPaymentOpen(true)}
+              data-testid="header-record-payment"
+            >
+              Record payment
+            </Button>
+          )}
           {primaryAction && (
             <Button
               size="sm"

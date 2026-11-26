@@ -37,6 +37,9 @@ export interface AgentUpdateRequest {
 
 export interface AgentResponse {
   id: string;
+  /** Home location: the agent's orders ship from here (null = default location). */
+  locationId?: string | null;
+  locationName?: string | null;
   userId: string;
   email: string;
   firstName: string;

@@ -1,23 +1,19 @@
-import { BalanceMismatchBanner } from '@/components/finance/BalanceCheck'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'motion/react'
-import { Receipt, ArrowUpRight, Loader2, History } from 'lucide-react'
-import { SearchIcon, WalletIcon, CreditCardIcon, XIcon } from '@animateicons/react/lucide'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
+import { Loader2 } from 'lucide-react'
+import { SearchIcon, WalletIcon } from '@animateicons/react/lucide'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { toast } from '@/lib/toast'
-import type { AxiosError } from 'axios'
-import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse, type OutstandingAdjustmentResponse } from '../services/customerService'
+import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services/customerService'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import { useCustomerDuesFeed, type CustomerDuesChangedEvent } from '../hooks/useCustomerDuesFeed'
@@ -29,15 +25,7 @@ const pageTransition = {
   animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
 }
 
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-}
 
-const staggerItem = {
-  hidden: { opacity: 0, y: 8 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
-}
 
 export default function CustomerDues() {
   const [customers, setCustomers] = useState<CustomerResponse[]>([])
@@ -296,21 +284,24 @@ export default function CustomerDues() {
 
   return (
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
-      <BalanceMismatchBanner />
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Outstanding" value={formatCurrency(totalOutstanding)} />
-         </motion.div>
-         <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={CreditCardIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Customers with Dues" value={String(customers.length)} />
-         </motion.div>
-         <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={Receipt} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Average Due" value={formatCurrency(avgDue)} />
-         </motion.div>
-         <motion.div variants={staggerItem}>
-           <MetricCard icon={() => <KpiSquircleIcon icon={CreditCardIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Advance" value={formatCurrency(totalAdvance)} />
-         </motion.div>
-      </motion.div>
+      <div className="grid grid-cols-4 gap-3 bg-card border border-border rounded-xl p-4">
+        <div className="flex flex-col border-r border-border pr-2">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Owed to us</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(totalOutstanding)}</span>
+        </div>
+        <div className="flex flex-col border-r border-border pr-2 pl-2">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Customers with dues</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{customers.length}</span>
+        </div>
+        <div className="flex flex-col border-r border-border pr-2 pl-2">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Average owed</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(avgDue)}</span>
+        </div>
+        <div className="flex flex-col pl-2">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Advances held</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(totalAdvance)}</span>
+        </div>
+      </div>
 
       <Card>
         <CardContent className="p-4 sm:p-6 space-y-4">

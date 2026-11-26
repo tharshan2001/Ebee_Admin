@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react'
-import { BalanceMismatchBanner } from '@/components/finance/BalanceCheck'
 import { toast } from '@/lib/toast'
-import { Clock, RefreshCw, AlertTriangle, ChevronDown, ChevronRight, Phone, Mail } from 'lucide-react'
+import { RefreshCw, AlertTriangle, ChevronDown, ChevronRight, Phone } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableCell, TableHead, TableHeader, TableRow, TableBody } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { accountingService, type AgingReportResponse, type AgingBucket } from '../services'
+import { accountingService, type AgingReportResponse } from '../services'
 
 const formatCurrency = (n: number) =>
   `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -84,85 +83,27 @@ export default function AgingReport() {
 
   return (
     <div className="space-y-6">
-      <BalanceMismatchBanner />
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <Clock className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold font-display">AR Aging Report</h2>
-            <p className="text-sm text-muted-foreground">
-              Accounts receivable aging by customer
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => fetchAgingReport(true)}
-          disabled={refreshing}
-        >
-          <RefreshCw className={cn('h-4 w-4 mr-2', refreshing && 'animate-spin')} />
-          Refresh
-        </Button>
-      </div>
-
-      {/* Summary Cards */}
       {report && (
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-          <Card className="lg:col-span-2">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Total Outstanding</p>
-              <p className="text-2xl font-bold tabular-nums">
-                {formatCurrency(report.summary.totalOutstanding)}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {report.summary.totalCustomers} customers
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">{BUCKET_LABELS.current}</p>
-              <p className="text-lg font-bold tabular-nums text-brand-green-deep">
-                {formatCurrency(report.summary.current)}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">{BUCKET_LABELS.days30}</p>
-              <p className="text-lg font-bold tabular-nums">
-                {formatCurrency(report.summary.days30)}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">{BUCKET_LABELS.days60}</p>
-              <p className="text-lg font-bold tabular-nums text-amber-500">
-                {formatCurrency(report.summary.days60)}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">{BUCKET_LABELS.days90}</p>
-              <p className="text-lg font-bold tabular-nums text-amber-600">
-                {formatCurrency(report.summary.days90)}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">{BUCKET_LABELS.days90Plus}</p>
-              <p className="text-lg font-bold tabular-nums text-destructive">
-                {formatCurrency(report.summary.days90Plus)}
-              </p>
-            </CardContent>
-          </Card>
+        <div className="flex items-stretch gap-3">
+          <div className="grid grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4 flex-1">
+            <div className="flex flex-col border-r border-border pr-2">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Owed in total</span>
+              <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(report.summary.totalOutstanding)}</span>
+              <span className="text-xs text-muted-foreground">{report.summary.totalCustomers} customers</span>
+            </div>
+            {([
+              ['current', 'text-foreground'], ['days30', 'text-foreground'], ['days60', 'text-amber-600'],
+              ['days90', 'text-amber-700'], ['days90Plus', 'text-destructive'],
+            ] as const).map(([k, color], i) => (
+              <div key={k} className={cn('flex flex-col pl-2', i < 4 && 'border-r border-border pr-2')}>
+                <span className="text-xs text-muted-foreground uppercase tracking-wider">{BUCKET_LABELS[k]}</span>
+                <span className={cn('text-lg font-semibold tabular-nums', report.summary[k] > 0 ? color : 'text-muted-foreground')}>{formatCurrency(report.summary[k])}</span>
+              </div>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 self-start" onClick={() => fetchAgingReport(true)} disabled={refreshing}>
+            <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
+          </Button>
         </div>
       )}
 

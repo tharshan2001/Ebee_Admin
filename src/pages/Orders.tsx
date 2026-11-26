@@ -12,10 +12,6 @@ import { DiscountDetails } from '../components/DiscountDetails';
 import OrderForm from '@/components/order/OrderForm';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { MetricCard } from '@/components/ui/metric-card';
-import { HeroStatsBanner } from '@/components/ui/hero-stats-banner';
-import { DeliveryTruckIllustration } from '@/components/illustrations/delivery-truck';
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -26,11 +22,10 @@ import { Label } from '@/components/ui/label';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { ClipboardList, ClipboardCheck, ClipboardX, Clock, Truck, Filter, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react'
+import { Clock, Truck, Filter, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react'
 import { PlusIcon, SearchIcon, ExternalLinkIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, ShoppingCartIcon, TriangleAlertIcon, PlayIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils';
-import { motion, useReducedMotion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
+import { useReducedMotion } from 'motion/react'
 import { useAuthStore } from '@/stores/authStore'
 import { useTourStep } from '@/hooks/useTourStep'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
@@ -686,12 +681,14 @@ export default function Orders() {
     return pages
   }
 
-  const orderStats = [
-    { label: 'Total', count: aggregateStats?.totalOrders ?? totalElements, icon: () => <KpiSquircleIcon icon={ClipboardList} gradient="from-blue-400 to-blue-600" size="sm" /> },
-    { label: 'Pending', count: aggregateStats?.pendingCount ?? orders.filter(o => o.status === 'PENDING').length, icon: () => <KpiSquircleIcon icon={Clock} gradient="from-yellow-400 to-amber-500" size="sm" /> },
-    { label: 'Delivered', count: aggregateStats?.deliveredCount ?? orders.filter(o => o.status === 'DELIVERED').length, icon: () => <KpiSquircleIcon icon={ClipboardCheck} gradient="from-emerald-400 to-emerald-600" size="sm" /> },
-    { label: 'Cancelled', count: (aggregateStats ? aggregateStats.cancelledCount + aggregateStats.returnedCount : orders.filter(o => o.status === 'CANCELLED' || o.status === 'RETURNED').length), icon: () => <KpiSquircleIcon icon={ClipboardX} gradient="from-red-400 to-red-600" size="sm" /> },
+  // Each count matches what its tab shows when clicked.
+  const statusTabs = [
+    { label: 'All', value: '', count: aggregateStats?.totalOrders ?? totalElements },
+    { label: 'Pending', value: 'PENDING', count: aggregateStats?.pendingCount ?? orders.filter(o => o.status === 'PENDING').length },
+    { label: 'Delivered', value: 'DELIVERED', count: aggregateStats?.deliveredCount ?? orders.filter(o => o.status === 'DELIVERED').length },
+    { label: 'Cancelled', value: 'CANCELLED', count: aggregateStats?.cancelledCount ?? orders.filter(o => o.status === 'CANCELLED').length },
   ]
+
 
   if (loading) return (
     <div className="space-y-6">
@@ -786,16 +783,32 @@ export default function Orders() {
           </Button>
         </div>
 
-        {/* Stats Banner */}
-        <HeroStatsBanner title="" illustration={<DeliveryTruckIllustration className="h-36 w-auto" />}>
-          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4 px-6 pb-2">
-            {orderStats.map(s => (
-              <motion.div key={s.label}>
-                <MetricCard theme="light" icon={s.icon} variant="squircle" label={s.label} value={s.count} size="sm" />
-              </motion.div>
-            ))}
-          </motion.div>
-        </HeroStatsBanner>
+        {/* Status tabs: the counts double as the most-used filters (they replace the big stat cards). */}
+        <div role="group" aria-label="Filter orders by status" className="flex flex-wrap gap-1.5">
+          {statusTabs.map(t => {
+            const active = statusParam === t.value
+            return (
+              <button
+                key={t.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSearchParams(prev => {
+                  const next = new URLSearchParams(prev)
+                  if (t.value) next.set('status', t.value); else next.delete('status')
+                  next.set('page', '1')
+                  return next
+                }, { replace: true })}
+                className={cn(
+                  'inline-flex items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
+                  active ? 'border-primary/40 bg-primary/8 text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                )}
+              >
+                {t.label}
+                <span className="tabular-nums text-xs text-foreground/70">{t.count}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* Order list */}

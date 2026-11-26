@@ -10,24 +10,16 @@ interface HeroStatsBannerProps {
   className?: string
 }
 
-function HeroStatsBanner({ title, subtitle, cta, illustration, children, className }: HeroStatsBannerProps) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function HeroStatsBanner({ title, subtitle, cta, illustration: _illustration, children, className }: HeroStatsBannerProps) {
   return (
-    <div className={cn('relative rounded-[20px] border border-gray-200/90 bg-gradient-to-b from-green-100/90 via-green-50/40 to-white', className)}>
-      {illustration && (
-        <div className="absolute left-[17%] top-auto bottom-8 flex items-end pointer-events-none z-0" aria-hidden="true">
-          {illustration}
-        </div>
-      )}
-      <img src="/forklift.png" alt="" aria-hidden="true" className="absolute right-[5%] bottom-0 h-[70%] w-auto pointer-events-none z-0 blur-[1px]" />
-      <img src="/boxes.png" alt="" aria-hidden="true" className="absolute left-1/2 bottom-0 -translate-x-1/2 h-[90%] w-auto pointer-events-none z-0 blur-[1px]" />
-      <div className="absolute inset-0 bg-white/[0.08] pointer-events-none z-[1]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-green-100/30 via-transparent to-transparent pointer-events-none z-[1]" />
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/60 to-transparent backdrop-blur-[2px] pointer-events-none z-[2]" />
-
+    // Plain surface: the forklift / boxes pictures, gradient wash and blur overlays were decoration
+    // competing with the numbers. `illustration` is accepted but no longer drawn.
+    <div className={cn('relative rounded-xl border border-border bg-card', className)}>
       {/* Content */}
       <div className="relative z-10 p-3 flex flex-col gap-3">
         {/* Text + CTA */}
-        <div className="flex items-start gap-4 pl-52">
+        <div className="flex items-start gap-4">
           <div className="max-w-md">
             <h2 className="text-foreground text-xl font-semibold leading-snug">{title}</h2>
             {subtitle && (

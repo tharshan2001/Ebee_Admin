@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type CustomerPaymentResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
@@ -26,6 +27,19 @@ const DATETIME_FORMATTER = new Intl.DateTimeFormat('en-US', { day: 'numeric', mo
 const currency = (n: number) => CURRENCY_FORMATTER.format(n)
 const formatDate = (d: string | Date) => DATE_FORMATTER.format(new Date(d))
 const formatDateTime = (d: string | Date) => DATETIME_FORMATTER.format(new Date(d))
+
+/** Same status names and colours as the Orders list. */
+const ORDER_BADGE: Record<string, { label: string; variant: 'success' | 'warning' | 'error' | 'info' | 'neutral' }> = {
+  PENDING: { label: 'Pending', variant: 'warning' },
+  CONFIRMED: { label: 'Confirmed', variant: 'info' },
+  PROCESSING: { label: 'Processing', variant: 'info' },
+  SHIPPED: { label: 'Shipped', variant: 'info' },
+  DELIVERED: { label: 'Delivered', variant: 'success' },
+  CANCELLED: { label: 'Cancelled', variant: 'error' },
+  RETURNED: { label: 'Returned', variant: 'neutral' },
+  RETURN_EXCHANGE: { label: 'Return exchange', variant: 'warning' },
+  FAILED: { label: 'Failed', variant: 'error' },
+}
 
 export default function CustomerDetailPage() {
   const navigate = useNavigate()
@@ -582,7 +596,7 @@ export default function CustomerDetailPage() {
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-xs font-semibold text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
+                  <h3 className="text-sm font-semibold text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
                   <p className="text-xs text-muted-foreground">{customer.phoneNumber}</p>
                 </div>
               </div>
@@ -635,7 +649,7 @@ export default function CustomerDetailPage() {
             <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col flex-1">
               <div className="px-4 py-3 border-b border-border flex justify-between items-center shrink-0">
                 <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                  <ShoppingBag size={12} className="text-muted-foreground" />
+                  <ShoppingBag size={14} className="text-muted-foreground" />
                   Recent Orders
                 </h3>
                 <button 
@@ -669,22 +683,17 @@ export default function CustomerDetailPage() {
                     <tbody className="text-sm">
                       {orders.slice(0, 5).map(order => (
                         <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-                          <td className="px-4 py-2 font-medium text-primary cursor-pointer text-xs" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
-                          <td className="px-4 py-2 text-muted-foreground text-xs">{formatDate(order.createdAt)}</td>
+                          <td className="px-4 py-2 font-medium text-primary cursor-pointer text-xs whitespace-nowrap" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
+                          <td className="px-4 py-2 text-muted-foreground text-xs whitespace-nowrap">{formatDate(order.createdAt)}</td>
                           <td className="px-4 py-2">
-                            <span className={cn(
-                              'px-1.5 py-0.5 rounded text-xs font-medium inline-flex items-center gap-0.5',
-                              order.status === 'DELIVERED' ? 'bg-primary/10 text-primary border border-primary/20' :
-                              order.status === 'CANCELLED' ? 'bg-destructive/10 text-destructive border border-destructive/20' :
-                              'bg-muted text-muted-foreground border border-border'
-                            )}>
-                              {order.status.replace('_', ' ')}
-                            </span>
+<Badge variant={ORDER_BADGE[order.status]?.variant ?? 'neutral'} className="text-xs px-2 py-0.5 font-normal whitespace-nowrap">
+                              {ORDER_BADGE[order.status]?.label ?? order.status}
+                            </Badge>
                           </td>
-                          <td className={cn('px-4 py-2 text-right font-mono tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
+                          <td className={cn('px-4 py-2 text-right tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
                             <div>{currency(order.totalAmount)}</div>
                             {order.outstandingBalance > 0 && (
-                              <div className="text-xs text-destructive">Due: {currency(order.outstandingBalance)}</div>
+                              <div className="text-xs text-destructive whitespace-nowrap">Due: {currency(order.outstandingBalance)}</div>
                             )}
                           </td>
                           <td className="px-4 py-2 text-right">
@@ -716,14 +725,14 @@ export default function CustomerDetailPage() {
               )}
             </div>
             <div className="bg-card border border-border rounded-xl p-4">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4">
-                <PiggyBank size={12} className="text-muted-foreground" />
+              <h3 className="-mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <PiggyBank size={14} className="text-muted-foreground" />
                 Account Status
               </h3>
               <div className="mb-3">
                 <div className="flex justify-between items-end mb-1.5">
                   <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit Utilization</span>
-                  <span className="text-xs font-semibold text-foreground">{creditUsage.toFixed(1)}%</span>
+                  <span className={cn('text-xs font-semibold', creditUsage > 100 ? 'text-destructive' : 'text-foreground')}>{creditUsage.toFixed(0)}%</span>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden flex border border-border/50">
                   <div
@@ -733,7 +742,9 @@ export default function CustomerDetailPage() {
                 </div>
                 <div className="flex justify-between mt-1.5 text-xs text-muted-foreground">
                   <span>{currency(outstandingBalance)} used</span>
-                  <span>{currency(customer.creditLimit - outstandingBalance)} available</span>
+                  {outstandingBalance > customer.creditLimit
+                    ? <span className="text-destructive font-medium">{currency(outstandingBalance - customer.creditLimit)} over limit</span>
+                    : <span>{currency(customer.creditLimit - outstandingBalance)} available</span>}
                 </div>
               </div>
               <div className="pt-2 border-t border-border">
@@ -750,8 +761,8 @@ export default function CustomerDetailPage() {
           {/* Right Column - Customer Journey */}
           <div className="lg:col-span-3 self-stretch flex flex-col gap-5">
             <div className="bg-card border border-border rounded-xl p-4 flex flex-col flex-1">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-4 shrink-0">
-                <History size={12} className="text-muted-foreground" />
+              <h3 className="-mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-sm font-semibold text-foreground flex items-center gap-1.5 shrink-0">
+                <History size={14} className="text-muted-foreground" />
                 Customer Journey
               </h3>
               <div className="relative overflow-y-auto space-y-0 pr-1 max-h-[360px] scrollbar-hide">
@@ -789,7 +800,7 @@ export default function CustomerDetailPage() {
                           <p className="text-xs font-medium text-muted-foreground">{formatDateTime(entry.createdAt)}</p>
                           <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
                             <p className="text-xs text-foreground leading-relaxed">{entry.description}</p>
-                            <p className={cn('text-xs font-mono font-medium tabular-nums mt-1.5', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
+                            <p className={cn('text-xs font-medium tabular-nums mt-1.5', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
                               {entry.debit > 0 ? '-' : '+'}{currency(entry.debit > 0 ? entry.debit : entry.credit)}
                             </p>
                           </div>
@@ -806,7 +817,7 @@ export default function CustomerDetailPage() {
                           <p className="text-xs font-medium text-muted-foreground">{formatDateTime(tx.createdAt)}</p>
                           <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
                             <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
-                            <p className={cn('text-xs font-mono font-medium tabular-nums mt-1.5', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
+                            <p className={cn('text-xs font-medium tabular-nums mt-1.5', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
                               {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
                             </p>
                           </div>
@@ -821,7 +832,7 @@ export default function CustomerDetailPage() {
                           <p className="text-xs font-medium text-muted-foreground">{formatDateTime(order.createdAt)}</p>
                           <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
                             <p className="text-xs text-foreground leading-relaxed"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
-                            <p className="text-xs font-mono font-medium tabular-nums text-foreground mt-1.5">{currency(order.totalAmount)}</p>
+                            <p className="text-xs font-medium tabular-nums text-foreground mt-1.5">{currency(order.totalAmount)}</p>
                           </div>
                         </div>
                       ))}

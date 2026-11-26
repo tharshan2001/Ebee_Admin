@@ -13,9 +13,8 @@ interface HeroStatsBannerProps {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 function HeroStatsBanner({ title, subtitle, cta, illustration: _illustration, children, className }: HeroStatsBannerProps) {
   return (
-    // Plain surface: the forklift / boxes pictures, gradient wash and blur overlays were decoration
-    // competing with the numbers. `illustration` is accepted but no longer drawn.
-    <div className={cn('relative rounded-xl border border-border bg-card', className)}>
+    <div className={cn('relative rounded-xl border border-border bg-card bg-gradient-to-b from-green-100/90 via-green-50/40 to-white', className)}>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-green-100/30 via-transparent to-transparent" />
       {/* Content */}
       <div className="relative z-10 p-3 flex flex-col gap-3">
         {/* Text + CTA */}

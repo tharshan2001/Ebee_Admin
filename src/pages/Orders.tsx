@@ -105,6 +105,7 @@ export default function Orders() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
+  const [orderConfirming, setOrderConfirming] = useState(false);
   const [animatedOrderIds, setAnimatedOrderIds] = useState<Set<string>>(new Set());
   const [updatedOrderIds, setUpdatedOrderIds] = useState<Set<string>>(new Set());
   const animatedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -610,28 +611,28 @@ export default function Orders() {
   };
 
   const handleOrderConfirm = async () => {
-    if (!orderConfirm) return;
-    const prevOrders = orders;
+    if (!orderConfirm || orderConfirming) return;
+    setOrderConfirming(true);
     try {
       if (orderConfirm.action === 'status' && orderConfirm.status) {
+        await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
         setOrders(prev => prev.map(o =>
           o.id === orderConfirm.orderId ? { ...o, status: orderConfirm.status! } : o
         ));
-        setOrderConfirm(null);
-        await orderService.updateOrderStatus(orderConfirm.orderId, orderConfirm.status);
         toast.success(`Status → ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
+        await orderService.cancelOrder(orderConfirm.orderId);
         setOrders(prev => prev.map(o =>
           o.id === orderConfirm.orderId ? { ...o, status: 'CANCELLED' as OrderStatus } : o
         ));
-        setOrderConfirm(null);
-        await orderService.cancelOrder(orderConfirm.orderId);
         toast.success('Order cancelled');
       }
+      setOrderConfirm(null);
     } catch (err: unknown) {
-      setOrders(prevOrders);
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
       toast.error(message);
+    } finally {
+      setOrderConfirming(false);
     }
   };
 
@@ -892,17 +893,17 @@ export default function Orders() {
                       </span>
                     </TableCell>
                     <TableCell className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center justify-end gap-2">
                         {order.status === 'PENDING' && (
                           <>
                             <div className="flex flex-col items-center gap-0.5">
-                              <Button size="icon-sm" onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
+                              <Button size="icon-sm" aria-label={`Confirm order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
                                 <CheckIcon className="size-3.5" />
                               </Button>
                               <span className="text-xs text-muted-foreground">Confirm</span>
                             </div>
                             <div className="flex flex-col items-center gap-0.5">
-                              <Button size="icon-sm" variant="destructive" onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">
+                              <Button size="icon-sm" variant="destructive" aria-label={`Cancel order ${order.orderNumber}`} onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">
                                 <XIcon className="size-3.5" />
                               </Button>
                               <span className="text-xs text-muted-foreground">Cancel</span>
@@ -911,7 +912,7 @@ export default function Orders() {
                         )}
                         {order.status === 'CONFIRMED' && (
                           <div className="flex flex-col items-center gap-0.5">
-                            <Button size="icon-sm" variant="outline" onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
+                            <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as processing`} onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
                               <PlayIcon className="size-3.5" />
                             </Button>
                             <span className="text-xs text-muted-foreground">Process</span>
@@ -919,14 +920,14 @@ export default function Orders() {
                         )}
                         {order.status === 'PROCESSING' && (
                           <div className="flex flex-col items-center gap-0.5">
-                            <Button size="icon-sm" variant="outline" onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
+                            <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as shipped`} onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
                               <Truck className="size-3.5" />
                             </Button>
                             <span className="text-xs text-muted-foreground">Ship</span>
                           </div>
                         )}
                         <div className="flex flex-col items-center gap-0.5">
-                          <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
+                          <Button variant="ghost" size="icon-sm" aria-label={`View order ${order.orderNumber}`} onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
                             <ExternalLinkIcon className="size-3.5" />
                           </Button>
                           <span className="text-xs text-muted-foreground">View</span>
@@ -1024,7 +1025,7 @@ export default function Orders() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!orderConfirm} onOpenChange={(open) => { if (!open) setOrderConfirm(null); }}>
+      <AlertDialog open={!!orderConfirm} onOpenChange={(open) => { if (!open && !orderConfirming) setOrderConfirm(null); }}>
         {orderConfirm && (
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -1038,9 +1039,9 @@ export default function Orders() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} data-testid="order-confirm-status">
-                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
+              <AlertDialogCancel disabled={orderConfirming}>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} disabled={orderConfirming} data-testid="order-confirm-status">
+                {orderConfirming ? 'Working…' : orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

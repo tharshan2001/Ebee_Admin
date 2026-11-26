@@ -61,9 +61,11 @@ interface DeliveryCardProps {
 
 function DeliveryCard({ delivery, asHandle, isOverlay, isNew, isUpdated, onClick }: DeliveryCardProps) {
   const cardContent = (
-    <div
+    <button
+      type="button"
+      aria-label={`View delivery for ${delivery.customerName || delivery.orderNumber}`}
       className={cn(
-        "rounded-lg border border-border p-2.5 hover:border-foreground/30 transition-colors bg-card relative z-10",
+        "w-full text-left rounded-lg border border-border p-2.5 hover:border-foreground/30 transition-colors bg-card relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isNew && "animate-row-enter animate-highlight-new",
         isUpdated && "animate-highlight-update"
       )}
@@ -81,7 +83,7 @@ function DeliveryCard({ delivery, asHandle, isOverlay, isNew, isUpdated, onClick
         {delivery.district && delivery.scheduledDate && <span className="text-muted-foreground/40">·</span>}
         {delivery.scheduledDate && <span>{delivery.scheduledDate}</span>}
       </div>
-    </div>
+    </button>
   )
 
   return (
@@ -148,6 +150,7 @@ export default function Delivery() {
 
   const [deliveries, setDeliveries] = useState<DeliveryResponse[]>([])
   const [loading, setLoading] = useState(true)
+  const [kanbanMoving, setKanbanMoving] = useState(false)
   const [animatedDeliveryIds, setAnimatedDeliveryIds] = useState<Set<string>>(new Set())
   const [updatedDeliveryIds, setUpdatedDeliveryIds] = useState<Set<string>>(new Set())
   const animatedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
@@ -306,7 +309,7 @@ export default function Delivery() {
   }, [filteredDeliveries])
 
   const handleKanbanMove = useCallback(async ({ activeContainer, overContainer, activeIndex }: { activeContainer: string; overContainer: string; activeIndex: number }) => {
-    if (activeContainer === overContainer) return
+    if (kanbanMoving || activeContainer === overContainer) return
 
     const movedDelivery = kanbanValue[activeContainer]?.[activeIndex]
     if (!movedDelivery) return
@@ -318,20 +321,21 @@ export default function Delivery() {
       return
     }
 
-    // Optimistically update UI
-    setDeliveries(prev => prev.map(d =>
-      d.orderId === movedDelivery.orderId ? { ...d, status: toStatus } : d
-    ))
-
+    setKanbanMoving(true)
     try {
       await deliveryService.updateStatus(movedDelivery.orderId, toStatus)
+      setDeliveries(prev => prev.map(d =>
+        d.orderId === movedDelivery.orderId ? { ...d, status: toStatus } : d
+      ))
       toast.success(`Moved to ${STATUS_CONFIG[toStatus].label}`)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update status")
       fetchDeliveries()
+    } finally {
+      setKanbanMoving(false)
     }
-  }, [kanbanValue, fetchDeliveries])
+  }, [kanbanValue, fetchDeliveries, kanbanMoving])
 
   const openAssignDriver = () => {
     setSelectedTripId('')

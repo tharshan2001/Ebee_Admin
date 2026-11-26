@@ -1,0 +1,273 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Download, FileText } from 'lucide-react'
+import { toast } from '@/lib/toast'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { commissionService, type CommissionResponse } from '@/services/commissionService'
+import { payoutService } from '@/services/payoutService'
+import type { Payout } from '@/types'
+import { releaseDate, type Stage } from './stages'
+
+const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const day = (s?: string | null) => s ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)) : '—'
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
+/** One stage's commissions across every agent, with what can be done at that stage. */
+export function CommissionStage({ stage, onChanged }: { stage: Stage; onChanged: () => void }) {
+  const [rows, setRows] = useState<CommissionResponse[] | null>(null)
+  const [payouts, setPayouts] = useState<Payout[]>([])
+  const [selected, setSelected] = useState<string[]>([])
+  const [confirm, setConfirm] = useState<'pay' | 'statement' | null>(null)
+  const [rejecting, setRejecting] = useState<CommissionResponse | null>(null)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  // The parent keys this component by stage, so a new stage mounts fresh.
+  const fetchStage = () => Promise.all([
+    commissionService.getCommissionsByStatus(stage.status),
+    stage.status === 'PAID' ? payoutService.getAllPayouts() : Promise.resolve([] as Payout[]),
+  ])
+  const load = async () => {
+    try { const [list, p] = await fetchStage(); setRows(list); setPayouts(p); setSelected([]) }
+    catch (err) { setRows([]); toast.error(errorMessage(err, "Couldn't load commissions")) }
+  }
+  useEffect(() => {
+    let cancelled = false
+    fetchStage()
+      .then(([list, p]) => { if (!cancelled) { setRows(list); setPayouts(p) } })
+      .catch(err => { if (!cancelled) { setRows([]); toast.error(errorMessage(err, "Couldn't load commissions")) } })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const onStatement = useMemo(() => new Set(payouts.flatMap(p => p.commissionIds)), [payouts])
+  const [now] = useState(() => Date.now())
+  // Ready to pay and Paid (not yet on a statement) can be picked.
+  const pickable = (c: CommissionResponse) => stage.status === 'PROCESSING' || (stage.status === 'PAID' && !onStatement.has(c.id))
+  const picked = (rows ?? []).filter(c => selected.includes(c.id))
+  const pickedTotal = picked.reduce((s, c) => s + c.commissionAmount, 0)
+  const pickedAgents = [...new Set(picked.map(c => c.agentId))]
+  const total = (rows ?? []).reduce((s, c) => s + c.commissionAmount, 0)
+
+  const run = async (fn: () => Promise<unknown>, ok: string, fail: string) => {
+    setBusy(true)
+    try { await fn(); toast.success(ok); setConfirm(null); setRejecting(null); setReason(''); await load(); onChanged() }
+    catch (err) { toast.error(errorMessage(err, fail)) }
+    finally { setBusy(false) }
+  }
+
+  const toggle = (id: string) => setSelected(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
+  const pickableRows = (rows ?? []).filter(pickable)
+  const allPicked = pickableRows.length > 0 && pickableRows.every(c => selected.includes(c.id))
+
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid={`stage-${stage.key}`}>
+      <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-foreground">
+            {stage.label} <span className="text-xs font-normal text-muted-foreground">· {rows?.length ?? '…'} · {money(total)}</span>
+          </h3>
+          <p className="text-xs text-muted-foreground">{stage.hint}</p>
+        </div>
+        {stage.status === 'PROCESSING' && (
+          <Button size="sm" className="h-8 shrink-0" disabled={picked.length === 0} onClick={() => setConfirm('pay')} data-testid="pay-selected">
+            Pay {picked.length || ''} selected{picked.length ? ` · ${money(pickedTotal)}` : ''}
+          </Button>
+        )}
+        {stage.status === 'PAID' && (
+          <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5" disabled={picked.length === 0} onClick={() => setConfirm('statement')}>
+            <FileText className="h-3.5 w-3.5" /> Make payout statement{pickedAgents.length > 1 ? 's' : ''}
+          </Button>
+        )}
+      </div>
+
+      {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {pickableRows.length > 0 && (
+                <TableHead className="w-10">
+                  <input type="checkbox" aria-label="Select all" checked={allPicked}
+                    onChange={() => setSelected(allPicked ? [] : pickableRows.map(c => c.id))} />
+                </TableHead>
+              )}
+              <TableHead>Agent</TableHead>
+              <TableHead>Order</TableHead>
+              <TableHead className="text-right">Order amount</TableHead>
+              <TableHead className="text-right">Commission</TableHead>
+              <TableHead>{stage.status === 'CALCULATED' ? 'Counted' : stage.status === 'APPROVED' ? 'Ready to pay on' : stage.status === 'PROCESSING' ? 'Delivered' : 'Paid'}</TableHead>
+              <TableHead className="w-[1%]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(c => {
+              const release = releaseDate(c)
+              const daysLeft = release ? Math.ceil((release.getTime() - now) / 86_400_000) : null
+              return (
+                <TableRow key={c.id} data-testid="stage-row">
+                  {pickableRows.length > 0 && (
+                    <TableCell>{pickable(c) && <input type="checkbox" aria-label={`Select ${c.orderNumber}`} checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />}</TableCell>
+                  )}
+                  <TableCell className="whitespace-nowrap">
+                    <Link to={`/commissions/${c.agentId}`} className="text-sm font-medium hover:underline underline-offset-2">{c.agentCode}</Link>
+                    <span className="block text-xs text-muted-foreground">{c.agentName}</span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Link to={`/orders/${c.orderId}`} className="text-sm hover:underline underline-offset-2">{c.orderNumber}</Link>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-sm whitespace-nowrap">{money(c.orderAmount)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">
+                    {money(c.commissionAmount)} <span className="text-xs font-normal text-muted-foreground">{c.commissionRate}%</span>
+                  </TableCell>
+                  <TableCell className="text-sm whitespace-nowrap">
+                    {stage.status === 'CALCULATED' && day(c.calculatedAt ?? c.createdAt)}
+                    {stage.status === 'APPROVED' && (release ? <>{day(release.toISOString())} <span className="text-xs text-muted-foreground">{daysLeft! > 0 ? `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}` : 'tonight'}</span></> : '—')}
+                    {stage.status === 'PROCESSING' && day(c.approvedAt)}
+                    {stage.status === 'PAID' && <>{day(c.paidAt)} {onStatement.has(c.id) && <Badge variant="neutral" className="ml-1">On statement</Badge>}</>}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    {stage.status === 'APPROVED' && daysLeft !== null && daysLeft <= 0 && (
+                      <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy}
+                        onClick={() => run(() => commissionService.markAsProcessing(c.id), 'Moved to ready to pay', "Couldn't move it")}>Release now</Button>
+                    )}
+                    {(stage.status === 'CALCULATED' || stage.status === 'APPROVED') && (
+                      <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive hover:text-destructive" onClick={() => setRejecting(c)}>Reject</Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+            {rows.length === 0 && (
+              <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">Nothing at this stage.</TableCell></TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
+
+      <Dialog open={confirm === 'pay'} onOpenChange={o => { if (!o) setConfirm(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Pay {picked.length} commission{picked.length === 1 ? '' : 's'}?</DialogTitle>
+            <DialogDescription>
+              {money(pickedTotal)} to {pickedAgents.length} agent{pickedAgents.length === 1 ? '' : 's'}, recorded as money out of the commission payout account. Any amount an agent owes from returns is taken off first.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button disabled={busy} onClick={() => run(() => commissionService.payBatch({ commissionIds: selected }), `Paid ${picked.length} commission${picked.length === 1 ? '' : 's'}`, 'Payment failed')}>Pay {money(pickedTotal)}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirm === 'statement'} onOpenChange={o => { if (!o) setConfirm(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Make payout statement{pickedAgents.length > 1 ? 's' : ''}?</DialogTitle>
+            <DialogDescription>
+              One statement per agent ({pickedAgents.length}), listing every paid commission of theirs not yet on a statement. Nothing is paid again; it's the document you send the agent.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button disabled={busy} onClick={() => run(() => payoutService.createPayoutBatch(pickedAgents), 'Payout statement made: see Payouts', "Couldn't make the statement")}>Make statement</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!rejecting} onOpenChange={o => { if (!o) { setRejecting(null); setReason('') } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Reject commission on {rejecting?.orderNumber}?</DialogTitle>
+            <DialogDescription>{rejecting && `${money(rejecting.commissionAmount)} for ${rejecting.agentCode}. The agent is told why.`}</DialogDescription>
+          </DialogHeader>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1 block">Reason</Label>
+            <Input value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Order was a duplicate" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setRejecting(null); setReason('') }}>Cancel</Button>
+            <Button variant="destructive" disabled={busy || !reason.trim()}
+              onClick={() => rejecting && run(() => commissionService.rejectCommission(rejecting.id, reason.trim()), 'Commission rejected', "Couldn't reject it")}>Reject</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+/** Payout statements: paid commissions grouped per agent, with a PDF to send them. */
+export function PayoutsPanel() {
+  const [rows, setRows] = useState<Payout[] | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const load = () => payoutService.getAllPayouts()
+    .then(p => setRows([...p].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))))
+    .catch(err => { setRows([]); toast.error(errorMessage(err, "Couldn't load payouts")) })
+  useEffect(() => { load() }, [])
+
+  const markSent = async (p: Payout) => {
+    setBusy(p.id)
+    try { await payoutService.processPayout(p.id); toast.success('Marked as sent'); await load() }
+    catch (err) { toast.error(errorMessage(err, "Couldn't update the statement")) }
+    finally { setBusy(null) }
+  }
+  const pdf = async (p: Payout) => {
+    setBusy(p.id)
+    try {
+      const url = URL.createObjectURL(await payoutService.downloadPayoutPdf(p.id))
+      const a = document.createElement('a')
+      a.href = url; a.download = `payout-${p.agentName.replace(/\s+/g, '-').toLowerCase()}-${(p.createdAt ?? '').slice(0, 10)}.pdf`; a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) { toast.error(errorMessage(err, "Couldn't download the PDF")) }
+    finally { setBusy(null) }
+  }
+
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="payouts">
+      <div className="px-4 py-3 border-b border-border">
+        <h3 className="text-sm font-semibold text-foreground">Payout statements <span className="text-xs font-normal text-muted-foreground">· {rows?.length ?? '…'}</span></h3>
+        <p className="text-xs text-muted-foreground">Make them from the Paid tab. Download the PDF, send it to the agent, then mark it sent.</p>
+      </div>
+      {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Agent</TableHead>
+              <TableHead>Made</TableHead>
+              <TableHead className="text-right">Commissions</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-[1%]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(p => (
+              <TableRow key={p.id} data-testid="payout-row">
+                <TableCell className="text-sm font-medium whitespace-nowrap">{p.agentName}</TableCell>
+                <TableCell className="text-sm whitespace-nowrap">{day(p.createdAt)}</TableCell>
+                <TableCell className="text-right tabular-nums text-sm">{p.commissionIds.length}</TableCell>
+                <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">{money(p.totalAmount)}</TableCell>
+                <TableCell>
+                  {p.status === 'PROCESSED'
+                    ? <Badge variant="success">Sent {p.paidAt ? day(p.paidAt) : ''}</Badge>
+                    : <Badge variant="warning">Not sent</Badge>}
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap">
+                  <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={busy === p.id} onClick={() => pdf(p)}><Download className="h-3.5 w-3.5" /> PDF</Button>
+                  {p.status !== 'PROCESSED' && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy === p.id} onClick={() => markSent(p)}>Mark sent</Button>}
+                </TableCell>
+              </TableRow>
+            ))}
+            {rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">No payout statements yet.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      )}
+    </div>
+  )
+}

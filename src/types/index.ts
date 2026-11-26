@@ -4,9 +4,11 @@ export interface Payout {
   agentName: string;
   totalAmount: number;
   commissionIds: string[];
-  paidAt?: string;
-  pdfUrl?: string;
-  status: 'pending' | 'processed';
+  paidAt?: string | null;
+  pdfUrl?: string | null;
+  status: 'PENDING' | 'PROCESSED';
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Lead {

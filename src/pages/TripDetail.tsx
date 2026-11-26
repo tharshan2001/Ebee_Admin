@@ -1,15 +1,14 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, Receipt, StickyNote, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
-import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogHeader } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -21,7 +20,9 @@ import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/authStore'
 import type { PageResponse } from '@/lib/pageResponse'
-import screenImg from '@/assets/screen.png'
+
+const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const day = (s: string | null | undefined) => s ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)) : '—'
 
 const STATUS_CONFIG: Record<TripStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
   PLANNED: { label: 'Planning', variant: 'info' },
@@ -136,6 +137,7 @@ export default function TripDetail() {
   const [addExpenseDescription, setAddExpenseDescription] = useState('')
   const [addExpenseDate, setAddExpenseDate] = useState(new Date().toISOString().split('T')[0])
   const [addExpenseSubmitting, setAddExpenseSubmitting] = useState(false)
+  const [confirm, setConfirm] = useState<'delete' | 'cancel' | null>(null)
   const currentUser = useAuthStore(s => s.user)
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN'
 
@@ -330,258 +332,248 @@ export default function TripDetail() {
 
   if (loading || !trip) {
     return (
-      <div className="p-6 space-y-6">
-        <Skeleton className="h-12 w-48" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-64 w-full" />
+      <div className="h-full flex flex-col">
+        <div className="flex items-center gap-2 pb-2 shrink-0">
+          <Skeleton className="size-9 rounded-lg" />
+          <Skeleton className="h-5 w-40" />
+        </div>
+        <div className="flex-1 space-y-3"><Skeleton className="h-20 w-full rounded-xl" /><Skeleton className="h-64 w-full rounded-xl" /></div>
       </div>
     )
   }
 
   const collectionRate = trip.expectedAmount > 0 ? Math.round((trip.collectedAmount / trip.expectedAmount) * 100) : 0
 
-  const metrics: { label: string; value: string | number; color: string; subtitle?: string }[] = [
-    { label: 'Orders', value: trip.orderCount, color: 'text-foreground' },
-    { label: 'Expected', value: `Rs. ${trip.expectedAmount.toLocaleString()}`, color: 'text-brand-green-deep' },
-    { label: 'Collected', value: `Rs. ${trip.collectedAmount.toLocaleString()}`, color: 'text-emerald-600', subtitle: `${collectionRate}% collected` },
-    { label: 'Outstanding', value: `Rs. ${trip.outstandingAmount.toLocaleString()}`, color: 'text-amber-600' },
-    { label: 'Net Amount', value: `Rs. ${trip.netAmount.toLocaleString()}`, color: 'text-foreground' },
-    { label: 'Total Expenses', value: `Rs. ${trip.totalExpenses.toLocaleString()}`, color: 'text-red-600' },
+  const summary: { label: string; value: string; note?: string; tone?: string }[] = [
+    { label: 'Orders', value: String(trip.orderCount) },
+    { label: 'Expected', value: money(trip.expectedAmount) },
+    { label: 'Collected', value: money(trip.collectedAmount), note: trip.expectedAmount > 0 ? `${collectionRate}% of expected` : undefined },
+    { label: 'Outstanding', value: money(trip.outstandingAmount), tone: trip.outstandingAmount > 0 ? 'text-amber-700' : undefined },
+    { label: 'Expenses', value: money(trip.totalExpenses) },
+    { label: 'Net', value: money(trip.netAmount), note: 'Collected minus expenses' },
   ]
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex items-center gap-3 px-6 py-4 border-b border-border shrink-0">
-        <Button variant="ghost" size="icon" className="size-9 shrink-0" onClick={() => navigate('/trips')}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-base font-semibold text-foreground truncate">Trip Detail</h1>
-          <p className="text-xs text-muted-foreground truncate">Trips / {trip.name}</p>
+      {/* Top bar */}
+      <div className="flex items-center justify-between shrink-0 mb-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <button onClick={() => navigate('/trips')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to trips">
+            <ArrowLeft size={16} />
+          </button>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{trip.name}</h1>
+              <StatusBadge status={trip.status} />
+            </div>
+            <p className="text-xs">
+              <span className="text-muted-foreground">Driver: </span><span className="text-foreground font-medium">{trip.driverName || 'Not assigned'}</span>
+              <span className="text-muted-foreground"> · {day(trip.startDate)} – {day(trip.endDate)}</span>
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {trip.status === 'PLANNED' && (
+            <>
+              <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={handleStartTrip}>
+                <Play size={14} /> Start trip
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={openAssignDialog}>
+                <Plus size={14} /> Assign orders
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/trips/${trip.id}/assign-orders`)}>
+                Browse orders
+              </Button>
+              <Button variant="outline" size="icon" className="size-8 rounded-md text-destructive hover:text-destructive" aria-label="Delete trip" onClick={() => setConfirm('delete')}>
+                <Trash2 size={14} />
+              </Button>
+            </>
+          )}
+          {trip.status === 'IN_PROGRESS' && (
+            <>
+              <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={handleCompleteTrip}>
+                <CheckCircle size={14} /> Complete trip
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 rounded-md text-destructive hover:text-destructive" onClick={() => setConfirm('cancel')}>
+                Cancel trip
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="px-6 pb-8">
-          {/* Hero */}
-          <section className="relative overflow-hidden rounded-[20px]">
-            <img src={screenImg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-slate-900/80" aria-hidden="true" />
-            <div className="relative z-10 px-6 pt-6 pb-16">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="text-2xl font-semibold tracking-tight text-white">{trip.name}</h1>
-                    <StatusBadge status={trip.status} />
-                  </div>
-                  <p className="mt-1.5 text-sm text-white/70">
-                    {trip.driverName || 'No driver assigned'} · {trip.startDate} to {trip.endDate}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {trip.status === 'PLANNED' && (
-                    <>
-                      <Button size="sm" className="h-8 gap-1.5" onClick={handleStartTrip}>
-                        <Play className="h-4 w-4" />
-                        Start Trip
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5 border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                        onClick={openAssignDialog}
-                      >
-                        <Plus className="h-4 w-4" />
-                        Assign Orders
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5 border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                        onClick={() => navigate(`/trips/${trip.id}/assign-orders`)}
-                      >
-                        <Plus className="h-4 w-4" />
-                        Browse Orders
-                      </Button>
-                      <Button variant="destructive" size="icon" className="size-8 bg-red-500 text-white hover:bg-red-600" onClick={handleDeleteTrip}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </>
-                  )}
-                  {trip.status === 'IN_PROGRESS' && (
-                    <>
-                      <Button size="sm" className="h-8 gap-1.5" onClick={handleCompleteTrip}>
-                        <CheckCircle className="h-4 w-4" />
-                        Complete Trip
-                      </Button>
-                      <Button variant="destructive" size="sm" className="h-8 gap-1.5 bg-red-500 text-white hover:bg-red-600" onClick={handleCancelTrip}>
-                        Cancel Trip
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pb-6">
+        {/* Summary strip */}
+        <div className="grid grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4" data-testid="trip-summary">
+          {summary.map((m, i) => (
+            <div key={m.label} className={cn('flex flex-col', i < summary.length - 1 && 'border-r border-border pr-2', i > 0 && 'pl-2')}>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">{m.label}</span>
+              <span className={cn('text-lg font-semibold tabular-nums', m.tone ?? 'text-foreground')}>{m.value}</span>
+              {m.note && <span className="text-xs text-muted-foreground">{m.note}</span>}
             </div>
-          </section>
+          ))}
+        </div>
 
-          {/* Metrics overlapping hero */}
-          <div className="relative z-10 grid grid-cols-2 gap-3 -mt-10 sm:grid-cols-3 xl:grid-cols-6">
-            {metrics.map(metric => (
-              <div key={metric.label} className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{metric.label}</p>
-                <p className={cn("mt-1 text-xl font-bold tabular-nums tracking-tight", metric.color)}>{metric.value}</p>
-                {metric.subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{metric.subtitle}</p>}
+        <div className="grid grid-cols-12 gap-5 items-start">
+          {/* Orders */}
+          <div className="col-span-8 bg-card border border-border rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <Truck size={14} className="text-muted-foreground" /> Orders on this trip
+                <span className="text-xs font-normal text-muted-foreground">· {trip.orderCount}</span>
+              </h3>
+              {trip.status === 'PLANNED' && (
+                <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={openAssignDialog}>
+                  <Plus size={14} /> Assign
+                </Button>
+              )}
+            </div>
+            {trip.orderIds.length === 0 ? (
+              <div className="p-4">
+                <EmptyState
+                  size="sm"
+                  icon={Truck}
+                  title="No orders on this trip yet"
+                  description={trip.status === 'PLANNED' ? 'Assign orders to plan the route' : 'No orders were assigned to this trip'}
+                  action={trip.status === 'PLANNED' ? <Button size="sm" onClick={openAssignDialog}>Assign orders</Button> : undefined}
+                />
               </div>
-            ))}
-          </div>
-
-          {/* Tables */}
-          <div className="mt-6 space-y-5">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Orders on Trip ({trip.orderCount})</CardTitle>
-                {trip.status === 'PLANNED' && (
-                  <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={openAssignDialog}>
-                    <Plus className="h-4 w-4" />
-                    Assign Orders
-                  </Button>
-                )}
-              </CardHeader>
-              <CardContent>
-                {trip.orderIds.length === 0 ? (
-                  <EmptyState
-                    size="sm"
-                    icon={Truck}
-                    title="No orders on this trip yet"
-                    description={trip.status === 'PLANNED' ? 'Assign orders to start planning the route' : 'No orders were assigned to this trip'}
-                    action={trip.status === 'PLANNED' ? (
-                      <Button size="sm" onClick={openAssignDialog}>Assign Orders</Button>
-                    ) : undefined}
-                  />
-                ) : (
-                  <div className="overflow-hidden rounded-xl border border-border/50">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Order</TableHead>
-                          <TableHead>Customer</TableHead>
-                          <TableHead>District</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                          <TableHead>Status</TableHead>
-                          {trip.status === 'PLANNED' && <TableHead />}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {trip.orderIds.map(orderId => {
-                          const order = orders.find(o => o.id === orderId)
-                          return (
-                            <TableRow key={orderId}>
-                              <TableCell className="font-mono text-sm">{order?.orderNumber || orderId.slice(0, 8)}</TableCell>
-                              <TableCell>{order?.customerName || '—'}</TableCell>
-                              <TableCell>{order?.district || '—'}</TableCell>
-                              <TableCell className="text-right tabular-nums">
-                                {order?.totalAmount ? `Rs. ${order.totalAmount.toLocaleString()}` : '—'}
-                              </TableCell>
-                              <TableCell>
-                                {order?.deliveryStatus && (
-                                  <Badge variant={DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.variant || 'neutral'}>
-                                    {DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.label || order.deliveryStatus}
-                                  </Badge>
-                                )}
-                              </TableCell>
-                              {trip.status === 'PLANNED' && (
-                                <TableCell>
-                                  <Button variant="ghost" size="sm" onClick={() => handleRemoveOrder(orderId)}>
-                                    <Minus className="h-4 w-4" />
-                                  </Button>
-                                </TableCell>
-                              )}
-                            </TableRow>
-                          )
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Expenses ({trip.expenses.length})</CardTitle>
-                {trip.status === 'IN_PROGRESS' && isAdmin && (
-                  <Button size="sm" className="h-8 gap-1.5" onClick={() => setAddExpenseOpen(true)}>
-                    <Plus className="h-4 w-4" />
-                    Add Expense
-                  </Button>
-                )}
-              </CardHeader>
-              <CardContent>
-                {trip.expenses.length === 0 ? (
-                  <EmptyState
-                    size="sm"
-                    icon={Receipt}
-                    title="No expenses recorded"
-                    description="Add expenses to track trip costs"
-                  />
-                ) : (
-                  <div className="overflow-hidden rounded-xl border border-border/50">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Category</TableHead>
-                          <TableHead>Description</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {trip.expenses.map(expense => (
-                          <TableRow key={expense.id}>
-                            <TableCell>
-                              <Badge variant="neutral">
-                                {EXPENSE_CATEGORY_LABELS[expense.category as ExpenseCategory] || expense.category}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>{expense.description || '—'}</TableCell>
-                            <TableCell>{expense.dateIncurred || expense.createdAt?.split('T')[0]}</TableCell>
-                            <TableCell>
-                              <Badge
-                                variant={
-                                  expense.status === 'APPROVED' ? 'success' :
-                                  expense.status === 'REJECTED' ? 'error' : 'warning'
-                                }
-                              >
-                                {expense.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">Rs. {expense.amount.toLocaleString()}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {trip.notes && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <StickyNote className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    Trip Notes
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{trip.notes}</p>
-                </CardContent>
-              </Card>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Order</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>District</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Delivery</TableHead>
+                    {trip.status === 'PLANNED' && <TableHead className="w-[1%]" />}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {trip.orderIds.map(orderId => {
+                    const order = orders.find(o => o.id === orderId)
+                    return (
+                      <TableRow key={orderId}>
+                        <TableCell className="text-sm font-medium whitespace-nowrap">
+                          <Link to={`/orders/${orderId}`} className="hover:underline underline-offset-2">{order?.orderNumber || orderId.slice(0, 8)}</Link>
+                        </TableCell>
+                        <TableCell className="text-sm">{order?.customerName || '—'}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{order?.district || '—'}</TableCell>
+                        <TableCell className="text-right tabular-nums text-sm whitespace-nowrap">{order?.totalAmount ? money(order.totalAmount) : '—'}</TableCell>
+                        <TableCell>
+                          {order?.deliveryStatus && (
+                            <Badge variant={DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.variant || 'neutral'}>
+                              {DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.label || order.deliveryStatus}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        {trip.status === 'PLANNED' && (
+                          <TableCell>
+                            <Button variant="ghost" size="icon" className="size-7" aria-label={`Remove ${order?.orderNumber ?? 'order'} from trip`} onClick={() => handleRemoveOrder(orderId)}>
+                              <Minus size={14} />
+                            </Button>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
             )}
           </div>
+
+          {/* Details */}
+          <div className="col-span-4 bg-card border border-border rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <StickyNote size={14} className="text-muted-foreground" /> Details
+              </h3>
+            </div>
+            <dl className="p-4 space-y-4">
+              {[
+                ['Driver', trip.driverName || 'Not assigned'],
+                ['Dates', `${day(trip.startDate)} – ${day(trip.endDate)}`],
+                ['Mileage', trip.mileageKm != null ? `${trip.mileageKm.toLocaleString()} km` : '—'],
+                ['Created', day(trip.createdAt)],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{k}</dt>
+                  <dd className="text-sm text-foreground">{v}</dd>
+                </div>
+              ))}
+              <div>
+                <dt className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Notes</dt>
+                <dd className="text-sm text-foreground whitespace-pre-line">{trip.notes?.trim() || <span className="text-muted-foreground">—</span>}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        {/* Expenses */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <Receipt size={14} className="text-muted-foreground" /> Expenses
+              <span className="text-xs font-normal text-muted-foreground">· {trip.expenses.length} · {money(trip.totalExpenses)}</span>
+            </h3>
+            {trip.status === 'IN_PROGRESS' && isAdmin && (
+              <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => setAddExpenseOpen(true)}>
+                <Plus size={14} /> Add expense
+              </Button>
+            )}
+          </div>
+          {trip.expenses.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-muted-foreground text-center">No expenses recorded for this trip.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {trip.expenses.map(expense => (
+                  <TableRow key={expense.id}>
+                    <TableCell className="text-sm whitespace-nowrap">{day(expense.dateIncurred || expense.createdAt)}</TableCell>
+                    <TableCell className="text-sm">{EXPENSE_CATEGORY_LABELS[expense.category as ExpenseCategory] || expense.category}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{expense.description || '—'}</TableCell>
+                    <TableCell>
+                      <Badge variant={expense.status === 'APPROVED' ? 'success' : expense.status === 'REJECTED' ? 'error' : 'warning'}>
+                        {expense.status === 'APPROVED' ? 'Approved' : expense.status === 'REJECTED' ? 'Rejected' : 'Pending'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">{money(expense.amount)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </div>
       </div>
+
+      <Dialog open={!!confirm} onOpenChange={o => { if (!o) setConfirm(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{confirm === 'delete' ? 'Delete this trip?' : 'Cancel this trip?'}</DialogTitle>
+            <DialogDescription>
+              {confirm === 'delete'
+                ? `${trip.name} is removed. Its orders go back to unassigned.`
+                : `${trip.name} stops here. Orders not yet delivered go back to unassigned; delivered orders stay on the trip.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(null)}>Keep trip</Button>
+            <Button variant="destructive" onClick={async () => { const c = confirm; setConfirm(null); if (c === 'delete') await handleDeleteTrip(); else await handleCancelTrip() }}>
+              {confirm === 'delete' ? 'Delete trip' : 'Cancel trip'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-auto">

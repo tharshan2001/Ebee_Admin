@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { Link } from 'react-router-dom'
 import { staggerContainer } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,6 +17,39 @@ import { useTourStep } from '@/hooks/useTourStep'
 
 function SkeletonCard({ className }: { className?: string }) {
   return <div className={className}><Card><CardContent className="p-4"><Skeleton className="h-4 w-24 mb-2" /><Skeleton className="h-8 w-32" /></CardContent></Card></div>
+}
+
+function DashboardActionQueue({ pendingOrders, failedDeliveries, lowStockCount }: { pendingOrders: number; failedDeliveries: number; lowStockCount: number }) {
+  const items = [
+    { label: 'Orders awaiting confirmation', count: pendingOrders, to: '/orders?status=PENDING' },
+    { label: 'Failed deliveries', count: failedDeliveries, to: '/delivery' },
+    { label: 'Products below reorder level', count: lowStockCount, to: '/products' },
+  ].filter(item => item.count > 0)
+
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <h2 className="text-base font-medium">Needs attention</h2>
+        {items.length === 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">Nothing needs attention right now.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-hairline-soft">
+            {items.map(item => (
+              <li key={item.to}>
+                <Link
+                  to={item.to}
+                  className="flex items-center justify-between gap-3 py-2 text-sm rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                >
+                  <span className="text-foreground">{item.label}</span>
+                  <span className="font-semibold tabular-nums text-brand-green-deep">{item.count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  )
 }
 
 export default function Dashboard() {
@@ -49,6 +83,12 @@ export default function Dashboard() {
             <>
               <DashboardHeader period={period} onPeriodChange={setPeriod} />
 
+              <DashboardActionQueue
+                pendingOrders={todayOrders.filter(order => order.status === 'PENDING').length}
+                failedDeliveries={deliverySummary?.failCount ?? 0}
+                lowStockCount={lowStockItems.length}
+              />
+
               <div data-tour="dashboard-stats">
                 <DashboardKpiGrid
                   salesSummary={salesSummary}
@@ -80,23 +120,28 @@ export default function Dashboard() {
                 salesSummary={salesSummary}
               />
 
-              <div data-tour="dashboard-recent">
-                <DashboardTables
-                  topCustomers={topCustomers}
-                  leaderboard={leaderboard}
-                  activityAudit={activityAudit}
-                  failureReasons={failureReasons}
-                  period={period}
-                />
-              </div>
+              <details className="rounded-xl border border-border bg-card">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background">
+                  More reports
+                </summary>
+                <div className="space-y-4 px-4 pb-4" data-tour="dashboard-recent">
+                  <DashboardTables
+                    topCustomers={topCustomers}
+                    leaderboard={leaderboard}
+                    activityAudit={activityAudit}
+                    failureReasons={failureReasons}
+                    period={period}
+                  />
 
-              <DashboardDataSections
-                driverPerformance={driverPerformance}
-                topSellers={topSellers}
-                productsByCategory={productsByCategory}
-                lowStockItems={lowStockItems}
-                period={period}
-              />
+                  <DashboardDataSections
+                    driverPerformance={driverPerformance}
+                    topSellers={topSellers}
+                    productsByCategory={productsByCategory}
+                    lowStockItems={lowStockItems}
+                    period={period}
+                  />
+                </div>
+              </details>
             </>
           )}
         </motion.div>

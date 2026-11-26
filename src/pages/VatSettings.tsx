@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
-import { Plus, Pencil, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Loader2, Download, Printer } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -9,10 +9,11 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { downloadBlob } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import { taxService, type BusinessSettings, type TaxRate, type VatReport } from '@/services/taxService'
 
-const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const money = (n: number) => `${n < 0 ? '−' : ''}LKR ${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const iso = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString().slice(0, 10)
 const lastMonth = () => {
   const now = new Date()
@@ -20,79 +21,128 @@ const lastMonth = () => {
 }
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
+const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
 
-function Line({ label, value, strong, muted }: { label: string; value: number; strong?: boolean; muted?: boolean }) {
+type SettingsAction =
+  | { kind: 'vat-on' }
+  | { kind: 'vat-off' }
+  | { kind: 'pricing'; pricesIncludeTax: boolean }
+
+function Line({ label, value, strong, muted, credit }: { label: string; value: number; strong?: boolean; muted?: boolean; credit?: boolean }) {
   return (
-    <div className={cn('flex justify-between gap-4 py-1.5 text-sm', strong && 'font-semibold border-t border-border mt-1 pt-2', muted && 'text-muted-foreground')}>
+    <div className={cn('flex justify-between gap-4 py-1.5 text-sm', strong && 'font-semibold border-t border-border mt-1 pt-2', muted && 'text-muted-foreground', credit && 'text-emerald-700')}>
       <span>{label}</span>
-      <span className={cn('tabular-nums', value < 0 && 'text-destructive')}>{money(value)}</span>
+      <span className={cn('font-mono text-xs tabular-nums', strong && 'text-sm', credit && 'font-medium')}>{money(value)}</span>
     </div>
   )
 }
 
-/** VAT registration, VAT rates and the VAT return (/api/tax). */
 export default function VatSettings() {
   const [settings, setSettings] = useState<BusinessSettings | null>(null)
   const [regNumber, setRegNumber] = useState('')
+  const [pricingDraft, setPricingDraft] = useState<boolean | null>(null)
   const [savingSettings, setSavingSettings] = useState(false)
-  const [confirmTurnOn, setConfirmTurnOn] = useState(false)
+  const [settingsAction, setSettingsAction] = useState<SettingsAction | null>(null)
 
   const [rates, setRates] = useState<TaxRate[]>([])
   const [editingRate, setEditingRate] = useState<TaxRate | 'new' | null>(null)
   const [rateForm, setRateForm] = useState({ name: '', rate: '', active: true })
   const [savingRate, setSavingRate] = useState(false)
 
-  const [range, setRange] = useState(lastMonth())
+  const [range, setRange] = useState(lastMonth)
+  const initialRange = useRef(range)
+  const [reportRange, setReportRange] = useState(range)
   const [report, setReport] = useState<VatReport | null>(null)
   const [reportLoading, setReportLoading] = useState(true)
+  const [reportError, setReportError] = useState<string | null>(null)
+  const [reportLoadedAt, setReportLoadedAt] = useState<Date | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // First load: state is only set once the data arrives.
-  useEffect(() => {
-    let cancelled = false
-    const period = lastMonth()
-    Promise.all([taxService.getSettings(), taxService.listRates()])
-      .then(([s, r]) => { if (!cancelled) { setSettings(s); setRegNumber(s.vatRegistrationNumber ?? ''); setRates(r) } })
-      .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load VAT settings")) })
-      .finally(() => { if (!cancelled) setLoading(false) })
-    taxService.vatReport(period.from, period.to)
-      .then(r => { if (!cancelled) setReport(r) })
-      .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load the VAT return")) })
-      .finally(() => { if (!cancelled) setReportLoading(false) })
-    return () => { cancelled = true }
+  const loadReport = useCallback(async (from: string, to: string, isCancelled?: () => boolean) => {
+    const cancelled = () => isCancelled?.() ?? false
+    setReportLoading(true)
+    setReport(null)
+    setReportError(null)
+    setReportLoadedAt(null)
+    setReportRange({ from, to })
+    if (from > to) {
+      setReportError('Start date must be on or before end date.')
+      setReportLoading(false)
+      return
+    }
+    try {
+      const data = await taxService.vatReport(from, to)
+      if (!cancelled()) {
+        setReport(data)
+        setReportLoadedAt(new Date())
+      }
+    } catch (err) {
+      if (!cancelled()) setReportError(errorMessage(err, "Couldn't load the VAT return"))
+    } finally {
+      if (!cancelled()) setReportLoading(false)
+    }
   }, [])
 
-  // ── settings ───────────────────────────────────────────────────
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([taxService.getSettings(), taxService.listRates()])
+      .then(([s, r]) => {
+        if (!cancelled) {
+          setSettings(s)
+          setRegNumber(s.vatRegistrationNumber ?? '')
+          setPricingDraft(s.pricesIncludeTax)
+          setRates(r)
+        }
+      })
+      .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load VAT settings")) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    void loadReport(initialRange.current.from, initialRange.current.to, () => cancelled)
+    return () => { cancelled = true }
+  }, [loadReport])
+
   const saveSettings = async (patch: { vatRegistered?: boolean; pricesIncludeTax?: boolean }, message: string) => {
     setSavingSettings(true)
     try {
       const s = await taxService.updateSettings({ ...patch, vatRegistrationNumber: regNumber.trim() || null })
       setSettings(s)
       setRegNumber(s.vatRegistrationNumber ?? '')
+      setPricingDraft(s.pricesIncludeTax)
       toast.success(message)
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't save VAT settings"))
     } finally {
       setSavingSettings(false)
-      setConfirmTurnOn(false)
-    }
-  }
-  const requestToggle = () => {
-    if (!settings) return
-    if (settings.vatRegistered) {
-      saveSettings({ vatRegistered: false }, 'VAT turned off: new orders and receipts carry no VAT')
-    } else if (!regNumber.trim()) {
-      toast.error('Enter the VAT registration number first')
-    } else {
-      setConfirmTurnOn(true)
+      setSettingsAction(null)
     }
   }
 
-  // ── rates ──────────────────────────────────────────────────────
+  const requestToggle = () => {
+    if (!settings) return
+    if (settings.vatRegistered) setSettingsAction({ kind: 'vat-off' })
+    else if (!regNumber.trim()) toast.error('Enter the VAT registration number first')
+    else setSettingsAction({ kind: 'vat-on' })
+  }
+
+  const requestPricingSave = () => {
+    if (!settings || pricingDraft === null || pricingDraft === settings.pricesIncludeTax) return
+    setSettingsAction({ kind: 'pricing', pricesIncludeTax: pricingDraft })
+  }
+
+  const confirmSettingsAction = () => {
+    if (!settingsAction) return
+    if (settingsAction.kind === 'vat-on') void saveSettings({ vatRegistered: true }, 'VAT turned on')
+    else if (settingsAction.kind === 'vat-off') void saveSettings({ vatRegistered: false }, 'VAT turned off: new orders and receipts carry no VAT')
+    else void saveSettings(
+      { pricesIncludeTax: settingsAction.pricesIncludeTax },
+      settingsAction.pricesIncludeTax ? 'Prices now include VAT' : 'VAT is now added on top of prices',
+    )
+  }
+
   const openRate = (r: TaxRate | 'new') => {
     setRateForm(r === 'new' ? { name: '', rate: '', active: true } : { name: r.name, rate: String(r.rate), active: r.active })
     setEditingRate(r)
   }
+
   const saveRate = async () => {
     const rate = parseFloat(rateForm.rate)
     if (!rateForm.name.trim() || isNaN(rate) || rate < 0 || rate > 100) { toast.error('Give a name and a rate between 0 and 100'); return }
@@ -111,17 +161,54 @@ export default function VatSettings() {
     }
   }
 
-  // ── report ─────────────────────────────────────────────────────
-  const loadReport = useCallback(async (from: string, to: string) => {
-    setReportLoading(true)
-    try { setReport(await taxService.vatReport(from, to)) }
-    catch (err) { toast.error(errorMessage(err, "Couldn't load the VAT return")) }
-    finally { setReportLoading(false) }
-  }, [])
+  const exportReport = () => {
+    if (!report) return
+    const rows: [string, string | number][] = [
+      ['Period', `${reportRange.from} to ${reportRange.to}`],
+      ['Loaded at', reportLoadedAt?.toLocaleString() ?? ''],
+      ['Sales (before VAT)', report.salesTaxable],
+      ['VAT on sales', report.salesTax],
+      ['Credit notes (before VAT)', report.creditNotesTaxable],
+      ['VAT on credit notes', report.creditNotesTax],
+      ['Output VAT', report.outputTax],
+      ['Purchases (before VAT)', report.purchasesTaxable],
+      ['VAT on purchases', report.purchasesTax],
+      ['Purchase returns (before VAT)', report.purchaseReturnsTaxable],
+      ['VAT on purchase returns', report.purchaseReturnsTax],
+      ['Input VAT', report.inputTax],
+      [report.vatPayable >= 0 ? 'VAT to pay' : 'VAT to claim back', Math.abs(report.vatPayable)],
+    ]
+    const csv = rows.map(([label, value]) => `${csvCell(label)},${csvCell(value)}`).join('\n')
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `vat-return-${reportRange.from}-to-${reportRange.to}.csv`)
+  }
+
+  const pricingDirty = settings != null && pricingDraft !== null && pricingDraft !== settings.pricesIncludeTax
+  const actionCopy = !settingsAction ? null : settingsAction.kind === 'vat-on'
+    ? {
+      title: 'Turn VAT on?',
+      description: `From now on, new orders and purchase receipts charge VAT on products that have a VAT rate (${settings?.pricesIncludeTax ? 'included in the price' : 'added on top of the price'}). Existing orders don't change.`,
+      confirmLabel: 'Turn VAT on',
+      testId: 'vat-confirm-on',
+    }
+    : settingsAction.kind === 'vat-off'
+      ? {
+        title: 'Turn VAT off?',
+        description: 'New orders and purchase receipts will stop charging VAT. Existing orders and purchase receipts are unchanged.',
+        confirmLabel: 'Turn VAT off',
+        testId: 'vat-confirm-off',
+      }
+      : {
+        title: 'Change how prices are taxed?',
+        description: settingsAction.pricesIncludeTax
+          ? 'Prices will include VAT — the price is what the customer pays. This applies to new orders and purchase receipts only.'
+          : 'VAT will be added on top of prices. This applies to new orders and purchase receipts only.',
+        confirmLabel: 'Save pricing mode',
+        testId: 'vat-confirm-pricing',
+      }
 
   return (
-    <div className="space-y-5">
-      {/* Registration */}
+    <div className="flex h-full min-h-0 flex-col">
+      <div data-testid="vat-scroll" className="flex-1 min-h-0 space-y-5 overflow-y-auto pr-1 pb-4">
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
@@ -131,7 +218,7 @@ export default function VatSettings() {
               : <Badge variant="outline" data-testid="vat-status">VAT off</Badge>)}
           </CardTitle>
           <p className="text-xs text-muted-foreground">
-            While VAT is off, no VAT is charged or recorded anywhere. Turning it on applies to new orders and purchase receipts only.
+            While VAT is off, new orders and purchase receipts carry no VAT. Turning it on applies to new orders and purchase receipts only.
           </p>
         </CardHeader>
         <CardContent>
@@ -151,27 +238,32 @@ export default function VatSettings() {
                   {settings.vatRegistered ? 'Turn VAT off' : 'Turn VAT on'}
                 </Button>
               </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Product prices</Label>
+              <fieldset disabled={savingSettings} className="space-y-2">
+                <legend className="text-xs text-muted-foreground mb-1 block">Product prices</legend>
                 <div className="flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2">
-                    <input type="radio" name="prices" checked={settings.pricesIncludeTax} disabled={savingSettings}
-                      onChange={() => saveSettings({ pricesIncludeTax: true }, 'Prices now include VAT')} />
+                    <input type="radio" name="prices" className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      checked={pricingDraft ?? settings.pricesIncludeTax} onChange={() => setPricingDraft(true)} data-testid="prices-include" />
                     Include VAT (the price is what the customer pays)
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="radio" name="prices" checked={!settings.pricesIncludeTax} disabled={savingSettings}
-                      onChange={() => saveSettings({ pricesIncludeTax: false }, 'VAT is now added on top of prices')} />
+                    <input type="radio" name="prices" className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      checked={!(pricingDraft ?? settings.pricesIncludeTax)} onChange={() => setPricingDraft(false)} data-testid="prices-exclude" />
                     Exclude VAT (VAT is added on top)
                   </label>
                 </div>
-              </div>
+                {pricingDirty && (
+                  <div className="flex gap-2 pt-1" data-testid="pricing-actions">
+                    <Button size="sm" variant="ghost" onClick={() => setPricingDraft(settings.pricesIncludeTax)}>Cancel</Button>
+                    <Button size="sm" onClick={requestPricingSave} data-testid="prices-save">Save pricing mode</Button>
+                  </div>
+                )}
+              </fieldset>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Rates */}
       <Card>
         <CardHeader className="pb-2 flex flex-row items-center justify-between">
           <div>
@@ -188,105 +280,147 @@ export default function VatSettings() {
               </TableHeader>
               <TableBody>
                 {rates.map(r => (
-                  <TableRow key={r.id} className={cn(!r.active && 'opacity-50')} data-testid="rate-row">
-                    <TableCell className="font-medium">{r.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.rate}%</TableCell>
-                    <TableCell>{r.active ? <Badge variant="outline">Active</Badge> : <Badge variant="outline">Inactive</Badge>}</TableCell>
-                    <TableCell><Button size="icon" variant="ghost" className="size-7" onClick={() => openRate(r)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button></TableCell>
+                  <TableRow key={r.id} data-testid="rate-row">
+                    <TableCell className={cn('font-medium', !r.active && 'text-muted-foreground')}>{r.name}</TableCell>
+                    <TableCell className={cn('text-right font-mono text-xs tabular-nums', !r.active && 'text-muted-foreground')}>{r.rate}%</TableCell>
+                    <TableCell><Badge variant={r.active ? 'success' : 'neutral'}>{r.active ? 'Active' : 'Inactive'}</Badge></TableCell>
+                    <TableCell>
+                      <Button size="icon" variant="ghost" className="size-7" aria-label={`Edit VAT rate ${r.name}`} onClick={() => openRate(r)} title="Edit">
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
-                {rates.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground py-6">No VAT rates yet.</TableCell></TableRow>}
+                {rates.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-8 text-center text-sm">
+                      <div className="space-y-2">
+                        <p className="text-muted-foreground">No VAT rates yet.</p>
+                        <Button size="sm" variant="outline" onClick={() => openRate('new')}>Add your first rate</Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           )}
         </CardContent>
       </Card>
 
-      {/* VAT return */}
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">VAT return</CardTitle>
-          <p className="text-xs text-muted-foreground">VAT charged on sales minus VAT paid on purchases, for the period.</p>
+        <CardHeader className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <CardTitle className="text-sm">VAT return</CardTitle>
+            <p className="text-xs text-muted-foreground">VAT charged on sales minus VAT paid on purchases, for the period.</p>
+            {report && (
+              <p className="mt-1 text-xs text-muted-foreground tabular-nums" data-testid="vat-report-period">
+                {reportRange.from} to {reportRange.to} · Loaded {reportLoadedAt?.toLocaleString() ?? 'just now'}
+              </p>
+            )}
+          </div>
+          <div className="flex gap-2 print:hidden">
+            <Button size="sm" variant="outline" disabled={!report} onClick={exportReport} data-testid="vat-report-export">
+              <Download className="h-3.5 w-3.5 mr-1" /> Export CSV
+            </Button>
+            <Button size="sm" variant="outline" disabled={!report} onClick={() => window.print()} data-testid="vat-report-print">
+              <Printer className="h-3.5 w-3.5 mr-1" /> Print
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2 print:hidden">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">From</Label>
-              <Input type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" />
+              <Input type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" data-testid="vat-report-from" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">To</Label>
-              <Input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" />
+              <Input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" data-testid="vat-report-to" />
             </div>
-            <Button size="sm" variant="outline" onClick={() => loadReport(range.from, range.to)}>Show</Button>
+            <Button size="sm" variant="ghost" onClick={() => setRange(lastMonth())}>Last month</Button>
+            <Button size="sm" variant="outline" onClick={() => void loadReport(range.from, range.to)} data-testid="vat-report-show">Show</Button>
           </div>
-          {reportLoading || !report ? <Skeleton className="h-48 w-full" /> : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6" data-testid="vat-report">
+          {reportError && <p role="alert" className="text-xs text-destructive" data-testid="vat-report-error">{reportError}</p>}
+          {reportLoading ? <Skeleton className="h-48 w-full" /> : report ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6" data-testid="vat-report" aria-live="polite">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Output VAT (sales)</p>
+                <p className="text-xs font-medium text-muted-foreground mb-1">Output VAT (sales)</p>
                 <Line label="Sales (before VAT)" value={report.salesTaxable} muted />
                 <Line label="VAT on sales" value={report.salesTax} />
                 <Line label="Credit notes (before VAT)" value={report.creditNotesTaxable} muted />
-                <Line label="VAT on credit notes" value={report.creditNotesTax} />
+                <Line label="VAT on credit notes" value={report.creditNotesTax} muted />
                 <Line label="Output VAT" value={report.outputTax} strong />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Input VAT (purchases)</p>
+                <p className="text-xs font-medium text-muted-foreground mb-1">Input VAT (purchases)</p>
                 <Line label="Purchases (before VAT)" value={report.purchasesTaxable} muted />
                 <Line label="VAT on purchases" value={report.purchasesTax} />
                 <Line label="Purchase returns (before VAT)" value={report.purchaseReturnsTaxable} muted />
-                <Line label="VAT on purchase returns" value={report.purchaseReturnsTax} />
+                <Line label="VAT on purchase returns" value={report.purchaseReturnsTax} muted credit />
                 <Line label="Input VAT" value={report.inputTax} strong />
               </div>
-              <div className="md:col-span-2 rounded-lg border border-border p-3 flex justify-between text-sm font-semibold">
-                <span>{report.vatPayable >= 0 ? 'VAT to pay' : 'VAT to claim back'}</span>
-                <span className="tabular-nums" data-testid="vat-payable">{money(Math.abs(report.vatPayable))}</span>
+              <div className={cn(
+                'md:col-span-2 rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold',
+                report.vatPayable < 0 ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-border',
+              )}>
+                <span className="flex items-center gap-2">
+                  {report.vatPayable >= 0 ? 'VAT to pay' : 'VAT to claim back'}
+                  {report.vatPayable < 0 && <Badge variant="success">Credit</Badge>}
+                </span>
+                <span className="font-mono text-xs tabular-nums" data-testid="vat-payable">{money(Math.abs(report.vatPayable))}</span>
               </div>
+              <p className="md:col-span-2 text-xs text-muted-foreground">Contra entries use a minus sign and neutral styling; they are not errors.</p>
             </div>
-          )}
+          ) : null}
         </CardContent>
       </Card>
+      </div>
 
-      {/* Turn VAT on */}
-      <Dialog open={confirmTurnOn} onOpenChange={setConfirmTurnOn}>
+      <Dialog open={!!settingsAction} onOpenChange={o => { if (!o) setSettingsAction(null) }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Turn VAT on?</DialogTitle>
-            <DialogDescription>
-              From now on, new orders and purchase receipts charge VAT on products that have a VAT rate
-              ({settings?.pricesIncludeTax ? 'included in the price' : 'added on top of the price'}). Existing orders don't change.
-            </DialogDescription>
+            <DialogTitle>{actionCopy?.title ?? ''}</DialogTitle>
+            <DialogDescription>{actionCopy?.description ?? ''}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmTurnOn(false)}>Cancel</Button>
-            <Button onClick={() => saveSettings({ vatRegistered: true }, 'VAT turned on')} disabled={savingSettings} data-testid="vat-confirm-on">Turn VAT on</Button>
+            <Button variant="outline" onClick={() => setSettingsAction(null)}>Cancel</Button>
+            <Button onClick={confirmSettingsAction} disabled={savingSettings} data-testid={actionCopy?.testId}>
+              {savingSettings && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
+              {actionCopy?.confirmLabel ?? 'Confirm'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Rate */}
       <Dialog open={!!editingRate} onOpenChange={o => { if (!o) setEditingRate(null) }}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>{editingRate === 'new' ? 'New VAT rate' : 'Edit VAT rate'}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{editingRate === 'new' ? 'New VAT rate' : 'Edit VAT rate'}</DialogTitle>
+            <DialogDescription>Give the rate a recognisable name. The percentage applies to products assigned to it.</DialogDescription>
+          </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Name</Label>
-              <Input value={rateForm.name} onChange={e => setRateForm({ ...rateForm, name: e.target.value })} placeholder="e.g. VAT 18%" />
+              <Label htmlFor="vat-rate-name" className="text-xs text-muted-foreground mb-1 block">Name</Label>
+              <Input id="vat-rate-name" value={rateForm.name} onChange={e => setRateForm({ ...rateForm, name: e.target.value })} placeholder="e.g. VAT 18%" data-testid="vat-rate-name" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Rate (%)</Label>
-              <Input type="number" min="0" max="100" step="0.01" value={rateForm.rate} onChange={e => setRateForm({ ...rateForm, rate: e.target.value })} />
+              <Label htmlFor="vat-rate-percent" className="text-xs text-muted-foreground mb-1 block">Rate (%)</Label>
+              <Input id="vat-rate-percent" type="number" min="0" max="100" step="0.01" value={rateForm.rate} onChange={e => setRateForm({ ...rateForm, rate: e.target.value })} data-testid="vat-rate-percent" />
             </div>
             {editingRate !== 'new' && (
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={rateForm.active} onChange={e => setRateForm({ ...rateForm, active: e.target.checked })} />
+                <input type="checkbox" className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  checked={rateForm.active} onChange={e => setRateForm({ ...rateForm, active: e.target.checked })} data-testid="vat-rate-active" />
                 Active
               </label>
             )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingRate(null)}>Cancel</Button>
-            <Button onClick={saveRate} disabled={savingRate}>Save</Button>
+            <Button onClick={saveRate} disabled={savingRate} data-testid="vat-rate-save">
+              {savingRate && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
+              Save
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

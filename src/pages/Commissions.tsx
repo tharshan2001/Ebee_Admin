@@ -14,7 +14,8 @@ import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableHeader, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
 import { CommissionStage, PayoutsPanel } from '@/components/commissions/CommissionStages';
@@ -65,6 +66,8 @@ export default function Commissions() {
   const [agentCommissions, setAgentCommissions] = useState<CommissionResponse[]>([]);
   const [commissionsLoading, setCommissionsLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [commissionAction, setCommissionAction] = useState<{ action: 'process' | 'pay' | 'reject'; commission: CommissionResponse } | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
   const [allCommissions, setAllCommissions] = useState<CommissionResponse[]>([]);
   const [pendingPayment, setPendingPayment] = useState<PendingPaymentResponse | null>(null);
   const [pendingPaymentLoading, setPendingPaymentLoading] = useState(false);
@@ -196,28 +199,30 @@ export default function Commissions() {
     updateSearchParams({ cp: page > 1 ? String(page) : undefined });
   };
 
-  const handleAction = async (action: string, commission: CommissionResponse) => {
+  const openCommissionAction = (action: 'process' | 'pay' | 'reject', commission: CommissionResponse) => {
+    setRejectReason('');
+    setCommissionAction({ action, commission });
+  };
+
+  const confirmCommissionAction = async () => {
+    if (!commissionAction || actionLoading) return;
+    if (commissionAction.action === 'reject' && !rejectReason.trim()) return;
+    const { action, commission } = commissionAction;
     setActionLoading(true);
     try {
-      switch (action) {
-        case 'process':
-          await commissionService.markAsProcessing(commission.id);
-          toast.success('Commission marked as processing');
-          break;
-        case 'pay':
-          await commissionService.markAsPaid(commission.id);
-          toast.success('Commission paid');
-          break;
-        case 'reject': {
-          const reason = prompt('Rejection reason:');
-          if (!reason) { setActionLoading(false); return; }
-          await commissionService.rejectCommission(commission.id, reason);
-          toast.success('Commission rejected');
-          break;
-        }
+      if (action === 'process') {
+        await commissionService.markAsProcessing(commission.id);
+        toast.success('Commission marked as processing');
+      } else if (action === 'pay') {
+        await commissionService.markAsPaid(commission.id);
+        toast.success('Commission paid');
+      } else {
+        await commissionService.rejectCommission(commission.id, rejectReason.trim());
+        toast.success('Commission rejected');
       }
       const data = await commissionService.getCommissionsByAgent(selectedAgent!.id);
       setAgentCommissions(data);
+      setCommissionAction(null);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || `Failed to ${action} commission`);
@@ -515,21 +520,21 @@ export default function Commissions() {
                         {new Date(c.createdAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center justify-end gap-0.5">
                           {c.status === 'CALCULATED' && (
-                            <Button variant="ghost" size="sm" onClick={() => handleAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                            <Button variant="ghost" size="sm" aria-label={`Reject commission for ${c.orderNumber}`} onClick={() => openCommissionAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <XCircle className="size-3.5 text-destructive" />
                               <span className="text-xs leading-none text-destructive font-medium">Reject</span>
                             </Button>
                           )}
                           {c.status === 'APPROVED' && (
-                            <Button variant="ghost" size="sm" onClick={() => handleAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                            <Button variant="ghost" size="sm" aria-label={`Mark commission for ${c.orderNumber} as processing`} onClick={() => openCommissionAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <PlayIcon className="size-3.5 text-purple-600" />
                               <span className="text-xs leading-none text-purple-600 font-medium">Process</span>
                             </Button>
                           )}
                           {c.status === 'PROCESSING' && (
-                            <Button variant="ghost" size="sm" onClick={() => handleAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                            <Button variant="ghost" size="sm" aria-label={`Pay commission for ${c.orderNumber}`} onClick={() => openCommissionAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
                               <CreditCardIcon className="size-3.5 text-emerald-600" />
                               <span className="text-xs leading-none text-emerald-600 font-medium">Pay</span>
                             </Button>
@@ -584,6 +589,42 @@ export default function Commissions() {
           </div>
         </div>
       )}
+
+      <Dialog open={!!commissionAction} onOpenChange={(open) => { if (!open && !actionLoading) setCommissionAction(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {commissionAction?.action === 'reject' ? 'Reject commission' : commissionAction?.action === 'pay' ? 'Pay commission' : 'Mark as processing'}
+            </DialogTitle>
+            <DialogDescription>
+              {commissionAction
+                ? `${commissionAction.commission.orderNumber} · LKR ${commissionAction.commission.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                : ''}
+            </DialogDescription>
+          </DialogHeader>
+          {commissionAction?.action === 'reject' && (
+            <div className="space-y-1.5">
+              <label htmlFor="commission-reject-reason" className="text-sm font-medium">Reason</label>
+              <Textarea
+                id="commission-reject-reason"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Explain why this commission is being rejected"
+              />
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setCommissionAction(null)} disabled={actionLoading}>Cancel</Button>
+            <Button
+              variant={commissionAction?.action === 'reject' ? 'destructive' : 'default'}
+              onClick={confirmCommissionAction}
+              disabled={actionLoading || (commissionAction?.action === 'reject' && !rejectReason.trim())}
+            >
+              {actionLoading ? 'Working…' : 'Confirm'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={payDialogOpen} onOpenChange={(open) => { if (!open) handleClosePayDialog(); }}>
         <DialogContent className="sm:max-w-4xl">

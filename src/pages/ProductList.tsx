@@ -593,8 +593,10 @@ export default function ProductList() {
               ) : filteredProducts.map((product) => (
                 <TableRow key={product.id} className="group">
                   <TableCell>
-                    <div
-                      className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer"
+                    <button
+                      type="button"
+                      aria-label={`View ${product.name}`}
+                      className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                       onClick={() => viewProduct(product)}
                     >
                       {product.imageUrls.length > 0 ? (
@@ -604,15 +606,16 @@ export default function ProductList() {
                           <Package className="w-4 h-4 text-muted-foreground/40" />
                         </div>
                       )}
-                    </div>
+                    </button>
                   </TableCell>
                   <TableCell>
-                    <span
-                      className="font-medium text-foreground cursor-pointer hover:text-primary transition-colors"
+                    <button
+                      type="button"
+                      className="font-medium text-foreground text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                       onClick={() => viewProduct(product)}
                     >
                       {product.name}
-                    </span>
+                    </button>
                   </TableCell>
                   <TableCell className="tabular-nums">{product.itemCode}</TableCell>
                   <TableCell>{product.category}</TableCell>
@@ -620,21 +623,21 @@ export default function ProductList() {
                     LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon-sm" onClick={() => viewProduct(product)}>
+                    <div className="flex items-center justify-end gap-0.5">
+                      <Button variant="ghost" size="icon-sm" aria-label={`View ${product.name}`} onClick={() => viewProduct(product)}>
                         <ExternalLinkIcon className="size-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => {
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => {
                         navigate(`/products/${product.id}/edit`)
                       }}>
                         <Pencil className="size-3.5" />
                       </Button>
                       {product.isActive ? (
-                        <Button variant="ghost" size="icon-sm" onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
+                        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${product.name}`} onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
                           <Trash2Icon className="size-3.5" />
                         </Button>
                       ) : (
-                        <Button variant="ghost" size="icon-sm" onClick={async () => {
+                        <Button variant="ghost" size="icon-sm" aria-label={`Activate ${product.name}`} onClick={async () => {
                           try {
                             const updated = await productService.activateProduct(product.id);
                             setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));

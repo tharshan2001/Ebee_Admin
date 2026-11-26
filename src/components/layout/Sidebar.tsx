@@ -331,7 +331,7 @@ export default function Sidebar() {
 
           <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
             {/* Icon + visible name: operators shouldn't have to hover to find a section. */}
-            <nav aria-label="Main navigation" className="flex flex-col items-center gap-1">
+            <nav aria-label="Main navigation" className="flex flex-col items-center gap-2">
             {sections.map((section) => {
               const Icon = section.icon
               const isActive = activeSection === section.name
@@ -422,6 +422,7 @@ export default function Sidebar() {
                   initial="hidden"
                   animate="visible"
                   exit="exit"
+                  className="space-y-1"
                 >
                   {currentItems.map((item, i) => {
                     const Icon = item.icon

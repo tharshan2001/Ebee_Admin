@@ -16,6 +16,14 @@ export interface AccountingPeriod {
   closedAt: string | null;
 }
 
+/** One month's postings by kind, and its status history (GET /accounting/periods/{id}/summary). */
+export interface PeriodSummary {
+  period: AccountingPeriod;
+  postingCount: number;
+  lines: { referenceType: string | null; transactionType: string; count: number; debit: number; credit: number }[];
+  history: { previousStatus: AccountingPeriod['status'] | null; newStatus: AccountingPeriod['status']; changedAt: string; changedByName: string | null; reason: string | null }[];
+}
+
 export interface PeriodActionRequest {
   periodId: string;
   reason: string;
@@ -137,6 +145,11 @@ export const accountingService = {
   getPeriodsByYear: async (year: number): Promise<AccountingPeriod[]> => {
     const response = await api.get<ApiResponse<AccountingPeriod[]>>(`/accounting/periods/year/${year}`);
     return response.data.data ?? [];
+  },
+
+  getPeriodSummary: async (id: string): Promise<PeriodSummary> => {
+    const response = await api.get<ApiResponse<PeriodSummary>>(`/accounting/periods/${id}/summary`);
+    return response.data.data!;
   },
 
   getOpenPeriods: async (): Promise<AccountingPeriod[]> => {

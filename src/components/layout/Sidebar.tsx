@@ -136,6 +136,8 @@ function useFilteredSections() {
             { name: 'Periods', href: '/accounting', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Trial Balance', href: '/accounting/trial-balance', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'AR Aging', href: '/accounting/aging', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Bank & Cash', href: '/finance/accounts', icon: Landmark, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Statements', href: '/finance/statements', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],

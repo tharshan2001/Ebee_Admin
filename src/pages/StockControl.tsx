@@ -7,15 +7,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
-import { stockControlService, type ExpiringBatch, type LotSale, type ReconciliationRow } from '@/services/stockControlService'
+import { stockControlService, type ExpiringBatch, type LotSale } from '@/services/stockControlService'
 import { locationService, type StockLocation } from '@/services/locationService'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
 
-/** Batch expiry (expiring soon, write off expired, recall) and the customer balance check. */
+/** Batch expiry: expiring soon, write off expired, recall. (The customer balance check is under Accounting.) */
 export default function StockControl() {
   const [locations, setLocations] = useState<StockLocation[]>([])
   const [days, setDays] = useState('30')
@@ -23,16 +22,12 @@ export default function StockControl() {
   const [batches, setBatches] = useState<ExpiringBatch[] | null>(null)
   const [confirmWriteOff, setConfirmWriteOff] = useState(false)
   const [recall, setRecall] = useState<{ batch: ExpiringBatch; sales: LotSale[] | null } | null>(null)
-  const [recon, setRecon] = useState<ReconciliationRow[] | null>(null)
-  const [mismatchesOnly, setMismatchesOnly] = useState(true)
 
   useEffect(() => {
     let cancelled = false
     locationService.list().then(l => { if (!cancelled) setLocations(l) }).catch(() => {})
     stockControlService.expiring(30).then(b => { if (!cancelled) setBatches(b) })
       .catch(err => { if (!cancelled) { setBatches([]); toast.error(errorMessage(err, "Couldn't load expiring stock")) } })
-    stockControlService.reconcileCustomers(true).then(r => { if (!cancelled) setRecon(r) })
-      .catch(err => { if (!cancelled) { setRecon([]); toast.error(errorMessage(err, "Couldn't run the balance check")) } })
     return () => { cancelled = true }
   }, [])
 
@@ -54,11 +49,6 @@ export default function StockControl() {
     setRecall({ batch, sales: null })
     try { setRecall({ batch, sales: await stockControlService.lotSales(batch.productId, batch.lotNumber) }) }
     catch (err) { setRecall(null); toast.error(errorMessage(err, "Couldn't load who got this batch")) }
-  }
-  const loadRecon = async (only: boolean) => {
-    setMismatchesOnly(only); setRecon(null)
-    try { setRecon(await stockControlService.reconcileCustomers(only)) }
-    catch (err) { setRecon([]); toast.error(errorMessage(err, "Couldn't run the balance check")) }
   }
   const expired = (batches ?? []).filter(b => b.daysLeft < 0)
 
@@ -103,33 +93,6 @@ export default function StockControl() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="pb-2 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm">Customer balance check</CardTitle>
-            <p className="text-xs text-muted-foreground">Ledger balance vs orders outstanding vs the customer's stored balance. Run it after each deploy.</p>
-          </div>
-          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={mismatchesOnly} onChange={e => loadRecon(e.target.checked)} /> Only mismatches</label>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader><TableRow><TableHead>Customer</TableHead><TableHead className="text-right">Ledger</TableHead><TableHead className="text-right">Orders owe</TableHead><TableHead className="text-right">Stored</TableHead><TableHead className="text-right">Difference</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {(recon ?? []).map(r => (
-                <TableRow key={r.customerId} data-testid="recon-row">
-                  <TableCell className="text-sm">{r.customerName}{r.legacyAdvanceEntries > 0 && <Badge variant="warning" className="ml-2">{r.legacyAdvanceEntries} old advance entries</Badge>}</TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">{money(r.ledgerBalance)}</TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">{money(r.ordersOutstanding)}</TableCell>
-                  <TableCell className={cn('text-right tabular-nums text-xs', r.storedOutstanding !== r.ledgerBalance && 'text-destructive')}>{money(r.storedOutstanding)}</TableCell>
-                  <TableCell className={cn('text-right tabular-nums text-xs font-medium', r.difference !== 0 && 'text-destructive')}>{money(r.difference)}</TableCell>
-                </TableRow>
-              ))}
-              {recon?.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-6" data-testid="recon-ok">{mismatchesOnly ? 'All customer balances agree.' : 'No customers.'}</TableCell></TableRow>}
-              {recon === null && <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-6">Checking…</TableCell></TableRow>}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
 
       <Dialog open={confirmWriteOff} onOpenChange={setConfirmWriteOff}>
         <DialogContent className="max-w-sm">

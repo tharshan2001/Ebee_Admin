@@ -50,7 +50,8 @@ const Trips = lazy(() => import('./pages/Trips'))
 const TripDetail = lazy(() => import('./pages/TripDetail'))
 const AssignOrdersPage = lazy(() => import('./pages/AssignOrdersPage'))
 const Accounting = lazy(() => import('./pages/Accounting'))
-const TrialBalance = lazy(() => import('./pages/TrialBalance'))
+const Ledgers = lazy(() => import('./pages/Ledgers'))
+const BalanceCheck = lazy(() => import('./pages/BalanceCheck'))
 const AgingReport = lazy(() => import('./pages/AgingReport'))
 const Pricing = lazy(() => import('./pages/Pricing'))
 const StockControl = lazy(() => import('./pages/StockControl'))
@@ -114,12 +115,13 @@ const pageNames: Record<string, string> = {
   '/categories': 'Categories',
   '/combos': 'Combos',
   '/pricing': 'Pricing',
-  '/stock-control': 'Expiry & Checks',
+  '/stock-control': 'Expiry',
   '/locations': 'Locations',
   '/stock-transfers': 'Stock Transfers',
   '/imports': 'Import',
   '/accounting': 'Accounting',
-  '/accounting/trial-balance': 'Trial Balance',
+  '/accounting/ledgers': 'Ledgers',
+  '/accounting/checks': 'Balance Check',
   '/accounting/aging': 'AR Aging',
   '/finance/vat': 'VAT',
   '/finance/accounts': 'Bank & Cash',
@@ -154,12 +156,13 @@ const pageSubtitles: Record<string, string> = {
   '/categories': 'Organize products by categories',
   '/combos': 'Manage product bundles and combo offers',
   '/pricing': 'Price groups, group prices and packs',
-  '/stock-control': 'Expiring stock, batch recall and the customer balance check',
+  '/stock-control': 'Expiring stock, write-offs and batch recall',
   '/locations': 'Stock locations, stock per location and agents’ locations',
   '/stock-transfers': 'Move stock between locations',
   '/imports': 'Import products, opening stock, customers and suppliers from CSV or Excel',
   '/accounting': 'Manage accounting periods and status',
-  '/accounting/trial-balance': 'View ledger trial balance',
+  '/accounting/ledgers': 'Customer, supplier and agent ledgers',
+  '/accounting/checks': 'Do ledger, orders and stored balances agree?',
   '/accounting/aging': 'Accounts receivable aging report',
   '/finance/vat': 'VAT registration, rates and VAT return',
   '/finance/accounts': 'Bank and cash accounts, transfers and opening balances',
@@ -272,7 +275,9 @@ function App() {
               <Route path="/stock-transfers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockTransfers /></RoleGuard>} />
               <Route path="/imports" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Imports /></RoleGuard>} />
               <Route path="/accounting" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Accounting /></RoleGuard>} />
-              <Route path="/accounting/trial-balance" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><TrialBalance /></RoleGuard>} />
+              <Route path="/accounting/ledgers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Ledgers /></RoleGuard>} />
+              <Route path="/accounting/trial-balance" element={<Navigate to="/accounting/ledgers" replace />} />
+              <Route path="/accounting/checks" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><BalanceCheck /></RoleGuard>} />
               <Route path="/accounting/aging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgingReport /></RoleGuard>} />
               <Route path="/finance/vat" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><VatSettings /></RoleGuard>} />
               <Route path="/finance/accounts" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><BankAccounts /></RoleGuard>} />

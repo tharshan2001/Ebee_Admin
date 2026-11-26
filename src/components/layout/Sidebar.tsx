@@ -71,7 +71,7 @@ function useFilteredSections() {
             { name: 'Categories', href: '/categories', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Combos', href: '/combos', icon: Layers, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Pricing', href: '/pricing', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Expiry & Checks', href: '/stock-control', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Expiry', href: '/stock-control', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Locations', href: '/locations', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Stock Transfers', href: '/stock-transfers', icon: Truck, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Import', href: '/imports', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
@@ -138,7 +138,8 @@ function useFilteredSections() {
           icon: Scale,
           children: [
             { name: 'Periods', href: '/accounting', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Trial Balance', href: '/accounting/trial-balance', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Ledgers', href: '/accounting/ledgers', icon: BookOpen, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Balance Check', href: '/accounting/checks', icon: ShieldCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'AR Aging', href: '/accounting/aging', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'VAT', href: '/finance/vat', icon: Percent, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Bank & Cash', href: '/finance/accounts', icon: Landmark, roles: ['SUPER_ADMIN', 'ADMIN'] },

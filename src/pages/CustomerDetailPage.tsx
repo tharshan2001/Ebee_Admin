@@ -673,30 +673,30 @@ export default function CustomerDetailPage() {
                   <table className="w-full text-left border-collapse">
                     <thead className="sticky top-0 bg-card z-10">
                       <tr className="bg-muted/30 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
-                        <th className="px-4 py-2">Order</th>
-                        <th className="px-4 py-2">Date</th>
-                        <th className="px-4 py-2">Status</th>
-                        <th className="px-4 py-2 text-right">Amount</th>
-                        <th className="px-4 py-2 w-14"></th>
+                        <th className="px-3 py-2">Order</th>
+                        <th className="px-3 py-2">Date</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2 text-right">Amount</th>
+                        <th className="px-3 py-2 w-14"></th>
                       </tr>
                     </thead>
                     <tbody className="text-sm">
                       {orders.slice(0, 5).map(order => (
                         <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-                          <td className="px-4 py-2 font-medium text-primary cursor-pointer text-xs whitespace-nowrap" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
-                          <td className="px-4 py-2 text-muted-foreground text-xs whitespace-nowrap">{formatDate(order.createdAt)}</td>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-2 font-medium text-primary cursor-pointer text-xs whitespace-nowrap" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
+                          <td className="px-3 py-2 text-muted-foreground text-xs whitespace-nowrap">{formatDate(order.createdAt)}</td>
+                          <td className="px-3 py-2">
 <Badge variant={ORDER_BADGE[order.status]?.variant ?? 'neutral'} className="text-xs px-2 py-0.5 font-normal whitespace-nowrap">
                               {ORDER_BADGE[order.status]?.label ?? order.status}
                             </Badge>
                           </td>
-                          <td className={cn('px-4 py-2 text-right tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
+                          <td className={cn('px-3 py-2 text-right tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
                             <div>{currency(order.totalAmount)}</div>
                             {order.outstandingBalance > 0 && (
                               <div className="text-xs text-destructive whitespace-nowrap">Due: {currency(order.outstandingBalance)}</div>
                             )}
                           </td>
-                          <td className="px-4 py-2 text-right">
+                          <td className="px-3 py-2 text-right">
                             {order.outstandingBalance > 0 && order.status !== 'CANCELLED' && order.status !== 'RETURNED' && (
                               <Button
                                 size="sm"
@@ -712,11 +712,11 @@ export default function CustomerDetailPage() {
                       ))}
                       {Array.from({ length: Math.max(0, 5 - orders.length) }).map((_, i) => (
                         <tr key={`empty-${i}`} className="border-b border-border/50 last:border-0">
-                          <td className="px-4 py-2 text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2 text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2 text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2 text-right text-muted-foreground/30">—</td>
-                          <td className="px-4 py-2"></td>
+                          <td className="px-3 py-2 text-muted-foreground/30">—</td>
+                          <td className="px-3 py-2 text-muted-foreground/30">—</td>
+                          <td className="px-3 py-2 text-muted-foreground/30">—</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground/30">—</td>
+                          <td className="px-3 py-2"></td>
                         </tr>
                       ))}
                     </tbody>

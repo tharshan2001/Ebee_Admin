@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react';
 import { useTourStep } from '@/hooks/useTourStep'
@@ -17,8 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
+import { CommissionStage, PayoutsPanel } from '@/components/commissions/CommissionStages';
+import { STAGES } from '@/components/commissions/stages';
+import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRight, XCircle, Clock, Coins } from 'lucide-react'
-import { DollarSignIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlayIcon, CreditCardIcon, WalletIcon, UsersIcon, UserCheckIcon, ShieldCheckIcon, CheckCheckIcon } from '@animateicons/react/lucide';
+import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlayIcon, CreditCardIcon, WalletIcon, UsersIcon, ShieldCheckIcon, CheckCheckIcon } from '@animateicons/react/lucide';
 
 const STATUS_BADGES: Record<string, { variant: "success" | "warning" | "error" | "info" | "neutral"; label: string }> = {
   CALCULATED: { variant: 'info', label: 'Calculated' },
@@ -42,6 +45,19 @@ export default function Commissions() {
   const search = searchParams.get('search') || '';
   const agentPage = parseInt(searchParams.get('page') || '1', 10);
   const commissionPage = parseInt(searchParams.get('cp') || '1', 10);
+  // List view tab: agents, one of the commission stages, or payout statements.
+  const view = searchParams.get('view') || 'agents';
+  const [stageCounts, setStageCounts] = useState<Record<string, { n: number; total: number }>>({});
+  const loadStageCounts = useCallback(() => {
+    Promise.allSettled(STAGES.map(st => commissionService.getCommissionsByStatus(st.status))).then(results => {
+      const next: Record<string, { n: number; total: number }> = {};
+      results.forEach((r, i) => {
+        if (r.status === 'fulfilled') next[STAGES[i].key] = { n: r.value.length, total: r.value.reduce((s, c) => s + c.commissionAmount, 0) };
+      });
+      setStageCounts(next);
+    });
+  }, []);
+  useEffect(() => { if (!agentIdParam) loadStageCounts(); }, [agentIdParam, loadStageCounts]);
 
   const [agents, setAgents] = useState<AgentResponse[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(true);
@@ -277,33 +293,46 @@ export default function Commissions() {
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="shrink-0 pb-4 space-y-3 border-b border-border">
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1 max-w-sm">
-              <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search by agent code or name..."
-                className="pl-8 h-8 text-sm"
-              />
-            </div>
-
+        <div className="shrink-0 pb-4 space-y-3">
+          <div role="tablist" aria-label="Commissions" className="flex flex-wrap gap-1">
+            {[{ key: 'agents', label: 'Agents' }, ...STAGES.map(st => ({ key: st.key, label: st.label })), { key: 'payouts', label: 'Payouts' }].map(t => {
+              const c = stageCounts[t.key];
+              return (
+                <button key={t.key} type="button" role="tab" aria-selected={view === t.key}
+                  onClick={() => updateSearchParams({ view: t.key === 'agents' ? undefined : t.key, search: undefined, page: undefined })}
+                  className={cn('h-8 px-3 rounded-lg border text-sm transition-colors whitespace-nowrap',
+                    view === t.key ? 'border-primary/40 bg-primary/8 text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50')}>
+                  {t.label}{c && c.n > 0 && <span className="ml-1.5 text-xs tabular-nums">{c.n}</span>}
+                </button>
+              );
+            })}
           </div>
-
-           <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <motion.div>
-              <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={agents.length} />
-            </motion.div>
-            <motion.div>
-              <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active Agents" value={totalActive} />
-            </motion.div>
-            <motion.div>
-              <MetricCard icon={() => <KpiSquircleIcon icon={DollarSignIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Commission (All)" value={`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-            </motion.div>
-          </motion.div>
+          {view === 'agents' && (
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1 max-w-sm">
+                <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Search by agent code or name..."
+                  className="pl-8 h-8 text-sm"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{agents.length} agents · {totalActive} active · {`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} earned in total</p>
+            </div>
+          )}
         </div>
 
+        {view !== 'agents' && (
+          <div className="flex-1 overflow-y-auto min-h-0">
+            {view === 'payouts' ? <PayoutsPanel /> : (() => {
+              const st = STAGES.find(x => x.key === view);
+              return st ? <CommissionStage key={st.key} stage={st} onChanged={loadStageCounts} /> : null;
+            })()}
+          </div>
+        )}
+
+        {view === 'agents' && <>
         <div data-tour="commissions-breakdown" className="flex-1 overflow-y-auto min-h-0">
           <Card className="border-0 overflow-visible">
             <CardContent className="p-0">
@@ -392,6 +421,7 @@ export default function Commissions() {
             </div>
           </div>
         )}
+        </>}
       </div>
     );
   }

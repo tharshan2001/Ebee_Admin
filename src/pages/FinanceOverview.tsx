@@ -78,7 +78,7 @@ export default function FinanceOverview() {
     const toPay = data.processing ?? []
     const toProcess = data.approved ?? []
     if (data.processing || data.approved) tasks.push({
-      key: 'commissions', done: toPay.length + toProcess.length === 0, href: '/commissions', action: 'Open commissions',
+      key: 'commissions', done: toPay.length + toProcess.length === 0, href: toPay.length ? '/commissions?view=ready' : '/commissions?view=hold', action: 'Open commissions',
       title: toPay.length ? `${toPay.length} commission${toPay.length === 1 ? '' : 's'} ready to pay` : toProcess.length ? `${toProcess.length} approved commission${toProcess.length === 1 ? '' : 's'} in the 10-day hold` : 'No commissions to pay',
       detail: toPay.length ? `${money(toPay.reduce((s, c) => s + c.commissionAmount, 0))} to agents${toProcess.length ? ` · ${toProcess.length} more approved` : ''}` : 'Agents are up to date.',
     })

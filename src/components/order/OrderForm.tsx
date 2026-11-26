@@ -5,6 +5,9 @@ import { agentService, type AgentResponse } from '@/services/agentService'
 import { customerService, type CustomerResponse } from '@/services/customerService'
 import { productService, computeEffectivePrice, type ProductResponse } from '@/services/productService'
 import { comboService } from '@/services/comboService'
+import { pricingService, type ProductUnit } from '@/services/pricingService'
+import { locationService, type StockLocation } from '@/services/locationService'
+import { financeService, type PaymentAccount } from '@/services/financeService'
 import type { ComboResponse } from '@/types/combo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +25,18 @@ import type { OrderLine, SearchResult, OrderFormProps } from './orderFormTypes'
 let lineIdCounter = 0
 function nextLineId(): string {
   return `line-${++lineIdCounter}-${Date.now()}`
+}
+
+/** The pack chosen on a product line, if any. */
+function packOf(line: OrderLine): ProductUnit | undefined {
+  return line.unitId ? line.units?.find(u => u.id === line.unitId) : undefined
+}
+
+/** Money changes hands when the order is placed (so a receiving account applies). COD is paid later. */
+function moneyReceivedNow(method: PaymentMethod | '', paidAmount: string): boolean {
+  if (!method || method === 'COD') return false
+  if (method === 'CREDIT') return !!paidAmount && parseFloat(paidAmount) > 0
+  return true
 }
 
 export default function OrderForm({
@@ -43,6 +58,11 @@ export default function OrderForm({
     notes: '',
   })
   const [isDirectOrder, setIsDirectOrder] = useState(false)
+  // Where the stock ships from and which bank/cash account takes the upfront money ('' = backend default).
+  const [locations, setLocations] = useState<StockLocation[]>([])
+  const [accounts, setAccounts] = useState<PaymentAccount[]>([])
+  const [locationId, setLocationId] = useState('')
+  const [accountId, setAccountId] = useState('')
   const [orderLines, setOrderLines] = useState<OrderLine[]>([])
   const [proofFile, setProofFile] = useState<File | null>(null)
   const proofFileInputRef = useRef<HTMLInputElement>(null)
@@ -108,12 +128,17 @@ export default function OrderForm({
       } else {
         if (!line.productItemCode || !line.quantity) continue
         const p = productsByCode[line.productItemCode]
-        const rawPrice = p?.price ?? line.unitPrice ?? 0
+        const pack = packOf(line)
+        const perUnit = p?.price ?? line.unitPrice ?? 0
+        // A pack costs its own price, else per-unit price × pack size (as the backend prices it).
+        const rawPrice = pack ? (pack.price ?? perUnit * pack.unitsPerPack) : perUnit
         if (!p && !line.unitPrice) continue
         const originalLine = rawPrice * line.quantity
         originalSubtotal += originalLine
+        // FIXED catalog discounts are per unit, so they scale with the pack size.
         const effectiveBase = p
-          ? computeEffectivePrice(p.price, p.discountType, p.discountValue)
+          ? computeEffectivePrice(rawPrice, p.discountType,
+              p.discountType === 'FIXED' && p.discountValue != null ? p.discountValue * (pack?.unitsPerPack ?? 1) : p.discountValue)
           : rawPrice
         if (line.applyDiscount && line.discountType && line.discountValue) {
           const discounted = line.discountType === 'PERCENTAGE'
@@ -240,11 +265,17 @@ export default function OrderForm({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  useEffect(() => {
+    locationService.list().then(ls => setLocations(ls.filter(l => l.active))).catch(() => {})
+    financeService.listAccounts().then(list => setAccounts(list.filter(a => a.active))).catch(() => {})
+  }, [])
+
   const clearFieldError = (field: string) => setFieldErrors(prev => ({ ...prev, [field]: '' }))
 
   const handleAddProduct = useCallback((product: ProductResponse) => {
+    const lineId = nextLineId()
     setOrderLines(prev => [...prev, {
-      id: nextLineId(),
+      id: lineId,
       type: 'product',
       productItemCode: product.itemCode,
       productName: product.name,
@@ -252,6 +283,13 @@ export default function OrderForm({
       imageUrl: product.imageUrls?.[0],
       quantity: 1,
     }])
+    // Packs this product is sold in (box of 12…); the line offers them once loaded.
+    pricingService.productUnits(product.id)
+      .then(units => {
+        const active = units.filter(u => u.active)
+        if (active.length) setOrderLines(prev => prev.map(l => l.id === lineId ? { ...l, units: active } : l))
+      })
+      .catch(() => {})
     setSearchQuery('')
     setShowSearchDropdown(false)
     toast.success(`${product.name} added`)
@@ -358,6 +396,7 @@ export default function OrderForm({
         items.push({
           productItemCode: line.productItemCode,
           quantity: line.quantity,
+          ...(line.unitId ? { unitId: line.unitId } : {}),
           ...(line.applyDiscount && line.discountType && line.discountValue != null && line.discountValue > 0
             ? { discountType: line.discountType, discountValue: line.discountValue }
             : {}),
@@ -389,6 +428,8 @@ export default function OrderForm({
         ...(proofFileUrl ? { proofFileUrl } : {}),
         notes: currentFormData.notes || undefined,
         items,
+        ...(locationId ? { locationId } : {}),
+        ...(accountId && moneyReceivedNow(currentFormData.paymentMethod, currentFormData.paidAmount) ? { accountId } : {}),
       }
       const order = await orderService.createOrder(request)
       toast.success('Order created')
@@ -602,6 +643,30 @@ export default function OrderForm({
                   </div>
                 </div>
 
+                {/* Ship from + receiving account */}
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {locations.length > 1 && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground mb-1.5 block">Ship from</Label>
+                      <select data-testid="order-location-select" value={locationId} onChange={(e) => setLocationId(e.target.value)}
+                        className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm">
+                        <option value="">Agent's location, else default</option>
+                        {locations.map(l => <option key={l.id} value={l.id}>{l.name}{l.isDefault ? ' (default)' : ''}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  {accounts.length > 0 && moneyReceivedNow(formData.paymentMethod, formData.paidAmount) && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground mb-1.5 block">Money goes into</Label>
+                      <select data-testid="order-account-select" value={accountId} onChange={(e) => setAccountId(e.target.value)}
+                        className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm">
+                        <option value="">Default account for this method</option>
+                        {accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.bankName ? ` — ${a.bankName}` : ''}</option>)}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
                 {/* Credit paid amount */}
                 {formData.paymentMethod === 'CREDIT' && (
                   <div className="mt-3 max-w-xs">
@@ -813,7 +878,9 @@ export default function OrderForm({
 
                     // Product line
                     const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
-                    const unitPrice = p?.price ?? line.unitPrice ?? 0
+                    const pack = packOf(line)
+                    const perUnit = p?.price ?? line.unitPrice ?? 0
+                    const unitPrice = pack ? (pack.price ?? perUnit * pack.unitsPerPack) : perUnit
                     const lineTotal = unitPrice * line.quantity
                     return (
                       <div key={line.id} className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors">
@@ -830,6 +897,19 @@ export default function OrderForm({
                           <p className="text-xs font-medium truncate">{line.productName || line.productItemCode}</p>
                           <p className="text-[10px] text-muted-foreground">{line.productItemCode}</p>
                         </div>
+                        {/* Sell by the unit or by a pack */}
+                        {line.units && line.units.length > 0 && (
+                          <select
+                            aria-label="Sell by"
+                            data-testid="line-pack-select"
+                            value={line.unitId ?? ''}
+                            onChange={(e) => setOrderLines(prev => prev.map(l => l.id === line.id ? { ...l, unitId: e.target.value || undefined } : l))}
+                            className="h-8 shrink-0 rounded-md border border-border bg-background px-2 text-xs"
+                          >
+                            <option value="">Each</option>
+                            {line.units.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
+                          </select>
+                        )}
                         {/* Quantity stepper */}
                         <div className="flex items-center gap-0 shrink-0">
                           <Button

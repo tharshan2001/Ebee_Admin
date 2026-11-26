@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { productService, type ProductResponse, type UpdateProductRequest, type ProductSpecification } from '../services/productService'
 import { categoryService, type Category } from '../services/categoryService'
+import { taxService, type TaxRate } from '../services/taxService'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -36,6 +37,10 @@ export default function ProductForm() {
     maxDiscountType: '',
     maxDiscountValue: '',
   })
+  // VAT rate on sales ('' = no VAT) and whether batches carry an expiry date.
+  const [taxRateId, setTaxRateId] = useState('')
+  const [tracksExpiry, setTracksExpiry] = useState(false)
+  const [taxRates, setTaxRates] = useState<TaxRate[]>([])
   const [images, setImages] = useState<File[]>([])
   const [urlsToRemove, setUrlsToRemove] = useState<string[]>([])
   const [specifications, setSpecifications] = useState<ProductSpecification[]>([])
@@ -43,6 +48,7 @@ export default function ProductForm() {
 
   useEffect(() => {
     categoryService.getAll().then(setActiveCategories).catch(() => {})
+    taxService.listRates().then(rates => setTaxRates(rates.filter(r => r.active))).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -65,6 +71,8 @@ export default function ProductForm() {
         maxDiscountValue: prod.maxDiscountValue != null ? prod.maxDiscountValue.toString() : '',
       })
       setSpecifications(prod.specifications || [])
+      setTaxRateId(prod.taxRateId || '')
+      setTracksExpiry(!!prod.tracksExpiry)
     }).catch(() => {
       if (!cancelled) toast.error("Couldn't find product")
       navigate('/products', { replace: true })
@@ -98,6 +106,8 @@ export default function ProductForm() {
           discountValue: discountValue,
           maxDiscountType: maxDiscountType || null,
           maxDiscountValue: maxDiscountValue,
+          taxRateId: taxRateId || null,
+          tracksExpiry,
         }
         if (images.length > 0) updateData.images = images
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
@@ -112,6 +122,10 @@ export default function ProductForm() {
           maxDiscountType: maxDiscountType || null,
           maxDiscountValue: maxDiscountValue,
           specifications,
+          taxRateId: taxRateId || null,
+          tracksExpiry,
+          // Images picked while creating used to be dropped; send them with the product.
+          images: images.length > 0 ? images : undefined,
         })
         toast.success('Product created')
       }
@@ -230,6 +244,40 @@ export default function ProductForm() {
                     Avg cost (WAC): LKR {selectedProduct.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="taxRate" className="text-sm text-foreground mb-1.5 block">VAT rate</Label>
+                  <Select value={taxRateId || 'none'} onValueChange={(v) => setTaxRateId(!v || v === 'none' ? '' : v)}>
+                    <SelectTrigger id="taxRate" className="h-9 text-sm" data-testid="tax-rate-select">
+                      {taxRateId
+                        ? (() => { const r = taxRates.find(t => t.id === taxRateId); return r ? `${r.name} (${r.rate}%)` : 'VAT rate' })()
+                        : <span>No VAT</span>}
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" disabled={isEdit && !!selectedProduct?.taxRateId}>No VAT</SelectItem>
+                      {taxRates.map(r => (
+                        <SelectItem key={r.id} value={r.id}>{r.name} ({r.rate}%)</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {isEdit && selectedProduct?.taxRateId
+                      ? 'Can be changed to another rate, not removed.'
+                      : 'Charged only when the business is VAT registered.'}
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-sm text-foreground mb-1.5 block">Expiry dates</Label>
+                  <label className="flex items-start gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" className="mt-0.5" checked={tracksExpiry}
+                      onChange={(e) => setTracksExpiry(e.target.checked)} data-testid="tracks-expiry" />
+                    <span>
+                      Track expiry dates
+                      <span className="block text-xs text-muted-foreground">Every batch needs an expiry date when received; sold earliest-expiry first, expired stock never sold.</span>
+                    </span>
+                  </label>
+                </div>
               </div>
             </div>
           </section>

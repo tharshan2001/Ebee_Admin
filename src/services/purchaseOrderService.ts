@@ -56,6 +56,10 @@ export interface PurchaseOrderResponse {
 export interface ReceiveOrderItem {
   itemId: string;
   receivedQuantity: number;
+  /** Batch details (optional; expiryDate is required for products that track expiry). ISO dates. */
+  lotNumber?: string;
+  expiryDate?: string;
+  manufacturedDate?: string;
 }
 
 export interface ReceiveOrderRequest {
@@ -70,6 +74,8 @@ export interface ReturnItemsRequest {
 export interface RecordPaymentRequest {
   amount: number;
   paymentMethod: PurchasePaymentMethod;
+  /** Bank/cash account the money was paid from; omit = default account for the method. */
+  accountId?: string;
 }
 
 export interface CreatePurchaseOrderRequest {
@@ -131,6 +137,13 @@ class PurchaseOrderService {
 
   async receiveOrder(id: string, request: ReceiveOrderRequest): Promise<PurchaseOrderResponse> {
     const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/receive`, request);
+    return data.data!;
+  }
+
+  /** PARTIALLY_RECEIVED → RECEIVED: the PO total becomes what actually arrived. */
+  async closeShort(id: string, reason?: string): Promise<PurchaseOrderResponse> {
+    const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/close-short`, null,
+      { params: reason ? { reason } : {} });
     return data.data!;
   }
 

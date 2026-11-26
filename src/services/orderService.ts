@@ -8,6 +8,8 @@ export interface OrderItemRequest {
   applyFreeProductAsDiscount?: boolean;
   discountType?: 'PERCENTAGE' | 'FIXED';
   discountValue?: number;
+  /** Sell by this pack (product unit id); quantity then counts packs. */
+  unitId?: string;
 }
 
 export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT' | 'CHEQUE';
@@ -18,6 +20,8 @@ export interface RecordPaymentRequest {
   paymentMethod: PaymentMethod;
   chequeNumber?: string;
   proofFileUrl?: string;
+  /** Bank/cash account the money went into; omit = default account for the method. */
+  accountId?: string;
 }
 
 export type RefundChoice = 'REFUND' | 'CREDIT_ADVANCE';
@@ -57,6 +61,10 @@ export interface CreateOrderRequest {
   proofFileUrl?: string;
   notes?: string;
   items: OrderItemRequest[];
+  /** Bank/cash account the upfront payment went into; omit = default account for the method. */
+  accountId?: string;
+  /** Location the stock ships from; omit = agent's home location, else the default. */
+  locationId?: string;
 }
 
 export interface OrderItemResponse {

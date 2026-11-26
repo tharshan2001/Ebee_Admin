@@ -49,6 +49,8 @@ export interface CustomerResponse {
   creditLimit: number;
   outstandingBalance: number;
   advanceBalance: number;
+  /** Price group the customer buys at (e.g. Wholesale); null = normal prices. */
+  priceGroupId?: string | null;
   address: AddressResponse | null;
   createdAt: string;
   updatedAt: string;

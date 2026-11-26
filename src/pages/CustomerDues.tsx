@@ -180,10 +180,10 @@ export default function CustomerDues() {
     }
   }
 
-  const handlePayOrder = async (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string) => {
+  const handlePayOrder = async (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string, accountId?: string) => {
     if (!payingOrder) return
     try {
-      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl })
+      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl, accountId })
       toast.success(`Payment of ${formatCurrency(amount)} recorded for ${payingOrder.orderNumber}`)
       setShowSinglePayment(false)
       setPayingOrder(null)

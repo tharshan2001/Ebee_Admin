@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type CustomerPaymentResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
+import { pricingService, type PriceGroup } from '@/services/pricingService'
 import { useCustomerDuesFeed, type CustomerDuesChangedEvent } from '../hooks/useCustomerDuesFeed'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
@@ -62,6 +63,12 @@ export default function CustomerDetailPage() {
   // Credit limit state
   const [showCreditLimit, setShowCreditLimit] = useState(false)
   const [creditLimitValue, setCreditLimitValue] = useState('')
+  // Price groups (Wholesale…): the customer gets the group's product prices on new orders.
+  const [priceGroups, setPriceGroups] = useState<PriceGroup[]>([])
+  const [savingGroup, setSavingGroup] = useState(false)
+  useEffect(() => {
+    pricingService.listGroups().then(gs => setPriceGroups(gs.filter(g => g.active))).catch(() => {})
+  }, [])
   const [savingLimit, setSavingLimit] = useState(false)
 
   // Adjust tabs
@@ -101,6 +108,22 @@ export default function CustomerDetailPage() {
       .catch(() => toast.error("Couldn't load customer data"))
       .finally(() => setOrdersLoading(false))
   }, [id, ordersPage])
+
+
+  const handlePriceGroupChange = async (groupId: string | null) => {
+    if (!customer) return
+    setSavingGroup(true)
+    try {
+      await pricingService.setCustomerGroup(customer.id, groupId)
+      setCustomer(prev => prev ? { ...prev, priceGroupId: groupId } : prev)
+      toast.success(groupId ? `Now buys at ${priceGroups.find(g => g.id === groupId)?.name ?? 'group'} prices` : 'Back to normal prices')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || "Couldn't change price group")
+    } finally {
+      setSavingGroup(false)
+    }
+  }
 
   const handleAdjustAdvance = async () => {
     if (!id || !adjustAmount || !adjustDescription.trim()) return
@@ -171,10 +194,10 @@ export default function CustomerDetailPage() {
     }
   }
 
-  const handlePayOrder = async (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string) => {
+  const handlePayOrder = async (amount: number, method: PaymentMethod, chequeNumber?: string, proofFileUrl?: string, accountId?: string) => {
     if (!payingOrder) return
     try {
-      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl })
+      await orderService.recordPayment(payingOrder.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl, accountId })
       toast.success(`Payment of ${currency(amount)} recorded for ${payingOrder.orderNumber}`)
       setShowSinglePayment(false)
       setPayingOrder(null)
@@ -591,6 +614,18 @@ export default function CustomerDetailPage() {
                   <p className="text-xs font-semibold text-foreground">{customer.bookNo || '—'}</p>
                 </div>
               </div>
+              {priceGroups.length > 0 && (
+                <div className="pt-2 mt-2 border-t border-border">
+                  <label htmlFor="price-group" className="text-[7px] text-muted-foreground uppercase tracking-wider block mb-1">Price group</label>
+                  <select id="price-group" data-testid="customer-price-group" disabled={savingGroup}
+                    value={customer.priceGroupId ?? ''}
+                    onChange={(e) => handlePriceGroupChange(e.target.value || null)}
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs">
+                    <option value="">Normal prices</option>
+                    {priceGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select>
+                </div>
+              )}
             </div>
           </div>
 

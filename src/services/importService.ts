@@ -1,0 +1,75 @@
+import api from './api'
+import { toPageResponse, type PageResponse } from '@/lib/pageResponse'
+
+interface ApiResponse<T> { success: boolean; message: string; data: T | null }
+
+export type ImportType = 'products' | 'opening-stock' | 'customers' | 'suppliers'
+export type ImportStatus = 'VALID' | 'INVALID' | 'APPLIED' | 'FAILED'
+
+/** One problem in the file; row is the spreadsheet row number (header = 1). */
+export interface RowError { row: number; column: string | null; message: string }
+
+/** On a dry run nothing is written; VALID means applying would work. With any error nothing is written. */
+export interface ImportResult {
+  jobId: string; type: string; dryRun: boolean; status: ImportStatus; totalRows: number
+  created: number; updated: number; skipped: number; errorCount: number
+  errors: RowError[]; ignoredColumns: string[]
+}
+
+export interface ImportJob {
+  id: string; importType: string; fileName: string | null; dryRun: boolean; status: ImportStatus
+  totalRows: number; createdCount: number; updatedCount: number; skippedCount: number; errorCount: number
+  createdAt: string
+}
+
+/** Columns per import type, required first (mirrors the backend ImportType). */
+export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[]; optional: string[]; help: string }> = {
+  products: {
+    label: 'Products', required: ['item_code', 'name', 'category', 'price'],
+    optional: ['cost_price', 'brand', 'description', 'vat_rate', 'tracks_expiry'],
+    help: 'Matched by item code: existing products are updated, new ones created. Missing categories are created; vat_rate is a VAT rate name.',
+  },
+  'opening-stock': {
+    label: 'Opening stock', required: ['item_code', 'quantity', 'unit_cost'],
+    optional: ['location_code', 'lot_number', 'expiry_date', 'manufactured_date'],
+    help: 'One batch per row at its unit cost. Refused for a product that already has stock or stock history at that location. Expiry is required for products that track expiry.',
+  },
+  customers: {
+    label: 'Customers', required: ['phone', 'first_name', 'district', 'city', 'street'],
+    optional: ['last_name', 'email', 'vat_number', 'credit_limit', 'opening_balance'],
+    help: 'Matched by phone. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = credit; posted once.',
+  },
+  suppliers: {
+    label: 'Suppliers', required: ['name', 'address_line1', 'city'],
+    optional: ['contact_person', 'email', 'phone', 'district', 'opening_balance'],
+    help: 'Matched by name (existing suppliers are left as they are). opening_balance: positive = you owe them, negative = prepaid; posted once.',
+  },
+}
+
+/** CSV / Excel (.xlsx) imports with a dry run first (/api/imports, ADMIN). */
+export const importService = {
+  async upload(type: ImportType, file: File, dryRun: boolean): Promise<ImportResult> {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await api.post<ApiResponse<ImportResult>>(`/imports/${type}`, form, {
+      params: { dryRun },
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    return data.data!
+  },
+  /** Downloads the CSV template (header + one example row). */
+  async downloadTemplate(type: ImportType): Promise<void> {
+    const res = await api.get(`/imports/${type}/template`, { responseType: 'blob' })
+    const url = URL.createObjectURL(res.data as Blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${type}-template.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  },
+  async history(page = 0, size = 20): Promise<PageResponse<ImportJob>> {
+    // The backend returns a Spring Page here; toPageResponse normalises it.
+    const { data } = await api.get<ApiResponse<PageResponse<ImportJob>>>('/imports', { params: { page, size } })
+    return toPageResponse<ImportJob>(data.data, size)
+  },
+}

@@ -71,6 +71,7 @@ function useFilteredSections() {
             { name: 'All Products', href: '/products', icon: Package },
             { name: 'Categories', href: '/categories', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Combos', href: '/combos', icon: Layers, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Import', href: '/imports', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],

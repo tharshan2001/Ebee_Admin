@@ -106,48 +106,43 @@ function useFilteredSections() {
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
+      // One finance area: what needs attention, money coming in, money going out, and the books.
       name: 'Finance',
       icon: Landmark,
       items: [
+        { name: 'Overview', href: '/finance', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'ADMIN'] },
         {
-          name: 'Finance',
-          icon: Landmark,
-          children: [
-            { name: 'Commissions', href: '/commissions', icon: CreditCard },
-            { name: 'Expenses', href: '/expenses', icon: Receipt },
-          ],
-        },
-        {
-          name: 'Accounts Receivable',
+          name: 'Money in',
           icon: Wallet,
           children: [
             { name: 'Customer Dues', href: '/customer-dues', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Supplier Dues', href: '/supplier-dues', icon: Store, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Customer Advance', href: '/customer-advance', icon: CreditCard, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'AR Aging', href: '/accounting/aging', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
+          ],
+        },
+        {
+          name: 'Money out',
+          icon: Receipt,
+          children: [
+            { name: 'Supplier Dues', href: '/supplier-dues', icon: Store, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Expenses', href: '/expenses', icon: Receipt },
+            { name: 'Commissions', href: '/commissions', icon: CreditCard },
+          ],
+        },
+        {
+          name: 'Books',
+          icon: BookOpen,
+          children: [
+            { name: 'Bank & Cash', href: '/finance/accounts', icon: Landmark, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Ledgers', href: '/accounting/ledgers', icon: BookOpen, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Statements', href: '/finance/statements', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'VAT', href: '/finance/vat', icon: Percent, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Periods', href: '/accounting', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Balance Check', href: '/accounting/checks', icon: ShieldCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
-    },
-    {
-      name: 'Accounting',
-      icon: Scale,
-      items: [
-        {
-          name: 'Accounting',
-          icon: Scale,
-          children: [
-            { name: 'Periods', href: '/accounting', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Ledgers', href: '/accounting/ledgers', icon: BookOpen, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Balance Check', href: '/accounting/checks', icon: ShieldCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'AR Aging', href: '/accounting/aging', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'VAT', href: '/finance/vat', icon: Percent, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Bank & Cash', href: '/finance/accounts', icon: Landmark, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Statements', href: '/finance/statements', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
-          ],
-        },
-      ],
-      roles: ['SUPER_ADMIN', 'ADMIN'],
     },
     {
       name: 'Tools',
@@ -213,10 +208,10 @@ function useFilteredSections() {
     }))
 }
 
-function flattenSectionItems(section: Section): { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] {
+function flattenSectionItems(section: Section): { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; group?: string }[] {
   return section.items.flatMap(item => {
     if (item.children) {
-      return item.children
+      return item.children.map(child => ({ ...child, group: item.name }))
     }
     return item.href ? [{ name: item.name, href: item.href, icon: item.icon }] : []
   })
@@ -430,11 +425,17 @@ export default function Sidebar() {
                   animate="visible"
                   exit="exit"
                 >
-                  {currentItems.map(item => {
+                  {currentItems.map((item, i) => {
                     const Icon = item.icon
-                    const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
+                    // Only the most specific matching link is active (so /finance doesn't also light up on /finance/accounts).
+                    const matches = (href: string) => location.pathname === href || location.pathname.startsWith(href + '/')
+                    const isActive = matches(item.href) && !currentItems.some(o => o.href.length > item.href.length && matches(o.href))
+                    // Group heading where a new group of children starts (only when the section has more than one group).
+                    const groups = new Set(currentItems.map(x => x.group).filter(Boolean))
+                    const heading = groups.size > 1 && item.group && item.group !== currentItems[i - 1]?.group ? item.group : null
                     return (
                       <motion.div key={item.href} variants={staggerItem}>
+                        {heading && <p className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">{heading}</p>}
                         <button
                           onClick={() => handleItemClick(item.href)}
                           className={cn(

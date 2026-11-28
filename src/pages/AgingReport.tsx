@@ -1,10 +1,9 @@
-import { useState, useEffect, Fragment } from 'react'
-import { toast } from '@/lib/toast'
+import { useState, Fragment } from 'react'
 import { RefreshCw, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react'
 import { CustomerCell } from '@/components/finance/CustomerCell'
 import { StatStrip } from '@/components/finance/StatStrip'
 import { TablePager } from '@/components/finance/TablePager'
-import { usePagedRows } from '@/hooks/usePagedRows'
+import { useServerPage } from '@/hooks/useServerPage'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,30 +23,14 @@ const BUCKET_LABELS = {
 } as const
 
 export default function AgingReport() {
-  const [report, setReport] = useState<AgingReportResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
-
-  const fetchAgingReport = async (showRefresh = false) => {
-    if (showRefresh) setRefreshing(true)
-    else setLoading(true)
-    try {
-      const data = await accountingService.getAgingReport()
-      setReport(data)
-    } catch {
-      toast.error("Couldn't load aging report")
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchAgingReport()
-  }, [])
-
-  const { ref: tableRef, shown, pager } = usePagedRows(report?.customerBuckets ?? [])
+  const { ref: tableRef, result, loading, reload, pager } = useServerPage(
+    async (page, size) => {
+      const report: AgingReportResponse = await accountingService.getAgingReport({ page, size })
+      return { report, page: { content: report.customerBuckets, totalElements: report.totalBuckets ?? 0, totalPages: report.totalPages ?? 0 } }
+    }, '', "Couldn't load aging report")
+  const report = result?.report ?? null
+  const shown = report?.customerBuckets ?? []
 
   const toggleRow = (customerId: string) => {
     setExpandedRows(prev => {
@@ -115,15 +98,15 @@ export default function AgingReport() {
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <h2 className="text-sm font-semibold">By customer</h2>
             <div className="flex items-center gap-2">
-              {report.customerBuckets.some(b => b.days90Plus > 0) && (
+              {(report.over90Count ?? 0) > 0 && (
                 <Badge variant="error" className="gap-1">
                   <AlertTriangle className="h-3 w-3" />
-                  {report.customerBuckets.filter(b => b.days90Plus > 0).length} over 90 days
+                  {report.over90Count} over 90 days
                 </Badge>
               )}
               <span className="text-xs text-muted-foreground">Updated {new Date(report.generatedAt).toLocaleString()}</span>
-              <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => fetchAgingReport(true)} disabled={refreshing}>
-                <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
+              <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={reload}>
+                <RefreshCw className="h-3.5 w-3.5" /> Refresh
               </Button>
             </div>
           </div>

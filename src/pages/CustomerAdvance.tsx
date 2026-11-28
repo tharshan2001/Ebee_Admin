@@ -1,11 +1,12 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, Loader2, History, Plus, CreditCard } from 'lucide-react'
 import { CustomerCell } from '@/components/finance/CustomerCell'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { StatStrip } from '@/components/finance/StatStrip'
 import { TablePager } from '@/components/finance/TablePager'
-import { usePagedRows } from '@/hooks/usePagedRows'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useServerPage } from '@/hooks/useServerPage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -15,9 +16,9 @@ import { Label } from '@/components/ui/label'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
-import { customerService, type CustomerResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services/customerService'
+import { customerService, type CustomerResponse, type CustomerBalanceResponse, type CustomerBalancePage, type AdvanceTransactionResponse } from '../services/customerService'
 import { orderService, type OrderResponse } from '../services/orderService'
-import { useCustomerDuesFeed, type CustomerDuesChangedEvent } from '../hooks/useCustomerDuesFeed'
+import { useCustomerDuesFeed } from '../hooks/useCustomerDuesFeed'
 import { cn } from '@/lib/utils'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -29,10 +30,15 @@ const pageTransition = {
 
 
 export default function CustomerAdvance() {
-  const [allCustomers, setAllCustomers] = useState<CustomerResponse[]>([])
-  const [balances, setBalances] = useState<Record<string, CustomerBalanceResponse>>({})
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const query = useDebounced(search.trim())
+  const { ref: tableRef, result, loading, reload, pager } = useServerPage<CustomerBalancePage>(
+    (page, size) => customerService.getBalances({ view: 'advance', search: query, page, size }),
+    query, "Couldn't load customers")
+  const shown = result?.page.content ?? []
+  const balances: Record<string, CustomerBalanceResponse> = Object.fromEntries(shown.map(c => [c.id, {
+    customerId: c.id, customerName: `${c.firstName} ${c.lastName}`, outstandingBalance: c.outstandingBalance, advanceBalance: c.advanceBalance,
+  }]))
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerResponse | null>(null)
   const [selectedBalance, setSelectedBalance] = useState<CustomerBalanceResponse | null>(null)
   const [showAddAdvance, setShowAddAdvance] = useState(false)
@@ -49,59 +55,13 @@ export default function CustomerAdvance() {
   const [showSinglePayment, setShowSinglePayment] = useState(false)
   const [payingFromAdvance, setPayingFromAdvance] = useState(false)
 
-  useEffect(() => {
-    loadCustomers()
-  }, [])
-
-  const handleDuesUpdate = useCallback((event: CustomerDuesChangedEvent) => {
-    setBalances(prev => ({
-      ...prev,
-      [event.customerId]: {
-        customerId: event.customerId,
-        customerName: event.customerName,
-        outstandingBalance: event.outstandingBalance,
-        advanceBalance: event.advanceBalance,
-      },
-    }))
-  }, [])
-
+  // Money moved somewhere else: fetch this page and the totals again.
+  const handleDuesUpdate = useCallback(() => reload(), [reload])
   useCustomerDuesFeed(handleDuesUpdate)
+  const loadCustomers = reload
 
-  const loadCustomers = async () => {
-    setLoading(true)
-    try {
-      const data = await customerService.getAllCustomers({ size: 1000 })
-      setAllCustomers(data)
-      const balanceEntries = await Promise.all(
-        data.map(c => customerService.getCustomerBalance(c.id).then(b => [c.id, b]))
-      )
-      setBalances(Object.fromEntries(balanceEntries))
-    } catch {
-      toast.error("Couldn't load customers")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const filteredCustomers = useMemo(() => {
-    return allCustomers.filter(c => {
-      const q = search.toLowerCase()
-      const matchesSearch = `${c.firstName} ${c.lastName}`.toLowerCase().includes(q)
-        || c.phoneNumber.toLowerCase().includes(q)
-      if (!matchesSearch) return false
-      const bal = balances[c.id]
-      return (bal?.advanceBalance ?? 0) > 0
-    })
-  }, [allCustomers, search, balances])
-
-  const { ref: tableRef, shown, pager } = usePagedRows(filteredCustomers)
-
-  const totalAdvance = useMemo(
-    () => Object.values(balances).reduce((s, b) => s + (b.advanceBalance ?? 0), 0),
-    [balances],
-  )
-
-  const customersWithAdvance = filteredCustomers.length
+  const totalAdvance = result?.totalAdvance ?? 0
+  const customersWithAdvance = result?.count ?? 0
 
   const handleViewHistory = async (customer: CustomerResponse, balance: CustomerBalanceResponse) => {
     setSelectedCustomer(customer)
@@ -193,11 +153,11 @@ export default function CustomerAdvance() {
       ]} />
 
       <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
-        <div className="border-b border-border px-4 py-3"><SearchBox value={search} onChange={v => { setSearch(v); pager.setPage(0) }} /></div>
+        <div className="border-b border-border px-4 py-3"><SearchBox value={search} onChange={setSearch} /></div>
         <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
         {loading ? (
           <div className="p-4"><SkeletonTable rows={5} /></div>
-        ) : filteredCustomers.length === 0 ? (
+        ) : shown.length === 0 ? (
           <EmptyState icon={CreditCard} title="No advance balances" description={search ? 'No customers match your search' : 'No customers have paid ahead yet'} />
         ) : (
           <Table>

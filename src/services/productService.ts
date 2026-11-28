@@ -403,6 +403,11 @@ class ProductService {
     return data.data ?? [];
   }
 
+  async searchStock(params: { search?: string; locationId?: string; page: number; size: number }): Promise<PageResponse<InventoryResponse>> {
+    const { data } = await api.get<ApiResponse<PageResponse<InventoryResponse>>>('/inventory/page', { params });
+    return data.data!;
+  }
+
   async getLowStockInventories(): Promise<InventoryResponse[]> {
     const { data } = await api.get<ApiResponse<InventoryResponse[]>>('/inventory/low-stock');
     return data.data ?? [];

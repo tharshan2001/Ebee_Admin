@@ -1,11 +1,12 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState } from 'react'
 import { motion } from 'motion/react'
 import { WalletIcon, Loader2, MoreHorizontal } from 'lucide-react'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { StatStrip } from '@/components/finance/StatStrip'
 import { TablePager } from '@/components/finance/TablePager'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { usePagedRows } from '@/hooks/usePagedRows'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useServerPage } from '@/hooks/useServerPage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -16,7 +17,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
-import { supplierService, type SupplierResponse, type SupplierOutstandingOrdersResponse, type SupplierPaymentResponse, type SupplierLedgerEntry, type PurchasePaymentMethod, PurchasePaymentMethod as PPM } from '../services/supplierService'
+import { supplierService, type SupplierResponse, type SupplierOutstandingOrdersResponse, type SupplierDuesPage, type SupplierPaymentResponse, type SupplierLedgerEntry, type PurchasePaymentMethod, PurchasePaymentMethod as PPM } from '../services/supplierService'
 import { cn } from '@/lib/utils'
 
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -27,9 +28,11 @@ const pageTransition = {
 }
 
 export default function SupplierDues() {
-  const [suppliers, setSuppliers] = useState<SupplierResponse[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const query = useDebounced(search.trim())
+  const { ref: tableRef, result, loading, reload, pager } = useServerPage<SupplierDuesPage>(
+    (page, size) => supplierService.getDuesPage({ search: query, page, size }), query, "Couldn't load suppliers")
+  const shown = result?.page.content ?? []
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierResponse | null>(null)
   const [outstandingOrders, setOutstandingOrders] = useState<SupplierOutstandingOrdersResponse | null>(null)
   const [ordersLoading, setOrdersLoading] = useState(false)
@@ -49,40 +52,10 @@ export default function SupplierDues() {
   const [ledgerEntries, setLedgerEntries] = useState<SupplierLedgerEntry[]>([])
   const [ledgerLoading, setLedgerLoading] = useState(false)
 
-  useEffect(() => {
-    loadSuppliers()
-  }, [])
-
-  const loadSuppliers = async () => {
-    setLoading(true)
-    try {
-      const data = await supplierService.getSuppliersWithDues()
-      setSuppliers(data)
-    } catch {
-      toast.error("Couldn't load suppliers")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const filtered = useMemo(
-    () => suppliers.filter(s => {
-      const q = search.toLowerCase()
-      return s.name.toLowerCase().includes(q) || (s.phone?.toLowerCase().includes(q) ?? false)
-    }),
-    [suppliers, search],
-  )
-
-  const { ref: tableRef, shown, pager } = usePagedRows(filtered)
-
-  const totalOutstanding = useMemo(
-    () => suppliers.reduce((s, c) => s + (c.outstandingBalance ?? 0), 0),
-    [suppliers],
-  )
-
-  const avgDue = suppliers.length > 0 ? totalOutstanding / suppliers.length : 0
-  const largest = suppliers.reduce<SupplierResponse | null>(
-    (top, s) => (!top || (s.outstandingBalance ?? 0) > (top.outstandingBalance ?? 0) ? s : top), null)
+  const loadSuppliers = reload
+  const totalOutstanding = result?.totalOutstanding ?? 0
+  const count = result?.count ?? 0
+  const avgDue = count > 0 ? totalOutstanding / count : 0
 
   const handleViewOrders = async (supplier: SupplierResponse) => {
     setSelectedSupplier(supplier)
@@ -187,19 +160,19 @@ export default function SupplierDues() {
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="flex min-h-0 flex-1 flex-col gap-4">
       <StatStrip stats={[
         { label: 'We owe suppliers', value: formatCurrency(totalOutstanding), tone: totalOutstanding > 0 ? 'danger' : undefined },
-        { label: 'Suppliers with dues', value: suppliers.length },
+        { label: 'Suppliers with dues', value: count },
         { label: 'Average owed', value: formatCurrency(avgDue) },
-        { label: 'Largest', value: formatCurrency(largest?.outstandingBalance ?? 0), hint: largest?.name },
+        { label: 'Largest', value: formatCurrency(result?.largestAmount ?? 0), hint: result?.largestName ?? undefined },
       ]} />
 
       <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
         <div className="border-b border-border px-4 py-3">
-          <SearchBox value={search} onChange={v => { setSearch(v); pager.setPage(0) }} />
+          <SearchBox value={search} onChange={setSearch} />
         </div>
         <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
           {loading ? (
             <div className="p-4"><SkeletonTable rows={5} /></div>
-          ) : filtered.length === 0 ? (
+          ) : shown.length === 0 ? (
             <EmptyState icon={WalletIcon} title={search ? 'No matching suppliers' : 'You owe no suppliers'} description={search ? 'Try another name or phone number' : undefined} />
           ) : (
             <Table>

@@ -75,7 +75,35 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   OTHER: 'Other',
 };
 
+export interface ExpenseSummary {
+  pendingCount: number;
+  pendingAmount: number;
+  approvedThisMonth: number;
+  approvedLastMonth: number;
+}
+
+export interface ExpenseQuery {
+  page: number;
+  size: number;
+  status?: ExpenseStatus;
+  category?: ExpenseCategory;
+  search?: string;
+  /** By date incurred, oldest first (admin only). */
+  oldestFirst?: boolean;
+}
+
 export const expenseService = {
+  /** One page, filtered on the server; `mine` limits it to the signed-in user's own. */
+  search: async (query: ExpenseQuery, mine: boolean): Promise<PageResponse<ExpenseResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<ExpenseResponse>>>(mine ? '/expenses/my/page' : '/expenses', { params: query });
+    return response.data.data!;
+  },
+
+  getSummary: async (): Promise<ExpenseSummary> => {
+    const response = await api.get<ApiResponse<ExpenseSummary>>('/expenses/summary');
+    return response.data.data!;
+  },
+
   getAllExpenses: async (page = 0, size = 20, status?: ExpenseStatus): Promise<PageResponse<ExpenseResponse>> => {
     const response = await api.get<ApiResponse<PageResponse<ExpenseResponse>>>('/expenses', {
       params: { page, size, status },

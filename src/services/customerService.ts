@@ -76,7 +76,20 @@ export interface PageResponse<T> {
   last: boolean;
 }
 
+export interface CustomerBalancePage {
+  page: PageResponse<CustomerResponse>;
+  count: number;
+  totalOutstanding: number;
+  totalAdvance: number;
+}
+
 export const customerService = {
+  /** One page of customers who owe ("dues") or hold an advance; totals cover the whole view. */
+  getBalances: async (params: { view: 'dues' | 'advance'; withAdvance?: boolean; search?: string; page: number; size: number }): Promise<CustomerBalancePage> => {
+    const response = await api.get<ApiResponse<CustomerBalancePage>>('/customers/balances', { params });
+    return response.data.data!;
+  },
+
   createCustomer: async (data: CustomerRequest): Promise<CustomerResponse> => {
     const response = await api.post<ApiResponse<CustomerResponse>>('/customers', data);
     return response.data.data!;

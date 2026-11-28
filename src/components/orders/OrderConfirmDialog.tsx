@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import RefundChoiceField from '@/components/orders/RefundChoiceField'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { RefundChoice, OrderItemResponse, ReturnItemRequest } from '@/services/orderService'
 
@@ -19,6 +19,26 @@ interface OrderConfirmDialogProps {
   onOpenChange: (open: boolean) => void
   onConfirm: (state: OrderConfirmState) => void
   items?: OrderItemResponse[]
+  /** Amount already paid; cancelling then asks what to do with it. */
+  paidAmount?: number
+}
+
+function CancelForm({ paidAmount, onConfirm }: { paidAmount: number; onConfirm: (choice: RefundChoice) => void }) {
+  const [refundChoice, setRefundChoice] = useState<RefundChoice>('REFUND')
+
+  return (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Cancel Order</AlertDialogTitle>
+        <AlertDialogDescription>Cancel this order? This cannot be undone.</AlertDialogDescription>
+      </AlertDialogHeader>
+      {paidAmount > 0 && <RefundChoiceField value={refundChoice} onChange={setRefundChoice} />}
+      <AlertDialogFooter>
+        <AlertDialogCancel>Keep order</AlertDialogCancel>
+        <AlertDialogAction variant="destructive" onClick={() => onConfirm(refundChoice)}>Cancel Order</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  )
 }
 
 function ReturnForm({ items, onConfirm, onCancel }: { items: OrderItemResponse[]; onConfirm: (choice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => void; onCancel: () => void }) {
@@ -128,17 +148,8 @@ function ReturnForm({ items, onConfirm, onCancel }: { items: OrderItemResponse[]
           <p className="text-sm text-muted-foreground text-center py-4">No items available for return.</p>
         )}
 
-        <div className="space-y-1.5 pt-2 border-t">
-          <Label htmlFor="refundChoice">Refund Method</Label>
-          <Select value={refundChoice} onValueChange={(v) => setRefundChoice(v as RefundChoice)}>
-            <SelectTrigger id="refundChoice">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="REFUND">Refund</SelectItem>
-              <SelectItem value="CREDIT_ADVANCE">Credit as Advance</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="pt-2 border-t">
+          <RefundChoiceField value={refundChoice} onChange={setRefundChoice} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="returnNotes">Notes (optional)</Label>
@@ -161,7 +172,7 @@ function ReturnForm({ items, onConfirm, onCancel }: { items: OrderItemResponse[]
   )
 }
 
-export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, items }: OrderConfirmDialogProps) {
+export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, items, paidAmount = 0 }: OrderConfirmDialogProps) {
   const handleReturnConfirm = (choice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => {
     if (!state) return
     onConfirm({ ...state, refundChoice: choice, notes, returnItems })
@@ -183,27 +194,24 @@ export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, ite
     )
   }
 
+  if (state.action === 'cancel') {
+    return (
+      <AlertDialog open={true} onOpenChange={onOpenChange}>
+        <CancelForm paidAmount={paidAmount} onConfirm={(refundChoice) => onConfirm({ ...state, refundChoice })} />
+      </AlertDialog>
+    )
+  }
+
   return (
     <AlertDialog open={true} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            {state.action === 'cancel' ? 'Cancel Order' : 'Change Status'}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {state.action === 'cancel'
-              ? 'Cancel this order? This cannot be undone.'
-              : `Change order status to ${state.status}?`}
-          </AlertDialogDescription>
+          <AlertDialogTitle>Change Status</AlertDialogTitle>
+          <AlertDialogDescription>{`Change order status to ${state.status}?`}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant={state.action === 'cancel' ? 'destructive' : 'default'}
-            onClick={() => onConfirm(state)}
-          >
-            {state.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
-          </AlertDialogAction>
+          <AlertDialogAction onClick={() => onConfirm(state)}>Confirm</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

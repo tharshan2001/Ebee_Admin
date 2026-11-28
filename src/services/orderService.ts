@@ -227,8 +227,9 @@ export const orderService = {
     return response.data.data ?? [];
   },
 
-  cancelOrder: async (id: string): Promise<OrderResponse> => {
-    const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/cancel`);
+  /** The backend always requires refundChoice; it only matters when the customer has paid something. */
+  cancelOrder: async (id: string, refundChoice: RefundChoice): Promise<OrderResponse> => {
+    const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/cancel`, { refundChoice });
     return response.data.data!;
   },
 

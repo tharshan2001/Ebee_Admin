@@ -147,18 +147,18 @@ export default function OrderDetailPage() {
     }
   }
 
-  const handleCancelOrder = async () => {
+  const handleCancelOrder = async (refundChoice: RefundChoice) => {
     if (!order) return
     const prevOrder = order
     setOrder({ ...order, status: 'CANCELLED' })
     setActionLoading('cancel')
     try {
-      const updated = await orderService.cancelOrder(order.id)
+      const updated = await orderService.cancelOrder(order.id, refundChoice)
       setOrder(updated)
       toast.success(`${updated.orderNumber} cancelled`)
-    } catch {
+    } catch (e: unknown) {
       setOrder(prevOrder)
-      toast.error("Couldn't cancel order")
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't cancel order")
     } finally {
       setActionLoading(null)
       setOrderConfirm(null)
@@ -265,7 +265,7 @@ export default function OrderDetailPage() {
 
   const handleConfirmAction = async (state: OrderConfirmState) => {
     if (state.action === 'cancel') {
-      await handleCancelOrder()
+      await handleCancelOrder(state.refundChoice ?? 'REFUND')
     } else if (state.action === 'return') {
       await handleReturnOrder(state.refundChoice ?? 'REFUND', state.notes, state.returnItems)
     } else if (state.action === 'status' && state.status) {
@@ -522,6 +522,7 @@ export default function OrderDetailPage() {
       {/* Confirmation dialog */}
       <OrderConfirmDialog
         state={orderConfirm}
+        paidAmount={order.paidAmount}
         onOpenChange={(open) => { if (!open) setOrderConfirm(null) }}
         onConfirm={handleConfirmAction}
         items={order.items}

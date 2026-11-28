@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus } from '../services/orderService';
+import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus, type RefundChoice } from '../services/orderService';
 import { agentService, type AgentResponse } from '../services/agentService';
 import { customerService, type CustomerResponse } from '../services/customerService';
 import { reportService, type OrderSummary } from '../services/reportService';
@@ -10,6 +10,7 @@ import { comboService } from '@/services/comboService';
 import type { ComboResponse } from '@/types/combo';
 import { DiscountDetails } from '../components/DiscountDetails';
 import OrderForm from '@/components/order/OrderForm';
+import RefundChoiceField from '@/components/orders/RefundChoiceField';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -106,6 +107,7 @@ export default function Orders() {
   const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
   const [orderConfirming, setOrderConfirming] = useState(false);
+  const [cancelRefundChoice, setCancelRefundChoice] = useState<RefundChoice>('REFUND');
   const [animatedOrderIds, setAnimatedOrderIds] = useState<Set<string>>(new Set());
   const [updatedOrderIds, setUpdatedOrderIds] = useState<Set<string>>(new Set());
   const animatedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -607,6 +609,7 @@ export default function Orders() {
   };
 
   const handleCancelOrder = (orderId: string) => {
+    setCancelRefundChoice('REFUND');
     setOrderConfirm({ action: 'cancel', orderId });
   };
 
@@ -621,7 +624,7 @@ export default function Orders() {
         ));
         toast.success(`Status → ${orderConfirm.status}`);
       } else if (orderConfirm.action === 'cancel') {
-        await orderService.cancelOrder(orderConfirm.orderId);
+        await orderService.cancelOrder(orderConfirm.orderId, cancelRefundChoice);
         setOrders(prev => prev.map(o =>
           o.id === orderConfirm.orderId ? { ...o, status: 'CANCELLED' as OrderStatus } : o
         ));
@@ -1038,6 +1041,9 @@ export default function Orders() {
                   : `Change order status to ${orderConfirm.status}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
+            {orderConfirm.action === 'cancel' && (orders.find(x => x.id === orderConfirm.orderId)?.paidAmount ?? 0) > 0 && (
+              <RefundChoiceField value={cancelRefundChoice} onChange={setCancelRefundChoice} />
+            )}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={orderConfirming}>Cancel</AlertDialogCancel>
               <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} disabled={orderConfirming} data-testid="order-confirm-status">

@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
-import { Pencil } from 'lucide-react'
+import { Check, Pencil } from 'lucide-react'
 import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon, WalletIcon } from '@animateicons/react/lucide';
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
@@ -76,6 +76,7 @@ export default function Customers() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersPage, setOrdersPage] = useState(1);
   const ORDERS_PER_PAGE = 5;
+  const [phone2Enabled, setPhone2Enabled] = useState(false);
   const [originalEmail, setOriginalEmail] = useState<string | null>(null);
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
@@ -160,6 +161,7 @@ export default function Customers() {
           email: customer.email || '',
           address: customer.address ? { ...customer.address, street: customer.address.street ?? '', addressLine2: customer.address.addressLine2 ?? '', city: customer.address.city ?? '', district: customer.address.district ?? '', postalCode: customer.address.postalCode ?? '', country: customer.address.country ?? '' } : { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
         })
+        setPhone2Enabled(!!customer.phoneNumber2)
         setOriginalEmail(customer.email)
       }
     }).catch(() => {
@@ -172,13 +174,14 @@ export default function Customers() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.firstName.trim() || !formData.phoneNumber.trim()) return;
+    if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.phoneNumber.trim()) return;
     if (!/^0\d{9}$/.test(formData.phoneNumber.trim())) {
       toast.error('Phone must be 10 digits');
       return;
     }
-    const phone2 = formData.phoneNumber2?.trim() || '';
-    if (phone2 && !/^0\d{9}$/.test(phone2)) {
+    // Unticked means no second number; "" removes one saved earlier.
+    const phone2 = phone2Enabled ? formData.phoneNumber2?.trim() || '' : '';
+    if (phone2Enabled && !/^0\d{9}$/.test(phone2)) {
       toast.error('Phone 2 must be 10 digits');
       return;
     }
@@ -198,7 +201,7 @@ export default function Customers() {
         const wasEmailModified = currentEmail !== (originalEmail || '');
         const updateData: CustomerUpdateRequest = {
           firstName: formData.firstName.trim(),
-          lastName: formData.lastName?.trim() || '',
+          lastName: formData.lastName.trim(),
           phoneNumber: formData.phoneNumber.trim(),
           phoneNumber2: phone2,
           email: wasEmailModified ? currentEmail : undefined,
@@ -218,7 +221,7 @@ export default function Customers() {
       } else {
         await customerService.createCustomer({
           firstName: formData.firstName.trim(),
-          lastName: formData.lastName?.trim() || '',
+          lastName: formData.lastName.trim(),
           phoneNumber: formData.phoneNumber.trim(),
           phoneNumber2: phone2,
           email: formData.email?.trim() || undefined,
@@ -307,7 +310,7 @@ export default function Customers() {
             />
           </div>
           <Button
-            onClick={() => { setFormData({ firstName: '', lastName: '', phoneNumber: '', phoneNumber2: '', email: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
+            onClick={() => { setPhone2Enabled(false); setFormData({ firstName: '', lastName: '', phoneNumber: '', phoneNumber2: '', email: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
             className="ml-auto"
             data-testid="add-customer-button"
           >
@@ -641,7 +644,7 @@ export default function Customers() {
             </Button>
           </div>
 
-          <form onSubmit={handleSubmit} className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
+          <form onSubmit={handleSubmit} className="px-6 py-4 space-y-3 max-h-[70vh] overflow-y-auto">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-sm text-muted-foreground">First Name *</Label>
@@ -654,37 +657,53 @@ export default function Customers() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm text-muted-foreground">Last Name</Label>
+                <Label className="text-sm text-muted-foreground">Last Name *</Label>
                 <Input
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  required
                   className="h-8 text-sm"
                   data-testid="customer-last-name"
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-sm text-muted-foreground">Phone Number *</Label>
-              <Input
-                value={formData.phoneNumber}
-                onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                placeholder="0712345678"
-                required
-                className="h-8 text-sm"
-                data-testid="customer-phone"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-sm text-muted-foreground">Phone Number 2</Label>
-              <Input
-                value={formData.phoneNumber2 || ''}
-                onChange={(e) => setFormData({ ...formData, phoneNumber2: e.target.value })}
-                placeholder="0212345678"
-                className="h-8 text-sm"
-                data-testid="customer-phone-2"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="flex h-5 items-center text-sm text-muted-foreground">Phone Number *</Label>
+                <Input
+                  value={formData.phoneNumber}
+                  onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                  placeholder="0712345678"
+                  required
+                  className="h-8 text-sm"
+                  data-testid="customer-phone"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="flex h-5 w-fit cursor-pointer select-none items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    className="peer sr-only"
+                    checked={phone2Enabled}
+                    onChange={(e) => setPhone2Enabled(e.target.checked)}
+                    data-testid="customer-phone-2-toggle"
+                  />
+                  <span className="flex size-4 items-center justify-center rounded-[5px] border border-border bg-background text-transparent shadow-xs transition-all peer-checked:border-brand-green peer-checked:bg-brand-green peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1">
+                    <Check className="size-3" strokeWidth={3.5} />
+                  </span>
+                  Phone Number 2
+                </label>
+                <Input
+                  value={phone2Enabled ? formData.phoneNumber2 || '' : ''}
+                  onChange={(e) => setFormData({ ...formData, phoneNumber2: e.target.value })}
+                  placeholder={phone2Enabled ? '0212345678' : 'Tick to add'}
+                  disabled={!phone2Enabled}
+                  aria-label="Phone Number 2"
+                  className="h-8 text-sm"
+                  data-testid="customer-phone-2"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">

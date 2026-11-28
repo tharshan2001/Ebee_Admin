@@ -22,7 +22,7 @@ export interface AddressResponse {
 
 export interface CustomerRequest {
   firstName: string;
-  lastName?: string;
+  lastName: string;
   phoneNumber: string;
   phoneNumber2?: string;
   email?: string;

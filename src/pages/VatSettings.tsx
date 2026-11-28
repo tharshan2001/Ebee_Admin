@@ -207,8 +207,9 @@ export default function VatSettings() {
       }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div data-testid="vat-scroll" className="flex-1 min-h-0 space-y-5 overflow-y-auto pr-1 pb-4">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div data-testid="vat-scroll" className="grid min-h-0 flex-1 grid-cols-[22rem_1fr] items-start gap-4 overflow-y-auto">
+      <div className="space-y-4">
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
@@ -217,15 +218,13 @@ export default function VatSettings() {
               ? <Badge variant="success" data-testid="vat-status">VAT on</Badge>
               : <Badge variant="outline" data-testid="vat-status">VAT off</Badge>)}
           </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            While VAT is off, new orders and purchase receipts carry no VAT. Turning it on applies to new orders and purchase receipts only.
-          </p>
+          <p className="text-xs text-muted-foreground">Applies to new orders and purchase receipts only.</p>
         </CardHeader>
         <CardContent>
           {loading || !settings ? <Skeleton className="h-24 w-full" /> : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-end gap-3">
-                <div className="w-64">
+                <div className="w-full">
                   <Label className="text-xs text-muted-foreground mb-1 block">VAT registration number</Label>
                   <Input value={regNumber} onChange={e => setRegNumber(e.target.value)} placeholder="e.g. 123456789-7000" data-testid="vat-reg-number" />
                 </div>
@@ -240,7 +239,7 @@ export default function VatSettings() {
               </div>
               <fieldset disabled={savingSettings} className="space-y-2">
                 <legend className="text-xs text-muted-foreground mb-1 block">Product prices</legend>
-                <div className="flex flex-wrap gap-4 text-sm">
+                <div className="flex flex-col gap-2 text-sm">
                   <label className="flex items-center gap-2">
                     <input type="radio" name="prices" className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       checked={pricingDraft ?? settings.pricesIncludeTax} onChange={() => setPricingDraft(true)} data-testid="prices-include" />
@@ -272,7 +271,7 @@ export default function VatSettings() {
           </div>
           <Button size="sm" onClick={() => openRate('new')} data-testid="new-rate"><Plus className="h-3.5 w-3.5 mr-1" /> New rate</Button>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="max-h-56 overflow-y-auto p-0">
           {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
             <Table>
               <TableHeader>
@@ -306,6 +305,8 @@ export default function VatSettings() {
           )}
         </CardContent>
       </Card>
+
+      </div>
 
       <Card>
         <CardHeader className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-start sm:justify-between">
@@ -343,8 +344,18 @@ export default function VatSettings() {
           {reportError && <p role="alert" className="text-xs text-destructive" data-testid="vat-report-error">{reportError}</p>}
           {reportLoading ? <Skeleton className="h-48 w-full" /> : report ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6" data-testid="vat-report" aria-live="polite">
+              <div className={cn(
+                'md:col-span-2 rounded-xl border p-4 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold',
+                report.vatPayable < 0 ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-border bg-muted/40',
+              )}>
+                <span className="flex items-center gap-2">
+                  {report.vatPayable >= 0 ? 'VAT to pay' : 'VAT to claim back'}
+                  {report.vatPayable < 0 && <Badge variant="success">Credit</Badge>}
+                </span>
+                <span className="text-2xl tabular-nums" data-testid="vat-payable">{money(Math.abs(report.vatPayable))}</span>
+              </div>
               <div>
-                <p className="text-xs font-medium text-muted-foreground mb-1">Output VAT (sales)</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Output VAT (sales)</p>
                 <Line label="Sales (before VAT)" value={report.salesTaxable} muted />
                 <Line label="VAT on sales" value={report.salesTax} />
                 <Line label="Credit notes (before VAT)" value={report.creditNotesTaxable} muted />
@@ -352,22 +363,12 @@ export default function VatSettings() {
                 <Line label="Output VAT" value={report.outputTax} strong />
               </div>
               <div>
-                <p className="text-xs font-medium text-muted-foreground mb-1">Input VAT (purchases)</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Input VAT (purchases)</p>
                 <Line label="Purchases (before VAT)" value={report.purchasesTaxable} muted />
                 <Line label="VAT on purchases" value={report.purchasesTax} />
                 <Line label="Purchase returns (before VAT)" value={report.purchaseReturnsTaxable} muted />
                 <Line label="VAT on purchase returns" value={report.purchaseReturnsTax} muted credit />
                 <Line label="Input VAT" value={report.inputTax} strong />
-              </div>
-              <div className={cn(
-                'md:col-span-2 rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold',
-                report.vatPayable < 0 ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-border',
-              )}>
-                <span className="flex items-center gap-2">
-                  {report.vatPayable >= 0 ? 'VAT to pay' : 'VAT to claim back'}
-                  {report.vatPayable < 0 && <Badge variant="success">Credit</Badge>}
-                </span>
-                <span className="font-mono text-xs tabular-nums" data-testid="vat-payable">{money(Math.abs(report.vatPayable))}</span>
               </div>
               <p className="md:col-span-2 text-xs text-muted-foreground">Contra entries use a minus sign and neutral styling; they are not errors.</p>
             </div>

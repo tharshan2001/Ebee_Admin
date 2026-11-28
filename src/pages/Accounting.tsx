@@ -150,7 +150,7 @@ export default function Accounting() {
   const s = summary && summary !== 'unavailable' ? summary : null
 
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">Each month's postings, and the checks to do before you close it.</p>
         <div className="flex items-center gap-1">
@@ -160,32 +160,35 @@ export default function Accounting() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[280px_1fr] gap-5 items-start">
-        {/* Months */}
-        <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="period-months">
-          {!periods ? <div className="p-3 space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div> : (
-            <ul className="divide-y divide-border">
-              {MONTHS.map((name, i) => {
-                const m = i + 1
-                const p = periods.find(x => x.month === m)
-                if (!p && !canOpen(m)) return null
-                return (
-                  <li key={m}>
-                    <button type="button" onClick={() => pick(m)} aria-current={month === m ? 'true' : undefined}
-                      className={cn('w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition-colors',
-                        month === m ? 'bg-primary/8 text-primary font-medium' : 'hover:bg-muted/50')}>
-                      <span>{name}{year === thisYear && m === thisMonth && <span className="text-xs font-normal text-muted-foreground"> · this month</span>}</span>
-                      {p ? <Badge variant={STATUS[p.status].variant}>{STATUS[p.status].label}</Badge> : <span className="text-xs text-muted-foreground">Not opened</span>}
-                    </button>
-                  </li>
-                )
-              }).reverse()}
-            </ul>
-          )}
-        </div>
+      {/* Months */}
+      <div data-testid="period-months">
+        {!periods ? <Skeleton className="h-16" /> : (
+          <ul className="grid grid-cols-6 gap-2 xl:grid-cols-12">
+            {MONTHS.map((name, i) => {
+              const m = i + 1
+              const p = periods.find(x => x.month === m)
+              const available = !!p || canOpen(m)
+              return (
+                <li key={m}>
+                  <button type="button" onClick={() => pick(m)} disabled={!available} aria-current={month === m ? 'true' : undefined}
+                    aria-label={`${name}: ${p ? STATUS[p.status].label : available ? 'Not opened' : 'In the future'}`}
+                    className={cn('flex w-full flex-col items-center gap-1 rounded-xl border px-1 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40',
+                      month === m ? 'border-brand-green bg-brand-green/10' : 'border-border bg-card hover:bg-muted/50')}>
+                    <span className="text-sm font-semibold">{name.slice(0, 3)}{year === thisYear && m === thisMonth && <span className="sr-only"> (this month)</span>}</span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <span aria-hidden="true" className={cn('size-1.5 rounded-full',
+                        p?.status === 'OPEN' ? 'bg-emerald-500' : p?.status === 'CLOSED' ? 'bg-amber-500' : p ? 'bg-muted-foreground' : 'bg-border')} />
+                      {p ? STATUS[p.status].label : '—'}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
 
-        {/* Selected month */}
-        <div className="space-y-5 min-w-0">
+      {/* Selected month */}
           <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-4">
             <div>
               <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
@@ -206,8 +209,10 @@ export default function Accounting() {
             </div>
           </div>
 
+          <div className={cn('grid min-h-0 flex-1 gap-4', period?.status === 'OPEN' || (s && s.history.length > 0) ? 'grid-cols-2' : 'grid-cols-1')}>
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto empty:hidden">
           {period?.status === 'OPEN' && (
-            <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="close-checks">
+            <div className="shrink-0 rounded-xl border border-border bg-card" data-testid="close-checks">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-foreground">Before you close</h3>
                 {checks && <span className="text-xs text-muted-foreground">{open.length ? `${open.length} to look at` : 'All clear'}</span>}
@@ -229,8 +234,26 @@ export default function Accounting() {
             </div>
           )}
 
+          {s && s.history.length > 0 && (
+            <div className="shrink-0 rounded-xl border border-border bg-card">
+              <div className="px-4 py-3 border-b border-border"><h3 className="text-sm font-semibold text-foreground">History</h3></div>
+              <ul className="divide-y divide-border">
+                {s.history.map((h, i) => (
+                  <li key={i} className="px-4 py-2.5 text-sm flex items-baseline justify-between gap-4">
+                    <span>
+                      {h.previousStatus ? `${STATUS[h.previousStatus].label} → ` : ''}<span className="font-medium">{STATUS[h.newStatus].label}</span>
+                      {h.reason && <span className="text-muted-foreground"> · {h.reason}</span>}
+                    </span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">{day(h.changedAt)}{h.changedByName ? ` · ${h.changedByName}` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          </div>
+
           {period && (
-            <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="period-postings">
+            <div className="min-h-0 overflow-y-auto rounded-xl border border-border bg-card" data-testid="period-postings">
               <div className="px-4 py-3 border-b border-border">
                 <h3 className="text-sm font-semibold text-foreground">
                   What was recorded {s && <span className="text-xs font-normal text-muted-foreground">· {s.postingCount} posting{s.postingCount === 1 ? '' : 's'}</span>}
@@ -260,24 +283,7 @@ export default function Accounting() {
             </div>
           )}
 
-          {s && s.history.length > 0 && (
-            <div className="bg-card border border-border rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-border"><h3 className="text-sm font-semibold text-foreground">History</h3></div>
-              <ul className="divide-y divide-border">
-                {s.history.map((h, i) => (
-                  <li key={i} className="px-4 py-2.5 text-sm flex items-baseline justify-between gap-4">
-                    <span>
-                      {h.previousStatus ? `${STATUS[h.previousStatus].label} → ` : ''}<span className="font-medium">{STATUS[h.newStatus].label}</span>
-                      {h.reason && <span className="text-muted-foreground"> · {h.reason}</span>}
-                    </span>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">{day(h.changedAt)}{h.changedByName ? ` · ${h.changedByName}` : ''}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </div>
+          </div>
 
       <Dialog open={!!action} onOpenChange={o => { if (!o) { setAction(null); setReason('') } }}>
         <DialogContent className="max-w-md">

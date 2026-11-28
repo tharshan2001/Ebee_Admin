@@ -15,6 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse, formatDiscount } from '../services/productService'
 import { ProductImageCarousel } from '@/components/ProductImageCarousel'
 import { ProductThumbnailStrip } from '@/components/ProductThumbnailStrip'
+import { StockBatchFields } from '@/components/stock/StockBatchFields'
+import { EMPTY_STOCK_BATCH, stockBatchRequest } from '@/components/stock/stockBatch'
 
 type StockMovementType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'RESERVE' | 'RELEASE'
 
@@ -31,6 +33,7 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
   RETURN: 'Return',
   DAMAGE: 'Damaged',
   PURCHASE: 'Purchase',
+  OPENING: 'Opening stock',
   RESERVE: 'Reserve',
   RELEASE: 'Release',
 }
@@ -75,11 +78,13 @@ export default function ProductDetailPage() {
 
   const [showStockModal, setShowStockModal] = useState(false)
   const [stockAdjust, setStockAdjust] = useState(EMPTY_STOCK_ADJUST)
+  const [stockBatch, setStockBatch] = useState(EMPTY_STOCK_BATCH)
   const [stockAdjusting, setStockAdjusting] = useState(false)
 
   const closeStockModal = () => {
     setShowStockModal(false)
     setStockAdjust(EMPTY_STOCK_ADJUST)
+    setStockBatch(EMPTY_STOCK_BATCH)
   }
 
   const handleStockAdjust = async () => {
@@ -101,6 +106,7 @@ export default function ProductDetailPage() {
           quantityChange,
           movementType: stockAdjust.movementType as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE',
           notes: stockAdjust.notes || undefined,
+          ...stockBatchRequest(stockBatch, quantityChange > 0),
         })
         toast.success('Stock adjusted')
       }
@@ -119,8 +125,8 @@ export default function ProductDetailPage() {
       setLayersPage(0)
       setLayersTotalPages(layersRes.totalPages)
       closeStockModal()
-    } catch {
-      toast.error("Couldn't update stock")
+    } catch (err) {
+      toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't update stock")
     } finally {
       setStockAdjusting(false)
     }
@@ -469,6 +475,10 @@ export default function ProductDetailPage() {
                 <Input id="adjust-qty" type="number" min="1" placeholder="0" value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-8 text-sm" />
               </div>
             </div>
+            {stockAdjust.movementType !== 'RESERVE' && stockAdjust.movementType !== 'RELEASE' && (
+              <StockBatchFields value={stockBatch} onChange={setStockBatch} tracksExpiry={!!product.tracksExpiry}
+                incoming={!DECREMENTING_MOVEMENT_TYPES.has(stockAdjust.movementType)} />
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="adjust-notes" className="text-sm text-foreground">Notes <span className="text-destructive">*</span></Label>
               <Input id="adjust-notes" placeholder="Reason for adjustment..." value={stockAdjust.notes} onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })} className="h-8 text-sm" />

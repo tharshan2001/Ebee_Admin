@@ -179,8 +179,8 @@ export default function Customers() {
       toast.error('Invalid email format');
       return;
     }
-    if (!formData.address?.street?.trim() || !formData.address?.city?.trim() || !formData.address?.district?.trim() || !formData.address?.postalCode?.trim()) {
-      toast.error('All address fields required');
+    if (!formData.address?.street?.trim() || !formData.address?.city?.trim() || !formData.address?.district?.trim()) {
+      toast.error('Street, city and district are required');
       return;
     }
 
@@ -726,11 +726,10 @@ export default function Customers() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm text-muted-foreground">Postal Code *</Label>
+                  <Label className="text-sm text-muted-foreground">Postal Code</Label>
                   <Input
                     value={formData.address?.postalCode || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, postalCode: e.target.value } })}
-                    required
                     className="h-8 text-sm"
                     data-testid="customer-postal-code"
                   />

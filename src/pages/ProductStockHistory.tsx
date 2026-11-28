@@ -18,6 +18,7 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
   RETURN: 'Return',
   DAMAGE: 'Damaged',
   PURCHASE: 'Purchase',
+  OPENING: 'Opening stock',
   RESERVE: 'Reserve',
   RELEASE: 'Release',
 }

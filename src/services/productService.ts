@@ -181,6 +181,10 @@ export interface StockAdjustRequest {
   quantityChange: number;
   movementType: 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'PURCHASE';
   notes?: string;
+  locationId?: string;
+  unitCost?: number;
+  lotNumber?: string;
+  expiryDate?: string;
 }
 
 class ProductService {

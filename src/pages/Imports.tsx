@@ -76,9 +76,24 @@ export default function Imports() {
             <div className="rounded-lg border border-border p-3 space-y-2" data-testid="import-result">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Badge variant={STATUS_VARIANT[result.status]}>{result.dryRun ? `Check: ${result.status}` : result.status}</Badge>
-                <span>{result.totalRows} rows · {result.created} new · {result.updated} updated · {result.skipped} skipped · {result.errorCount} errors</span>
+                <span>{result.totalRows} rows · {result.created} {result.dryRun ? 'would be new' : 'new'} · {result.updated} {result.dryRun ? 'would be updated' : 'updated'} · {result.skipped} skipped · {result.errorCount} errors</span>
               </div>
               {result.ignoredColumns.length > 0 && <p className="text-xs text-muted-foreground">Ignored columns: {result.ignoredColumns.join(', ')}</p>}
+              {!!result.notices?.length && (
+                <div className="space-y-1" data-testid="import-notices">
+                  <p className="text-xs font-medium">{result.dryRun ? 'Before you import' : 'Notes on this import'}</p>
+                  <div className="max-h-56 overflow-y-auto">
+                    <Table>
+                      <TableHeader><TableRow><TableHead className="w-16">Row</TableHead><TableHead className="w-40">Column</TableHead><TableHead>What happens</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {result.notices.map((n, i) => (
+                          <TableRow key={i}><TableCell className="tabular-nums">{n.row}</TableCell><TableCell className="font-mono text-xs">{n.column ?? '—'}</TableCell><TableCell className="text-sm">{n.message}</TableCell></TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              )}
               {result.errors.length > 0 && (
                 <Table>
                   <TableHeader><TableRow><TableHead className="w-16">Row</TableHead><TableHead className="w-40">Column</TableHead><TableHead>Problem</TableHead></TableRow></TableHeader>

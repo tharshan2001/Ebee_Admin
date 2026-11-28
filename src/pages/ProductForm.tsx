@@ -137,7 +137,7 @@ export default function ProductForm() {
       }
     } catch (error) {
       console.error('[ProductForm] Failed to save product:', error)
-      toast.error("Couldn't save product")
+      toast.error((error as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't save product")
     } finally {
       setSubmitting(false)
     }

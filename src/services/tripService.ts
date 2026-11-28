@@ -104,7 +104,14 @@ export const tripService = {
     return response.data.data ?? [];
   },
 
+  /** How many trips are in each status. */
+  getStatusCounts: async (): Promise<Record<TripStatus, number>> => {
+    const response = await api.get<ApiResponse<Record<TripStatus, number>>>('/trips/status-counts');
+    return response.data.data!;
+  },
+
   getTripsPaginated: async (params?: {
+    search?: string;
     page?: number;
     size?: number;
     sort?: string;

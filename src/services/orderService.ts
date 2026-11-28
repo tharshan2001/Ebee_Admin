@@ -212,6 +212,16 @@ export const orderService = {
     return toPageResponse(response.data.data);
   },
 
+  /** Every order waiting for a trip, so search and filters cover them all. Pages at the backend's maximum. */
+  getAllUnassignedOrders: async (): Promise<OrderResponse[]> => {
+    const all: OrderResponse[] = [];
+    for (let page = 0; ; page++) {
+      const res = await orderService.getUnassignedOrders({ page, size: 200 });
+      all.push(...res.content);
+      if (res.last || res.content.length === 0 || page + 1 >= res.totalPages) return all;
+    }
+  },
+
   updateOrderStatus: async (id: string, status: OrderStatus): Promise<OrderResponse> => {
     const response = await api.patch<ApiResponse<OrderResponse>>(`/orders/${id}/status?status=${status}`);
     return response.data.data!;

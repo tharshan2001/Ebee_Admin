@@ -18,6 +18,8 @@ export interface ImportResult {
   notices?: RowError[]
   /** Rows left out because of problems (all of them when the file itself is wrong). */
   invalidRows?: number
+  /** Rows still holding the template's example. */
+  sampleRows?: number
   /** The file echoed back by a check, for showing each row. */
   columns?: string[]
   rows?: { row: number; values: Record<string, string | null> }[]

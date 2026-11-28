@@ -1,7 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, Loader2, History, Plus, CreditCard, SearchIcon } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { ArrowUpRight, Loader2, History, Plus, CreditCard } from 'lucide-react'
+import { CustomerCell } from '@/components/finance/CustomerCell'
+import { SearchBox } from '@/components/finance/SearchBox'
+import { StatStrip } from '@/components/finance/StatStrip'
+import { TablePager } from '@/components/finance/TablePager'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -89,6 +93,8 @@ export default function CustomerAdvance() {
       return (bal?.advanceBalance ?? 0) > 0
     })
   }, [allCustomers, search, balances])
+
+  const { ref: tableRef, shown, pager } = usePagedRows(filteredCustomers)
 
   const totalAdvance = useMemo(
     () => Object.values(balances).reduce((s, b) => s + (b.advanceBalance ?? 0), 0),
@@ -179,104 +185,71 @@ export default function CustomerAdvance() {
   }
 
   return (
-    <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
-      <div className="grid grid-cols-3 gap-3 bg-card border border-border rounded-xl p-4">
-        <div className="flex flex-col border-r border-border pr-2">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider">Advances held</span>
-          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(totalAdvance)}</span>
-        </div>
-        <div className="flex flex-col border-r border-border pr-2 pl-2">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider">Customers with an advance</span>
-          <span className="text-lg font-semibold text-foreground tabular-nums">{customersWithAdvance}</span>
-        </div>
-        <div className="flex flex-col pl-2">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider">Average advance</span>
-          <span className="text-lg font-semibold text-foreground tabular-nums">{customersWithAdvance > 0 ? formatCurrency(totalAdvance / customersWithAdvance) : formatCurrency(0)}</span>
-        </div>
-      </div>
+    <motion.div variants={pageTransition} initial="initial" animate="animate" className="flex min-h-0 flex-1 flex-col gap-4">
+      <StatStrip stats={[
+        { label: 'Advances held', value: formatCurrency(totalAdvance), tone: totalAdvance > 0 ? 'good' : undefined },
+        { label: 'Customers with an advance', value: customersWithAdvance },
+        { label: 'Average advance', value: formatCurrency(customersWithAdvance > 0 ? totalAdvance / customersWithAdvance : 0) },
+      ]} />
 
-      <Card>
-        <CardContent className="p-4 sm:p-6 space-y-4">
-          <div className="relative max-w-sm">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name or phone..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-
-          {loading ? (
-            <SkeletonTable rows={5} />
-          ) : filteredCustomers.length === 0 ? (
-            <EmptyState icon={CreditCard} title="No advance balances" description={search ? 'No customers match your search' : 'No customers have advance balance yet'} />
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Advance Balance</TableHead>
-                    <TableHead>Outstanding Dues</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+      <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
+        <div className="border-b border-border px-4 py-3"><SearchBox value={search} onChange={v => { setSearch(v); pager.setPage(0) }} /></div>
+        <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
+        {loading ? (
+          <div className="p-4"><SkeletonTable rows={5} /></div>
+        ) : filteredCustomers.length === 0 ? (
+          <EmptyState icon={CreditCard} title="No advance balances" description={search ? 'No customers match your search' : 'No customers have paid ahead yet'} />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Customer</TableHead>
+                <TableHead className="text-right">Advance</TableHead>
+                <TableHead className="text-right">Still owes</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map(customer => {
+                const bal = balances[customer.id]
+                // A negative balance means the customer is in credit, not that they owe a negative amount.
+                const owes = bal?.outstandingBalance ?? 0
+                return (
+                  <TableRow key={customer.id}>
+                    <TableCell><CustomerCell id={customer.id} name={`${customer.firstName} ${customer.lastName}`.trim()} phone={customer.phoneNumber} /></TableCell>
+                    <TableCell className="text-right text-sm font-semibold text-emerald-700 tabular-nums">{formatCurrency(bal?.advanceBalance ?? 0)}</TableCell>
+                    <TableCell className={cn('text-right text-sm tabular-nums', owes > 0 ? 'text-destructive' : 'text-muted-foreground')}>
+                      {owes < 0 ? `In credit ${formatCurrency(-owes)}` : owes > 0 ? formatCurrency(owes) : '—'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {owes > 0 && (bal?.advanceBalance ?? 0) > 0 && (
+                          <Button size="sm" onClick={() => handlePayDues(customer, bal!)} className="h-7 px-3 text-xs">
+                            <ArrowUpRight className="h-3.5 w-3.5" /> Use on orders
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => {
+                          setSelectedCustomer(customer)
+                          setAddAmount('')
+                          setAddDescription('')
+                          setShowAddAdvance(true)
+                        }} className="h-7 px-3 text-xs">
+                          <Plus className="h-3.5 w-3.5" /> Add
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => handleViewHistory(customer, bal!)} className="h-7 px-2 text-xs">
+                          <History className="h-3.5 w-3.5" /> History
+                        </Button>
+                      </div>
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredCustomers.map(customer => {
-                    const bal = balances[customer.id]
-                    return (
-                      <TableRow key={customer.id}>
-                        <TableCell className="font-medium">{customer.firstName} {customer.lastName}</TableCell>
-                        <TableCell>{customer.phoneNumber}</TableCell>
-                        <TableCell>
-                          <Badge variant="default" className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
-                            {formatCurrency(bal?.advanceBalance ?? 0)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {/* A negative balance means the customer is in credit, not that they owe a negative amount. */}
-                          {(bal?.outstandingBalance ?? 0) < 0 ? (
-                            <Badge variant="secondary">In credit {formatCurrency(-(bal?.outstandingBalance ?? 0))}</Badge>
-                          ) : (
-                            <Badge variant={(bal?.outstandingBalance ?? 0) > 0 ? 'destructive' : 'secondary'}>
-                              {formatCurrency(bal?.outstandingBalance ?? 0)}
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button size="sm" variant="ghost" onClick={() => handleViewHistory(customer, bal!)} className="h-7 px-2 text-xs">
-                              <History className="h-3.5 w-3.5 mr-1" />
-                              History
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => {
-                              setSelectedCustomer(customer)
-                              setAddAmount('')
-                              setAddDescription('')
-                              setShowAddAdvance(true)
-                            }} className="h-7 px-2 text-xs">
-                              <Plus className="h-3.5 w-3.5 mr-1" />
-                              Add
-                            </Button>
-                            {(bal?.outstandingBalance ?? 0) > 0 && (bal?.advanceBalance ?? 0) > 0 && (
-                              <Button size="sm" variant="ghost" onClick={() => handlePayDues(customer, bal!)} className="h-7 px-2 text-xs text-emerald-600">
-                                <ArrowUpRight className="h-3.5 w-3.5 mr-1" />
-                                Pay Dues
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+        </div>
+        <TablePager {...pager} />
+      </section>
 
       {/* Add Advance Dialog */}
       <Dialog open={showAddAdvance} onOpenChange={setShowAddAdvance}>

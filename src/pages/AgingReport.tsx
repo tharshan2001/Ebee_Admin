@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Fragment } from 'react'
 import { toast } from '@/lib/toast'
-import { RefreshCw, AlertTriangle, ChevronDown, ChevronRight, Phone } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { RefreshCw, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react'
+import { CustomerCell } from '@/components/finance/CustomerCell'
+import { StatStrip } from '@/components/finance/StatStrip'
+import { TablePager } from '@/components/finance/TablePager'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -44,6 +47,8 @@ export default function AgingReport() {
     fetchAgingReport()
   }, [])
 
+  const { ref: tableRef, shown, pager } = usePagedRows(report?.customerBuckets ?? [])
+
   const toggleRow = (customerId: string) => {
     setExpandedRows(prev => {
       const next = new Set(prev)
@@ -82,53 +87,52 @@ export default function AgingReport() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       {report && (
-        <div className="flex items-stretch gap-3">
-          <div className="grid grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4 flex-1">
-            <div className="flex flex-col border-r border-border pr-2">
-              <span className="text-xs text-muted-foreground uppercase tracking-wider">Owed in total</span>
-              <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(report.summary.totalOutstanding)}</span>
-              <span className="text-xs text-muted-foreground">{report.summary.totalCustomers} customers</span>
+        <>
+          <StatStrip stats={[
+            { label: 'Owed in total', value: formatCurrency(report.summary.totalOutstanding), hint: `${report.summary.totalCustomers} customers` },
+            ...(['current', 'days30', 'days60', 'days90', 'days90Plus'] as const).map(k => ({
+              label: BUCKET_LABELS[k],
+              value: formatCurrency(report.summary[k]),
+              tone: report.summary[k] > 0 ? (k === 'days90Plus' ? 'danger' as const : k === 'days60' || k === 'days90' ? 'warn' as const : undefined) : undefined,
+            })),
+          ]} />
+          {report.summary.totalOutstanding > 0 && (
+            <div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label="Share of the total in each age group">
+              {([['current', 'bg-brand-green'], ['days30', 'bg-emerald-300'], ['days60', 'bg-amber-300'], ['days90', 'bg-amber-500'], ['days90Plus', 'bg-destructive']] as const).map(([k, color]) => (
+                <div key={k} className={color} title={`${BUCKET_LABELS[k]}: ${formatCurrency(report.summary[k])}`}
+                  style={{ width: `${(report.summary[k] / report.summary.totalOutstanding) * 100}%` }} />
+              ))}
             </div>
-            {([
-              ['current', 'text-foreground'], ['days30', 'text-foreground'], ['days60', 'text-amber-600'],
-              ['days90', 'text-amber-700'], ['days90Plus', 'text-destructive'],
-            ] as const).map(([k, color], i) => (
-              <div key={k} className={cn('flex flex-col pl-2', i < 4 && 'border-r border-border pr-2')}>
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">{BUCKET_LABELS[k]}</span>
-                <span className={cn('text-lg font-semibold tabular-nums', report.summary[k] > 0 ? color : 'text-muted-foreground')}>{formatCurrency(report.summary[k])}</span>
-              </div>
-            ))}
-          </div>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 self-start" onClick={() => fetchAgingReport(true)} disabled={refreshing}>
-            <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
-          </Button>
-        </div>
+          )}
+        </>
       )}
 
       {/* Aging Table */}
       {report && (
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Customer Aging Details</CardTitle>
+        <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold">By customer</h2>
+            <div className="flex items-center gap-2">
               {report.customerBuckets.some(b => b.days90Plus > 0) && (
                 <Badge variant="error" className="gap-1">
                   <AlertTriangle className="h-3 w-3" />
-                  {report.customerBuckets.filter(b => b.days90Plus > 0).length} overdue
+                  {report.customerBuckets.filter(b => b.days90Plus > 0).length} over 90 days
                 </Badge>
               )}
+              <span className="text-xs text-muted-foreground">Updated {new Date(report.generatedAt).toLocaleString()}</span>
+              <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => fetchAgingReport(true)} disabled={refreshing}>
+                <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} /> Refresh
+              </Button>
             </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
+          </div>
+            <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8"></TableHead>
                     <TableHead>Customer</TableHead>
-                    <TableHead>Phone</TableHead>
                     <TableHead className="text-right">Current</TableHead>
                     <TableHead className="text-right">1-30 Days</TableHead>
                     <TableHead className="text-right">31-60 Days</TableHead>
@@ -141,19 +145,18 @@ export default function AgingReport() {
                 <TableBody>
                   {report.customerBuckets.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                         No outstanding balances
                       </TableCell>
                     </TableRow>
                   ) : (
-                    report.customerBuckets.map(bucket => {
+                    shown.map(bucket => {
                       const isExpanded = expandedRows.has(bucket.customerId)
                       const hasRisk = bucket.days90Plus > 0
 
                       return (
-                        <>
+                        <Fragment key={bucket.customerId}>
                           <TableRow
-                            key={bucket.customerId}
                             className={cn(
                               'cursor-pointer',
                               hasRisk && 'bg-destructive/5'
@@ -167,20 +170,7 @@ export default function AgingReport() {
                                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
                               )}
                             </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium">{bucket.customerName}</span>
-                                <span className="font-mono text-xs text-muted-foreground">
-                                  {bucket.customerCode}
-                                </span>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                                <Phone className="h-3 w-3" />
-                                {bucket.phoneNumber}
-                              </span>
-                            </TableCell>
+                            <TableCell><CustomerCell id={bucket.customerId} name={bucket.customerName} phone={bucket.phoneNumber} /></TableCell>
                             <TableCell className="text-right tabular-nums">
                               {bucket.current > 0 ? formatCurrency(bucket.current) : '—'}
                             </TableCell>
@@ -209,8 +199,8 @@ export default function AgingReport() {
                             </TableCell>
                           </TableRow>
                           {isExpanded && (
-                            <TableRow key={`${bucket.customerId}-expanded`} className="bg-muted/30">
-                              <TableCell colSpan={10} className="px-8 py-3">
+                            <TableRow className="bg-muted/30">
+                              <TableCell colSpan={9} className="px-8 py-3">
                                 <div className="text-xs text-muted-foreground space-y-1">
                                   {bucket.oldestInvoiceDate && (
                                     <p>Oldest invoice: {new Date(bucket.oldestInvoiceDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
@@ -220,22 +210,15 @@ export default function AgingReport() {
                               </TableCell>
                             </TableRow>
                           )}
-                        </>
+                        </Fragment>
                       )
                     })
                   )}
                 </TableBody>
               </Table>
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Generated timestamp */}
-      {report && (
-        <p className="text-xs text-muted-foreground text-right">
-          Generated: {new Date(report.generatedAt).toLocaleString()}
-        </p>
+          <TablePager {...pager} />
+        </section>
       )}
     </div>
   )

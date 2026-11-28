@@ -1,8 +1,14 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { Loader2 } from 'lucide-react'
-import { SearchIcon, WalletIcon } from '@animateicons/react/lucide'
-import { Card, CardContent } from '@/components/ui/card'
+import { WalletIcon } from '@animateicons/react/lucide'
+import { MoreHorizontal } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { CustomerCell } from '@/components/finance/CustomerCell'
+import { SearchBox } from '@/components/finance/SearchBox'
+import { StatStrip } from '@/components/finance/StatStrip'
+import { TablePager } from '@/components/finance/TablePager'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -107,6 +113,8 @@ export default function CustomerDues() {
     }),
     [customers, search, filter, balances],
   )
+
+  const { ref: tableRef, shown, pager } = usePagedRows(filtered)
 
   const totalOutstanding = useMemo(
     () => customers.reduce((s, c) => s + c.outstandingBalance, 0),
@@ -283,136 +291,113 @@ export default function CustomerDues() {
   }
 
   return (
-    <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
-      <div className="grid grid-cols-4 gap-3 bg-card border border-border rounded-xl p-4">
-        <div className="flex flex-col border-r border-border pr-2">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider">Owed to us</span>
-          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(totalOutstanding)}</span>
-        </div>
-        <div className="flex flex-col border-r border-border pr-2 pl-2">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider">Customers with dues</span>
-          <span className="text-lg font-semibold text-foreground tabular-nums">{customers.length}</span>
-        </div>
-        <div className="flex flex-col border-r border-border pr-2 pl-2">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider">Average owed</span>
-          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(avgDue)}</span>
-        </div>
-        <div className="flex flex-col pl-2">
-          <span className="text-xs text-muted-foreground uppercase tracking-wider">Advances held</span>
-          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(totalAdvance)}</span>
-        </div>
-      </div>
+    <motion.div variants={pageTransition} initial="initial" animate="animate" className="flex min-h-0 flex-1 flex-col gap-4">
+      <StatStrip stats={[
+        { label: 'Owed to us', value: formatCurrency(totalOutstanding), tone: totalOutstanding > 0 ? 'danger' : undefined },
+        { label: 'Customers with dues', value: customers.length },
+        { label: 'Average owed', value: formatCurrency(avgDue) },
+        { label: 'Advances they hold', value: formatCurrency(totalAdvance), tone: totalAdvance > 0 ? 'good' : undefined },
+      ]} />
 
-      <Card>
-        <CardContent className="p-4 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="relative max-w-sm">
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by name or phone..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-            <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">
-              {(['all', 'dues', 'advance'] as const).map(f => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={cn(
-                    'px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
-                    filter === f ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {f === 'all' ? 'All' : f === 'dues' ? 'With Dues' : 'With Advance'}
-                </button>
-              ))}
-            </div>
+      <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <SearchBox value={search} onChange={v => { setSearch(v); pager.setPage(0) }} />
+          <div className="inline-flex gap-1 rounded-lg bg-muted p-1">
+            {(['all', 'dues', 'advance'] as const).map(f => (
+              <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); pager.setPage(0) }}
+                className={cn('rounded-md px-3 py-1 text-xs font-medium transition-colors',
+                  filter === f ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                {f === 'all' ? 'All' : f === 'dues' ? 'With dues' : 'With advance'}
+              </button>
+            ))}
           </div>
+        </div>
 
-          {loading ? (
-            <SkeletonTable rows={5} />
-          ) : filtered.length === 0 ? (
-            <EmptyState icon={WalletIcon} title="No customers" description={search ? 'No customers match your search' : 'No customers in this filter'} />
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Outstanding</TableHead>
-                    <TableHead>Advance</TableHead>
-                    <TableHead>Credit Limit</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map(customer => {
-                    const bal = balances[customer.id]
-                    return (
-                      <TableRow key={customer.id}>
-                        <TableCell className="font-medium">{customer.firstName} {customer.lastName}</TableCell>
-                        <TableCell>{customer.phoneNumber}</TableCell>
-                        <TableCell>
-                          {customer.outstandingBalance < 0 ? (
-                            <Badge variant="secondary">In credit {formatCurrency(-customer.outstandingBalance)}</Badge>
-                          ) : (
-                            <Badge variant={customer.outstandingBalance > 0 ? 'destructive' : 'secondary'}>
-                              {formatCurrency(customer.outstandingBalance)}
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={(bal?.advanceBalance ?? 0) > 0 ? 'default' : 'secondary'} className={(bal?.advanceBalance ?? 0) > 0 ? 'bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : ''}>
-                            {formatCurrency(bal?.advanceBalance ?? 0)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{customer.creditLimit > 0 ? formatCurrency(customer.creditLimit) : '—'}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button size="sm" variant="ghost" onClick={() => handleViewOrders(customer)} className="h-7 px-2 text-xs">
-                              Orders
-                            </Button>
-                            {(bal?.advanceBalance ?? 0) > 0 && (
-                              <Button size="sm" variant="ghost" onClick={() => handleViewAdvanceHistory(customer)} className="h-7 px-2 text-xs">
-                                History
-                              </Button>
-                            )}
-                            <Button size="sm" variant="ghost" onClick={() => {
+        <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
+        {loading ? (
+          <div className="p-4"><SkeletonTable rows={5} /></div>
+        ) : filtered.length === 0 ? (
+          <EmptyState icon={WalletIcon} title={search || filter !== 'all' ? 'No matching customers' : 'Nobody owes you'} description={search ? 'Try another name or phone number' : undefined} />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Customer</TableHead>
+                <TableHead className="text-right">Owes</TableHead>
+                <TableHead className="text-right">Advance</TableHead>
+                <TableHead className="w-44">Credit used</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map(customer => {
+                const advance = balances[customer.id]?.advanceBalance ?? 0
+                const owes = customer.outstandingBalance
+                const used = customer.creditLimit > 0 ? Math.max(owes, 0) / customer.creditLimit : 0
+                const name = `${customer.firstName} ${customer.lastName}`.trim()
+                return (
+                  <TableRow key={customer.id}>
+                    <TableCell><CustomerCell id={customer.id} name={name} phone={customer.phoneNumber} /></TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {owes < 0
+                        ? <span className="text-sm text-emerald-700">In credit {formatCurrency(-owes)}</span>
+                        : <span className={cn('text-sm font-semibold', owes > 0 ? 'text-destructive' : 'text-muted-foreground')}>{formatCurrency(owes)}</span>}
+                    </TableCell>
+                    <TableCell className={cn('text-right text-sm tabular-nums', advance > 0 ? 'text-emerald-700' : 'text-muted-foreground')}>
+                      {advance > 0 ? formatCurrency(advance) : '—'}
+                    </TableCell>
+                    <TableCell>
+                      {customer.creditLimit > 0 ? (
+                        <>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div className={cn('h-full rounded-full', used > 1 ? 'bg-destructive' : used > 0.8 ? 'bg-amber-500' : 'bg-brand-green')}
+                              style={{ width: `${Math.min(used, 1) * 100}%` }} />
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">{Math.round(used * 100)}% of {formatCurrency(customer.creditLimit)}</p>
+                        </>
+                      ) : <span className="text-xs text-muted-foreground">No limit</span>}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {owes > 0 && (
+                          <Button size="sm" onClick={() => handlePayAll(customer)} className="h-7 px-3 text-xs">Take payment</Button>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => handleViewOrders(customer)} className="h-7 px-3 text-xs">Orders</Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger aria-label={`More actions for ${name}`}
+                            className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem onClick={() => {
                               setSelectedCustomer(customer)
                               setCreditLimit(String(customer.creditLimit))
                               setShowLimit(true)
-                            }} className="h-7 px-2 text-xs">
-                              Limit
-                            </Button>
-                            {customer.outstandingBalance > 0 && (
-                              <Button size="sm" variant="ghost" onClick={() => handlePayAll(customer)} className="h-7 px-2 text-xs">
-                                Pay
-                              </Button>
-                            )}
-                            <Button size="sm" variant="ghost" onClick={() => {
+                            }}>Set credit limit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => {
                               setSelectedCustomer(customer)
                               setAdjustTab('advance')
                               setAdjustAmount('')
                               setAdjustDescription('')
                               setAdjustDate('')
                               setShowAdjust(true)
-                            }} className="h-7 px-2 text-xs">
-                              Adjust
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                            }}>Adjust balance</DropdownMenuItem>
+                            {advance > 0 && (
+                              <DropdownMenuItem onClick={() => handleViewAdvanceHistory(customer)}>Advance history</DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+        </div>
+        <TablePager {...pager} />
+      </section>
 
       {/* View Orders Dialog */}
       <Dialog open={showOrders} onOpenChange={setShowOrders}>

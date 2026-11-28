@@ -52,6 +52,7 @@ const Accounting = lazy(() => import('./pages/Accounting'))
 const Ledgers = lazy(() => import('./pages/Ledgers'))
 const BalanceCheck = lazy(() => import('./pages/BalanceCheck'))
 const Pricing = lazy(() => import('./pages/Pricing'))
+const Stock = lazy(() => import('./pages/Stock'))
 const StockControl = lazy(() => import('./pages/StockControl'))
 const Locations = lazy(() => import('./pages/Locations'))
 const StockTransfers = lazy(() => import('./pages/StockTransfers'))
@@ -113,6 +114,7 @@ const pageNames: Record<string, string> = {
   '/categories': 'Categories',
   '/combos': 'Combos',
   '/pricing': 'Pricing',
+  '/stock': 'Stock',
   '/stock-control': 'Expiry',
   '/locations': 'Locations',
   '/stock-transfers': 'Stock Transfers',
@@ -153,6 +155,7 @@ const pageSubtitles: Record<string, string> = {
   '/categories': 'Organize products by categories',
   '/combos': 'Manage product bundles and combo offers',
   '/pricing': 'Price groups, group prices and packs',
+  '/stock': 'What you have on hand, by location',
   '/stock-control': 'Expiring stock, write-offs and batch recall',
   '/locations': 'Stock locations, stock per location and agents’ locations',
   '/stock-transfers': 'Move stock between locations',
@@ -266,6 +269,7 @@ function App() {
               <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Categories /></RoleGuard>} />
               <Route path="/combos" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Combos /></RoleGuard>} />
               <Route path="/pricing" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Pricing /></RoleGuard>} />
+              <Route path="/stock" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Stock /></RoleGuard>} />
               <Route path="/stock-control" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockControl /></RoleGuard>} />
               <Route path="/locations" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Locations /></RoleGuard>} />
               <Route path="/stock-transfers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockTransfers /></RoleGuard>} />

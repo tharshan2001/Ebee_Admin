@@ -344,7 +344,7 @@ export default function ProductList() {
             Active
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <ImportButton types={['products', 'opening-stock']} title="Import products or opening stock" className="gap-1.5 h-8"
+            <ImportButton types={['products']} title="Import products" className="gap-1.5 h-8"
               onImported={() => { setReloadKey(k => k + 1); categoryService.getAll().then(cats => setAllCategories(cats.map(c => c.name))).catch(() => {}) }} />
             <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
               <PlusIcon className="h-3.5 w-3.5" />

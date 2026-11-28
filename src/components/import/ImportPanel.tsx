@@ -52,29 +52,39 @@ export function ImportPanel({ types, onImported }: Props) {
   const canApply = result?.dryRun && result.status === 'VALID'
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            {types.length > 1 && (
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">What</Label>
-                <select className="h-9 rounded-md border border-border bg-background px-2 text-sm" value={type} data-testid="import-type"
-                  onChange={e => { setType(e.target.value as ImportType); setResult(null) }}>
-                  {(Object.keys(IMPORT_TYPES) as ImportType[]).map(t => <option key={t} value={t}>{IMPORT_TYPES[t].label}</option>)}
-                </select>
-              </div>
-            )}
-            <Button size="sm" variant="outline" onClick={() => importService.downloadTemplate(type).catch(err => toast.error(errorMessage(err, "Couldn't download the template")))}>
-              <Download className="h-3.5 w-3.5 mr-1" /> Template
-            </Button>
-            <input ref={fileRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={e => { setFile(e.target.files?.[0] ?? null); setResult(null) }} />
-            <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5 mr-1" /> {file ? file.name : 'Choose file'}</Button>
-            <Button size="sm" onClick={() => run(true)} disabled={!file || !!busy}>{busy === 'check' && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}Check file</Button>
-            <Button size="sm" onClick={() => run(false)} disabled={!canApply || !!busy} data-testid="import-apply">{busy === 'apply' && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}Import</Button>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        {types.length > 1 ? (
+          <div className="flex items-center gap-2">
+            <Label htmlFor="import-type" className="text-xs text-muted-foreground">What</Label>
+            <select id="import-type" className="h-8 rounded-md border border-border bg-background px-2 text-sm" value={type} data-testid="import-type"
+              onChange={e => { setType(e.target.value as ImportType); setResult(null) }}>
+              {types.map(t => <option key={t} value={t}>{IMPORT_TYPES[t].label}</option>)}
+            </select>
           </div>
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Required:</span> {info.required.join(', ')}. <span className="font-medium text-foreground">Optional:</span> {info.optional.join(', ')}. {info.help}
-          </p>
+        ) : <p className="text-xs text-muted-foreground">Start from the template, then upload it here.</p>}
+        <Button size="sm" variant="ghost" onClick={() => importService.downloadTemplate(type).catch(err => toast.error(errorMessage(err, "Couldn't download the template")))}>
+          <Download className="h-3.5 w-3.5 mr-1" /> Download template
+        </Button>
+      </div>
+
+      <input ref={fileRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={e => { setFile(e.target.files?.[0] ?? null); setResult(null) }} />
+      <button type="button" onClick={() => fileRef.current?.click()}
+        className="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-border py-6 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Upload className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        <span className="font-medium">{file ? file.name : 'Choose a file'}</span>
+        <span className="text-xs text-muted-foreground">{file ? 'Click to choose another' : '.csv or .xlsx'}</span>
+      </button>
+
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer select-none font-medium text-foreground">Columns and rules</summary>
+        <div className="mt-1.5 space-y-1">
+          <p><span className="font-medium text-foreground">Required:</span> {info.required.join(', ')}</p>
+          <p><span className="font-medium text-foreground">Optional:</span> {info.optional.join(', ')}</p>
+          <p>{info.help}</p>
+        </div>
+      </details>
+
           {result && (
             <div className="rounded-lg border border-border p-3 space-y-2" data-testid="import-result">
               <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -109,9 +119,10 @@ export function ImportPanel({ types, onImported }: Props) {
               )}
             </div>
           )}
-      </div>
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Recent imports</p>
+
+      {recent.length > 0 && (
+        <details>
+          <summary className="cursor-pointer select-none text-xs font-medium">Recent imports</summary>
           <Table>
             <TableHeader><TableRow><TableHead>When</TableHead><TableHead>What</TableHead><TableHead>File</TableHead><TableHead>Result</TableHead><TableHead className="text-right">Rows</TableHead></TableRow></TableHeader>
             <TableBody>
@@ -124,9 +135,14 @@ export function ImportPanel({ types, onImported }: Props) {
                   <TableCell className="text-right text-xs tabular-nums">{j.totalRows} ({j.createdCount} new, {j.updatedCount} upd, {j.errorCount} err)</TableCell>
                 </TableRow>
               ))}
-              {recent.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-6">No imports yet.</TableCell></TableRow>}
             </TableBody>
           </Table>
+        </details>
+      )}
+
+      <div className="flex justify-end gap-2 border-t border-border pt-3">
+        <Button size="sm" variant="outline" onClick={() => run(true)} disabled={!file || !!busy}>{busy === 'check' && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}Check file</Button>
+        <Button size="sm" onClick={() => run(false)} disabled={!canApply || !!busy} data-testid="import-apply">{busy === 'apply' && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}Import</Button>
       </div>
     </div>
   )

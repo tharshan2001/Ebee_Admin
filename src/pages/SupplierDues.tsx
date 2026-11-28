@@ -1,8 +1,11 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'motion/react'
-import { WalletIcon, Loader2, TruckIcon } from 'lucide-react'
-import { SearchIcon } from '@animateicons/react/lucide'
-import { Card, CardContent } from '@/components/ui/card'
+import { WalletIcon, Loader2, MoreHorizontal } from 'lucide-react'
+import { SearchBox } from '@/components/finance/SearchBox'
+import { StatStrip } from '@/components/finance/StatStrip'
+import { TablePager } from '@/components/finance/TablePager'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -12,8 +15,6 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
 import { toast } from '@/lib/toast'
 import { supplierService, type SupplierResponse, type SupplierOutstandingOrdersResponse, type SupplierPaymentResponse, type SupplierLedgerEntry, type PurchasePaymentMethod, PurchasePaymentMethod as PPM } from '../services/supplierService'
 import { cn } from '@/lib/utils'
@@ -23,16 +24,6 @@ const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimum
 const pageTransition = {
   initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
-}
-
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-}
-
-const staggerItem = {
-  hidden: { opacity: 0, y: 8 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
 }
 
 export default function SupplierDues() {
@@ -82,12 +73,16 @@ export default function SupplierDues() {
     [suppliers, search],
   )
 
+  const { ref: tableRef, shown, pager } = usePagedRows(filtered)
+
   const totalOutstanding = useMemo(
     () => suppliers.reduce((s, c) => s + (c.outstandingBalance ?? 0), 0),
     [suppliers],
   )
 
   const avgDue = suppliers.length > 0 ? totalOutstanding / suppliers.length : 0
+  const largest = suppliers.reduce<SupplierResponse | null>(
+    (top, s) => (!top || (s.outstandingBalance ?? 0) > (top.outstandingBalance ?? 0) ? s : top), null)
 
   const handleViewOrders = async (supplier: SupplierResponse) => {
     setSelectedSupplier(supplier)
@@ -189,86 +184,83 @@ export default function SupplierDues() {
   }
 
   return (
-    <motion.div variants={pageTransition} initial="initial" animate="animate" className="space-y-6">
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Total Outstanding" value={formatCurrency(totalOutstanding)} />
-        </motion.div>
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={TruckIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Suppliers with Dues" value={String(suppliers.length)} />
-        </motion.div>
-        <motion.div variants={staggerItem}>
-          <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Average Due" value={formatCurrency(avgDue)} />
-        </motion.div>
-      </motion.div>
+    <motion.div variants={pageTransition} initial="initial" animate="animate" className="flex min-h-0 flex-1 flex-col gap-4">
+      <StatStrip stats={[
+        { label: 'We owe suppliers', value: formatCurrency(totalOutstanding), tone: totalOutstanding > 0 ? 'danger' : undefined },
+        { label: 'Suppliers with dues', value: suppliers.length },
+        { label: 'Average owed', value: formatCurrency(avgDue) },
+        { label: 'Largest', value: formatCurrency(largest?.outstandingBalance ?? 0), hint: largest?.name },
+      ]} />
 
-      <Card>
-        <CardContent className="p-4 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="relative max-w-sm">
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by name or phone..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-          </div>
-
+      <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
+        <div className="border-b border-border px-4 py-3">
+          <SearchBox value={search} onChange={v => { setSearch(v); pager.setPage(0) }} />
+        </div>
+        <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
           {loading ? (
-            <SkeletonTable rows={5} />
+            <div className="p-4"><SkeletonTable rows={5} /></div>
           ) : filtered.length === 0 ? (
-            <EmptyState icon={WalletIcon} title="No suppliers" description={search ? 'No suppliers match your search' : 'No suppliers with outstanding balances'} />
+            <EmptyState icon={WalletIcon} title={search ? 'No matching suppliers' : 'You owe no suppliers'} description={search ? 'Try another name or phone number' : undefined} />
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Contact Person</TableHead>
-                    <TableHead>Outstanding</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map(supplier => (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Supplier</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead className="w-44">Share of total</TableHead>
+                  <TableHead className="text-right">We owe</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map(supplier => {
+                  const owed = supplier.outstandingBalance ?? 0
+                  const share = totalOutstanding > 0 ? owed / totalOutstanding : 0
+                  const initials = supplier.name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+                  return (
                     <TableRow key={supplier.id}>
-                      <TableCell className="font-medium">{supplier.name}</TableCell>
-                      <TableCell>{supplier.phone ?? '—'}</TableCell>
-                      <TableCell>{supplier.contactPerson ?? '—'}</TableCell>
                       <TableCell>
-                        <Badge variant={(supplier.outstandingBalance ?? 0) > 0 ? 'destructive' : 'secondary'}>
-                          {formatCurrency(supplier.outstandingBalance ?? 0)}
-                        </Badge>
+                        <div className="flex items-center gap-3">
+                          <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">{initials}</span>
+                          <span className="text-sm font-medium">{supplier.name}</span>
+                        </div>
                       </TableCell>
+                      <TableCell>
+                        <p className="text-sm">{supplier.contactPerson || '—'}</p>
+                        <p className="text-xs tabular-nums text-muted-foreground">{supplier.phone || 'No phone'}</p>
+                      </TableCell>
+                      <TableCell>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-brand-green" style={{ width: `${Math.max(share, 0) * 100}%` }} />
+                        </div>
+                        <p className="mt-1 text-xs tabular-nums text-muted-foreground">{Math.round(share * 100)}%</p>
+                      </TableCell>
+                      <TableCell className="text-right text-sm font-semibold tabular-nums text-destructive">{formatCurrency(owed)}</TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button size="sm" variant="ghost" onClick={() => handleViewOrders(supplier)} className="h-7 px-2 text-xs">
-                            Orders
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => handleViewLedger(supplier)} className="h-7 px-2 text-xs">
-                            Ledger
-                          </Button>
-                          {(supplier.outstandingBalance ?? 0) > 0 && (
-                            <Button size="sm" variant="ghost" onClick={() => handlePay(supplier)} className="h-7 px-2 text-xs">
-                              Pay
-                            </Button>
-                          )}
-                          <Button size="sm" variant="ghost" onClick={() => handleAdjust(supplier)} className="h-7 px-2 text-xs">
-                            Adjust
-                          </Button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {owed > 0 && <Button size="sm" onClick={() => handlePay(supplier)} className="h-7 px-3 text-xs">Pay</Button>}
+                          <Button size="sm" variant="outline" onClick={() => handleViewOrders(supplier)} className="h-7 px-3 text-xs">Orders</Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger aria-label={`More actions for ${supplier.name}`}
+                              className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              <DropdownMenuItem onClick={() => handleViewLedger(supplier)}>Ledger history</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleAdjust(supplier)}>Adjust balance</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  )
+                })}
+              </TableBody>
+            </Table>
           )}
-        </CardContent>
-      </Card>
+        </div>
+        <TablePager {...pager} />
+      </section>
 
       {/* View Orders Dialog */}
       <Dialog open={showOrders} onOpenChange={setShowOrders}>

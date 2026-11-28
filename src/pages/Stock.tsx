@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Boxes } from 'lucide-react'
 import { ImportButton } from '@/components/import/ImportButton'
@@ -21,7 +21,6 @@ export default function Stock() {
   const [search, setSearch] = useState('')
   const [location, setLocation] = useState('')
   const [page, setPage] = useState(0)
-  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -33,9 +32,7 @@ export default function Stock() {
         toast.error(err.response?.data?.message || "Couldn't load stock")
       })
     return () => { cancelled = true }
-  }, [reloadKey])
-
-  const reload = useCallback(() => setReloadKey(k => k + 1), [])
+  }, [])
 
   const locations = [...new Set((rows ?? []).map(r => r.locationName).filter((n): n is string => !!n))].sort()
   const q = search.trim().toLowerCase()
@@ -58,8 +55,7 @@ export default function Stock() {
             {locations.map(l => <option key={l} value={l}>{l}</option>)}
           </select>
         )}
-        <ImportButton types={['opening-stock']} title="Import opening stock" label="Import opening stock"
-          onImported={reload} className="ml-auto h-8 gap-1.5" />
+        <ImportButton type="opening-stock" label="Import opening stock" className="ml-auto h-8 gap-1.5" />
       </div>
 
       <div className="rounded-xl border border-border bg-card">

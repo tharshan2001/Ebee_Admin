@@ -16,6 +16,11 @@ export interface ImportResult {
   errors: RowError[]; ignoredColumns: string[]
   /** Rows that change existing records, or are only partly applied. */
   notices?: RowError[]
+  /** Rows left out because of problems (all of them when the file itself is wrong). */
+  invalidRows?: number
+  /** The file echoed back by a check, for showing each row. */
+  columns?: string[]
+  rows?: { row: number; values: Record<string, string | null> }[]
 }
 
 export interface ImportJob {
@@ -50,11 +55,11 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
 
 /** CSV / Excel (.xlsx) imports with a dry run first (/api/imports, ADMIN). */
 export const importService = {
-  async upload(type: ImportType, file: File, dryRun: boolean): Promise<ImportResult> {
+  async upload(type: ImportType, file: File, dryRun: boolean, skipInvalid = false): Promise<ImportResult> {
     const form = new FormData()
     form.append('file', file)
     const { data } = await api.post<ApiResponse<ImportResult>>(`/imports/${type}`, form, {
-      params: { dryRun },
+      params: { dryRun, skipInvalid },
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     return data.data!

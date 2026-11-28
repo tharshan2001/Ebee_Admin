@@ -71,7 +71,6 @@ export default function ProductList() {
   });
   const [stockBatch, setStockBatch] = useState(EMPTY_STOCK_BATCH);
   const [stockAdjusting, setStockAdjusting] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
   const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([]);
   const [stockLoading, setStockLoading] = useState(false);
@@ -118,7 +117,7 @@ export default function ProductList() {
       }
     };
     loadProducts();
-  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter, reloadKey]);
+  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter]);
 
   useEffect(() => {
     productService.getProductStats()
@@ -344,8 +343,7 @@ export default function ProductList() {
             Active
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <ImportButton types={['products']} title="Import products" className="gap-1.5 h-8"
-              onImported={() => { setReloadKey(k => k + 1); categoryService.getAll().then(cats => setAllCategories(cats.map(c => c.name))).catch(() => {}) }} />
+            <ImportButton type="products" className="gap-1.5 h-8" />
             <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
               <PlusIcon className="h-3.5 w-3.5" />
               Add Product

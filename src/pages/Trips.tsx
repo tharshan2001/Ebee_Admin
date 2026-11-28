@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, Truck } from 'lucide-react'
+import { CheckCircle2, ClipboardList, Plus, Route, Truck } from 'lucide-react'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { TablePager } from '@/components/finance/TablePager'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,13 @@ const STATUS_CONFIG: Record<TripStatus, { label: string; variant: 'success' | 'w
   CANCELLED: { label: 'Cancelled', variant: 'error' },
 }
 const STATUSES = Object.keys(STATUS_CONFIG) as TripStatus[]
+
+const CARDS: { label: string; status?: TripStatus; icon: typeof Truck; color: string }[] = [
+  { label: 'Total trips', icon: Route, color: 'bg-sky-100 text-sky-700' },
+  { label: 'On the road', status: 'IN_PROGRESS', icon: Truck, color: 'bg-amber-100 text-amber-700' },
+  { label: 'Planning', status: 'PLANNED', icon: ClipboardList, color: 'bg-violet-100 text-violet-700' },
+  { label: 'Completed', status: 'COMPLETED', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700' },
+]
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const day = (s: string) => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s))
@@ -105,13 +112,28 @@ export default function Trips() {
     }
   }
 
+  const total = counts ? STATUSES.reduce((sum, s) => sum + counts[s], 0) : null
   const tabs = [
-    { key: '', label: 'All trips', count: counts ? STATUSES.reduce((sum, s) => sum + counts[s], 0) : null },
+    { key: '', label: 'All trips', count: total },
     ...STATUSES.map(s => ({ key: s as string, label: STATUS_CONFIG[s].label, count: counts?.[s] ?? null })),
   ]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <dl className="grid grid-cols-4 gap-4">
+        {CARDS.map(({ label, status: of, icon: Icon, color }) => (
+          <div key={label} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+            <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', color)}>
+              <Icon className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+              <dd className="text-lg font-semibold tabular-nums">{(of ? counts?.[of] : total) ?? '–'}</dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+
       <div className="flex items-center justify-between gap-3">
         <div role="tablist" aria-label="Trip status" className="inline-flex gap-1 rounded-lg bg-muted p-1">
           {tabs.map(t => (

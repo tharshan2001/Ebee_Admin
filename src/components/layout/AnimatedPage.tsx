@@ -7,7 +7,7 @@ export function AnimatedPage({ children }: { children: React.ReactNode }) {
       variants={slideUpPage}
       initial="initial"
       animate="animate"
-      className="flex flex-col gap-6 flex-1 min-h-0"
+      className="flex flex-col gap-6 flex-1 min-h-0 overflow-y-auto"
     >
       {children}
     </motion.div>

@@ -22,22 +22,22 @@ export default function CustomerMoney() {
   const current = TABS.find(t => t.key === tab)!
 
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <BalanceMismatchBanner />
-      <div className="flex items-center justify-between gap-4">
-        <div role="tablist" aria-label="Customer money" className="flex gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Customer money" className="inline-flex gap-1 rounded-lg bg-muted p-1">
           {TABS.map(t => (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
               onClick={() => setParams(t.key === 'owes' ? {} : { tab: t.key }, { replace: true })}
-              className={cn('h-8 px-3 rounded-lg border text-sm transition-colors',
-                tab === t.key ? 'border-primary/40 bg-primary/8 text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50')}>
+              className={cn('h-7 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                tab === t.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
               {t.label}
             </button>
           ))}
         </div>
-        <p className="text-sm text-muted-foreground">{current.hint}</p>
+        <p className="text-xs text-muted-foreground">{current.hint}</p>
       </div>
-      <div role="tabpanel">
+      <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
         <Suspense fallback={<div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>}>
           {tab === 'owes' ? <CustomerDues /> : tab === 'advances' ? <CustomerAdvance /> : <AgingReport />}
         </Suspense>

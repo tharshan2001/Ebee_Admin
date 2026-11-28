@@ -39,7 +39,7 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
   customers: {
     label: 'Customers', required: ['phone', 'first_name', 'district'],
     optional: ['phone_2', 'last_name', 'street', 'city', 'email', 'vat_number', 'credit_limit', 'opening_balance', 'address_line2', 'postal_code', 'book_no'],
-    help: 'Matched by phone (not phone_2). New customers need only a first name, phone and district. Existing ones keep the address on file, and blank cells keep what is stored. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = their advance; posted only if they have no transactions yet.',
+    help: 'Matched by phone (not phone_2). New customers need first_name, last_name, phone and district. Existing ones keep the address on file, and blank cells keep what is stored. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = their advance; posted only if they have no transactions yet.',
   },
   suppliers: {
     label: 'Suppliers', required: ['name', 'address_line1', 'city'],

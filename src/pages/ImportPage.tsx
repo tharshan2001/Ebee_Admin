@@ -106,7 +106,7 @@ export default function ImportPage({ type }: { type: ImportType }) {
             {busy === 'check'
               ? <><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /><span className="font-medium">Checking {file?.name}…</span></>
               : <><Upload className="h-6 w-6 text-muted-foreground" aria-hidden="true" /><span className="font-medium">Drop your file here, or click to choose</span>
-                <span className="text-xs text-muted-foreground">.csv or .xlsx, up to 5000 rows. You review it before anything is saved.</span></>}
+                <span className="text-xs text-muted-foreground">.csv or .xlsx, up to 5000 rows. In Numbers, use File → Export To → CSV. You review it before anything is saved.</span></>}
           </button>
 
           <div className="space-y-1.5 rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">
@@ -181,6 +181,19 @@ export default function ImportPage({ type }: { type: ImportType }) {
               </div>
             ))}
           </div>
+          {!!check.sampleRows && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900" role="alert" data-testid="import-sample-warning">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                <span className="font-semibold">
+                  {check.sampleRows === check.totalRows
+                    ? 'This file still holds only the template’s example.'
+                    : `${rowsText(check.sampleRows)} still ${check.sampleRows === 1 ? 'is' : 'are'} the template’s example.`}
+                </span>{' '}
+                If you typed your data in Numbers or Excel, it may be saved in a different file: export it as CSV (or .xlsx) and choose that one.
+              </p>
+            </div>
+          )}
           {bad > 0 && (
             <div className="flex items-start gap-2 rounded-xl border border-destructive bg-destructive/5 p-3 text-sm" role="alert">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />

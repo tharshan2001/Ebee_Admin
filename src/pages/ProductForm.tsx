@@ -206,8 +206,8 @@ export default function ProductForm() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="itemCode" className="text-sm text-foreground mb-1.5 block">Item Code *</Label>
-                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required placeholder="e.g., PRD-001" className="h-9 text-sm" data-testid="product-item-code" />
+                  <Label htmlFor="itemCode" className="text-sm text-foreground mb-1.5 block">Item Code{isEdit ? ' *' : ''}</Label>
+                  <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required={isEdit} placeholder={isEdit ? 'e.g., ITEM-001' : 'Leave blank to generate'} className="h-9 text-sm" data-testid="product-item-code" />
                 </div>
                 <div>
                   <Label htmlFor="category" className="text-sm text-foreground mb-1.5 block">Category *</Label>

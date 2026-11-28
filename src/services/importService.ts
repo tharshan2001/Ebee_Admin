@@ -27,9 +27,9 @@ export interface ImportJob {
 /** Columns per import type, required first (mirrors the backend ImportType). */
 export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[]; optional: string[]; help: string }> = {
   products: {
-    label: 'Products', required: ['item_code', 'name', 'category', 'price'],
-    optional: ['cost_price', 'brand', 'description', 'vat_rate', 'tracks_expiry'],
-    help: 'Matched by item code, ignoring case: existing products are updated (blank cells keep what is stored), new ones created. Missing categories are created; vat_rate is an active VAT rate name. cost_price is ignored for products that have stock.',
+    label: 'Products', required: ['name', 'category', 'price'],
+    optional: ['item_code', 'cost_price', 'brand', 'description', 'vat', 'vat_rate', 'tracks_expiry'],
+    help: 'Matched by item code, ignoring case: existing products are updated (blank cells keep what is stored), new ones created. Leave item_code blank to have one generated; such rows always create a new product. Missing categories are created; vat: 1 = charge VAT, 0 = no VAT, blank leaves it as it is. vat_rate (a rate name) is only needed if you have more than one VAT rate. cost_price is ignored for products that have stock.',
   },
   'opening-stock': {
     label: 'Opening stock', required: ['item_code', 'quantity', 'unit_cost'],

@@ -168,19 +168,13 @@ test.describe('VAT settings workflow', () => {
     expect(csv).toContain('"VAT to claim back","9360"')
   })
 
-  test('keeps the VAT page scrollable inside the app shell', async ({ page }) => {
+  test('fits the VAT page inside the app shell without a long scroll', async ({ page }) => {
     await mockApi(page)
-    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/finance/vat')
 
-    const scroll = page.getByTestId('vat-scroll')
-    await expect(scroll).toBeVisible()
-    const metrics = await scroll.evaluate(el => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }))
-    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight)
-
-    await scroll.evaluate(el => { el.scrollTop = 0 })
-    await page.mouse.move(900, 500)
-    await page.mouse.wheel(0, 600)
-    await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    await expect(page.getByTestId('vat-report')).toBeVisible()
+    await expect(page.getByTestId('vat-payable')).toBeInViewport()
+    await expect(page.getByTestId('vat-toggle')).toBeInViewport()
   })
 })

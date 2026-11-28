@@ -140,7 +140,33 @@ export interface ReportSummaryResponse {
   };
 }
 
+export type LedgerBook = 'customer' | 'supplier' | 'agent';
+export interface LedgerRow {
+  id: string;
+  createdAt: string;
+  code: string | null;
+  name: string | null;
+  transactionType: string | null;
+  description: string | null;
+  debit: number;
+  credit: number;
+  /** This party's balance after the entry. */
+  balance: number;
+}
+export interface LedgerPage {
+  page: { content: LedgerRow[]; totalElements: number; totalPages: number };
+  customerBalance: number;
+  supplierBalance: number;
+  agentBalance: number;
+}
+
 export const accountingService = {
+  /** One page of a party ledger, newest first. */
+  getLedger: async (params: { book: LedgerBook; search?: string; page: number; size: number }): Promise<LedgerPage> => {
+    const response = await api.get<ApiResponse<LedgerPage>>('/reports/ledgers', { params });
+    return response.data.data!;
+  },
+
   // Period Management
   getPeriods: async (): Promise<AccountingPeriod[]> => {
     const response = await api.get<ApiResponse<AccountingPeriod[]>>('/accounting/periods');

@@ -1,65 +1,57 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Boxes } from 'lucide-react'
+import { TablePager } from '@/components/finance/TablePager'
 import { ImportButton } from '@/components/import/ImportButton'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { toast } from '@/lib/toast'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useServerPage } from '@/hooks/useServerPage'
+import { locationService, type StockLocation } from '@/services/locationService'
 import { productService, type InventoryResponse } from '@/services/productService'
 
-const PAGE_SIZE = 20
 const money = (n: number) => `LKR ${n.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 type Row = InventoryResponse & { locationName?: string | null }
 
 /** Stock on hand, one row per product and location. Opening stock is imported from here. */
 export default function Stock() {
   const navigate = useNavigate()
-  const [rows, setRows] = useState<Row[] | null>(null)
   const [search, setSearch] = useState('')
-  const [location, setLocation] = useState('')
-  const [page, setPage] = useState(0)
+  const [locationId, setLocationId] = useState('')
+  const [locations, setLocations] = useState<StockLocation[]>([])
+  const query = useDebounced(search.trim())
+  const { ref: tableRef, result, loading, pager } = useServerPage(
+    async (page, size) => ({ page: await productService.searchStock({ search: query, locationId: locationId || undefined, page, size }) }),
+    `${query}|${locationId}`, "Couldn't load stock")
+  const shown: Row[] = result?.page.content ?? []
+  const nothingYet = !loading && !query && !locationId && pager.total === 0
 
   useEffect(() => {
     let cancelled = false
-    productService.getAllInventories()
-      .then(list => { if (!cancelled) setRows([...list].sort((a, b) => a.productName.localeCompare(b.productName))) })
-      .catch(err => {
-        if (cancelled) return
-        setRows([])
-        toast.error(err.response?.data?.message || "Couldn't load stock")
-      })
+    locationService.list().then(l => { if (!cancelled) setLocations(l.filter(x => x.active)) }).catch(() => {})
     return () => { cancelled = true }
   }, [])
 
-  const locations = [...new Set((rows ?? []).map(r => r.locationName).filter((n): n is string => !!n))].sort()
-  const q = search.trim().toLowerCase()
-  const matching = (rows ?? []).filter(r =>
-    (!location || r.locationName === location) &&
-    (!q || r.productName.toLowerCase().includes(q) || r.productItemCode.toLowerCase().includes(q)))
-  const pages = Math.max(Math.ceil(matching.length / PAGE_SIZE), 1)
-  const current = Math.min(page, pages - 1)
-  const shown = matching.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
-
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center gap-2">
         <Input placeholder="Search by name or item code" aria-label="Search stock" value={search}
-          onChange={e => { setSearch(e.target.value); setPage(0) }} className="h-8 max-w-xs text-sm" />
+          onChange={e => setSearch(e.target.value)} className="h-8 max-w-xs text-sm" />
         {locations.length > 1 && (
           <select className="h-8 rounded-md border border-border bg-background px-2 text-sm" aria-label="Location"
-            value={location} onChange={e => { setLocation(e.target.value); setPage(0) }}>
+            value={locationId} onChange={e => setLocationId(e.target.value)}>
             <option value="">All locations</option>
-            {locations.map(l => <option key={l} value={l}>{l}</option>)}
+            {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         )}
         <ImportButton type="opening-stock" label="Import opening stock" className="ml-auto h-8 gap-1.5" />
       </div>
 
-      <div className="rounded-xl border border-border bg-card">
-        {rows?.length === 0 ? (
+      <div className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
+        <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
+        {nothingYet ? (
           <EmptyState icon={Boxes} title="No stock yet" description="Add products, then import the stock you already have." />
         ) : (
           <Table>
@@ -88,23 +80,15 @@ export default function Stock() {
               ))}
               {shown.length === 0 && (
                 <TableRow><TableCell colSpan={7} className="py-6 text-center text-xs text-muted-foreground">
-                  {rows === null ? 'Loading…' : 'Nothing matches.'}
+                  {loading ? 'Loading…' : 'Nothing matches.'}
                 </TableCell></TableRow>
               )}
             </TableBody>
           </Table>
         )}
-      </div>
-
-      {pages > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Page {current + 1} of {pages}</span>
-          <div className="flex gap-1">
-            <Button variant="outline" size="sm" disabled={current === 0} onClick={() => setPage(current - 1)}>Prev</Button>
-            <Button variant="outline" size="sm" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</Button>
-          </div>
         </div>
-      )}
+        <TablePager {...pager} />
+      </div>
     </div>
   )
 }

@@ -92,6 +92,11 @@ export interface AgingSummary {
 }
 
 export interface AgingReportResponse {
+  /** Set when a page was asked for. */
+  pageNumber?: number | null;
+  totalPages?: number | null;
+  totalBuckets?: number | null;
+  over90Count?: number | null;
   generatedAt: string;
   summary: AgingSummary;
   customerBuckets: AgingBucket[];
@@ -195,8 +200,8 @@ export const accountingService = {
     return response.data.data!;
   },
 
-  getAgingReport: async (): Promise<AgingReportResponse> => {
-    const response = await api.get<ApiResponse<AgingReportResponse>>('/reports/aging');
+  getAgingReport: async (params?: { page: number; size: number }): Promise<AgingReportResponse> => {
+    const response = await api.get<ApiResponse<AgingReportResponse>>('/reports/aging', { params });
     return response.data.data!;
   },
 

@@ -46,6 +46,14 @@ export interface UpdateSupplierRequest {
   country?: string;
 }
 
+export interface SupplierDuesPage {
+  page: { content: SupplierResponse[]; totalElements: number; totalPages: number };
+  count: number;
+  totalOutstanding: number;
+  largestName: string | null;
+  largestAmount: number;
+}
+
 export interface PurchaseOrderOutstanding {
   orderId: string;
   poNumber: string;
@@ -151,6 +159,11 @@ class SupplierService {
 
   async deactivateSupplier(id: string): Promise<void> {
     await api.patch<ApiResponse<void>>(`/suppliers/${id}/deactivate`);
+  }
+
+  async getDuesPage(params: { search?: string; page: number; size: number }): Promise<SupplierDuesPage> {
+    const { data } = await api.get<ApiResponse<SupplierDuesPage>>('/suppliers/dues', { params });
+    return data.data!;
   }
 
   async getSuppliersWithDues(): Promise<SupplierResponse[]> {

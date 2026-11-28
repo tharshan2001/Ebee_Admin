@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { WalletIcon } from '@animateicons/react/lucide'
@@ -8,7 +8,8 @@ import { CustomerCell } from '@/components/finance/CustomerCell'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { StatStrip } from '@/components/finance/StatStrip'
 import { TablePager } from '@/components/finance/TablePager'
-import { usePagedRows } from '@/hooks/usePagedRows'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useServerPage } from '@/hooks/useServerPage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -19,10 +20,10 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
-import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services/customerService'
+import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalancePage, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services/customerService'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
-import { useCustomerDuesFeed, type CustomerDuesChangedEvent } from '../hooks/useCustomerDuesFeed'
+import { useCustomerDuesFeed } from '../hooks/useCustomerDuesFeed'
 import { cn } from '@/lib/utils'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -34,11 +35,16 @@ const pageTransition = {
 
 
 export default function CustomerDues() {
-  const [customers, setCustomers] = useState<CustomerResponse[]>([])
-  const [balances, setBalances] = useState<Record<string, CustomerBalanceResponse>>({})
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<'all' | 'dues' | 'advance'>('all')
+  const [filter, setFilter] = useState<'all' | 'advance'>('all')
+  const query = useDebounced(search.trim())
+  const { ref: tableRef, result, loading, reload, pager } = useServerPage<CustomerBalancePage>(
+    (page, size) => customerService.getBalances({ view: 'dues', withAdvance: filter === 'advance', search: query, page, size }),
+    `${query}|${filter}`, "Couldn't load customers")
+  const shown = result?.page.content ?? []
+  const balances: Record<string, CustomerBalanceResponse> = Object.fromEntries(shown.map(c => [c.id, {
+    customerId: c.id, customerName: `${c.firstName} ${c.lastName}`, outstandingBalance: c.outstandingBalance, advanceBalance: c.advanceBalance,
+  }]))
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerResponse | null>(null)
   const [orders, setOrders] = useState<OrderResponse[]>([])
   const [ordersLoading, setOrdersLoading] = useState(false)
@@ -63,70 +69,15 @@ export default function CustomerDues() {
   const [adjustDate, setAdjustDate] = useState('')
   const [adjusting, setAdjusting] = useState(false)
 
-  useEffect(() => {
-    loadCustomers()
-  }, [])
-
-  const handleDuesUpdate = useCallback((event: CustomerDuesChangedEvent) => {
-    setBalances(prev => ({
-      ...prev,
-      [event.customerId]: {
-        customerId: event.customerId,
-        customerName: event.customerName,
-        outstandingBalance: event.outstandingBalance,
-        advanceBalance: event.advanceBalance,
-      },
-    }))
-    setCustomers(prev => prev.map(c =>
-      c.id === event.customerId ? { ...c, outstandingBalance: event.outstandingBalance } : c
-    ))
-  }, [])
-
+  // Money moved somewhere else: fetch this page and the totals again.
+  const handleDuesUpdate = useCallback(() => reload(), [reload])
   useCustomerDuesFeed(handleDuesUpdate)
+  const loadCustomers = reload
 
-  const loadCustomers = async () => {
-    setLoading(true)
-    try {
-      const data = await customerService.withDues()
-      setCustomers(data)
-      const balanceEntries = await Promise.all(
-        data.map(c => customerService.getCustomerBalance(c.id).then(b => [c.id, b]))
-      )
-      setBalances(Object.fromEntries(balanceEntries))
-    } catch {
-      toast.error("Couldn't load customers")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const filtered = useMemo(
-    () => customers.filter(c => {
-      const q = search.toLowerCase()
-      const matchesSearch = `${c.firstName} ${c.lastName}`.toLowerCase().includes(q)
-        || c.phoneNumber.toLowerCase().includes(q)
-      if (!matchesSearch) return false
-      const bal = balances[c.id]
-      if (filter === 'dues') return c.outstandingBalance > 0
-      if (filter === 'advance') return (bal?.advanceBalance ?? 0) > 0
-      return true
-    }),
-    [customers, search, filter, balances],
-  )
-
-  const { ref: tableRef, shown, pager } = usePagedRows(filtered)
-
-  const totalOutstanding = useMemo(
-    () => customers.reduce((s, c) => s + c.outstandingBalance, 0),
-    [customers],
-  )
-
-  const totalAdvance = useMemo(
-    () => Object.values(balances).reduce((s, b) => s + (b.advanceBalance ?? 0), 0),
-    [balances],
-  )
-
-  const avgDue = customers.length > 0 ? totalOutstanding / customers.length : 0
+  const totalOutstanding = result?.totalOutstanding ?? 0
+  const totalAdvance = result?.totalAdvance ?? 0
+  const count = result?.count ?? 0
+  const avgDue = count > 0 ? totalOutstanding / count : 0
 
   const handleViewOrders = async (customer: CustomerResponse) => {
     setSelectedCustomer(customer)
@@ -294,20 +245,20 @@ export default function CustomerDues() {
     <motion.div variants={pageTransition} initial="initial" animate="animate" className="flex min-h-0 flex-1 flex-col gap-4">
       <StatStrip stats={[
         { label: 'Owed to us', value: formatCurrency(totalOutstanding), tone: totalOutstanding > 0 ? 'danger' : undefined },
-        { label: 'Customers with dues', value: customers.length },
+        { label: 'Customers with dues', value: count },
         { label: 'Average owed', value: formatCurrency(avgDue) },
         { label: 'Advances they hold', value: formatCurrency(totalAdvance), tone: totalAdvance > 0 ? 'good' : undefined },
       ]} />
 
       <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <SearchBox value={search} onChange={v => { setSearch(v); pager.setPage(0) }} />
+          <SearchBox value={search} onChange={setSearch} />
           <div className="inline-flex gap-1 rounded-lg bg-muted p-1">
-            {(['all', 'dues', 'advance'] as const).map(f => (
-              <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); pager.setPage(0) }}
+            {(['all', 'advance'] as const).map(f => (
+              <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
                 className={cn('rounded-md px-3 py-1 text-xs font-medium transition-colors',
                   filter === f ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-                {f === 'all' ? 'All' : f === 'dues' ? 'With dues' : 'With advance'}
+                {f === 'all' ? 'All who owe' : 'With advance too'}
               </button>
             ))}
           </div>
@@ -316,7 +267,7 @@ export default function CustomerDues() {
         <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
         {loading ? (
           <div className="p-4"><SkeletonTable rows={5} /></div>
-        ) : filtered.length === 0 ? (
+        ) : shown.length === 0 ? (
           <EmptyState icon={WalletIcon} title={search || filter !== 'all' ? 'No matching customers' : 'Nobody owes you'} description={search ? 'Try another name or phone number' : undefined} />
         ) : (
           <Table>

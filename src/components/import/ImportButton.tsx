@@ -10,13 +10,14 @@ interface Props {
   /** What this page can import; with more than one the dialog asks which. */
   types: ImportType[]
   title: string
+  label?: string
   /** Called after rows were written, so the page can reload its list. */
   onImported: () => void
   className?: string
 }
 
 /** "Import" button and dialog for a section page. Imports are admin-only, so others don't see it. */
-export function ImportButton({ types, title, onImported, className }: Props) {
+export function ImportButton({ types, title, label = 'Import', onImported, className }: Props) {
   const role = useAuthStore(s => s.user?.role)
   const [open, setOpen] = useState(false)
   if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') return null
@@ -24,13 +25,13 @@ export function ImportButton({ types, title, onImported, className }: Props) {
   return (
     <>
       <Button variant="outline" size="sm" className={className} onClick={() => setOpen(true)} data-testid="import-open">
-        <Upload className="h-3.5 w-3.5" /> Import
+        <Upload className="h-3.5 w-3.5" /> {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>Check the file first; nothing is written until you import, and any error stops the whole file.</DialogDescription>
+            <DialogDescription>Check the file first. Nothing is saved until you import.</DialogDescription>
           </DialogHeader>
           <ImportPanel types={types} onImported={onImported} />
         </DialogContent>

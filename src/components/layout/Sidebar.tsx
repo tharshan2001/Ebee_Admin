@@ -71,6 +71,7 @@ function useFilteredSections() {
             { name: 'Categories', href: '/categories', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Combos', href: '/combos', icon: Layers, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Pricing', href: '/pricing', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Stock', href: '/stock', icon: Boxes, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Expiry', href: '/stock-control', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Locations', href: '/locations', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Stock Transfers', href: '/stock-transfers', icon: Truck, roles: ['SUPER_ADMIN', 'ADMIN'] },

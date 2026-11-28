@@ -1,57 +1,60 @@
-import { Link } from 'react-router-dom'
-import { Truck, MapPin, CheckCircle2, XCircle } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { Link, useNavigate } from 'react-router-dom'
+import { Truck } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { fmt } from './dashboard-utils'
 import { useActiveTripsFeed } from '@/hooks/useActiveTripsFeed'
 
 export default function DashboardActiveTrips() {
   const { activeTrips, count, loading } = useActiveTripsFeed()
+  const navigate = useNavigate()
 
   return (
     <Card className="h-[340px]">
-      <CardContent className="p-4 flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center justify-between mb-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-100">
-              <Truck className="h-3.5 w-3.5 text-indigo-600" />
-            </div>
-            <span className="text-xs font-medium text-foreground">Active Trips</span>
+      <CardHeader className="shrink-0">
+        <CardTitle>
+          Active Trips
+          {count > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground tabular-nums">{count}</span>}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0 flex min-h-0 flex-1 overflow-y-auto scrollbar-hide">
+        {loading ? (
+          <div className="w-full space-y-2 px-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
           </div>
-          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 tabular-nums">{count}</span>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
-          {loading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
-          ) : activeTrips.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No active trips right now.</p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        ) : activeTrips.length === 0 ? (
+          <div className="w-full p-6"><EmptyState icon={Truck} title="No active trips" /></div>
+        ) : (
+          <Table className="w-full">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Trip</TableHead>
+                <TableHead>Delivered</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {activeTrips.map((trip) => (
-                <Link
-                  key={trip.id}
-                  to={`/trips/${trip.id}`}
-                  className="block rounded-md border p-3 transition-colors hover:bg-accent/50"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium">{trip.name}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{trip.driverName ?? 'Unassigned'}</span>
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{trip.orderCount}</span>
-                    <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="h-3 w-3" />{trip.deliveredOrderCount}</span>
-                    <span className="flex items-center gap-1 text-destructive"><XCircle className="h-3 w-3" />{trip.failedOrderCount}</span>
-                    <span className="ml-auto font-medium text-foreground tabular-nums">{fmt(trip.expectedAmount)}</span>
-                  </div>
-                </Link>
+                <TableRow key={trip.id} className="cursor-pointer" onClick={() => navigate(`/trips/${trip.id}`)}>
+                  <TableCell className="text-xs">
+                    <Link to={`/trips/${trip.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline underline-offset-2">
+                      {trip.name}
+                    </Link>
+                    <span className="block text-muted-foreground">{trip.driverName ?? 'Unassigned'}</span>
+                  </TableCell>
+                  <TableCell className="text-xs tabular-nums whitespace-nowrap">
+                    {trip.deliveredOrderCount} of {trip.orderCount}
+                    {trip.failedOrderCount > 0 && <span className="block text-destructive">{trip.failedOrderCount} failed</span>}
+                  </TableCell>
+                  <TableCell className="text-xs text-right tabular-nums whitespace-nowrap">LKR {fmt(trip.expectedAmount)}</TableCell>
+                </TableRow>
               ))}
-            </div>
-          )}
-        </div>
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
     </Card>
   )

@@ -2,11 +2,11 @@ import api from './api';
 import { extractContent, toPageResponse } from '../lib/pageResponse';
 
 export interface AddressRequest {
-  street: string;
+  street?: string;
   addressLine2?: string;
-  city: string;
+  city?: string;
   district: string;
-  postalCode: string;
+  postalCode?: string;
   country?: string;
 }
 
@@ -22,8 +22,9 @@ export interface AddressResponse {
 
 export interface CustomerRequest {
   firstName: string;
-  lastName: string;
+  lastName?: string;
   phoneNumber: string;
+  phoneNumber2?: string;
   email?: string;
   address: AddressRequest;
 }
@@ -32,6 +33,8 @@ export interface CustomerUpdateRequest {
   firstName?: string;
   lastName?: string;
   phoneNumber?: string;
+  /** "" removes it. */
+  phoneNumber2?: string;
   email?: string;
   clearEmail?: boolean;
   address?: AddressRequest | null;
@@ -43,6 +46,7 @@ export interface CustomerResponse {
   firstName: string;
   lastName: string;
   phoneNumber: string;
+  phoneNumber2?: string | null;
   email: string | null;
   bookNo: string | null;
   totalOrders: number;

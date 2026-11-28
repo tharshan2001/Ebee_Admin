@@ -67,6 +67,7 @@ export default function Customers() {
     firstName: '',
     lastName: '',
     phoneNumber: '',
+    phoneNumber2: '',
     email: '',
     address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
   });
@@ -155,6 +156,7 @@ export default function Customers() {
           firstName: customer.firstName,
           lastName: customer.lastName,
           phoneNumber: customer.phoneNumber,
+          phoneNumber2: customer.phoneNumber2 || '',
           email: customer.email || '',
           address: customer.address ? { ...customer.address, street: customer.address.street ?? '', addressLine2: customer.address.addressLine2 ?? '', city: customer.address.city ?? '', district: customer.address.district ?? '', postalCode: customer.address.postalCode ?? '', country: customer.address.country ?? '' } : { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
         })
@@ -170,17 +172,22 @@ export default function Customers() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.phoneNumber.trim()) return;
+    if (!formData.firstName.trim() || !formData.phoneNumber.trim()) return;
     if (!/^0\d{9}$/.test(formData.phoneNumber.trim())) {
       toast.error('Phone must be 10 digits');
+      return;
+    }
+    const phone2 = formData.phoneNumber2?.trim() || '';
+    if (phone2 && !/^0\d{9}$/.test(phone2)) {
+      toast.error('Phone 2 must be 10 digits');
       return;
     }
     if (formData.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       toast.error('Invalid email format');
       return;
     }
-    if (!formData.address?.street?.trim() || !formData.address?.city?.trim() || !formData.address?.district?.trim()) {
-      toast.error('Street, city and district are required');
+    if (!formData.address?.district?.trim()) {
+      toast.error('District is required');
       return;
     }
 
@@ -191,8 +198,9 @@ export default function Customers() {
         const wasEmailModified = currentEmail !== (originalEmail || '');
         const updateData: CustomerUpdateRequest = {
           firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
+          lastName: formData.lastName?.trim() || '',
           phoneNumber: formData.phoneNumber.trim(),
+          phoneNumber2: phone2,
           email: wasEmailModified ? currentEmail : undefined,
           clearEmail: wasEmailModified && currentEmail === '' ? true : undefined,
           address: {
@@ -210,8 +218,9 @@ export default function Customers() {
       } else {
         await customerService.createCustomer({
           firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
+          lastName: formData.lastName?.trim() || '',
           phoneNumber: formData.phoneNumber.trim(),
+          phoneNumber2: phone2,
           email: formData.email?.trim() || undefined,
           address: {
             street: formData.address?.street?.trim() || '',
@@ -241,6 +250,7 @@ export default function Customers() {
       c.firstName.toLowerCase().includes(q) ||
       c.lastName.toLowerCase().includes(q) ||
       c.phoneNumber.includes(q) ||
+      (c.phoneNumber2?.includes(q) ?? false) ||
       c.customerCode.toLowerCase().includes(q) ||
       (c.email?.toLowerCase().includes(q) ?? false)
     );
@@ -297,7 +307,7 @@ export default function Customers() {
             />
           </div>
           <Button
-            onClick={() => { setFormData({ firstName: '', lastName: '', phoneNumber: '', email: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
+            onClick={() => { setFormData({ firstName: '', lastName: '', phoneNumber: '', phoneNumber2: '', email: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
             className="ml-auto"
             data-testid="add-customer-button"
           >
@@ -472,6 +482,10 @@ export default function Customers() {
                     <span className="font-medium text-right">{selectedCustomer.phoneNumber}</span>
                   </div>
                   <div className="flex justify-between">
+                    <span className="text-muted-foreground">Phone 2:</span>
+                    <span className="font-medium text-right">{selectedCustomer.phoneNumber2 || '—'}</span>
+                  </div>
+                  <div className="flex justify-between">
                     <span className="text-muted-foreground">Email:</span>
                     <span className="font-medium text-right">{selectedCustomer.email || '—'}</span>
                   </div>
@@ -640,11 +654,10 @@ export default function Customers() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm text-muted-foreground">Last Name *</Label>
+                <Label className="text-sm text-muted-foreground">Last Name</Label>
                 <Input
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  required
                   className="h-8 text-sm"
                   data-testid="customer-last-name"
                 />
@@ -660,6 +673,17 @@ export default function Customers() {
                 required
                 className="h-8 text-sm"
                 data-testid="customer-phone"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-sm text-muted-foreground">Phone Number 2</Label>
+              <Input
+                value={formData.phoneNumber2 || ''}
+                onChange={(e) => setFormData({ ...formData, phoneNumber2: e.target.value })}
+                placeholder="0212345678"
+                className="h-8 text-sm"
+                data-testid="customer-phone-2"
               />
             </div>
 
@@ -684,11 +708,10 @@ export default function Customers() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-sm text-muted-foreground">Street *</Label>
+                  <Label className="text-sm text-muted-foreground">Street</Label>
                   <Input
                     value={formData.address?.street || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, street: e.target.value } })}
-                    required
                     className="h-8 text-sm"
                     data-testid="customer-street"
                   />
@@ -703,11 +726,10 @@ export default function Customers() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm text-muted-foreground">City *</Label>
+                  <Label className="text-sm text-muted-foreground">City</Label>
                   <Input
                     value={formData.address?.city || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, city: e.target.value } })}
-                    required
                     className="h-8 text-sm"
                     data-testid="customer-city"
                   />

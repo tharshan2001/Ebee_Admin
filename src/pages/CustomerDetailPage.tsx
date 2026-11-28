@@ -597,7 +597,9 @@ export default function CustomerDetailPage() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
-                  <p className="text-xs text-muted-foreground">{customer.phoneNumber}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {customer.phoneNumber}{customer.phoneNumber2 ? ` · ${customer.phoneNumber2}` : ''}
+                  </p>
                 </div>
               </div>
 
@@ -612,7 +614,7 @@ export default function CustomerDetailPage() {
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Address</p>
                     <p className="text-xs text-foreground">
-                      {addr.street}{addr.addressLine2 ? `, ${addr.addressLine2}` : ''}, {addr.city}{addr.district ? `, ${addr.district}` : ''} {addr.postalCode || ''}
+                      {[addr.street, addr.addressLine2, [addr.city, addr.district].filter(Boolean).join(', ')].filter(Boolean).join(', ')} {addr.postalCode || ''}
                     </p>
                   </div>
                 )}

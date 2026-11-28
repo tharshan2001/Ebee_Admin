@@ -37,9 +37,9 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
     help: 'One batch per row at its unit cost. Refused for a product that already has stock or stock history at that location. Expiry is required for products that track expiry.',
   },
   customers: {
-    label: 'Customers', required: ['phone', 'first_name', 'district', 'city', 'street'],
-    optional: ['last_name', 'email', 'vat_number', 'credit_limit', 'opening_balance', 'address_line2', 'postal_code', 'book_no'],
-    help: 'Matched by phone. New customers need last_name and the address. Existing ones keep the address on file, and blank cells keep what is stored. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = their advance; posted only if they have no transactions yet.',
+    label: 'Customers', required: ['phone', 'first_name', 'district'],
+    optional: ['phone_2', 'last_name', 'street', 'city', 'email', 'vat_number', 'credit_limit', 'opening_balance', 'address_line2', 'postal_code', 'book_no'],
+    help: 'Matched by phone (not phone_2). New customers need only a first name, phone and district. Existing ones keep the address on file, and blank cells keep what is stored. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = their advance; posted only if they have no transactions yet.',
   },
   suppliers: {
     label: 'Suppliers', required: ['name', 'address_line1', 'city'],

@@ -167,7 +167,7 @@ export default function Suppliers() {
               onChange={(e) => updateSearchParams({ search: e.target.value || undefined, page: undefined })}
             />
           </div>
-          <ImportButton types={['suppliers']} title="Import suppliers" onImported={loadSuppliers} className="h-9 gap-1.5 rounded-xl px-4 ml-auto" />
+          <ImportButton type="suppliers" className="h-9 gap-1.5 rounded-xl px-4 ml-auto" />
           <Button onClick={openCreate} className="h-9 gap-1.5 rounded-xl px-5">
             <PlusIcon className="h-3.5 w-3.5" />
             Add Supplier

@@ -310,7 +310,7 @@ export default function Customers() {
               data-testid="customer-search-input"
             />
           </div>
-          <ImportButton types={['customers']} title="Import customers" onImported={fetchCustomers} className="ml-auto h-9" />
+          <ImportButton type="customers" className="ml-auto h-9" />
           <Button
             onClick={() => { setPhone2Enabled(false); setFormData({ firstName: '', lastName: '', phoneNumber: '', phoneNumber2: '', email: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
             data-testid="add-customer-button"

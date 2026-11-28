@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
 import { Check, Pencil } from 'lucide-react'
+import { ImportButton } from '@/components/import/ImportButton'
 import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon, WalletIcon } from '@animateicons/react/lucide';
 import { motion, useReducedMotion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
@@ -309,9 +310,9 @@ export default function Customers() {
               data-testid="customer-search-input"
             />
           </div>
+          <ImportButton types={['customers']} title="Import customers" onImported={fetchCustomers} className="ml-auto h-9" />
           <Button
             onClick={() => { setPhone2Enabled(false); setFormData({ firstName: '', lastName: '', phoneNumber: '', phoneNumber2: '', email: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
-            className="ml-auto"
             data-testid="add-customer-button"
           >
             <PlusIcon className="h-4 w-4" />

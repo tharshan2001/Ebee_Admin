@@ -25,6 +25,7 @@ import { Trash2Icon, SearchIcon, TrendingUpIcon, PlusIcon, ChevronLeftIcon, Chev
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
 import { DiscountDetails } from '../components/DiscountDetails';
+import { ImportButton } from '@/components/import/ImportButton'
 import { StockBatchFields } from '@/components/stock/StockBatchFields';
 import { EMPTY_STOCK_BATCH, stockBatchRequest } from '@/components/stock/stockBatch';
 
@@ -70,6 +71,7 @@ export default function ProductList() {
   });
   const [stockBatch, setStockBatch] = useState(EMPTY_STOCK_BATCH);
   const [stockAdjusting, setStockAdjusting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
   const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([]);
   const [stockLoading, setStockLoading] = useState(false);
@@ -116,7 +118,7 @@ export default function ProductList() {
       }
     };
     loadProducts();
-  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter]);
+  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter, reloadKey]);
 
   useEffect(() => {
     productService.getProductStats()
@@ -341,7 +343,9 @@ export default function ProductList() {
             </span>
             Active
           </button>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <ImportButton types={['products', 'opening-stock']} title="Import products or opening stock" className="gap-1.5 h-8"
+              onImported={() => { setReloadKey(k => k + 1); categoryService.getAll().then(cats => setAllCategories(cats.map(c => c.name))).catch(() => {}) }} />
             <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
               <PlusIcon className="h-3.5 w-3.5" />
               Add Product

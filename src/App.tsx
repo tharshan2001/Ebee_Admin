@@ -55,7 +55,6 @@ const Pricing = lazy(() => import('./pages/Pricing'))
 const StockControl = lazy(() => import('./pages/StockControl'))
 const Locations = lazy(() => import('./pages/Locations'))
 const StockTransfers = lazy(() => import('./pages/StockTransfers'))
-const Imports = lazy(() => import('./pages/Imports'))
 const VatSettings = lazy(() => import('./pages/VatSettings'))
 const BankAccounts = lazy(() => import('./pages/BankAccounts'))
 const FinanceOverview = lazy(() => import('./pages/FinanceOverview'))
@@ -117,7 +116,6 @@ const pageNames: Record<string, string> = {
   '/stock-control': 'Expiry',
   '/locations': 'Locations',
   '/stock-transfers': 'Stock Transfers',
-  '/imports': 'Import',
   '/accounting': 'Accounting',
   '/accounting/ledgers': 'Ledgers',
   '/accounting/checks': 'Balance Check',
@@ -158,7 +156,6 @@ const pageSubtitles: Record<string, string> = {
   '/stock-control': 'Expiring stock, write-offs and batch recall',
   '/locations': 'Stock locations, stock per location and agents’ locations',
   '/stock-transfers': 'Move stock between locations',
-  '/imports': 'Import products, opening stock, customers and suppliers from CSV or Excel',
   '/accounting': 'Manage accounting periods and status',
   '/accounting/ledgers': 'Customer, supplier and agent ledgers',
   '/accounting/checks': 'Do ledger, orders and stored balances agree?',
@@ -272,7 +269,7 @@ function App() {
               <Route path="/stock-control" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockControl /></RoleGuard>} />
               <Route path="/locations" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Locations /></RoleGuard>} />
               <Route path="/stock-transfers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockTransfers /></RoleGuard>} />
-              <Route path="/imports" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Imports /></RoleGuard>} />
+              <Route path="/imports" element={<Navigate to="/products" replace />} />
               <Route path="/accounting" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Accounting /></RoleGuard>} />
               <Route path="/accounting/ledgers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Ledgers /></RoleGuard>} />
               <Route path="/accounting/trial-balance" element={<Navigate to="/accounting/ledgers" replace />} />

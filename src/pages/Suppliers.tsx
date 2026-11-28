@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { supplierService, type SupplierResponse, type CreateSupplierRequest } from '../services/supplierService'
+import { ImportButton } from '@/components/import/ImportButton'
 
 const PAGE_SIZE = 10
 
@@ -166,7 +167,8 @@ export default function Suppliers() {
               onChange={(e) => updateSearchParams({ search: e.target.value || undefined, page: undefined })}
             />
           </div>
-          <Button onClick={openCreate} className="h-9 gap-1.5 rounded-xl px-5 ml-auto">
+          <ImportButton types={['suppliers']} title="Import suppliers" onImported={loadSuppliers} className="h-9 gap-1.5 rounded-xl px-4 ml-auto" />
+          <Button onClick={openCreate} className="h-9 gap-1.5 rounded-xl px-5">
             <PlusIcon className="h-3.5 w-3.5" />
             Add Supplier
           </Button>

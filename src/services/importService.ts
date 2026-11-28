@@ -14,6 +14,8 @@ export interface ImportResult {
   jobId: string; type: string; dryRun: boolean; status: ImportStatus; totalRows: number
   created: number; updated: number; skipped: number; errorCount: number
   errors: RowError[]; ignoredColumns: string[]
+  /** Rows that change existing records, or are only partly applied. */
+  notices?: RowError[]
 }
 
 export interface ImportJob {
@@ -27,7 +29,7 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
   products: {
     label: 'Products', required: ['item_code', 'name', 'category', 'price'],
     optional: ['cost_price', 'brand', 'description', 'vat_rate', 'tracks_expiry'],
-    help: 'Matched by item code: existing products are updated, new ones created. Missing categories are created; vat_rate is a VAT rate name.',
+    help: 'Matched by item code, ignoring case: existing products are updated (blank cells keep what is stored), new ones created. Missing categories are created; vat_rate is an active VAT rate name. cost_price is ignored for products that have stock.',
   },
   'opening-stock': {
     label: 'Opening stock', required: ['item_code', 'quantity', 'unit_cost'],
@@ -36,13 +38,13 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
   },
   customers: {
     label: 'Customers', required: ['phone', 'first_name', 'district', 'city', 'street'],
-    optional: ['last_name', 'email', 'vat_number', 'credit_limit', 'opening_balance'],
-    help: 'Matched by phone. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = credit; posted once.',
+    optional: ['last_name', 'email', 'vat_number', 'credit_limit', 'opening_balance', 'address_line2', 'postal_code', 'book_no'],
+    help: 'Matched by phone. New customers need last_name and the address. Existing ones keep the address on file, and blank cells keep what is stored. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = their advance; posted only if they have no transactions yet.',
   },
   suppliers: {
     label: 'Suppliers', required: ['name', 'address_line1', 'city'],
     optional: ['contact_person', 'email', 'phone', 'district', 'opening_balance'],
-    help: 'Matched by name (existing suppliers are left as they are). opening_balance: positive = you owe them, negative = prepaid; posted once.',
+    help: 'Matched by name (existing suppliers keep their details). opening_balance: positive = you owe them, negative = prepaid; posted only if they have no transactions yet.',
   },
 }
 

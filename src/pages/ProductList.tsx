@@ -25,6 +25,8 @@ import { Trash2Icon, SearchIcon, TrendingUpIcon, PlusIcon, ChevronLeftIcon, Chev
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
 import { DiscountDetails } from '../components/DiscountDetails';
+import { StockBatchFields } from '@/components/stock/StockBatchFields';
+import { EMPTY_STOCK_BATCH, stockBatchRequest } from '@/components/stock/stockBatch';
 
 const stockAdjustTypes = {
   IN: 'Stock In',
@@ -66,6 +68,7 @@ export default function ProductList() {
     movementType: 'IN' as keyof typeof stockAdjustTypes,
     notes: '',
   });
+  const [stockBatch, setStockBatch] = useState(EMPTY_STOCK_BATCH);
   const [stockAdjusting, setStockAdjusting] = useState(false);
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
   const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([]);
@@ -195,6 +198,7 @@ export default function ProductList() {
   const openStock = () => {
     if (!selectedProduct) return
     setStockAdjust({ quantity: '', movementType: 'IN', notes: '' })
+    setStockBatch(EMPTY_STOCK_BATCH)
     navigate(`/products?mode=stock&productId=${selectedProduct.id}&${buildListParams()}`)
   }
 
@@ -253,6 +257,7 @@ export default function ProductList() {
           quantityChange,
           movementType: stockAdjust.movementType as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE',
           notes: stockAdjust.notes || undefined,
+          ...stockBatchRequest(stockBatch, quantityChange > 0),
         });
         toast.success('Stock adjusted');
       }
@@ -262,6 +267,7 @@ export default function ProductList() {
       const history = await productService.getStockHistory(selectedProduct.id);
       setStockHistory(history.content);
       setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
+      setStockBatch(EMPTY_STOCK_BATCH);
 
       const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
       const pageData = search
@@ -274,7 +280,7 @@ export default function ProductList() {
       setTotalPagesState(pageData.totalPages);
     } catch (error) {
       console.error('Failed:', error);
-      toast.error("Couldn't update stock");
+      toast.error((error as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't update stock");
     } finally {
       setStockAdjusting(false);
     }
@@ -458,6 +464,12 @@ export default function ProductList() {
                     )}
                   </Button>
                 </div>
+                {stockAdjust.movementType !== 'RESERVE' && stockAdjust.movementType !== 'RELEASE' && (
+                  <div className="mt-2">
+                    <StockBatchFields value={stockBatch} onChange={setStockBatch} tracksExpiry={!!selectedProduct.tracksExpiry}
+                      incoming={!['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType)} />
+                  </div>
+                )}
                 <div className="mt-2 space-y-1.5">
                   <Label className="text-sm text-foreground">Notes</Label>
                   <div className="flex gap-2">

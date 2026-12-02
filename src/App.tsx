@@ -59,6 +59,9 @@ const Stock = lazy(() => import('./pages/Stock'))
 const StockControl = lazy(() => import('./pages/StockControl'))
 const Locations = lazy(() => import('./pages/Locations'))
 const StockTransfers = lazy(() => import('./pages/StockTransfers'))
+const ProductionRuns = lazy(() => import('./pages/ProductionRuns'))
+const ProductionRunNew = lazy(() => import('./pages/ProductionRunNew'))
+const Recipes = lazy(() => import('./pages/Recipes'))
 const StockAdjustments = lazy(() => import('./pages/StockAdjustments'))
 const StockAdjustmentNew = lazy(() => import('./pages/StockAdjustmentNew'))
 const VatSettings = lazy(() => import('./pages/VatSettings'))
@@ -131,6 +134,9 @@ const pageNames: Record<string, string> = {
   '/stock-adjustments': 'Stock adjustments',
   '/stock-adjustments/new': 'New stock adjustment',
   '/stock-transfers': 'Stock Transfers',
+  '/production': 'Production',
+  '/production/new': 'New production run',
+  '/production/recipes': 'Recipes',
   '/accounting': 'Accounting',
   '/accounting/ledgers': 'Ledgers',
   '/accounting/checks': 'Balance Check',
@@ -178,6 +184,9 @@ const pageSubtitles: Record<string, string> = {
   '/stock-control': 'Expiring stock, write-offs and batch recall',
   '/locations': 'Stock locations, stock per location and agents’ locations',
   '/stock-transfers': 'Move stock between locations',
+  '/production': 'What was made, from what, and what it cost',
+  '/production/new': 'Take ingredients from stock and add the finished goods',
+  '/production/recipes': 'How each finished product is made',
   '/stock-adjustments': 'Write off, correct or recount stock, with the reason on record',
   '/stock-adjustments/new': 'Record stock that was lost, damaged, expired or recounted',
   '/accounting': 'Manage accounting periods and status',
@@ -300,6 +309,9 @@ function App() {
               <Route path="/stock-control" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockControl /></RoleGuard>} />
               <Route path="/locations" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Locations /></RoleGuard>} />
               <Route path="/stock-transfers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockTransfers /></RoleGuard>} />
+              <Route path="/production/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ProductionRunNew /></RoleGuard>} />
+              <Route path="/production/recipes" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Recipes /></RoleGuard>} />
+              <Route path="/production" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ProductionRuns /></RoleGuard>} />
               <Route path="/stock-adjustments/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockAdjustmentNew /></RoleGuard>} />
               <Route path="/stock-adjustments" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><StockAdjustments /></RoleGuard>} />
               <Route path="/imports" element={<Navigate to="/products" replace />} />

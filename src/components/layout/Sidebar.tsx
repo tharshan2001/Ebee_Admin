@@ -86,6 +86,14 @@ function useFilteredSections() {
             { name: 'Stock Adjustments', href: '/stock-adjustments', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
+        {
+          name: 'Production',
+          icon: Factory,
+          children: [
+            { name: 'Production Runs', href: '/production', icon: Factory, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Recipes', href: '/production/recipes', icon: BookOpen, roles: ['SUPER_ADMIN', 'ADMIN'] },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },

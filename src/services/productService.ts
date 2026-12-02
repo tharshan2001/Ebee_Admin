@@ -30,6 +30,10 @@ export interface ProductResponse {
   taxRateId?: string | null;
   /** Unit stock is counted in (see the units list). */
   unitId?: string | null;
+  /** VARIABLE = a header (no stock); its variations are the products sold. */
+  productType?: 'SINGLE' | 'VARIABLE';
+  parentProductId?: string | null;
+  variationName?: string | null;
   /** Batches must carry an expiry date; sold earliest-expiry first. */
   tracksExpiry?: boolean | null;
   createdAt: string;
@@ -157,6 +161,8 @@ export interface CreateProductRequest {
   specifications?: ProductSpecification[];
   taxRateId?: string | null;
   tracksExpiry?: boolean;
+  /** VARIABLE creates a header whose variations are added afterwards. */
+  productType?: 'SINGLE' | 'VARIABLE';
 }
 
 export interface UpdateProductRequest {
@@ -231,12 +237,12 @@ class ProductService {
   async searchProducts(search: string, size = 20): Promise<ProductResponse[]> {
     const params = new URLSearchParams({ search, size: String(size), page: '0' });
     const { data } = await api.get<ApiResponse<PageResponse<ProductResponse> | ProductResponse[]>>(`/products?${params}`);
-    return extractContent(data.data);
+    return extractContent(data.data).filter(sellable);
   }
 
   async searchProductsAdvanced(q: string): Promise<ProductResponse[]> {
     const { data } = await api.get<ApiResponse<ProductResponse[]>>(`/products/search?q=${encodeURIComponent(q)}`);
-    return data.data ?? [];
+    return (data.data ?? []).filter(sellable);
   }
 
   async getProductById(id: string): Promise<ProductResponse> {
@@ -267,6 +273,7 @@ class ProductService {
     // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
     if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
     if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
+    if (request.productType) formData.append('productType', request.productType);
     if (request.discountType !== undefined && request.discountType !== null) {
       formData.append('discountType', request.discountType);
     }
@@ -448,6 +455,9 @@ class ProductService {
     return data;
   }
 }
+
+/** A variable product is only a header: pickers offer its variations instead. */
+const sellable = (p: ProductResponse) => p.productType !== 'VARIABLE';
 
 export const productService = new ProductService();
 export default productService;

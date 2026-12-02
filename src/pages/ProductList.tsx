@@ -630,6 +630,7 @@ export default function ProductList() {
                     >
                       {product.name}
                     </button>
+                    {product.productType === 'VARIABLE' && <Badge variant="outline" className="ml-2">Variable</Badge>}
                   </TableCell>
                   <TableCell className="tabular-nums">{product.itemCode}</TableCell>
                   <TableCell>{product.category}</TableCell>

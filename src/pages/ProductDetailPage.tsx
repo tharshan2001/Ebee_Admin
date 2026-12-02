@@ -16,6 +16,7 @@ import { productService, type ProductResponse, type StockMovementResponse, type 
 import { ProductImageCarousel } from '@/components/ProductImageCarousel'
 import { ProductThumbnailStrip } from '@/components/ProductThumbnailStrip'
 import { StockBatchFields } from '@/components/stock/StockBatchFields'
+import { VariationsPanel } from '@/components/product/VariationsPanel'
 import { EMPTY_STOCK_BATCH, stockBatchRequest } from '@/components/stock/stockBatch'
 
 type StockMovementType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE' | 'RESERVE' | 'RELEASE'
@@ -198,11 +199,15 @@ export default function ProductDetailPage() {
           <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
             <Edit3 size={14} /> Edit
           </Button>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
-            <Package size={14} /> Adjust
-          </Button>
+          {product.productType !== 'VARIABLE' && (
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
+              <Package size={14} /> Adjust
+            </Button>
+          )}
         </div>
       </div>
+
+      <VariationsPanel product={product} />
 
       <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-hidden">
         <div className="grid grid-cols-3 md:grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4">

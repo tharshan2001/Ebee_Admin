@@ -11,6 +11,7 @@ export interface AuditLogEntry {
   performedByRole: string;
   ipAddress: string | null;
   createdAt: string;
+  generic: boolean;
 }
 
 export interface AuditLogPage {
@@ -28,6 +29,9 @@ export interface AuditLogFilters {
   performedBy?: string;
   startDate?: string;
   endDate?: string;
+  category?: string;
+  search?: string;
+  includeGeneric?: boolean;
   page?: number;
   size?: number;
 }
@@ -42,6 +46,9 @@ export const auditLogService = {
       if (filters.performedBy) params.performedBy = filters.performedBy;
       if (filters.startDate) params.startDate = filters.startDate;
       if (filters.endDate) params.endDate = filters.endDate;
+      if (filters.category) params.category = filters.category;
+      if (filters.search) params.search = filters.search;
+      if (filters.includeGeneric !== undefined) params.includeGeneric = String(filters.includeGeneric);
       if (filters.page !== undefined) params.page = filters.page;
       if (filters.size !== undefined) params.size = filters.size;
     }

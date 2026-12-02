@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Truck, IdCard, CheckCircle, Pencil, Navigation } from 'lucide-react'
+import { Truck, IdCard, CheckCircle, Navigation } from 'lucide-react'
 import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, ExternalLinkIcon, XIcon, UserIcon, UsersIcon, UserXIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { AVAILABILITY_CONFIG } from '@/components/drivers/driverAvailability'
 import { Label } from '@/components/ui/label'
 import { driverService, type DriverResponse } from '../services/driverService'
 import { motion } from 'motion/react'
@@ -22,12 +23,6 @@ import { staggerContainer } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
 
-const AVAILABILITY_CONFIG: Record<string, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral"; dot: string }> = {
-  AVAILABLE: { label: 'Available', variant: 'success', dot: 'bg-emerald-500' },
-  ON_TRIP: { label: 'On Trip', variant: 'info', dot: 'bg-blue-500' },
-  OFFLINE: { label: 'Offline', variant: 'neutral', dot: 'bg-gray-400' },
-  SUSPENDED: { label: 'Suspended', variant: 'error', dot: 'bg-destructive' },
-}
 
 export default function Drivers() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -36,14 +31,11 @@ export default function Drivers() {
   const search = searchParams.get('search') || ''
   const currentPage = parseInt(searchParams.get('page') || '1', 10)
   const mode = searchParams.get('mode')
-  const driverIdParam = searchParams.get('driverId')
 
   const [drivers, setDrivers] = useState<DriverResponse[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedDriver, setSelectedDriver] = useState<DriverResponse | null>(null)
 
   const [formData, setFormData] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '' })
-  const [editForm, setEditForm] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '' })
   const [submitting, setSubmitting] = useState(false)
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
@@ -75,14 +67,6 @@ export default function Drivers() {
     load()
   }, [])
 
-  useEffect(() => {
-    if (driverIdParam && mode && mode !== 'create') {
-      driverService.getDriverById(driverIdParam).then(setSelectedDriver).catch(() => setSelectedDriver(null))
-    } else {
-      setSelectedDriver(null) // eslint-disable-line react-hooks/set-state-in-effect
-    }
-  }, [driverIdParam, mode])
-
   const buildListParams = () => {
     const p = new URLSearchParams()
     if (search) p.set('search', search)
@@ -103,21 +87,7 @@ export default function Drivers() {
     navigate(`/drivers?mode=create&${buildListParams()}`)
   }
 
-  const viewDriver = (driver: DriverResponse) => {
-    navigate(`/drivers?mode=view&driverId=${driver.id}&${buildListParams()}`)
-  }
-
-  const openEdit = () => {
-    if (!selectedDriver) return
-    setEditForm({
-      email: selectedDriver.email,
-      firstName: selectedDriver.firstName,
-      lastName: selectedDriver.lastName,
-      phoneNumber: selectedDriver.userPhone,
-      licenseNumber: selectedDriver.licenseNumber,
-    })
-    navigate(`/drivers?mode=edit&driverId=${selectedDriver.id}&${buildListParams()}`)
-  }
+  const viewDriver = (driver: DriverResponse) => navigate(`/drivers/${driver.id}`)
 
   const closeModal = () => {
     navigate(`/drivers?${buildListParams()}`)
@@ -150,46 +120,6 @@ export default function Drivers() {
     }
   }
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!selectedDriver || submitting) return
-    if (editForm.phoneNumber.trim() && !/^0\d{9}$/.test(editForm.phoneNumber.trim())) {
-      toast.error('Phone must be 10 digits')
-      return
-    }
-    setSubmitting(true)
-    try {
-      const updated = await driverService.updateDriver(selectedDriver.id, {
-        email: editForm.email.trim() || undefined,
-        firstName: editForm.firstName.trim() || undefined,
-        lastName: editForm.lastName.trim() || undefined,
-        phoneNumber: editForm.phoneNumber.trim() || undefined,
-        licenseNumber: editForm.licenseNumber.trim() || undefined,
-      })
-      setDrivers(prev => prev.map(d => d.id === updated.id ? updated : d))
-      setSelectedDriver(updated)
-      toast.success('Driver updated')
-      closeModal()
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not update driver.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleAvailabilityChange = async (driverId: string, availability: DriverResponse['availability']) => {
-    try {
-      const updated = await driverService.updateAvailability(driverId, availability)
-      setDrivers(prev => prev.map(d => d.id === updated.id ? updated : d))
-      setSelectedDriver(updated)
-      toast.success(`Availability set to ${availability}`)
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not update availability.')
-    }
-  }
-
   const filteredDrivers = drivers.filter(d => {
     if (!search.trim()) return true
     const q = search.toLowerCase()
@@ -212,8 +142,6 @@ export default function Drivers() {
   ]
 
   const showCreateModal = mode === 'create'
-  const showViewDialog = mode === 'view' && !!selectedDriver
-  const showEditModal = mode === 'edit' && !!selectedDriver
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -400,143 +328,6 @@ export default function Drivers() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={showViewDialog} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <div>
-              <DialogTitle className="text-base">{selectedDriver?.firstName} {selectedDriver?.lastName}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">{selectedDriver?.email}</p>
-            </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <XIcon className="h-4 w-4" />
-            </Button>
-          </div>
-          {selectedDriver && (
-            <div className="px-6 py-4 space-y-3">
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Driver Information</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="text-xs text-muted-foreground">First Name</p>
-                    <p className="text-xs font-medium">{selectedDriver.firstName}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Last Name</p>
-                    <p className="text-xs font-medium">{selectedDriver.lastName}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Email</p>
-                    <p className="text-xs font-medium">{selectedDriver.email}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Phone</p>
-                    <p className="text-xs font-medium">{selectedDriver.userPhone || '—'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Status</p>
-                    <Badge variant="outline" className={selectedDriver.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}>
-                      {selectedDriver.isActive ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </div>
-                </div>
-              </section>
-              <Separator />
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">License</span>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">License Number</p>
-                  <p className="text-xs font-medium tabular-nums">{selectedDriver.licenseNumber}</p>
-                </div>
-              </section>
-              <Separator />
-              <section>
-                <div className="flex items-center gap-2 mb-2">
-                  <Truck className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Availability</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge variant={AVAILABILITY_CONFIG[selectedDriver.availability]?.variant || 'neutral'} className="gap-1.5">
-                    <span className={`h-1.5 w-1.5 rounded-full ${AVAILABILITY_CONFIG[selectedDriver.availability]?.dot}`} />
-                    {AVAILABILITY_CONFIG[selectedDriver.availability]?.label || selectedDriver.availability}
-                  </Badge>
-                  <div className="flex gap-1">
-                    {['AVAILABLE', 'OFFLINE', 'SUSPENDED'].filter(a => a !== selectedDriver.availability).map(av => (
-                      <Button key={av} variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleAvailabilityChange(selectedDriver.id, av as DriverResponse['availability'])}>
-                        Set {AVAILABILITY_CONFIG[av]?.label || av}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              </section>
-              <div className="flex gap-2 pt-1">
-                <Button size="sm" onClick={openEdit}><Pencil className="size-3.5 mr-1" /> Edit</Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showEditModal} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-base">Edit Driver</DialogTitle>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <XIcon className="h-4 w-4" />
-            </Button>
-          </div>
-          <form onSubmit={handleUpdate} className="px-6 py-4 space-y-3">
-            <section>
-              <div className="flex items-center gap-2 mb-2">
-                <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">User Account</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label htmlFor="edit-email" className="text-xs text-muted-foreground mb-1 block">Email</Label>
-                  <Input id="edit-email" type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="h-7 text-xs" />
-                </div>
-                <div>
-                  <Label htmlFor="edit-phoneNumber" className="text-xs text-muted-foreground mb-1 block">Phone Number</Label>
-                  <Input id="edit-phoneNumber" value={editForm.phoneNumber} onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })} className="h-7 text-xs" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2 mt-2">
-                <div>
-                  <Label htmlFor="edit-firstName" className="text-xs text-muted-foreground mb-1 block">First Name</Label>
-                  <Input id="edit-firstName" value={editForm.firstName} onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })} className="h-7 text-xs" />
-                </div>
-                <div>
-                  <Label htmlFor="edit-lastName" className="text-xs text-muted-foreground mb-1 block">Last Name</Label>
-                  <Input id="edit-lastName" value={editForm.lastName} onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })} className="h-7 text-xs" />
-                </div>
-              </div>
-            </section>
-            <Separator />
-            <section>
-              <div className="flex items-center gap-2 mb-2">
-                <IdCard className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">License</span>
-              </div>
-              <div>
-                <Label htmlFor="edit-licenseNumber" className="text-xs text-muted-foreground mb-1 block">License Number</Label>
-                <Input id="edit-licenseNumber" value={editForm.licenseNumber} onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })} className="h-7 text-xs" />
-              </div>
-            </section>
-          </form>
-          <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
-            <Button type="button" variant="ghost" onClick={closeModal}>Cancel</Button>
-            <Button type="submit" disabled={submitting} onClick={handleUpdate}>
-              {submitting ? 'Updating...' : 'Update Driver'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

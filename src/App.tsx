@@ -43,6 +43,7 @@ const AgentApplications = lazy(() => import('./pages/AgentApplications'))
 const AdminManagement = lazy(() => import('./pages/AdminManagement'))
 const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
 const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
+const Activity = lazy(() => import('./pages/Activity'))
 const Tracking = lazy(() => import('./pages/Tracking'))
 const Combos = lazy(() => import('./pages/Combos'))
 const Units = lazy(() => import('./pages/Units'))
@@ -155,6 +156,7 @@ const pageNames: Record<string, string> = {
   '/settings': 'Settings',
   '/admin/users': 'Admin Management',
   '/admin/ip-whitelist': 'IP Whitelist',
+  '/activity': 'Activity',
   '/admin/commission-config': 'Commission Config',
   '/database-backup': 'Database Backup',
   '/suppliers': 'Suppliers',
@@ -207,6 +209,7 @@ const pageSubtitles: Record<string, string> = {
   '/settings': 'Account and system settings',
   '/admin/users': 'Create and manage admin users',
   '/admin/ip-whitelist': 'Manage IP whitelist for admin access',
+  '/activity': 'Who did what, and when',
   '/admin/commission-config': 'Configure default commission rate',
   '/database-backup': 'Back up and restore your database',
   '/suppliers': 'Manage suppliers and vendor information',
@@ -337,6 +340,7 @@ function App() {
               <Route path="/agent-applications" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgentApplications /></RoleGuard>} />
               <Route path="/database-backup" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><DatabaseBackup /></RoleGuard>} />
               <Route path="/admin/users" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><AdminManagement /></RoleGuard>} />
+              <Route path="/activity" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Activity /></RoleGuard>} />
               <Route path="/admin/ip-whitelist" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><IpWhitelist /></RoleGuard>} />
               <Route path="/admin/commission-config" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><CommissionConfig /></RoleGuard>} />
             </Route>

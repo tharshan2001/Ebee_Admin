@@ -13,8 +13,8 @@ import { pricingService, type Unit } from '@/services/pricingService'
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
 
-type Form = { name: string; shortName: string; baseUnitId: string; multiplier: string }
-const blank: Form = { name: '', shortName: '', baseUnitId: '', multiplier: '' }
+type Form = { name: string; shortName: string; baseUnitId: string; multiplier: string; pack: boolean }
+const blank: Form = { name: '', shortName: '', baseUnitId: '', multiplier: '', pack: false }
 
 /** Units of measure: what a product's stock is counted in (piece, kg, litre…). */
 export default function Units() {
@@ -34,7 +34,7 @@ export default function Units() {
 
   const openNew = () => { setForm(blank); setEditing('new') }
   const openEdit = (u: Unit) => {
-    setForm({ name: u.name, shortName: u.shortName, baseUnitId: u.baseUnitId ?? '', multiplier: u.baseUnitMultiplier != null ? String(u.baseUnitMultiplier) : '' })
+    setForm({ name: u.name, shortName: u.shortName, baseUnitId: u.baseUnitId ?? '', multiplier: u.baseUnitMultiplier != null ? String(u.baseUnitMultiplier) : '', pack: u.pack })
     setEditing(u)
   }
 
@@ -48,6 +48,7 @@ export default function Units() {
       shortName: form.shortName.trim() || undefined,
       baseUnitId: hasBase ? form.baseUnitId : null,
       baseUnitMultiplier: hasBase ? multiplier : null,
+      pack: form.pack,
     }
     setSaving(true)
     try {
@@ -93,7 +94,7 @@ export default function Units() {
             <TableBody>
               {units.map(u => (
                 <TableRow key={u.id}>
-                  <TableCell className="text-sm font-medium">{u.name}</TableCell>
+                  <TableCell className="text-sm font-medium">{u.name}{u.pack && <span className="ml-2 rounded-md border border-border px-1.5 py-0.5 text-xs font-normal text-muted-foreground">Pack</span>}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{u.shortName}</TableCell>
                   <TableCell className="text-sm text-muted-foreground tabular-nums">
                     {u.baseUnitId ? `1 ${u.shortName} = ${u.baseUnitMultiplier} ${units.find(b => b.id === u.baseUnitId)?.shortName ?? u.baseUnitName}` : '—'}
@@ -144,6 +145,13 @@ export default function Units() {
                   value={form.multiplier} onChange={e => setForm({ ...form, multiplier: e.target.value })} placeholder="0.001" />
               </div>
             </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={form.pack} onChange={e => setForm({ ...form, pack: e.target.checked })} />
+              <span>
+                A pack name
+                <span className="block text-xs text-muted-foreground">Box, Dozen, Carton: sold by the pack. Packs aren't offered as the unit stock is counted in.</span>
+              </span>
+            </label>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>

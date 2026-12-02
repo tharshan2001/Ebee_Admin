@@ -632,7 +632,7 @@ export default function Combos() {
                   {form.items.map((item, idx) => (
                     <div key={item.productId} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-border/50">
                       <div className="flex-1 min-w-0">
-                        <span className="text-sm font-medium">{item.productName}</span>
+                        <span className="text-sm font-medium">{item.productName}</span>{' '}
                         <span className="text-xs text-muted-foreground">{item.productItemCode} &middot; LKR {item.productPrice.toLocaleString()} &middot; cost {item.productCost.toLocaleString()}{item.stock != null ? ` · ${item.stock} in stock` : ''}</span>
                       </div>
                       <div className="flex items-center gap-1.5">

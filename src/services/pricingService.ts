@@ -12,8 +12,10 @@ export interface Unit {
   id: string; name: string; shortName: string
   baseUnitId: string | null; baseUnitName: string | null; baseUnitMultiplier: number | null
   productCount: number
+  /** A pack name (Box, Dozen) rather than a unit stock is counted in. */
+  pack: boolean
 }
-export interface UnitInput { name: string; shortName?: string; baseUnitId?: string | null; baseUnitMultiplier?: number | null }
+export interface UnitInput { name: string; shortName?: string; baseUnitId?: string | null; baseUnitMultiplier?: number | null; pack?: boolean }
 export interface GroupPrice { productId: string; priceGroupId: string; price: number }
 
 export interface PriceQuote {

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { pricingService, type Unit } from '@/services/pricingService'
+import { variationService, type VariationTemplate } from '@/services/variationService'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { productService, type ProductResponse, type UpdateProductRequest, type ProductSpecification } from '../services/productService'
@@ -43,11 +44,29 @@ export default function ProductForm() {
   const [unitId, setUnitId] = useState('')
   const [units, setUnits] = useState<Unit[]>([])
   const [tracksExpiry, setTracksExpiry] = useState(false)
+  // Variable products: a header plus variations, each variation its own product with its own stock.
+  type VariationRow = { name: string; price: string; cost: string; code: string }
+  const [productType, setProductType] = useState<'SINGLE' | 'VARIABLE'>('SINGLE')
+  const [variationRows, setVariationRows] = useState<VariationRow[]>([])
+  const [existingVariations, setExistingVariations] = useState<ProductResponse[]>([])
+  const [templates, setTemplates] = useState<VariationTemplate[]>([])
+  const [templateId, setTemplateId] = useState('')
+  const isVariable = productType === 'VARIABLE'
+  const addTemplateRows = () => {
+    const t = templates.find(x => x.id === templateId)
+    if (!t) return
+    const have = new Set([...variationRows.map(r => r.name.trim().toLowerCase()), ...existingVariations.map(v => (v.variationName || '').toLowerCase())])
+    setVariationRows(rows => [...rows, ...t.values.filter(v => !have.has(v.toLowerCase())).map(v => ({ name: v, price: '', cost: '', code: '' }))])
+  }
   const [taxRates, setTaxRates] = useState<TaxRate[]>([])
   const [images, setImages] = useState<File[]>([])
   const [urlsToRemove, setUrlsToRemove] = useState<string[]>([])
   const [specifications, setSpecifications] = useState<ProductSpecification[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    variationService.templates().then(setTemplates).catch(() => {})
+  }, [])
 
   useEffect(() => {
     pricingService.listUnits().then(list => {
@@ -83,6 +102,8 @@ export default function ProductForm() {
       setSpecifications(prod.specifications || [])
       setTaxRateId(prod.taxRateId || '')
       setUnitId(prod.unitId || '')
+      setProductType(prod.productType === 'VARIABLE' ? 'VARIABLE' : 'SINGLE')
+      if (prod.productType === 'VARIABLE') variationService.list(prod.id).then(v => { if (!cancelled) setExistingVariations(v) }).catch(() => {})
       setTracksExpiry(!!prod.tracksExpiry)
     }).catch(() => {
       if (!cancelled) toast.error("Couldn't find product")
@@ -110,6 +131,19 @@ export default function ProductForm() {
       const maxDiscountType = formData.maxDiscountType || null
       const maxDiscountValue = formData.maxDiscountValue ? parseFloat(formData.maxDiscountValue) : null
 
+      const newRows = variationRows.filter(r => r.name.trim())
+      if (isVariable && !isEdit && newRows.length === 0) {
+        toast.error('Add at least one variation')
+        setSubmitting(false)
+        return
+      }
+      const toVariationInputs = () => newRows.map(r => ({
+        variationName: r.name.trim(),
+        price: r.price ? parseFloat(r.price) : null,
+        costPrice: r.cost ? parseFloat(r.cost) : null,
+        itemCode: r.code.trim() || undefined,
+      }))
+
       if (isEdit && productId) {
         const updateData: UpdateProductRequest = {
           name, itemCode, category, brand, description, price, tags,
@@ -124,6 +158,7 @@ export default function ProductForm() {
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
         if (specifications.length > 0) updateData.specifications = specifications
         await productService.updateProduct(productId, updateData)
+        if (isVariable && newRows.length > 0) await variationService.add(productId, toVariationInputs())
         if (unitId !== (selectedProduct?.unitId || '')) await pricingService.setBaseUnit(productId, unitId || null)
         toast.success('Product updated')
       } else {
@@ -136,10 +171,12 @@ export default function ProductForm() {
           specifications,
           taxRateId: taxRateId || null,
           tracksExpiry,
+          productType,
           // Images picked while creating used to be dropped; send them with the product.
           images: images.length > 0 ? images : undefined,
         })
         if (unitId) await pricingService.setBaseUnit(created.id, unitId)
+        if (isVariable) await variationService.add(created.id, toVariationInputs())
         toast.success('Product created')
       }
 
@@ -213,6 +250,17 @@ export default function ProductForm() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Basic Information</span>
             </div>
             <div className="space-y-3">
+              <div>
+                <Label htmlFor="productType" className="text-sm text-foreground mb-1.5 block">Product type</Label>
+                <select id="productType" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm disabled:opacity-70"
+                  value={productType} disabled={isEdit} onChange={(e) => setProductType(e.target.value === 'VARIABLE' ? 'VARIABLE' : 'SINGLE')} data-testid="product-type">
+                  <option value="SINGLE">Single product</option>
+                  <option value="VARIABLE">Variable (has variations such as size or colour)</option>
+                </select>
+                {isEdit && selectedProduct?.parentProductId && (
+                  <p className="text-xs text-muted-foreground mt-1">This is a variation ({selectedProduct.variationName}). Its name is the header's name plus the variation.</p>
+                )}
+              </div>
               <div>
                 <Label htmlFor="name" className="text-sm text-foreground mb-1.5 block">Name *</Label>
                 <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-9 text-sm" data-testid="product-name" />
@@ -303,6 +351,56 @@ export default function ProductForm() {
               </div>
             </div>
           </section>
+
+          {/* Variations */}
+          {isVariable && (
+            <section className="bg-card border border-border rounded-lg p-5" data-testid="variations-section">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Variations</span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-3">
+                Each variation is its own product with its own stock, named like "{formData.name || 'Product'} - Large". Price and cost left empty copy the product's.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <select aria-label="Fill from template" className="h-8 rounded-md border border-border bg-background px-2 text-sm" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+                  <option value="">Fill from template…</option>
+                  {templates.map(t => <option key={t.id} value={t.id}>{t.name}: {t.values.join(', ')}</option>)}
+                </select>
+                <Button type="button" size="sm" variant="outline" className="h-8" disabled={!templateId} onClick={addTemplateRows}>Add rows</Button>
+                <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => setVariationRows(r => [...r, { name: '', price: '', cost: '', code: '' }])}>Add blank row</Button>
+              </div>
+              {(existingVariations.length > 0 || variationRows.length > 0) && (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-muted-foreground">
+                      <th className="py-1.5 font-normal">Variation</th><th className="py-1.5 font-normal">Item code</th>
+                      <th className="py-1.5 font-normal">Price (LKR)</th><th className="py-1.5 font-normal">Cost (LKR)</th><th className="w-16" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {existingVariations.map(v => (
+                      <tr key={v.id} className="border-t border-border">
+                        <td className="py-2">{v.variationName}</td>
+                        <td className="py-2 text-muted-foreground">{v.itemCode}</td>
+                        <td className="py-2 tabular-nums">{v.price.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
+                        <td className="py-2 tabular-nums">{(v.costPrice ?? 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
+                        <td className="py-2 text-right"><a className="text-xs text-primary hover:underline" href={`/products/${v.id}`}>Open</a></td>
+                      </tr>
+                    ))}
+                    {variationRows.map((r, i) => (
+                      <tr key={i} className="border-t border-border">
+                        <td className="py-1.5 pr-2"><Input aria-label="Variation name" className="h-8" value={r.name} maxLength={100} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></td>
+                        <td className="py-1.5 pr-2"><Input aria-label="Item code" className="h-8" placeholder="auto" value={r.code} maxLength={50} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} /></td>
+                        <td className="py-1.5 pr-2"><Input aria-label="Price" type="number" min="0" step="any" className="h-8" placeholder={formData.price || 'same'} value={r.price} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></td>
+                        <td className="py-1.5 pr-2"><Input aria-label="Cost" type="number" min="0" step="any" className="h-8" placeholder="same" value={r.cost} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></td>
+                        <td className="py-1.5 text-right"><Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setVariationRows(rows => rows.filter((_, j) => j !== i))}>Remove</Button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          )}
 
           {/* Discount */}
           <section className="bg-card border border-border rounded-lg p-5">

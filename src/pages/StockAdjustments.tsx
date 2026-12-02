@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DownloadButtons } from '@/components/DownloadButtons'
 import { useServerPage } from '@/hooks/useServerPage'
 import { toast } from '@/lib/toast'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -65,7 +66,8 @@ export default function StockAdjustments() {
             {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         )}
-        <Button className="ml-auto h-8" onClick={() => navigate('/stock-adjustments/new')} data-testid="new-adjustment">New adjustment</Button>
+        <DownloadButtons path="stock-adjustments" params={{ from, to, type, locationId }} className="ml-auto" />
+        <Button className="h-8" onClick={() => navigate('/stock-adjustments/new')} data-testid="new-adjustment">New adjustment</Button>
       </div>
 
       <div className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">

@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DownloadButtons } from '@/components/DownloadButtons'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { useDebounced } from '@/hooks/useDebounced'
 import { productService, type ProductResponse } from '@/services/productService'
@@ -115,7 +116,8 @@ export default function Recipes() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center">
         <p className="text-sm text-muted-foreground">A recipe says what goes into one batch of a finished product. Production runs use it to take stock and cost the result.</p>
-        <Button className="ml-auto h-9" onClick={openNew} data-testid="new-recipe">New recipe</Button>
+        <DownloadButtons path="recipes" className="ml-auto" />
+        <Button className="ml-2 h-9" onClick={openNew} data-testid="new-recipe">New recipe</Button>
       </div>
 
       <div className="rounded-xl border border-border bg-card">

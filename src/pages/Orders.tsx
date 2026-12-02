@@ -28,6 +28,7 @@ import { PlusIcon, SearchIcon, ExternalLinkIcon, XIcon, ChevronLeftIcon, Chevron
 import { cn } from '@/lib/utils';
 import { useReducedMotion } from 'motion/react'
 import { useAuthStore } from '@/stores/authStore'
+import { DownloadButtons } from '@/components/DownloadButtons'
 import { useTourStep } from '@/hooks/useTourStep'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
@@ -795,7 +796,8 @@ export default function Orders() {
           {(searchParams.get('sort') && searchParams.get('sort') !== 'desc') || periodFilter ? (
             <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
           ) : null}
-          <Button onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'create'); return next })} size="sm" className="gap-1.5 h-8 ml-auto" data-testid="create-order-button">
+          {isAdmin && <DownloadButtons path="orders" params={{ status: statusParam }} className="ml-auto" />}
+          <Button onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'create'); return next })} size="sm" className={`gap-1.5 h-8 ${isAdmin ? 'ml-2' : 'ml-auto'}`} data-testid="create-order-button">
             <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>

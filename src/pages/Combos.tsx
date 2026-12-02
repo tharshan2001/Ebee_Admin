@@ -19,6 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { comboService } from '@/services/comboService'
+import { DownloadButtons } from '@/components/DownloadButtons'
 import { productService, type ProductResponse } from '@/services/productService'
 import type {
   ComboResponse, ComboRequest, ComboItemRequest, ComboRuleRequest,
@@ -405,7 +406,8 @@ export default function Combos() {
             />
           </div>
 
-          <Button onClick={openCreateDialog} className="h-9 gap-1.5 rounded-xl px-5 ml-auto" data-testid="combo-create-button">
+          <DownloadButtons path="combos" className="ml-auto" />
+          <Button onClick={openCreateDialog} className="h-9 gap-1.5 rounded-xl px-5" data-testid="combo-create-button">
             <PlusIcon className="h-3.5 w-3.5" />
             Create Combo
           </Button>

@@ -487,10 +487,10 @@ export default function PurchaseOrderDetail() {
       </div>
 
       <Dialog open={!!confirmTransition} onOpenChange={o => { if (!o) setConfirmTransition(null) }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Cancel this purchase order?</DialogTitle>
-            <DialogDescription>{`${order.poNumber} for ${order.supplierName} is cancelled and can't be received.`}</DialogDescription>
+            <DialogTitle>Cancel this order?</DialogTitle>
+            <DialogDescription>{order.poNumber} for {order.supplierName} can't be received once it's cancelled.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmTransition(null)}>Keep it</Button>
@@ -501,198 +501,162 @@ export default function PurchaseOrderDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Close Short Dialog */}
       <Dialog open={closeShortOpen} onOpenChange={setCloseShortOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Close short</DialogTitle>
             <DialogDescription>
-              Mark <strong>{order.poNumber}</strong> as fully received with what has arrived. The rest won't come; the PO total and
-              what you owe the supplier become the value received.
+              {order.poNumber} will count as received with what has arrived. The rest won't come, and the total becomes the value received.
             </DialogDescription>
           </DialogHeader>
-          <div className="py-2">
+          <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Reason (optional)</Label>
-            <Input value={closeShortReason} onChange={e => setCloseShortReason(e.target.value)} placeholder="e.g. Supplier out of stock" />
+            <Input value={closeShortReason} onChange={e => setCloseShortReason(e.target.value)} placeholder="Supplier out of stock" />
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-lg" onClick={() => setCloseShortOpen(false)}>Cancel</Button>
-            <Button className="rounded-lg" onClick={handleCloseShort} disabled={closingShort} data-testid="close-short-confirm">
-              {closingShort ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            <Button variant="outline" onClick={() => setCloseShortOpen(false)}>Cancel</Button>
+            <Button onClick={handleCloseShort} disabled={closingShort} data-testid="close-short-confirm">
+              {closingShort && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Close short
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Receive Items Dialog */}
       <Dialog open={receiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
-        <DialogContent className="max-w-lg rounded-2xl">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Receive Items</DialogTitle>
-            <DialogDescription>
-              Specify quantities to receive for <strong>{order.poNumber}</strong>. Products that track expiry need an expiry date.
-            </DialogDescription>
+            <DialogTitle>Receive items</DialogTitle>
+            <DialogDescription>{order.poNumber} · enter what has arrived. Products that track expiry need an expiry date.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2 max-h-80 overflow-y-auto">
-            {order.items.map(item => {
+          <div className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+            {order.items.filter(i => i.quantity - (i.receivedQuantity ?? 0) - (i.returnedQuantity ?? 0) > 0).map(item => {
               const received = item.receivedQuantity ?? 0
               // Returned units can't be received again (the backend counts them as used up).
-              const remaining = item.quantity - received - (item.returnedQuantity ?? 0)
+              const remaining = Math.max(item.quantity - received - (item.returnedQuantity ?? 0), 0)
+              const qty = receiveQuantities[item.id] ?? 0
               const lot = receiveLots[item.id] ?? { lotNumber: '', expiryDate: '', manufacturedDate: '' }
               const setLot = (patch: Partial<typeof lot>) => setReceiveLots(prev => ({ ...prev, [item.id]: { ...lot, ...patch } }))
               return (
-                <div key={item.id} className="space-y-2 border-b border-border/50 pb-3 last:border-0">
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{item.productName}</p>
-                    <p className="text-xs text-muted-foreground">Ordered: {item.quantity} | Received: {received} | Remaining: {remaining}</p>
+                <div key={item.id} className="space-y-2 px-3 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{item.productName}</p>
+                      <p className="text-xs text-muted-foreground">{remaining} of {item.quantity} still to come</p>
+                    </div>
+                    <Input
+                      type="number" step="any" min={0} max={remaining} aria-label={`Receive ${item.productName}`}
+                      className="h-8 w-24 text-right text-sm tabular-nums"
+                      value={qty}
+                      onChange={e => {
+                        const val = Math.min(remaining, Math.max(0, parseFloat(e.target.value) || 0))
+                        setReceiveQuantities(prev => ({ ...prev, [item.id]: val }))
+                      }}
+                    />
                   </div>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={remaining}
-                    className="w-20 h-8 text-sm text-right tabular-nums"
-                    value={receiveQuantities[item.id] ?? 0}
-                    onChange={e => {
-                      const val = Math.min(remaining, Math.max(0, parseInt(e.target.value) || 0))
-                      setReceiveQuantities(prev => ({ ...prev, [item.id]: val }))
-                    }}
-                  />
-                </div>
-                {(receiveQuantities[item.id] ?? 0) > 0 && (
-                  <div className="grid grid-cols-3 gap-2" data-testid={`lot-fields-${item.id}`}>
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Batch no.</Label>
-                      <Input className="h-8 text-xs" value={lot.lotNumber} onChange={e => setLot({ lotNumber: e.target.value })} placeholder="Optional" />
+                  {qty > 0 && (
+                    <div className="grid grid-cols-3 gap-2" data-testid={`lot-fields-${item.id}`}>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Batch no.</Label>
+                        <Input className="h-8 text-xs" value={lot.lotNumber} onChange={e => setLot({ lotNumber: e.target.value })} placeholder="Optional" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Expiry date</Label>
+                        <Input type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">Made on</Label>
+                        <Input type="date" className="h-8 text-xs" value={lot.manufacturedDate} onChange={e => setLot({ manufacturedDate: e.target.value })} />
+                      </div>
                     </div>
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Expiry date</Label>
-                      <Input type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
-                    </div>
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Made on</Label>
-                      <Input type="date" className="h-8 text-xs" value={lot.manufacturedDate} onChange={e => setLot({ manufacturedDate: e.target.value })} />
-                    </div>
-                  </div>
-                )}
+                  )}
                 </div>
               )
             })}
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-lg" onClick={() => setReceiveDialogOpen(false)}>Cancel</Button>
-            <Button className="rounded-lg gap-1" onClick={handleReceiveItems} disabled={receivingItems}>
-              {receivingItems ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <BoxIcon className="h-3.5 w-3.5" />
-              )}
-              Receive Items
+            <Button variant="outline" onClick={() => setReceiveDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleReceiveItems} disabled={receivingItems}>
+              {receivingItems && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Receive
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Return Items Dialog */}
       <Dialog open={returnDialogOpen} onOpenChange={setReturnDialogOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Return Items</DialogTitle>
-            <DialogDescription>
-              Specify quantities to return for <strong>{order.poNumber}</strong>
-            </DialogDescription>
+            <DialogTitle>Return items</DialogTitle>
+            <DialogDescription>{order.poNumber} · enter what goes back to the supplier.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2 max-h-72 overflow-y-auto">
-            {order.items.map(item => {
+          <div className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+            {order.items.filter(i => (i.receivedQuantity ?? 0) - (i.returnedQuantity ?? 0) > 0).map(item => {
               const received = item.receivedQuantity ?? 0
-              const returned = item.returnedQuantity ?? 0
-              const available = received - returned
+              const available = Math.max(received - (item.returnedQuantity ?? 0), 0)
               return (
-                <div key={item.id} className="flex items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{item.productName}</p>
-                    <p className="text-xs text-muted-foreground">Received: {received} | Returned: {returned} | Available: {available}</p>
+                <div key={item.id} className="flex items-center gap-3 px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{item.productName}</p>
+                    <p className="text-xs text-muted-foreground">{available} available to return</p>
                   </div>
                   <Input
-                    type="number"
-                    min={0}
-                    max={available}
-                    className="w-20 h-8 text-sm text-right tabular-nums"
+                    type="number" step="any" min={0} max={available} aria-label={`Return ${item.productName}`}
+                    className="h-8 w-24 text-right text-sm tabular-nums"
                     value={returnQuantities[item.id] ?? 0}
                     onChange={e => {
-                      const val = Math.min(available, Math.max(0, parseInt(e.target.value) || 0))
+                      const val = Math.min(available, Math.max(0, parseFloat(e.target.value) || 0))
                       setReturnQuantities(prev => ({ ...prev, [item.id]: val }))
                     }}
                   />
                 </div>
               )
             })}
-            <div>
-              <label className="text-xs font-medium text-foreground mb-1.5 block">Reason (optional)</label>
-              <Input
-                value={returnReason}
-                onChange={e => setReturnReason(e.target.value)}
-                className="h-9 text-sm"
-                placeholder="e.g. Damaged goods, incorrect items..."
-              />
-            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">Reason (optional)</Label>
+            <Input value={returnReason} onChange={e => setReturnReason(e.target.value)} placeholder="Damaged goods" />
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-lg" onClick={() => setReturnDialogOpen(false)}>Cancel</Button>
-            <Button className="rounded-lg gap-1" onClick={handleReturnItems} disabled={returningItems}>
-              {returningItems ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <ReplyIcon className="h-3.5 w-3.5" />
-              )}
-              Return Items
+            <Button variant="outline" onClick={() => setReturnDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleReturnItems} disabled={returningItems}>
+              {returningItems && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Return
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-        <DialogContent className="max-w-sm rounded-2xl">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Record Payment</DialogTitle>
-            <DialogDescription>
-              Record a payment for <strong>{order.poNumber}</strong>
-            </DialogDescription>
+            <DialogTitle>Record payment</DialogTitle>
+            <DialogDescription>{order.poNumber} · {totalFormatted(order.outstandingBalance)} still owed.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div>
-              <label className="text-xs font-medium text-foreground mb-1.5 block">Amount *</label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={paymentAmount}
-                onChange={e => setPaymentAmount(parseFloat(e.target.value) || 0)}
-                className="h-9 text-sm"
-                placeholder="0.00"
-              />
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Amount</Label>
+              <Input type="number" min="0" step="0.01" value={paymentAmount}
+                onChange={e => setPaymentAmount(parseFloat(e.target.value) || 0)} placeholder="0.00" />
             </div>
-            <div>
-              <label className="text-xs font-medium text-foreground mb-1.5 block">Payment Method *</label>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Payment method</Label>
               <Select value={paymentMethod} onValueChange={v => setPaymentMethod(v as PurchasePaymentMethod)}>
-                <SelectTrigger className="h-9 text-sm">
-                  <SelectValue placeholder="Select method" />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="CASH">Cash</SelectItem>
-                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                  <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
                   <SelectItem value="CREDIT">Credit</SelectItem>
-                  <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                  <SelectItem value="CARD_PAYMENT">Card payment</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <AccountSelect value={paymentAccountId} onChange={setPaymentAccountId} label="Paid from" id="po-payment-account" />
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-lg" onClick={() => setPaymentDialogOpen(false)}>Cancel</Button>
-            <Button className="rounded-lg" onClick={handleRecordPayment} disabled={recordingPayment || paymentAmount <= 0}>
-              {recordingPayment ? 'Recording...' : 'Record Payment'}
+            <Button variant="outline" onClick={() => setPaymentDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleRecordPayment} disabled={recordingPayment || paymentAmount <= 0}>
+              {recordingPayment ? 'Recording…' : 'Record payment'}
             </Button>
           </DialogFooter>
         </DialogContent>

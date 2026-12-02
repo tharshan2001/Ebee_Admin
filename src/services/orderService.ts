@@ -2,7 +2,8 @@ import api from './api';
 import { extractContent, toPageResponse } from '../lib/pageResponse';
 
 export interface OrderItemRequest {
-  productItemCode: string;
+  /** Required unless comboId is set. */
+  productItemCode?: string;
   quantity: number;
   comboId?: string;
   applyFreeProductAsDiscount?: boolean;

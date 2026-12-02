@@ -571,15 +571,28 @@ export default function Orders() {
 
     // Build request items with optional discount fields
     // Build request items with optional discount fields and comboId
-    const requestItems: CreateOrderRequest['items'] = validItems.map(i => ({
-      productItemCode: i.productItemCode,
-      quantity: i.quantity,
-      ...(i.comboId ? { comboId: i.comboId } : {}),
-      ...(i.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
-      ...(i.applyDiscount && i.discountType && i.discountValue != null && i.discountValue > 0
-        ? { discountType: i.discountType, discountValue: i.discountValue }
-        : {}),
-    }));
+    // A combo is shown as one row per component here; send it once, as one combo.
+    const seenCombos = new Set<string>();
+    const requestItems: CreateOrderRequest['items'] = [];
+    for (const i of validItems) {
+      if (i.comboId) {
+        if (seenCombos.has(i.comboId)) continue;
+        seenCombos.add(i.comboId);
+        requestItems.push({
+          comboId: i.comboId,
+          quantity: 1,
+          ...(i.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
+        });
+        continue;
+      }
+      requestItems.push({
+        productItemCode: i.productItemCode,
+        quantity: i.quantity,
+        ...(i.applyDiscount && i.discountType && i.discountValue != null && i.discountValue > 0
+          ? { discountType: i.discountType, discountValue: i.discountValue }
+          : {}),
+      });
+    }
 
     try {
       setSubmitting(true);

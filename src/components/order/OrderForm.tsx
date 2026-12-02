@@ -402,14 +402,12 @@ export default function OrderForm({
             : {}),
         })
       } else if (line.type === 'combo' && line.comboId) {
-        for (const ci of line.comboItems || []) {
-          items.push({
-            productItemCode: ci.productItemCode,
-            quantity: ci.quantity * line.quantity,
-            comboId: line.comboId,
-            ...(line.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
-          })
-        }
+        // One line per combo (not per component); the server expands it for stock and price.
+        items.push({
+          comboId: line.comboId,
+          quantity: line.quantity,
+          ...(line.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
+        })
       }
     }
 

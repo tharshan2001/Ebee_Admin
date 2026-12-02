@@ -26,6 +26,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
 import { DiscountDetails } from '../components/DiscountDetails';
 import { ImportButton } from '@/components/import/ImportButton'
+import { DownloadButtons } from '@/components/DownloadButtons'
 import { StockBatchFields } from '@/components/stock/StockBatchFields';
 import { EMPTY_STOCK_BATCH, stockBatchRequest } from '@/components/stock/stockBatch';
 
@@ -346,6 +347,7 @@ export default function ProductList() {
             <Button variant="outline" size="sm" className="h-8" onClick={() => navigate('/combos')} data-testid="open-combos">
               Combos
             </Button>
+            <DownloadButtons path="products" />
             <ImportButton type="products" className="gap-1.5 h-8" />
             <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
               <PlusIcon className="h-3.5 w-3.5" />

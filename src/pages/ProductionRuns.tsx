@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DownloadButtons } from '@/components/DownloadButtons'
 import { useServerPage } from '@/hooks/useServerPage'
 import { toast } from '@/lib/toast'
 import { productionService, type Recipe, type RunDetail, type RunSummary } from '@/services/productionService'
@@ -50,7 +51,8 @@ export default function ProductionRuns() {
           <option value="">All recipes</option>
           {recipes.map(r => <option key={r.id} value={r.id}>{r.finishedProductName}</option>)}
         </select>
-        <Button variant="outline" className="ml-auto h-8" onClick={() => navigate('/production/recipes')}>Recipes</Button>
+        <DownloadButtons path="production-runs" params={{ from, to, recipeId }} className="ml-auto" />
+        <Button variant="outline" className="h-8" onClick={() => navigate('/production/recipes')}>Recipes</Button>
         <Button className="h-8" onClick={() => navigate('/production/new')} data-testid="new-run">New production run</Button>
       </div>
 

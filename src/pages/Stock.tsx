@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Boxes } from 'lucide-react'
 import { TablePager } from '@/components/finance/TablePager'
 import { ImportButton } from '@/components/import/ImportButton'
+import { DownloadButtons } from '@/components/DownloadButtons'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -51,7 +52,8 @@ export default function Stock() {
             {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         )}
-        <ImportButton type="opening-stock" label="Import opening stock" className="ml-auto h-8 gap-1.5" />
+        <DownloadButtons path="stock" className="ml-auto" />
+        <ImportButton type="opening-stock" label="Import opening stock" className="h-8 gap-1.5" />
       </div>
 
       <div className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">

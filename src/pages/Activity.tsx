@@ -81,20 +81,20 @@ export default function Activity() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-5 border-b border-border">
         {CATEGORIES.map(c => (
           <button key={c.key} type="button" onClick={() => setCategory(c.key)} data-testid={`activity-chip-${c.key || 'all'}`}
-            className={`rounded-full border px-3 py-1 text-xs ${category === c.key ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border hover:bg-muted'}`}>
+            className={`-mb-px border-b-2 pb-2 text-sm transition-colors ${category === c.key ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             {c.label}
           </button>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Input aria-label="Search" placeholder="Search a reference or email" className="h-8 w-64 text-sm" value={typed} onChange={e => setTyped(e.target.value)} />
-        <Input type="date" aria-label="From date" className="h-8 w-40 text-sm" value={from} onChange={e => setFrom(e.target.value)} />
-        <Input type="date" aria-label="To date" className="h-8 w-40 text-sm" value={to} onChange={e => setTo(e.target.value)} />
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <input type="checkbox" checked={raw} onChange={e => setRaw(e.target.checked)} data-testid="activity-raw" /> Show raw changes
+        <Input type="date" aria-label="From date" className="h-8 w-36 text-sm" value={from} onChange={e => setFrom(e.target.value)} />
+        <Input type="date" aria-label="To date" className="h-8 w-36 text-sm" value={to} onChange={e => setTo(e.target.value)} />
+        <label className="flex items-center gap-1.5 pl-1 text-xs text-muted-foreground">
+          <input type="checkbox" checked={raw} onChange={e => setRaw(e.target.checked)} data-testid="activity-raw" /> Raw changes
         </label>
         <DownloadButtons path="activity" params={{ category, search, from, to, includeGeneric: raw ? 'true' : '' }} className="ml-auto" />
       </div>
@@ -108,7 +108,7 @@ export default function Activity() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Time</TableHead><TableHead>Who</TableHead><TableHead>What happened</TableHead><TableHead>Record</TableHead><TableHead>From</TableHead>
+                  <TableHead>Time</TableHead><TableHead>Who</TableHead><TableHead>Action</TableHead><TableHead>What happened</TableHead><TableHead>Record</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -117,13 +117,10 @@ export default function Activity() {
                   return (
                     <TableRow key={e.id} className="cursor-pointer" onClick={() => setOpen(e)}>
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{timeFmt.format(new Date(e.createdAt))}</TableCell>
-                      <TableCell className="text-sm">{w.name}<div className="text-xs text-muted-foreground">{w.role}</div></TableCell>
-                      <TableCell className="max-w-md text-sm">
-                        <div className="truncate">{e.summary}</div>
-                        <Badge variant={actionVariant(e.action)} className="mt-1">{sentence(e.action)}</Badge>
-                      </TableCell>
-                      <TableCell className="text-sm"><RecordLink e={e} /></TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{e.ipAddress ?? '-'}</TableCell>
+                      <TableCell className="whitespace-nowrap text-sm">{w.name}</TableCell>
+                      <TableCell><Badge variant={actionVariant(e.action)}>{sentence(e.action)}</Badge></TableCell>
+                      <TableCell className="max-w-xs truncate text-sm" title={e.summary}>{e.summary}</TableCell>
+                      <TableCell className="whitespace-nowrap text-sm"><RecordLink e={e} /></TableCell>
                     </TableRow>
                   )
                 })}

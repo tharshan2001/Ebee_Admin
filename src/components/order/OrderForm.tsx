@@ -329,7 +329,7 @@ export default function OrderForm({
   }, [])
 
   const handleQuantityInput = useCallback((id: string, value: string) => {
-    const qty = parseInt(value)
+    const qty = parseFloat(value)
     if (!isNaN(qty) && qty > 0) {
       setOrderLines(prev => prev.map(l => l.id === id ? { ...l, quantity: qty } : l))
     }

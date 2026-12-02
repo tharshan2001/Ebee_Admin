@@ -582,12 +582,12 @@ export default function Combos() {
                         <span className="text-xs text-muted-foreground">{item.productItemCode} &middot; LKR {item.productPrice.toLocaleString()}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Input
+                        <Input step="any"
                           type="number"
                           min={1}
                           className="h-7 w-16 text-xs text-center rounded-lg"
                           value={item.quantity}
-                          onChange={e => updateItemQuantity(idx, parseInt(e.target.value) || 1)}
+                          onChange={e => updateItemQuantity(idx, parseFloat(e.target.value) || 1)}
                         />
                         <Button
                           variant="ghost" size="icon-sm"

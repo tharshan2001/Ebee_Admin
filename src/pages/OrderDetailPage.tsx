@@ -558,14 +558,14 @@ export default function OrderDetailPage() {
                     {sel?.selected && (
                       <div className="flex items-center gap-1">
                         <Label className="text-xs text-muted-foreground">Qty:</Label>
-                        <Input
+                        <Input step="any"
                           type="number"
                           min={1}
                           max={item.returnableQuantity}
                           value={sel.quantity}
                           onChange={e => setReturnExchangeItems(prev => ({
                             ...prev,
-                            [item.id]: { ...prev[item.id], quantity: Math.max(1, Math.min(parseInt(e.target.value) || 1, item.returnableQuantity)) }
+                            [item.id]: { ...prev[item.id], quantity: Math.max(1, Math.min(parseFloat(e.target.value) || 1, item.returnableQuantity)) }
                           }))}
                           className="w-16 h-7 text-xs"
                         />

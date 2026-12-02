@@ -239,9 +239,9 @@ export default function ProductList() {
   };
 
   const handleStockAdjust = async () => {
-    if (!selectedProduct || !stockAdjust.quantity || parseInt(stockAdjust.quantity) <= 0) return;
+    if (!selectedProduct || !stockAdjust.quantity || parseFloat(stockAdjust.quantity) <= 0) return;
 
-    const qty = parseInt(stockAdjust.quantity);
+    const qty = parseFloat(stockAdjust.quantity);
 
     setStockAdjusting(true);
     try {

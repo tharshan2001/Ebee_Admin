@@ -94,6 +94,13 @@ function useFilteredSections() {
             { name: 'Recipes', href: '/production/recipes', icon: BookOpen, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
+        {
+          name: 'Purchasing',
+          icon: ClipboardList,
+          children: [
+            { name: 'Purchase orders', href: '/purchase-orders', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
+          ],
+        },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -111,14 +118,6 @@ function useFilteredSections() {
             { name: 'Drivers', href: '/drivers', icon: Navigation, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
-      ],
-      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
-    },
-    {
-      name: 'Purchasing',
-      icon: Factory,
-      items: [
-        { name: 'Purchase Orders', href: '/purchase-orders', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
@@ -339,7 +338,7 @@ export default function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
-        <div className="w-[80px] h-full bg-card/50 border-r border-border/50 flex flex-col py-4 items-center shrink-0 relative z-50">
+        <div className="w-[80px] h-full bg-sidebar-rail text-sidebar-rail-foreground border-r border-black/5 flex flex-col py-4 items-center shrink-0 relative z-50">
           <button onClick={() => navigate('/settings')} className="mt-0 mb-5 shrink-0" aria-label="Ebee settings">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
@@ -364,8 +363,8 @@ export default function Sidebar() {
                   className={cn(
                     'w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
-                      ? 'bg-primary/8 text-primary font-medium'
-                      : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground'
+                      ? 'bg-white/45 text-sidebar-rail-foreground font-medium'
+                      : 'text-sidebar-rail-foreground hover:bg-white/25'
                   )}
                 >
                   <Icon className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
@@ -376,10 +375,10 @@ export default function Sidebar() {
             </nav>
           </div>
 
-          <div className="mt-auto pt-3 border-t border-border/50 flex flex-col items-center gap-1">
+          <div className="mt-auto pt-3 border-t border-black/10 flex flex-col items-center gap-1">
             <button
               onClick={() => { navigate('/settings'); setSelectedSection(null) }}
-              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25"
               title="Settings"
               aria-label="Settings"
             >
@@ -394,7 +393,7 @@ export default function Sidebar() {
                   if (firstWithSubRoutes) setSelectedSection(firstWithSubRoutes.name)
                 }
               }}
-              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25"
               title={selectedSection ? 'Close panel' : 'Open panel'}
               aria-label={selectedSection ? 'Close menu panel' : 'Open menu panel'}
             >
@@ -405,7 +404,7 @@ export default function Sidebar() {
 
         {/* Sliding panel */}
         <div className={cn(
-          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-accent rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl z-40',
+          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-panel rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl z-40',
           selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
           {/* Profile header */}
@@ -421,7 +420,7 @@ export default function Sidebar() {
               <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
             </div>
           </div>
-          <div className="border-t border-sidebar-border/50 mx-4 mb-2" />
+          <div className="border-t border-sidebar-rail/40 mx-4 mb-2" />
 
           {/* Section label */}
           <div className="px-4 pt-5 pb-2">
@@ -458,8 +457,8 @@ export default function Sidebar() {
                           className={cn(
                             'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
                             isActive
-                              ? 'bg-primary/8 text-primary font-medium'
-                              : 'text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80'
+                              ? 'bg-sidebar-rail/35 text-foreground font-medium'
+                              : 'text-muted-foreground hover:bg-sidebar-rail/20 hover:text-foreground'
                           )}
                         >
                           <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
@@ -484,10 +483,10 @@ export default function Sidebar() {
           </nav>
 
           {/* Logout */}
-          <div className="px-2.5 pb-4 border-t border-sidebar-border/50 pt-3">
+          <div className="px-2.5 pb-4 border-t border-sidebar-rail/40 pt-3">
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground/80"
+              className="flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-rail/20 hover:text-foreground"
             >
               <LogOut className="w-5 h-5 shrink-0" strokeWidth={2} />
               Log out

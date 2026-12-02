@@ -363,7 +363,7 @@ export default function Sidebar() {
                   className={cn(
                     'w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
-                      ? 'bg-white/45 text-sidebar-rail-foreground font-medium'
+                      ? 'bg-white/70 text-sidebar-rail-foreground font-medium'
                       : 'text-sidebar-rail-foreground hover:bg-white/25'
                   )}
                 >
@@ -420,7 +420,7 @@ export default function Sidebar() {
               <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
             </div>
           </div>
-          <div className="border-t border-sidebar-rail/40 mx-4 mb-2" />
+          <div className="border-t border-sidebar-rail/70 mx-4 mb-2" />
 
           {/* Section label */}
           <div className="px-4 pt-5 pb-2">
@@ -457,8 +457,8 @@ export default function Sidebar() {
                           className={cn(
                             'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
                             isActive
-                              ? 'bg-sidebar-rail/35 text-foreground font-medium'
-                              : 'text-muted-foreground hover:bg-sidebar-rail/20 hover:text-foreground'
+                              ? 'bg-sidebar-rail text-foreground font-medium'
+                              : 'text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground'
                           )}
                         >
                           <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
@@ -483,10 +483,10 @@ export default function Sidebar() {
           </nav>
 
           {/* Logout */}
-          <div className="px-2.5 pb-4 border-t border-sidebar-rail/40 pt-3">
+          <div className="px-2.5 pb-4 border-t border-sidebar-rail/70 pt-3">
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-rail/20 hover:text-foreground"
+              className="flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground"
             >
               <LogOut className="w-5 h-5 shrink-0" strokeWidth={2} />
               Log out

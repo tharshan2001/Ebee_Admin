@@ -65,9 +65,9 @@
   --sidebar-accent-foreground: oklch(0.145 0 0);
   --sidebar-border: oklch(0.914 0 0);
   --sidebar-ring: var(--brand-green);
-  --sidebar-rail: color-mix(in oklch, var(--brand-green) 55%, white);
+  --sidebar-rail: color-mix(in oklch, var(--brand-green) 28%, white);
   --sidebar-rail-foreground: oklch(0.145 0 0);
-  --sidebar-panel: color-mix(in oklch, var(--brand-green) 12%, white);
+  --sidebar-panel: color-mix(in oklch, var(--brand-green) 6%, white);
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-900);
   --info: var(--color-violet-500);
@@ -111,7 +111,7 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
-  --sidebar-rail: color-mix(in oklch, var(--brand-green) 55%, white);
+  --sidebar-rail: color-mix(in oklch, var(--brand-green) 28%, white);
   --sidebar-rail-foreground: oklch(0.145 0 0);
   --sidebar-panel: color-mix(in oklch, var(--brand-green) 14%, oklch(0.205 0 0));
   --success: var(--color-emerald-500);

@@ -46,12 +46,13 @@ export function DownloadButtons({ path, params, className }: { path: string; par
   }
 
   return (
-    <div className={`flex items-center gap-1 ${className ?? ''}`} role="group" aria-label="Download">
-      <Download className="mr-0.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-      <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" disabled={busy !== null} onClick={() => run('csv')} data-testid={`download-${path}-csv`}>
+    <div className={`flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2 ${className ?? ''}`} role="group" aria-label="Download">
+      <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" disabled={busy !== null} onClick={() => run('csv')} data-testid={`download-${path}-csv`}>
         {busy === 'csv' ? 'Preparing…' : 'CSV'}
       </Button>
-      <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" disabled={busy !== null} onClick={() => run('xlsx')} data-testid={`download-${path}-xlsx`}>
+      <span className="h-4 w-px bg-border" aria-hidden="true" />
+      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" disabled={busy !== null} onClick={() => run('xlsx')} data-testid={`download-${path}-xlsx`}>
         {busy === 'xlsx' ? 'Preparing…' : 'Excel'}
       </Button>
     </div>

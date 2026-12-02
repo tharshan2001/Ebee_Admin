@@ -65,6 +65,9 @@
   --sidebar-accent-foreground: oklch(0.145 0 0);
   --sidebar-border: oklch(0.914 0 0);
   --sidebar-ring: var(--brand-green);
+  --sidebar-rail: var(--brand-green);
+  --sidebar-rail-foreground: oklch(0.145 0 0);
+  --sidebar-panel: color-mix(in oklch, var(--brand-green) 18%, white);
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-900);
   --info: var(--color-violet-500);
@@ -108,6 +111,9 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-rail: var(--brand-green-deep);
+  --sidebar-rail-foreground: oklch(0.145 0 0);
+  --sidebar-panel: color-mix(in oklch, var(--brand-green) 14%, oklch(0.205 0 0));
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-600);
   --info: var(--color-violet-500);
@@ -134,6 +140,9 @@
   --color-surface: var(--surface);
   --color-hairline-soft: var(--hairline-soft);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-rail: var(--sidebar-rail);
+  --color-sidebar-rail-foreground: var(--sidebar-rail-foreground);
+  --color-sidebar-panel: var(--sidebar-panel);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-accent: var(--sidebar-accent);

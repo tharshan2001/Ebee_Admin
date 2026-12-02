@@ -28,6 +28,8 @@ export interface ProductResponse {
   specifications: ProductSpecification[];
   /** VAT rate charged on sales (null = no VAT). */
   taxRateId?: string | null;
+  /** Unit stock is counted in (see the units list). */
+  unitId?: string | null;
   /** Batches must carry an expiry date; sold earliest-expiry first. */
   tracksExpiry?: boolean | null;
   createdAt: string;
@@ -83,6 +85,7 @@ export interface InventoryResponse {
   productId: string;
   productName: string;
   productItemCode: string;
+  unitId?: string | null;
   quantity: number;
   reservedQuantity: number;
   availableQuantity: number;

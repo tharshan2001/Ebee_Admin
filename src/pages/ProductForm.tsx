@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { pricingService, type Unit } from '@/services/pricingService'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { productService, type ProductResponse, type UpdateProductRequest, type ProductSpecification } from '../services/productService'
@@ -39,12 +40,21 @@ export default function ProductForm() {
   })
   // VAT rate on sales ('' = no VAT) and whether batches carry an expiry date.
   const [taxRateId, setTaxRateId] = useState('')
+  const [unitId, setUnitId] = useState('')
+  const [units, setUnits] = useState<Unit[]>([])
   const [tracksExpiry, setTracksExpiry] = useState(false)
   const [taxRates, setTaxRates] = useState<TaxRate[]>([])
   const [images, setImages] = useState<File[]>([])
   const [urlsToRemove, setUrlsToRemove] = useState<string[]>([])
   const [specifications, setSpecifications] = useState<ProductSpecification[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    pricingService.listUnits().then(list => {
+      setUnits(list)
+      if (!isEdit) setUnitId(cur => cur || list.find(u => u.name === 'Piece')?.id || '')
+    }).catch(() => {})
+  }, [isEdit])
 
   useEffect(() => {
     categoryService.getAll().then(setActiveCategories).catch(() => {})
@@ -72,6 +82,7 @@ export default function ProductForm() {
       })
       setSpecifications(prod.specifications || [])
       setTaxRateId(prod.taxRateId || '')
+      setUnitId(prod.unitId || '')
       setTracksExpiry(!!prod.tracksExpiry)
     }).catch(() => {
       if (!cancelled) toast.error("Couldn't find product")
@@ -113,9 +124,10 @@ export default function ProductForm() {
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
         if (specifications.length > 0) updateData.specifications = specifications
         await productService.updateProduct(productId, updateData)
+        if (unitId !== (selectedProduct?.unitId || '')) await pricingService.setBaseUnit(productId, unitId || null)
         toast.success('Product updated')
       } else {
-        await productService.createProduct({
+        const created = await productService.createProduct({
           name, itemCode, category, brand, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
@@ -127,6 +139,7 @@ export default function ProductForm() {
           // Images picked while creating used to be dropped; send them with the product.
           images: images.length > 0 ? images : undefined,
         })
+        if (unitId) await pricingService.setBaseUnit(created.id, unitId)
         toast.success('Product created')
       }
 
@@ -266,6 +279,15 @@ export default function ProductForm() {
                       ? 'Can be changed to another rate, not removed.'
                       : 'Charged only when the business is VAT registered.'}
                   </p>
+                </div>
+                <div>
+                  <Label htmlFor="unitId" className="text-sm text-foreground mb-1.5 block">Unit</Label>
+                  <select id="unitId" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm"
+                    value={unitId} onChange={(e) => setUnitId(e.target.value)} data-testid="product-unit">
+                    <option value="">Piece</option>
+                    {units.map(u => <option key={u.id} value={u.id}>{u.name} ({u.shortName})</option>)}
+                  </select>
+                  <p className="text-xs text-muted-foreground mt-1">Stock is counted in this unit. Packs such as Box of 12 are set under Pricing.</p>
                 </div>
                 <div>
                   <Label className="text-sm text-foreground mb-1.5 block">Expiry dates</Label>

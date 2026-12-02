@@ -11,6 +11,7 @@ import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { locationService, type StockLocation } from '@/services/locationService'
 import { productService, type InventoryResponse } from '@/services/productService'
+import { pricingService, type Unit } from '@/services/pricingService'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 type Row = InventoryResponse & { locationName?: string | null }
@@ -21,6 +22,9 @@ export default function Stock() {
   const [search, setSearch] = useState('')
   const [locationId, setLocationId] = useState('')
   const [locations, setLocations] = useState<StockLocation[]>([])
+  const [units, setUnits] = useState<Unit[]>([])
+  useEffect(() => { pricingService.listUnits().then(setUnits).catch(() => {}) }, [])
+  const unitName = (id?: string | null) => units.find(u => u.id === id)?.shortName ?? ''
   const query = useDebounced(search.trim())
   const { ref: tableRef, result, loading, pager } = useServerPage(
     async (page, size) => ({ page: await productService.searchStock({ search: query, locationId: locationId || undefined, page, size }) }),
@@ -71,9 +75,9 @@ export default function Stock() {
                     {r.isLowStock && <Badge variant="warning" className="ml-2">Low</Badge>}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.locationName ?? '—'}</TableCell>
-                  <TableCell className="text-right tabular-nums">{r.quantity}</TableCell>
-                  <TableCell className="text-right tabular-nums">{r.reservedQuantity}</TableCell>
-                  <TableCell className="text-right tabular-nums">{r.availableQuantity}</TableCell>
+                  <TableCell className="text-right tabular-nums">{r.quantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></TableCell>
+                  <TableCell className="text-right tabular-nums">{r.reservedQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></TableCell>
+                  <TableCell className="text-right tabular-nums">{r.availableQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></TableCell>
                   <TableCell className="text-right tabular-nums">{money(r.averageCost ?? 0)}</TableCell>
                   <TableCell className="text-right tabular-nums">{money((r.averageCost ?? 0) * r.quantity)}</TableCell>
                 </TableRow>

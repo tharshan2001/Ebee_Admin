@@ -8,7 +8,12 @@ export interface ProductUnit {
   id: string; productId: string; unitId: string; unitName: string; label: string
   unitsPerPack: number; price: number | null; active: boolean
 }
-export interface Unit { id: string; name: string }
+export interface Unit {
+  id: string; name: string; shortName: string
+  baseUnitId: string | null; baseUnitName: string | null; baseUnitMultiplier: number | null
+  productCount: number
+}
+export interface UnitInput { name: string; shortName?: string; baseUnitId?: string | null; baseUnitMultiplier?: number | null }
 export interface GroupPrice { productId: string; priceGroupId: string; price: number }
 
 export interface PriceQuote {
@@ -57,9 +62,20 @@ export const pricingService = {
     const { data } = await api.get<ApiResponse<Unit[]>>('/pricing/units')
     return data.data ?? []
   },
-  async createUnit(name: string): Promise<Unit> {
-    const { data } = await api.post<ApiResponse<Unit>>('/pricing/units', { name })
+  async createUnit(r: UnitInput): Promise<Unit> {
+    const { data } = await api.post<ApiResponse<Unit>>('/pricing/units', r)
     return data.data!
+  },
+  async updateUnit(id: string, r: UnitInput): Promise<Unit> {
+    const { data } = await api.put<ApiResponse<Unit>>(`/pricing/units/${id}`, r)
+    return data.data!
+  },
+  async deleteUnit(id: string): Promise<void> {
+    await api.delete(`/pricing/units/${id}`)
+  },
+  /** The unit this product's stock is counted in. */
+  async setBaseUnit(productId: string, unitId: string | null): Promise<void> {
+    await api.put(`/pricing/products/${productId}/base-unit`, { unitId })
   },
   /** Creates or updates the product's pack of this unit. price null = per-unit price × unitsPerPack. */
   async setProductUnit(productId: string, unitId: string, r: { unitsPerPack: number; price: number | null; active: boolean }): Promise<ProductUnit> {

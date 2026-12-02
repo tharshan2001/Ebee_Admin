@@ -86,7 +86,7 @@ export default function Pricing() {
   const addUnit = async () => {
     if (!newUnitName.trim()) return
     try {
-      const u = await pricingService.createUnit(newUnitName.trim())
+      const u = await pricingService.createUnit({ name: newUnitName.trim() })
       setUnits(prev => [...prev, u]); setNewUnitName('')
       setNewPack(p => ({ ...p, unitId: u.id }))
     } catch (err) { toast.error(errorMessage(err, "Couldn't add the unit")) }

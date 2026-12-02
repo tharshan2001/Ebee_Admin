@@ -45,6 +45,7 @@ const CommissionConfig = lazy(() => import('./pages/CommissionConfig'))
 const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
 const Tracking = lazy(() => import('./pages/Tracking'))
 const Combos = lazy(() => import('./pages/Combos'))
+const Units = lazy(() => import('./pages/Units'))
 const Trips = lazy(() => import('./pages/Trips'))
 const TripDetail = lazy(() => import('./pages/TripDetail'))
 const AssignOrdersPage = lazy(() => import('./pages/AssignOrdersPage'))
@@ -114,6 +115,7 @@ const pageNames: Record<string, string> = {
   '/products': 'Products',
   '/categories': 'Categories',
   '/combos': 'Combos',
+  '/units': 'Units',
   '/pricing': 'Pricing',
   '/stock': 'Stock',
   '/products/import': 'Import products',
@@ -159,6 +161,7 @@ const pageSubtitles: Record<string, string> = {
   '/products': 'Manage your product catalog',
   '/categories': 'Organize products by categories',
   '/combos': 'Manage product bundles and combo offers',
+  '/units': 'Units of measure for products and stock',
   '/pricing': 'Price groups, group prices and packs',
   '/products/import': 'Add or update many products from a file',
   '/stock/import': 'Load the stock you already have from a file',
@@ -277,6 +280,7 @@ function App() {
               <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />
               <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Categories /></RoleGuard>} />
               <Route path="/combos" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Combos /></RoleGuard>} />
+              <Route path="/units" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Units /></RoleGuard>} />
               <Route path="/pricing" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Pricing /></RoleGuard>} />
               <Route path="/stock" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Stock /></RoleGuard>} />
               <Route path="/products/import" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ImportPage key="products" type="products" /></RoleGuard>} />

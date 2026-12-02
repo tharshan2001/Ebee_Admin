@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
+import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader , TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -18,8 +17,7 @@ import { agentService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 import AgentEditModal from '../components/agents/AgentEditModal'
-import { motion, useReducedMotion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
+import { useReducedMotion } from 'motion/react'
 
 const ITEMS_PER_PAGE = 10
 
@@ -208,17 +206,11 @@ export default function Agents() {
         </div>
 
         {/* Stats */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
-          <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Agents" value={totalElements} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active" value={totalActive} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserXIcon} gradient="from-red-400 to-red-600" />} variant="squircle" label="Suspended" value={totalSuspended} />
-          </motion.div>
-        </motion.div>
+        <KpiStrip items={[
+          { label: 'Total Agents', value: totalElements, icon: UsersIcon, tone: 'info' },
+          { label: 'Active', value: totalActive, icon: UserCheckIcon, tone: 'success' },
+          { label: 'Suspended', value: totalSuspended, icon: UserXIcon, tone: 'danger' },
+        ]} />
       </div>
 
       {/* Table area */}

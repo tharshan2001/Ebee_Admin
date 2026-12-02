@@ -83,6 +83,7 @@ function useFilteredSections() {
             { name: 'Expiry', href: '/stock-control', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Locations', href: '/locations', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Stock Transfers', href: '/stock-transfers', icon: Truck, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Stock Adjustments', href: '/stock-adjustments', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],

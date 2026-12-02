@@ -366,7 +366,7 @@ export default function ProductForm() {
                   <select id="unitId" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm"
                     value={unitId} onChange={(e) => setUnitId(e.target.value)} data-testid="product-unit">
                     <option value="">Piece</option>
-                    {units.map(u => <option key={u.id} value={u.id}>{u.name} ({u.shortName})</option>)}
+                    {units.filter(u => !u.pack || u.id === unitId).map(u => <option key={u.id} value={u.id}>{u.name} ({u.shortName})</option>)}
                   </select>
                   <p className="text-xs text-muted-foreground mt-1">Stock is counted in this unit. Packs such as Box of 12 are set under Pricing.</p>
                 </div>

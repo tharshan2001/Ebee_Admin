@@ -193,7 +193,7 @@ export default function StockAdjustmentNew() {
             </TableBody>
           </Table>
         )}
-        {lines.length > 0 && <p className="mt-3 text-right text-sm text-muted-foreground">Net loss (estimate): <span className="font-medium text-foreground tabular-nums">{money(net)}</span></p>}
+        {lines.length > 0 && <p className="mt-3 text-right text-sm text-muted-foreground">{net < 0 ? 'Net gain' : 'Net loss'} (estimate): <span className="font-medium text-foreground tabular-nums">{money(Math.abs(net))}</span></p>}
       </section>
 
       <div className="flex justify-end gap-2">

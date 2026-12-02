@@ -24,7 +24,8 @@ export default function Stock() {
   const [locations, setLocations] = useState<StockLocation[]>([])
   const [units, setUnits] = useState<Unit[]>([])
   useEffect(() => { pricingService.listUnits().then(setUnits).catch(() => {}) }, [])
-  const unitName = (id?: string | null) => units.find(u => u.id === id)?.shortName ?? ''
+  // A product with no unit set is counted in pieces.
+  const unitName = (id?: string | null) => (units.find(u => u.id === id) ?? units.find(u => u.name === 'Piece'))?.shortName ?? ''
   const query = useDebounced(search.trim())
   const { ref: tableRef, result, loading, pager } = useServerPage(
     async (page, size) => ({ page: await productService.searchStock({ search: query, locationId: locationId || undefined, page, size }) }),

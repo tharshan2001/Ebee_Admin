@@ -15,6 +15,8 @@ import { stockAdjustmentService, type AdjustmentDetail, type AdjustmentSummary, 
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const dateFmt = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+/** A net loss is value taken out; an adjustment that added stock overall is a gain. */
+const netText = (n: number) => (n < 0 ? `${money(-n)} gain` : money(n))
 const showDate = (iso: string) => dateFmt.format(new Date(`${iso}T00:00:00`))
 
 /** Stock adjustment documents: why stock was written off or corrected. Documents are never edited. */
@@ -75,7 +77,7 @@ export default function StockAdjustments() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead><TableHead>Ref no</TableHead><TableHead>Location</TableHead><TableHead>Type</TableHead>
-                  <TableHead className="text-right">Items</TableHead><TableHead className="text-right">Net loss</TableHead>
+                  <TableHead className="text-right">Items</TableHead><TableHead className="text-right">Net loss / gain</TableHead>
                   <TableHead className="text-right">Recovered</TableHead><TableHead>Reason</TableHead>
                 </TableRow>
               </TableHeader>
@@ -87,7 +89,7 @@ export default function StockAdjustments() {
                     <TableCell className="text-sm text-muted-foreground">{r.locationName}</TableCell>
                     <TableCell>{r.type === 'ABNORMAL' ? <Badge variant="warning">Abnormal</Badge> : <Badge variant="outline">Normal</Badge>}</TableCell>
                     <TableCell className="text-right tabular-nums">{r.itemCount}</TableCell>
-                    <TableCell className="text-right tabular-nums">{money(r.netLoss)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{netText(r.netLoss)}</TableCell>
                     <TableCell className="text-right tabular-nums">{r.amountRecovered > 0 ? money(r.amountRecovered) : '-'}</TableCell>
                     <TableCell className="max-w-64 truncate text-sm text-muted-foreground">{r.reason}</TableCell>
                   </TableRow>
@@ -126,7 +128,7 @@ export default function StockAdjustments() {
             </TableBody>
           </Table>
           <p className="text-sm text-muted-foreground">
-            Net loss {open && money(open.summary.netLoss)}{open && open.summary.amountRecovered > 0 ? ` · recovered ${money(open.summary.amountRecovered)}` : ''}
+            {open && open.summary.netLoss < 0 ? 'Net gain' : 'Net loss'} {open && netText(open.summary.netLoss).replace(' gain', '')}{open && open.summary.amountRecovered > 0 ? ` · recovered ${money(open.summary.amountRecovered)}` : ''}
           </p>
         </DialogContent>
       </Dialog>

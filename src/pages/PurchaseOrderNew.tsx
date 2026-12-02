@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Loader2, Package, ArrowLeft } from 'lucide-react'
+import { Loader2, Package } from 'lucide-react'
 import { PlusIcon, XIcon, CheckIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { supplierService, type SupplierResponse } from '../services/supplierService'
 import { productService, type ProductResponse } from '../services/productService'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -246,24 +247,12 @@ export default function PurchaseOrderNew() {
       : 'LKR 0.00'
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center gap-3 mb-4 shrink-0">
-        <Button variant="ghost" size="icon" className="size-8" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">{isEditing ? 'Edit Purchase Order' : 'Create Purchase Order'}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{isEditing ? `Updating ${editOrder?.poNumber}` : 'Pick a supplier and add items. Leave Receive now at 0 to receive later.'}</p>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-        <form id="po-create-form" onSubmit={handleSubmit} className="space-y-4 pb-4">
-          {/* Supplier */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Supplier *</span>
-            </div>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <form id="po-create-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <section className="rounded-xl border border-border bg-card p-5">
+            <div className="grid grid-cols-4 gap-3">
+              <div className="col-span-2">
+                <Label className="mb-1.5 block text-sm">Supplier</Label>
             <div ref={supplierRef}>
               <div className="relative">
                 <Input
@@ -309,75 +298,47 @@ export default function PurchaseOrderNew() {
                 </p>
               )}
             </div>
-          </section>
-
-          {/* Notes */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
-              <span className="text-xs text-muted-foreground/70">(optional)</span>
-            </div>
-            <Input
-              value={poNotes}
-              onChange={e => setPoNotes(e.target.value)}
-              className="h-9 text-sm"
-              placeholder="Optional notes..."
-            />
-          </section>
-
-          {/* Payment */}
-          <section className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment</span>
-              <span className="text-xs text-muted-foreground/70">(optional)</span>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+              </div>
               <div>
-                <label className="text-xs font-medium text-foreground mb-1.5 block">Payment Method</label>
+                <Label className="mb-1.5 block text-sm">Payment method</Label>
                 <Select value={paymentMethod || 'none'} onValueChange={v => setPaymentMethod(v === 'none' ? '' : v as PurchasePaymentMethod)}>
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Select method" />
+                  <SelectTrigger className="h-9 w-full text-sm">
+                    <SelectValue>{{ none: 'None', CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CREDIT: 'Credit', CARD_PAYMENT: 'Card payment' }[paymentMethod || 'none']}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     <SelectItem value="CASH">Cash</SelectItem>
-                    <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                    <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
                     <SelectItem value="CREDIT">Credit</SelectItem>
-                    <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                    <SelectItem value="CARD_PAYMENT">Card payment</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-xs font-medium text-foreground mb-1.5 block">Paid Amount</label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={paidAmount}
-                  onChange={e => setPaidAmount(parseFloat(e.target.value) || 0)}
-                  className="h-9 text-sm"
-                  placeholder="0.00"
-                />
+                <Label className="mb-1.5 block text-sm">Paid now (LKR)</Label>
+                <Input type="number" min="0" step="0.01" value={paidAmount}
+                  onChange={e => setPaidAmount(parseFloat(e.target.value) || 0)} className="h-9 text-sm" placeholder="0.00" />
+              </div>
+              <div className="col-span-4">
+                <Label className="mb-1.5 block text-sm">Notes (optional)</Label>
+                <Input value={poNotes} onChange={e => setPoNotes(e.target.value)} className="h-9 text-sm" placeholder="Anything to remember about this order" />
               </div>
             </div>
           </section>
 
           {/* Items */}
-          <section className="bg-card border border-border rounded-lg p-5" ref={productsRef}>
+          <section className="rounded-xl border border-border bg-card p-5" ref={productsRef}>
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items *</span>
-              </div>
+              <span className="text-sm font-semibold">Items</span>
               <div className="flex items-center gap-2">
                 {!isEditing && lineItems.length > 0 && (
                   <>
-                    <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setReceiveAll(true)}>Receive all</Button>
-                    <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setReceiveAll(false)}>Receive none</Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setReceiveAll(true)}>Receive all</Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setReceiveAll(false)}>Receive none</Button>
                   </>
                 )}
-                <Button type="button" variant="outline" size="sm" onClick={handleAddLine} className="h-7 text-xs gap-1">
-                  <PlusIcon className="h-3 w-3" /> Add Item
+                <Button type="button" variant="outline" size="sm" onClick={handleAddLine} className="h-8 gap-1 text-xs">
+                  <PlusIcon className="h-3 w-3" /> Add item
                 </Button>
               </div>
             </div>
@@ -480,7 +441,7 @@ export default function PurchaseOrderNew() {
                 </div>
               ))}
               {lineItems.length === 0 && (
-                <p className="text-xs text-muted-foreground py-2">Click &ldquo;Add Item&rdquo; to add products</p>
+                <p className="text-xs text-muted-foreground py-2">No items yet. Add one to start.</p>
               )}
             </div>
             {lineItems.length > 0 && (
@@ -491,15 +452,14 @@ export default function PurchaseOrderNew() {
               </div>
             )}
           </section>
-        </form>
-      </div>
-
-      <div className="flex items-center justify-end gap-3 pt-3 pb-2 border-t border-border shrink-0">
-        <Button type="button" variant="ghost" onClick={() => navigate(-1)}>Cancel</Button>
-        <Button type="submit" disabled={submitting} form="po-create-form">
-          {submitting ? 'Saving...' : isEditing ? 'Update order' : receivingAny ? 'Save and receive' : 'Place order'}
-        </Button>
-      </div>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Saving…' : isEditing ? 'Update order' : receivingAny ? 'Save and receive' : 'Place order'}
+          </Button>
+        </div>
+      </form>
+      {!isEditing && <p className="text-xs text-muted-foreground">Receive now adds the stock as soon as you save. Leave it at 0 to receive later from the order page.</p>}
     </div>
   )
 }

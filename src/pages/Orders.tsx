@@ -263,7 +263,7 @@ export default function Orders() {
       const timer = setTimeout(() => {
         if (search.trim()) {
           setSearchingProducts(prev => ({ ...prev, [idx]: true }));
-          productService.searchProductsAdvanced(search.trim())
+          productService.searchProductsAdvanced(search.trim(), true)
             .then(results => {
               if (batchId !== productSearchIdRef.current) return;
               setSearchedProducts(prev => ({ ...prev, [idx]: results }));

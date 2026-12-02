@@ -210,7 +210,7 @@ export default function OrderForm({
       const q = searchQuery.trim().toLowerCase()
 
       Promise.all([
-        productService.searchProductsAdvanced(searchQuery.trim()).catch(() => [] as ProductResponse[]),
+        productService.searchProductsAdvanced(searchQuery.trim(), true).catch(() => [] as ProductResponse[]),
         comboService.getActiveCombos(0, 50).then(d => d.content).catch(() => [] as ComboResponse[]),
       ]).then(([prods, combos]) => {
         if (searchId !== searchIdRef.current) return

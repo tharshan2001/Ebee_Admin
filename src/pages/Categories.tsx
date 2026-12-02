@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast';
+import { Textarea } from '@/components/ui/textarea';
 import { Pencil, Tags } from 'lucide-react'
 import { PlusIcon, Trash2Icon, CheckIcon, XIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,9 @@ export default function Categories() {
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [subTarget, setSubTarget] = useState<Category | null>(null)
+  const [subText, setSubText] = useState('')
+  const [savingSubs, setSavingSubs] = useState(false)
   const pageSize = 10
 
   const trimmedName = newName.trim().toLowerCase()
@@ -213,17 +217,18 @@ export default function Categories() {
                 <tr className="border-b border-border/50 text-xs text-muted-foreground">
                   <TableHead className="w-[60px] font-medium">#</TableHead>
                   <TableHead className="font-medium">Name</TableHead>
+                  <TableHead className="font-medium">Sub-categories</TableHead>
                   <TableHead className="text-right w-[160px] font-medium">Actions</TableHead>
                 </tr>
               </TableHeader>
               <TableBody className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={3}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
+                    <TableCell colSpan={4}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
                   </tr>
                 ) : filteredCategories.length === 0 ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={3}>
+                    <TableCell colSpan={4}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
                         <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
                           <Tags className="h-7 w-7 text-muted-foreground" />
@@ -282,6 +287,18 @@ export default function Categories() {
                         ) : (
                           <span className="text-sm font-medium">{cat.name}</span>
                         )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(cat.subCategories ?? []).map(sc => <span key={sc} className="rounded-md border border-border px-2 py-0.5 text-xs">{sc}</span>)}
+                          <button
+                            type="button"
+                            className="text-xs text-primary hover:underline"
+                            onClick={() => { setSubTarget(cat); setSubText((cat.subCategories ?? []).join('\n')) }}
+                          >
+                            {(cat.subCategories ?? []).length === 0 ? 'Add' : 'Edit'}
+                          </button>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-0.5">
@@ -372,6 +389,35 @@ export default function Categories() {
           </div>
         </div>
       )}
+
+      <Dialog open={!!subTarget} onOpenChange={open => { if (!open) setSubTarget(null) }}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Sub-categories of {subTarget?.name}</DialogTitle>
+            <DialogDescription>One per line. A sub-category that products use can't be removed.</DialogDescription>
+          </DialogHeader>
+          <Textarea id="sub-categories" rows={6} value={subText} onChange={e => setSubText(e.target.value)} placeholder={'T-shirts\nTrousers'} />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setSubTarget(null)}>Cancel</Button>
+            <Button
+              disabled={savingSubs}
+              onClick={async () => {
+                if (!subTarget) return
+                setSavingSubs(true)
+                try {
+                  await categoryService.update(subTarget.id, subTarget.name, subText.split(/[\n,]/).map(v => v.trim()).filter(Boolean))
+                  toast.success('Sub-categories saved')
+                  setSubTarget(null)
+                  await loadCategories()
+                } catch (err) {
+                  const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message
+                  toast.error(msg || "Couldn't save the sub-categories")
+                } finally { setSavingSubs(false) }
+              }}
+            >{savingSubs ? 'Saving…' : 'Save'}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null) }}>
         <DialogContent className="max-w-sm rounded-2xl">

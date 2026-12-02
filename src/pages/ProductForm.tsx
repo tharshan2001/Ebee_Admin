@@ -44,6 +44,11 @@ export default function ProductForm() {
   const [unitId, setUnitId] = useState('')
   const [units, setUnits] = useState<Unit[]>([])
   const [tracksExpiry, setTracksExpiry] = useState(false)
+  const [subCategory, setSubCategory] = useState('')
+  const [alertQuantity, setAlertQuantity] = useState('')
+  const [shelfLifeDays, setShelfLifeDays] = useState('')
+  const [weight, setWeight] = useState('')
+  const [notForSelling, setNotForSelling] = useState(false)
   // Variable products: a header plus variations, each variation its own product with its own stock.
   type VariationRow = { name: string; price: string; cost: string; code: string }
   const [productType, setProductType] = useState<'SINGLE' | 'VARIABLE'>('SINGLE')
@@ -105,6 +110,11 @@ export default function ProductForm() {
       setProductType(prod.productType === 'VARIABLE' ? 'VARIABLE' : 'SINGLE')
       if (prod.productType === 'VARIABLE') variationService.list(prod.id).then(v => { if (!cancelled) setExistingVariations(v) }).catch(() => {})
       setTracksExpiry(!!prod.tracksExpiry)
+      setSubCategory(prod.subCategory || '')
+      setAlertQuantity(prod.alertQuantity != null ? String(prod.alertQuantity) : '')
+      setShelfLifeDays(prod.shelfLifeDays != null ? String(prod.shelfLifeDays) : '')
+      setWeight(prod.weight != null ? String(prod.weight) : '')
+      setNotForSelling(!!prod.notForSelling)
     }).catch(() => {
       if (!cancelled) toast.error("Couldn't find product")
       navigate('/products', { replace: true })
@@ -153,6 +163,11 @@ export default function ProductForm() {
           maxDiscountValue: maxDiscountValue,
           taxRateId: taxRateId || null,
           tracksExpiry,
+          subCategory: subCategory || null,
+          alertQuantity: alertQuantity ? parseFloat(alertQuantity) : null,
+          shelfLifeDays: shelfLifeDays ? parseInt(shelfLifeDays, 10) : null,
+          weight: weight ? parseFloat(weight) : null,
+          notForSelling,
         }
         if (images.length > 0) updateData.images = images
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
@@ -171,6 +186,11 @@ export default function ProductForm() {
           specifications,
           taxRateId: taxRateId || null,
           tracksExpiry,
+          subCategory: subCategory || null,
+          alertQuantity: alertQuantity ? parseFloat(alertQuantity) : null,
+          shelfLifeDays: shelfLifeDays ? parseInt(shelfLifeDays, 10) : null,
+          weight: weight ? parseFloat(weight) : null,
+          notForSelling,
           productType,
           // Images picked while creating used to be dropped; send them with the product.
           images: images.length > 0 ? images : undefined,
@@ -272,7 +292,7 @@ export default function ProductForm() {
                 </div>
                 <div>
                   <Label htmlFor="category" className="text-sm text-foreground mb-1.5 block">Category *</Label>
-                  <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v ?? '' })}>
+                  <Select value={formData.category} onValueChange={(v) => { setFormData({ ...formData, category: v ?? '' }); setSubCategory('') }}>
                     <SelectTrigger className="h-9 text-sm" data-testid="product-category">
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
@@ -282,6 +302,14 @@ export default function ProductForm() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div>
+                  <Label htmlFor="subCategory" className="text-sm text-foreground mb-1.5 block">Sub-category</Label>
+                  <select id="subCategory" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm"
+                    value={subCategory} onChange={(e) => setSubCategory(e.target.value)} data-testid="product-sub-category">
+                    <option value="">None</option>
+                    {(activeCategories.find(c => c.name === formData.category)?.subCategories ?? []).map(sc => <option key={sc} value={sc}>{sc}</option>)}
+                  </select>
                 </div>
                 <div>
                   <Label htmlFor="brand" className="text-sm text-foreground mb-1.5 block">Brand</Label>
@@ -338,6 +366,28 @@ export default function ProductForm() {
                   <p className="text-xs text-muted-foreground mt-1">Stock is counted in this unit. Packs such as Box of 12 are set under Pricing.</p>
                 </div>
                 <div>
+                  <Label htmlFor="alertQuantity" className="text-sm text-foreground mb-1.5 block">Alert quantity</Label>
+                  <Input id="alertQuantity" type="number" min="0" step="any" className="h-9 text-sm" placeholder="e.g. 10"
+                    value={alertQuantity} onChange={(e) => setAlertQuantity(e.target.value)} />
+                  <p className="text-xs text-muted-foreground mt-1">Low-stock warning when available stock falls to this.</p>
+                </div>
+                <div>
+                  <Label htmlFor="weight" className="text-sm text-foreground mb-1.5 block">Weight per unit (kg)</Label>
+                  <Input id="weight" type="number" min="0" step="any" className="h-9 text-sm" placeholder="e.g. 0.25"
+                    value={weight} onChange={(e) => setWeight(e.target.value)} />
+                </div>
+                <div>
+                  <Label className="text-sm text-foreground mb-1.5 block">Selling</Label>
+                  <label className="flex items-start gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" className="mt-0.5" checked={notForSelling}
+                      onChange={(e) => setNotForSelling(e.target.checked)} data-testid="not-for-selling" />
+                    <span>
+                      Not for selling
+                      <span className="block text-xs text-muted-foreground">Raw materials and ingredients. Hidden from order pickers; can still be bought and counted.</span>
+                    </span>
+                  </label>
+                </div>
+                <div>
                   <Label className="text-sm text-foreground mb-1.5 block">Expiry dates</Label>
                   <label className="flex items-start gap-2 text-sm cursor-pointer">
                     <input type="checkbox" className="mt-0.5" checked={tracksExpiry}
@@ -347,6 +397,14 @@ export default function ProductForm() {
                       <span className="block text-xs text-muted-foreground">Every batch needs an expiry date when received; sold earliest-expiry first, expired stock never sold.</span>
                     </span>
                   </label>
+                  {tracksExpiry && (
+                    <div className="mt-2">
+                      <Label htmlFor="shelfLifeDays" className="text-xs text-muted-foreground mb-1 block">Shelf life (days)</Label>
+                      <Input id="shelfLifeDays" type="number" min="1" step="1" className="h-8 w-32 text-sm" placeholder="e.g. 180"
+                        value={shelfLifeDays} onChange={(e) => setShelfLifeDays(e.target.value)} />
+                      <p className="text-xs text-muted-foreground mt-1">Suggests the expiry date when stock arrives without one.</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

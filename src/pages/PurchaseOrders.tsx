@@ -16,19 +16,15 @@ import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderSta
 const PAGE_SIZE = 10
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'All Statuses' },
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'APPROVED', label: 'Approved' },
-  { value: 'PARTIALLY_RECEIVED', label: 'Partially Received' },
+  { value: 'ORDERED', label: 'Ordered' },
+  { value: 'PARTIALLY_RECEIVED', label: 'Partly received' },
   { value: 'RECEIVED', label: 'Received' },
   { value: 'RETURNED', label: 'Returned' },
   { value: 'CANCELLED', label: 'Cancelled' },
 ]
 
 const STATUS_VARIANTS: Record<PurchaseOrderStatus, 'neutral' | 'warning' | 'info' | 'success' | 'error'> = {
-  DRAFT: 'neutral',
-  PENDING: 'warning',
-  APPROVED: 'info',
+  ORDERED: 'info',
   PARTIALLY_RECEIVED: 'warning',
   RECEIVED: 'success',
   RETURNED: 'error',
@@ -175,7 +171,7 @@ export default function PurchaseOrders() {
                       <TableCell className="text-sm text-muted-foreground">{order.supplierName}</TableCell>
                       <TableCell>
                         <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-2 py-0.5">
-                          {order.status}
+                          {STATUS_OPTIONS.find(o => o.value === order.status)?.label ?? order.status}
                         </Badge>
                       </TableCell>
                       <TableCell>

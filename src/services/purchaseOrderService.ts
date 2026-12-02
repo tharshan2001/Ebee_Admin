@@ -1,7 +1,7 @@
 import api from './api';
 import { toPageResponse, type PageResponse } from '../lib/pageResponse';
 
-export type PurchaseOrderStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'RETURNED' | 'CANCELLED';
+export type PurchaseOrderStatus = 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'RETURNED' | 'CANCELLED';
 
 export type PurchasePaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT';
 
@@ -83,7 +83,11 @@ export interface CreatePurchaseOrderRequest {
   notes?: string;
   paymentMethod?: PurchasePaymentMethod;
   paidAmount?: number;
-  items: { productId: string; quantity: number; unitPrice: number; sellingPrice?: number }[];
+  items: {
+    productId: string; quantity: number; unitPrice: number; sellingPrice?: number
+    /** Already arrived: received as the order is created (create only). */
+    receiveNow?: number; lotNumber?: string; expiryDate?: string; manufacturedDate?: string
+  }[];
 }
 
 export interface ApiResponse<T> {

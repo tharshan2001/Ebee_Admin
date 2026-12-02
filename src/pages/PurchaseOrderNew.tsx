@@ -16,6 +16,12 @@ interface LineItem {
   productItemCode: string
   quantity: number
   unitPrice: number
+  /** What has already arrived; follows the ordered quantity until it is typed over. */
+  receiveNow: number
+  receiveTouched: boolean
+  tracksExpiry: boolean
+  lotNumber: string
+  expiryDate: string
 }
 
 export default function PurchaseOrderNew() {
@@ -44,6 +50,11 @@ export default function PurchaseOrderNew() {
           productItemCode: i.productItemCode,
           quantity: i.quantity,
           unitPrice: i.unitPrice,
+          receiveNow: 0,
+          receiveTouched: true,
+          tracksExpiry: false,
+          lotNumber: '',
+          expiryDate: '',
         }))
       : []
   )
@@ -125,7 +136,7 @@ export default function PurchaseOrderNew() {
   }
 
   const handleAddLine = () => {
-    setLineItems(prev => [...prev, { productId: '', productName: '', productItemCode: '', quantity: 1, unitPrice: 0 }])
+    setLineItems(prev => [...prev, { productId: '', productName: '', productItemCode: '', quantity: 1, unitPrice: 0, receiveNow: 1, receiveTouched: false, tracksExpiry: false, lotNumber: '', expiryDate: '' }])
     setProductSearch(prev => [...prev, ''])
   }
 
@@ -148,6 +159,11 @@ export default function PurchaseOrderNew() {
         productItemCode: product.itemCode,
         quantity: next[idx].quantity || 1,
         unitPrice: next[idx].unitPrice || 0,
+        receiveNow: next[idx].receiveNow,
+        receiveTouched: next[idx].receiveTouched,
+        tracksExpiry: !!product.tracksExpiry,
+        lotNumber: next[idx].lotNumber,
+        expiryDate: next[idx].expiryDate,
       }
       return next
     })
@@ -159,19 +175,36 @@ export default function PurchaseOrderNew() {
     setActiveProductIndex(null)
   }
 
-  const handleLineChange = (idx: number, field: 'quantity' | 'unitPrice', value: number) => {
+  const handleLineChange = (idx: number, field: 'quantity' | 'unitPrice' | 'receiveNow', value: number) => {
     setLineItems(prev => {
       const next = [...prev]
-      next[idx] = { ...next[idx], [field]: value }
+      const line = { ...next[idx], [field]: value }
+      if (field === 'receiveNow') line.receiveTouched = true
+      if (field === 'quantity' && !line.receiveTouched) line.receiveNow = value
+      next[idx] = line
       return next
     })
   }
+
+  const patchLine = (idx: number, patch: Partial<LineItem>) =>
+    setLineItems(prev => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)))
+
+  const setReceiveAll = (all: boolean) =>
+    setLineItems(prev => prev.map(l => ({ ...l, receiveNow: all ? l.quantity : 0, receiveTouched: true })))
+
+  const receivingAny = !isEditing && lineItems.some(i => i.productId && i.receiveNow > 0)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!supplierId) { toast.error('Select a supplier'); return }
     const validItems = lineItems.filter(i => i.productId && i.quantity > 0 && i.unitPrice > 0)
     if (validItems.length === 0) { toast.error('Add at least one item'); return }
+    if (!isEditing) {
+      for (const i of validItems) {
+        if (i.receiveNow > i.quantity) { toast.error(`${i.productName}: receive now can't be more than ordered`); return }
+        if (i.receiveNow > 0 && i.tracksExpiry && !i.expiryDate) { toast.error(`${i.productName} needs an expiry date to receive`); return }
+      }
+    }
 
     setSubmitting(true)
     try {
@@ -184,6 +217,11 @@ export default function PurchaseOrderNew() {
           productId: i.productId,
           quantity: i.quantity,
           unitPrice: i.unitPrice,
+          ...(!isEditing && i.receiveNow > 0 ? {
+            receiveNow: i.receiveNow,
+            lotNumber: i.lotNumber || undefined,
+            expiryDate: i.expiryDate || undefined,
+          } : {}),
         })),
       }
       if (isEditing && editOrder) {
@@ -191,7 +229,7 @@ export default function PurchaseOrderNew() {
         toast.success('Purchase order updated')
       } else {
         await purchaseOrderService.createPurchaseOrder(request)
-        toast.success('Purchase order created')
+        toast.success(receivingAny ? 'Order saved and stock received' : 'Order placed')
       }
       navigate('/purchase-orders', { replace: true })
     } catch (err: unknown) {
@@ -215,7 +253,7 @@ export default function PurchaseOrderNew() {
         </Button>
         <div>
           <h1 className="text-xl font-semibold text-foreground">{isEditing ? 'Edit Purchase Order' : 'Create Purchase Order'}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{isEditing ? `Updating ${editOrder?.poNumber}` : 'Search and select a supplier, then add line items'}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{isEditing ? `Updating ${editOrder?.poNumber}` : 'Pick a supplier and add items. Leave Receive now at 0 to receive later.'}</p>
         </div>
       </div>
 
@@ -331,13 +369,32 @@ export default function PurchaseOrderNew() {
                 <Package className="h-4 w-4 text-muted-foreground" />
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items *</span>
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={handleAddLine} className="h-7 text-xs gap-1">
-                <PlusIcon className="h-3 w-3" /> Add Item
-              </Button>
+              <div className="flex items-center gap-2">
+                {!isEditing && lineItems.length > 0 && (
+                  <>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setReceiveAll(true)}>Receive all</Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setReceiveAll(false)}>Receive none</Button>
+                  </>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={handleAddLine} className="h-7 text-xs gap-1">
+                  <PlusIcon className="h-3 w-3" /> Add Item
+                </Button>
+              </div>
             </div>
+            {lineItems.length > 0 && (
+              <div className="flex gap-2 pb-1 text-xs text-muted-foreground">
+                <span className="flex-[3]">Product</span>
+                <span className="w-20 shrink-0">Ordered</span>
+                <span className="w-24 shrink-0">Unit cost</span>
+                {!isEditing && <span className="w-24 shrink-0">Receive now</span>}
+                <span className="w-24 shrink-0 text-right">Total</span>
+                <span className="w-4 shrink-0" />
+              </div>
+            )}
             <div className="space-y-2">
               {lineItems.map((item, idx) => (
-                <div key={idx} className="flex gap-2 items-start">
+                <div key={idx} className="space-y-1.5">
+                <div className="flex gap-2 items-start">
                   <div className="flex-[3] relative">
                     <Input
                       value={productSearch[idx] || ''}
@@ -396,6 +453,13 @@ export default function PurchaseOrderNew() {
                       placeholder="Cost"
                     />
                   </div>
+                  {!isEditing && (
+                    <div className="w-24 shrink-0">
+                      <Input step="any" type="number" min="0" max={item.quantity} value={item.receiveNow}
+                        onChange={e => handleLineChange(idx, 'receiveNow', parseFloat(e.target.value) || 0)}
+                        className="h-9 text-sm" aria-label="Receive now" data-testid={`po-receive-${idx}`} />
+                    </div>
+                  )}
                   <div className="text-sm text-muted-foreground pt-2 w-24 text-right tabular-nums shrink-0">
                     {item.unitPrice > 0 && item.quantity > 0
                       ? totalFormatted(item.unitPrice * item.quantity)
@@ -404,6 +468,15 @@ export default function PurchaseOrderNew() {
                   <button type="button" onClick={() => handleRemoveLine(idx)} className="text-destructive hover:text-destructive/80 mt-2.5 shrink-0">
                     <XIcon className="w-4 h-4" />
                   </button>
+                </div>
+                {!isEditing && item.tracksExpiry && item.receiveNow > 0 && (
+                  <div className="flex items-center gap-2 pl-1 text-xs text-muted-foreground">
+                    <span>Batch received</span>
+                    <Input value={item.lotNumber} onChange={e => patchLine(idx, { lotNumber: e.target.value })} placeholder="Lot no" className="h-8 w-32 text-xs" />
+                    <Input type="date" value={item.expiryDate} onChange={e => patchLine(idx, { expiryDate: e.target.value })} aria-label="Expiry date" className="h-8 w-36 text-xs" />
+                    <span>expiry (required)</span>
+                  </div>
+                )}
                 </div>
               ))}
               {lineItems.length === 0 && (
@@ -424,7 +497,7 @@ export default function PurchaseOrderNew() {
       <div className="flex items-center justify-end gap-3 pt-3 pb-2 border-t border-border shrink-0">
         <Button type="button" variant="ghost" onClick={() => navigate(-1)}>Cancel</Button>
         <Button type="submit" disabled={submitting} form="po-create-form">
-          {submitting ? 'Saving...' : isEditing ? 'Update PO' : 'Create PO'}
+          {submitting ? 'Saving...' : isEditing ? 'Update order' : receivingAny ? 'Save and receive' : 'Place order'}
         </Button>
       </div>
     </div>

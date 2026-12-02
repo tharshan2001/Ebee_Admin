@@ -15,9 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus, type PurchasePaymentStatus, type PurchasePaymentMethod } from '../services/purchaseOrderService'
 
 const STATUS_VARIANTS: Record<PurchaseOrderStatus, 'neutral' | 'warning' | 'info' | 'success' | 'error'> = {
-  DRAFT: 'neutral',
-  PENDING: 'warning',
-  APPROVED: 'info',
+  ORDERED: 'info',
   PARTIALLY_RECEIVED: 'warning',
   RECEIVED: 'success',
   RETURNED: 'error',
@@ -25,9 +23,7 @@ const STATUS_VARIANTS: Record<PurchaseOrderStatus, 'neutral' | 'warning' | 'info
 }
 
 const NEXT_TRANSITIONS: Record<PurchaseOrderStatus, { status: PurchaseOrderStatus; label: string }[]> = {
-  DRAFT: [{ status: 'PENDING', label: 'Submit' }],
-  PENDING: [{ status: 'APPROVED', label: 'Approve' }, { status: 'CANCELLED', label: 'Cancel' }],
-  APPROVED: [{ status: 'CANCELLED', label: 'Cancel' }],
+  ORDERED: [{ status: 'CANCELLED', label: 'Cancel' }],
   // Once stock has arrived the backend refuses cancel / return-all: use Close short or Return items.
   PARTIALLY_RECEIVED: [],
   RECEIVED: [],
@@ -36,7 +32,7 @@ const NEXT_TRANSITIONS: Record<PurchaseOrderStatus, { status: PurchaseOrderStatu
 }
 
 const STATUS_LABELS: Record<PurchaseOrderStatus, string> = {
-  DRAFT: 'Draft', PENDING: 'Waiting for approval', APPROVED: 'Approved', PARTIALLY_RECEIVED: 'Partly received',
+  ORDERED: 'Ordered', PARTIALLY_RECEIVED: 'Partly received',
   RECEIVED: 'Received', RETURNED: 'Returned', CANCELLED: 'Cancelled',
 }
 
@@ -175,7 +171,8 @@ export default function PurchaseOrderDetail() {
     if (!order) return
     const initial: Record<string, number> = {}
     for (const item of order.items) {
-      initial[item.id] = 0
+      // Prefilled with what is still to come; returned units can't be received again.
+      initial[item.id] = Math.max(item.quantity - (item.receivedQuantity ?? 0) - (item.returnedQuantity ?? 0), 0)
     }
     setReceiveQuantities(initial)
     setReceiveLots({})
@@ -315,17 +312,12 @@ export default function PurchaseOrderDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {(order.status === 'APPROVED' || order.status === 'PARTIALLY_RECEIVED') && (
+          {(order.status === 'ORDERED' || order.status === 'PARTIALLY_RECEIVED') && (
             <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={openReceiveDialog}>
               <BoxIcon size={14} /> Receive items
             </Button>
           )}
-          {NEXT_TRANSITIONS[order.status].filter(a => a.status !== 'CANCELLED' && a.status !== 'RETURNED').map(action => (
-            <Button key={action.status} size="sm" className="h-8 rounded-md" onClick={() => handleTransition(action.status)} disabled={transitioning === action.status}>
-              {transitioning === action.status ? 'Working…' : action.label}
-            </Button>
-          ))}
-          {(order.status === 'DRAFT' || order.status === 'PENDING') && (
+          {order.status === 'ORDERED' && (
             <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate('/purchase-orders/new', { state: { purchaseOrder: order } })}>
               <Pencil size={14} /> Edit
             </Button>
@@ -390,6 +382,7 @@ export default function PurchaseOrderDetail() {
                   <th className="text-left px-4 py-2 font-medium">Product</th>
                   <th className="text-right px-3 py-2 font-medium">Ordered</th>
                   <th className="text-right px-3 py-2 font-medium">Received</th>
+                  <th className="text-right px-3 py-2 font-medium">Remaining</th>
                   <th className="text-right px-3 py-2 font-medium">Returned</th>
                   <th className="text-right px-3 py-2 font-medium">Unit cost</th>
                   <th className="text-right px-4 py-2 font-medium">Subtotal</th>
@@ -404,6 +397,7 @@ export default function PurchaseOrderDetail() {
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{item.quantity}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{item.receivedQuantity ?? '—'}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{Math.max(item.quantity - (item.receivedQuantity ?? 0) - (item.returnedQuantity ?? 0), 0) || '—'}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{item.returnedQuantity || '—'}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{totalFormatted(item.unitPrice)}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums font-medium whitespace-nowrap">{totalFormatted(item.subtotal)}</td>

@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
+import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -17,9 +16,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { AVAILABILITY_CONFIG } from '@/components/drivers/driverAvailability'
 import { Label } from '@/components/ui/label'
 import { driverService, type DriverResponse } from '../services/driverService'
-import { motion } from 'motion/react'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { staggerContainer } from '../lib/animation'
 
 const ITEMS_PER_PAGE = 10
 
@@ -134,13 +131,6 @@ export default function Drivers() {
   const totalPages = Math.ceil(filteredDrivers.length / ITEMS_PER_PAGE)
   const paginatedDrivers = filteredDrivers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
-  const stats = [
-    { label: 'Total Drivers', count: drivers.length, icon: () => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" /> },
-    { label: 'Available', count: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: () => <KpiSquircleIcon icon={CheckCircle} gradient="from-emerald-400 to-emerald-600" /> },
-    { label: 'On Trip', count: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: () => <KpiSquircleIcon icon={Truck} gradient="from-blue-400 to-blue-600" /> },
-    { label: 'Offline', count: drivers.filter(d => d.availability === 'OFFLINE').length, icon: () => <KpiSquircleIcon icon={UserXIcon} gradient="from-orange-400 to-orange-600" /> },
-  ]
-
   const showCreateModal = mode === 'create'
 
   return (
@@ -162,13 +152,12 @@ export default function Drivers() {
           </Button>
         </div>
 
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          {stats.map(s => (
-            <motion.div key={s.label}>
-              <MetricCard icon={s.icon} variant="squircle" label={s.label} value={s.count} />
-            </motion.div>
-          ))}
-        </motion.div>
+        <KpiStrip items={[
+          { label: 'Total Drivers', value: drivers.length, icon: UsersIcon, tone: 'info' },
+          { label: 'Available', value: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: CheckCircle, tone: 'success' },
+          { label: 'On Trip', value: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: Truck, tone: 'purple' },
+          { label: 'Offline', value: drivers.filter(d => d.availability === 'OFFLINE').length, icon: UserXIcon, tone: 'neutral' },
+        ]} />
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">

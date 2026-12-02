@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
-import { motion, useReducedMotion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
+import { useReducedMotion } from 'motion/react'
 import { Banknote, BarChart3, CalendarClock } from 'lucide-react'
 import { ShoppingCartIcon, TrendingUpIcon, UsersIcon, WalletIcon } from '@animateicons/react/lucide';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { MetricCard } from '@/components/ui/metric-card';
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
+import { KpiStrip } from '@/components/ui/kpi-strip';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -123,25 +121,20 @@ export default function Reports() {
         </div>
       </BlurFade>
 
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {loading
-          ? Array.from({ length: 4 }).map((_, i) => (
-              <BlurFade key={i} delay={i * 0.05}>
-                <Card><CardContent className="p-4"><Skeleton className="h-20 w-full" /></CardContent></Card>
-              </BlurFade>
-            ))
-          : kpis.map((kpi, idx) => (
-              <BlurFade key={kpi.name} delay={idx * 0.05}>
-                <MetricCard
-                  icon={() => <KpiSquircleIcon icon={kpi.icon} gradient="from-blue-400 to-blue-600" />}
-                  variant="squircle"
-                  label={kpi.name}
-                  value={kpi.isCurrency ? `${kpi.prefix}${fmt(kpi.value as number)}` : `${kpi.value}`}
-                  trend={kpi.change ? { value: kpi.change, direction: kpi.trend } : undefined}
-                />
-              </BlurFade>
-            ))}
-      </motion.div>
+      <div className="mt-6">
+        {loading ? (
+          <Skeleton className="h-[78px] w-full rounded-xl" />
+        ) : (
+          <KpiStrip items={kpis.map((kpi, idx) => ({
+            label: kpi.name,
+            value: kpi.isCurrency ? `${kpi.prefix}${fmt(kpi.value as number)}` : `${kpi.value}`,
+            icon: kpi.icon,
+            tone: (['success', 'info', 'purple', 'warning'] as const)[idx % 4],
+            hint: kpi.change ? `${kpi.change} vs previous period` : undefined,
+            hintTone: kpi.trend === 'up' ? 'up' as const : 'down' as const,
+          }))} />
+        )}
+      </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <BlurFade>

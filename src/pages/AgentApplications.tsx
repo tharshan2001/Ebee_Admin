@@ -1,5 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
+import { useReducedMotion } from 'motion/react'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -8,8 +7,7 @@ import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, UserPlusIcon
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
+import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -206,17 +204,11 @@ export default function AgentApplications() {
           )}
         </div>
 
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
-          <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={FileText} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Applications" value={applications.length} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending Review" value={applications.length} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserPlusIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Conversion Rate" value="—" />
-          </motion.div>
-        </motion.div>
+        <KpiStrip items={[
+          { label: 'Total Applications', value: applications.length, icon: FileText, tone: 'info' },
+          { label: 'Pending Review', value: applications.length, icon: UsersIcon, tone: 'warning' },
+          { label: 'Conversion Rate', value: "—", icon: UserPlusIcon, tone: 'purple' },
+        ]} />
       </div>
 
       {/* Table area */}

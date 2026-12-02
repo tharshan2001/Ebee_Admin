@@ -7,8 +7,7 @@ import { MessageSquare, ArrowLeft, CheckCircle2, XCircle, Clock } from 'lucide-r
 import { SendIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon, PlusIcon, Trash2Icon, UsersIcon, UserCheckIcon, PhoneIcon, MailIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
+import { KpiStrip } from '@/components/ui/kpi-strip'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -265,17 +264,11 @@ export default function Messaging() {
         </div>
 
         {/* Stats */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={SendIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Sent" value={totalElements} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Recipients (this page)" value={messages.reduce((s, m) => s + m.totalRecipients, 0)} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={MessageSquare} gradient="from-green-400 to-green-600" />} variant="squircle" label="Unique Targets" value={new Set(messages.map(m => m.targetType)).size} />
-          </motion.div>
-        </motion.div>
+        <KpiStrip items={[
+          { label: 'Total Sent', value: totalElements, icon: SendIcon, tone: 'info' },
+          { label: 'Recipients (this page)', value: messages.reduce((s, m) => s + m.totalRecipients, 0), icon: UsersIcon, tone: 'purple' },
+          { label: 'Unique Targets', value: new Set(messages.map(m => m.targetType)).size, icon: MessageSquare, tone: 'success' },
+        ]} />
 
         <div className="flex-1 overflow-y-auto min-h-0">
           <Card className="border-0 overflow-visible"><CardContent className="p-0">

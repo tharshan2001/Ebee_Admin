@@ -1,7 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { motion } from 'motion/react'
-import { staggerContainer, staggerItem } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { CalendarDays, Circle, Package, Clock, CheckCircle2, ExternalLink, Truck, GripVertical } from 'lucide-react'
 import { MapPinIcon, SearchIcon, XIcon, UserIcon, PhoneIcon } from '@animateicons/react/lucide'
@@ -10,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
-import { MetricCard } from '@/components/ui/metric-card'
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon'
+import { KpiStrip } from '@/components/ui/kpi-strip'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { Label } from '@/components/ui/label'
@@ -450,20 +447,12 @@ export default function Delivery() {
           title=""
           illustration={<DeliveryTruckIllustration className="h-36 w-auto" />}
         >
-          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-4 px-6 pb-2">
-            <motion.div variants={staggerItem}>
-              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={Package} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total" value={deliveries.length} />
-            </motion.div>
-            <motion.div variants={staggerItem}>
-              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={Clock} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Pending" value={pendingCount} />
-            </motion.div>
-            <motion.div variants={staggerItem}>
-              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={Truck} gradient="from-red-400 to-red-600" />} variant="squircle" label="In Transit" value={inTransitCount} />
-            </motion.div>
-            <motion.div variants={staggerItem}>
-              <MetricCard theme="light" icon={() => <KpiSquircleIcon icon={CheckCircle2} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Delivered Today" value={deliveredToday} />
-            </motion.div>
-          </motion.div>
+          <KpiStrip className="mx-6 mb-2" items={[
+            { label: 'Total', value: deliveries.length, icon: Package, tone: 'info' },
+            { label: 'Pending', value: pendingCount, icon: Clock, tone: 'warning' },
+            { label: 'In Transit', value: inTransitCount, icon: Truck, tone: 'purple' },
+            { label: 'Delivered Today', value: deliveredToday, icon: CheckCircle2, tone: 'success' },
+          ]} />
         </HeroStatsBanner>
       </div>
 

@@ -1,5 +1,3 @@
-import { motion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
 import { useState, useEffect, useCallback } from 'react';
 import { useTourStep } from '@/hooks/useTourStep'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
@@ -9,8 +7,7 @@ import { agentService, type AgentResponse } from '../services/agentService';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { MetricCard } from '@/components/ui/metric-card';
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
+import { KpiStrip } from '@/components/ui/kpi-strip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableHeader, TableHead, TableCell } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
@@ -463,20 +460,12 @@ export default function Commissions() {
           )}
         </div>
 
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Clock} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Pending Approval" value={`LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={ShieldCheckIcon} gradient="from-amber-400 to-amber-600" />} variant="squircle" label="Approved / Processing" value={`LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={WalletIcon} gradient="from-purple-400 to-purple-600" />} variant="squircle" label="Pending Payment" value={pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Total Paid" value={`LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
-          </motion.div>
-        </motion.div>
+        <KpiStrip items={[
+          { label: 'Pending Approval', value: `LKR ${totalCalculated.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, icon: Clock, tone: 'info' },
+          { label: 'Approved / Processing', value: `LKR ${totalApprovedProcessing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, icon: ShieldCheckIcon, tone: 'warning' },
+          { label: 'Pending Payment', value: pendingPaymentLoading ? '...' : `LKR ${(pendingPayment?.totalAvailable ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`, icon: WalletIcon, tone: 'purple' },
+          { label: 'Total Paid', value: `LKR ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, icon: CheckCheckIcon, tone: 'success' },
+        ]} />
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">

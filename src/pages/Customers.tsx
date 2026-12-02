@@ -4,8 +4,7 @@ import { toast } from '@/lib/toast';
 import { customerService, type CustomerResponse, type CustomerRequest, type CustomerUpdateRequest } from '../services/customerService';
 import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService';
 import { Button } from '@/components/ui/button';
-import { MetricCard } from '@/components/ui/metric-card';
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
+import { KpiStrip } from '@/components/ui/kpi-strip';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -19,8 +18,7 @@ import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
 import { Check, Pencil } from 'lucide-react'
 import { ImportButton } from '@/components/import/ImportButton'
 import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon, WalletIcon } from '@animateicons/react/lucide';
-import { motion, useReducedMotion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
+import { useReducedMotion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { useTourStep } from '@/hooks/useTourStep'
 
@@ -321,17 +319,11 @@ export default function Customers() {
         </div>
 
         {/* Stats */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-3 gap-4">
-          <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UsersIcon} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Customers" value={customers.length} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserCheckIcon} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="With Orders" value={totalWithOrders} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={UserXIcon} gradient="from-red-400 to-red-600" />} variant="squircle" label="No Orders" value={totalNoOrders} />
-          </motion.div>
-        </motion.div>
+        <KpiStrip items={[
+          { label: 'Total Customers', value: customers.length, icon: UsersIcon, tone: 'info' },
+          { label: 'With Orders', value: totalWithOrders, icon: UserCheckIcon, tone: 'success' },
+          { label: 'No Orders', value: totalNoOrders, icon: UserXIcon, tone: 'warning' },
+        ]} />
       </div>
 
       {/* Table area */}

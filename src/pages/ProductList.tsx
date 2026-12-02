@@ -9,8 +9,7 @@ import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { Card, CardContent } from '@/components/ui/card';
-import { MetricCard } from '@/components/ui/metric-card';
-import { KpiSquircleIcon } from '@/components/dashboard/KpiSquircleIcon';
+import { KpiStrip } from '@/components/ui/kpi-strip';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -356,17 +355,11 @@ export default function ProductList() {
           </div>
         </div>
 
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={Package} gradient="from-blue-400 to-blue-600" />} variant="squircle" label="Total Products" value={productStats.total} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={CheckCircle2} gradient="from-emerald-400 to-emerald-600" />} variant="squircle" label="Active" value={productStats.active} />
-           </motion.div>
-           <motion.div>
-            <MetricCard icon={() => <KpiSquircleIcon icon={AlertCircle} gradient="from-red-400 to-red-600" />} variant="squircle" label="Low Stock" value={productStats.lowStock} />
-          </motion.div>
-        </motion.div>
+        <KpiStrip items={[
+          { label: 'Total Products', value: productStats.total, icon: Package, tone: 'info', hint: `${Math.max(productStats.total - productStats.active, 0)} inactive` },
+          { label: 'Active', value: productStats.active, icon: CheckCircle2, tone: 'success', hint: productStats.total ? `${Math.round((productStats.active / productStats.total) * 100)}% of all` : undefined },
+          { label: 'Low Stock', value: productStats.lowStock, icon: AlertCircle, tone: 'warning', hint: productStats.lowStock > 0 ? 'Reorder soon' : undefined, hintTone: 'warning' },
+        ]} />
       </div>
 
       <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) closeModal() }}>

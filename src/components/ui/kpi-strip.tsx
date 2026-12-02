@@ -1,0 +1,57 @@
+import type { ElementType, ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+
+type Tone = 'info' | 'success' | 'warning' | 'danger' | 'purple' | 'neutral'
+
+export interface KpiItem {
+  label: string
+  value: string | number
+  icon: ElementType
+  /** What the colour says: info for totals, success for good, warning for attention, danger for trouble. */
+  tone?: Tone
+  /** One quiet line under the number, such as "7 inactive" or a change against last period. */
+  hint?: ReactNode
+  hintTone?: 'up' | 'down' | 'warning'
+}
+
+const TILE: Record<Tone, string> = {
+  info: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300',
+  success: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
+  warning: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  danger: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300',
+  purple: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300',
+  neutral: 'bg-muted text-muted-foreground',
+}
+
+const HINT = {
+  up: 'text-emerald-600 dark:text-emerald-400',
+  down: 'text-red-600 dark:text-red-400',
+  warning: 'text-amber-600 dark:text-amber-400',
+}
+
+/**
+ * The summary strip at the top of a page: one bordered box, one tile per number, a coloured
+ * icon to say what kind of number it is. Replaces the gradient KPI cards.
+ */
+export function KpiStrip({ items, className }: { items: KpiItem[]; className?: string }) {
+  return (
+    <dl
+      className={cn('grid overflow-hidden rounded-xl border border-border bg-card', className)}
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      data-testid="kpi-strip"
+    >
+      {items.map(({ label, value, icon: Icon, tone = 'info', hint, hintTone }) => (
+        <div key={label} className="flex min-w-0 items-center gap-3 border-r border-border px-4 py-3.5 last:border-r-0">
+          <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', TILE[tone])}>
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <dt className="truncate text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
+            <dd className="truncate text-xl font-semibold tabular-nums text-foreground">{value}</dd>
+            {hint != null && <p className={cn('truncate text-xs', hintTone ? HINT[hintTone] : 'text-muted-foreground')}>{hint}</p>}
+          </div>
+        </div>
+      ))}
+    </dl>
+  )
+}

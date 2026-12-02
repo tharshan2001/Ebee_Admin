@@ -70,7 +70,7 @@ export default function DriverDetailPage() {
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     Promise.all([
-      tripService.getTripsPaginated({ driverId: id, page: 0, size: 8, sort: 'createdAt,desc' }),
+      tripService.getTripsPaginated({ driverId: id, page: 0, size: 5, sort: 'createdAt,desc' }),
       tripService.getTripsPaginated({ driverId: id, status: 'COMPLETED', page: 0, size: 1 }),
       tripService.getTripsPaginated({ driverId: id, status: 'IN_PROGRESS', page: 0, size: 1 }),
     ]).then(([recent, completed, active]) => {

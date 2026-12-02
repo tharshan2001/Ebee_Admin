@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Package, Trash2, AlertTriangle } from 'lucide-react'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
@@ -29,12 +30,17 @@ interface ComboItemForm {
   productName: string
   productItemCode: string
   productPrice: number
+  productCost: number
+  stock: number | null
   quantity: number
 }
 
 interface ComboFormState {
   name: string
   description: string
+  itemCode: string
+  sellingPrice: string
+  profitPercent: string
   items: ComboItemForm[]
   ruleType: ComboRuleType | ''
   freeProductId: string
@@ -45,6 +51,9 @@ interface ComboFormState {
 const emptyForm: ComboFormState = {
   name: '',
   description: '',
+  itemCode: '',
+  sellingPrice: '',
+  profitPercent: '',
   items: [],
   ruleType: '',
   freeProductId: '',
@@ -66,6 +75,18 @@ function ruleBadge(combo: ComboResponse) {
   return null
 }
 
+function comboCost(items: ComboItemForm[]): number {
+  return items.reduce((sum, i) => sum + i.productCost * i.quantity, 0)
+}
+
+/** How many combos the stock of its items allows (the scarcest item decides). */
+function canMake(items: ComboItemForm[]): number | null {
+  if (items.length === 0 || items.some(i => i.stock == null)) return null
+  return Math.max(0, Math.floor(Math.min(...items.map(i => (i.stock as number) / i.quantity))))
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
 function comboTotal(items: ComboItemForm[]): number {
   return items.reduce((sum, i) => sum + i.productPrice * i.quantity, 0)
 }
@@ -81,7 +102,9 @@ export default function Combos() {
   const [totalElements, setTotalElements] = useState(0)
   const pageSize = 10
 
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  // "Combo" on the product form lands here with ?new=1 to start a new one.
+  const [dialogOpen, setDialogOpen] = useState(() => searchParams.get('new') === '1')
   const [dialogMode, setDialogMode] = useState<'create' | 'edit'>('create')
   const [editComboId, setEditComboId] = useState<string | null>(null)
   const [form, setForm] = useState<ComboFormState>(emptyForm)
@@ -199,6 +222,11 @@ export default function Combos() {
     setDialogOpen(true)
   }
 
+  useEffect(() => {
+    if (searchParams.get('new') === '1') setSearchParams({}, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const openEditDialog = (combo: ComboResponse) => {
     if (combo.items.length > 0 || combo.rule) {
       setPendingEditCombo(combo)
@@ -216,11 +244,16 @@ export default function Combos() {
     setForm({
       name: combo.name,
       description: combo.description || '',
+      itemCode: combo.itemCode || '',
+      sellingPrice: combo.sellingPrice != null ? String(combo.sellingPrice) : '',
+      profitPercent: combo.profitPercent != null ? String(combo.profitPercent) : '',
       items: combo.items.map(i => ({
         productId: i.productId,
         productName: i.productName,
         productItemCode: i.productItemCode,
         productPrice: i.productPrice,
+        productCost: i.productCostPrice ?? 0,
+        stock: i.availableStock,
         quantity: i.quantity,
       })),
       ruleType: combo.rule?.ruleType || '',
@@ -255,6 +288,8 @@ export default function Combos() {
         productName: product.name,
         productItemCode: product.itemCode,
         productPrice: product.price,
+        productCost: product.costPrice ?? 0,
+        stock: product.inventory?.availableQuantity ?? 0,
         quantity: 1,
       }],
     }))
@@ -265,7 +300,7 @@ export default function Combos() {
   const updateItemQuantity = (index: number, qty: number) => {
     setForm(prev => ({
       ...prev,
-      items: prev.items.map((item, i) => i === index ? { ...item, quantity: Math.max(1, qty) } : item),
+      items: prev.items.map((item, i) => i === index ? { ...item, quantity: Math.max(0.001, qty) } : item),
     }))
   }
 
@@ -298,6 +333,9 @@ export default function Combos() {
     return {
       name: form.name.trim(),
       description: form.description.trim() || undefined,
+      itemCode: form.itemCode.trim() || undefined,
+      sellingPrice: form.sellingPrice ? parseFloat(form.sellingPrice) : null,
+      profitPercent: form.sellingPrice && form.profitPercent ? parseFloat(form.profitPercent) : null,
       items,
       rule,
     }
@@ -382,7 +420,9 @@ export default function Combos() {
                 <tr className="border-b border-border/50 text-xs text-muted-foreground">
                   <TableHead className="w-[60px] font-medium">#</TableHead>
                   <TableHead className="font-medium">Name</TableHead>
+                  <TableHead className="font-medium">Item code</TableHead>
                   <TableHead className="font-medium">Items</TableHead>
+                  <TableHead className="text-right font-medium">Can be made</TableHead>
                   <TableHead className="font-medium">Rule</TableHead>
                   <TableHead className="text-right font-medium">Price</TableHead>
                   <TableHead className="text-right w-[140px] font-medium">Actions</TableHead>
@@ -391,11 +431,11 @@ export default function Combos() {
               <TableBody className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={6}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
+                    <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
                   </tr>
                 ) : combos.length === 0 ? (
                   <tr className="border-b border-border/50">
-                    <TableCell colSpan={6}>
+                    <TableCell colSpan={8}>
                       <div className="flex flex-col items-center justify-center py-14 text-center">
                         <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
                           <Package className="h-7 w-7 text-muted-foreground" />
@@ -417,7 +457,9 @@ export default function Combos() {
                           )}
                         </div>
                       </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{combo.itemCode ?? '-'}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{combo.items.length}</TableCell>
+                      <TableCell className="text-right text-sm tabular-nums">{combo.availableQuantity ?? '-'}</TableCell>
                       <TableCell>{ruleBadge(combo)}</TableCell>
                       <TableCell className="text-right text-sm font-medium tabular-nums">
                         LKR {combo.comboPrice.toLocaleString()}
@@ -549,6 +591,18 @@ export default function Combos() {
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
+              <Label htmlFor="combo-code">Item code</Label>
+              <Input
+                id="combo-code"
+                className="h-8 text-sm"
+                value={form.itemCode}
+                onChange={e => setForm(prev => ({ ...prev, itemCode: e.target.value }))}
+                placeholder="Leave empty to number it automatically"
+                maxLength={50}
+              />
+            </div>
+
+            <div className="space-y-1.5">
               <Label htmlFor="combo-name">Name</Label>
               <Input
                 id="combo-name"
@@ -579,12 +633,12 @@ export default function Combos() {
                     <div key={item.productId} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-border/50">
                       <div className="flex-1 min-w-0">
                         <span className="text-sm font-medium">{item.productName}</span>
-                        <span className="text-xs text-muted-foreground">{item.productItemCode} &middot; LKR {item.productPrice.toLocaleString()}</span>
+                        <span className="text-xs text-muted-foreground">{item.productItemCode} &middot; LKR {item.productPrice.toLocaleString()} &middot; cost {item.productCost.toLocaleString()}{item.stock != null ? ` · ${item.stock} in stock` : ''}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Input step="any"
                           type="number"
-                          min={1}
+                          min={0.001}
                           className="h-7 w-16 text-xs text-center rounded-lg"
                           value={item.quantity}
                           onChange={e => updateItemQuantity(idx, parseFloat(e.target.value) || 1)}
@@ -640,13 +694,40 @@ export default function Combos() {
                 )}
               </div>
 
-              {form.items.length > 0 && (
-                <div className="flex justify-end mt-2">
-                  <span className="text-xs text-muted-foreground">
-                    Combo price: <strong>LKR {comboTotal(form.items).toLocaleString()}</strong>
-                  </span>
-                </div>
-              )}
+              {form.items.length > 0 && (() => {
+                const cost = comboCost(form.items)
+                const sum = comboTotal(form.items)
+                const make = canMake(form.items)
+                return (
+                  <div className="mt-3 grid grid-cols-3 gap-3 rounded-lg border border-border/50 p-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="combo-margin" className="text-xs">Profit margin %</Label>
+                      <Input id="combo-margin" type="number" step="any" className="h-8 text-sm" value={form.profitPercent}
+                        placeholder="e.g. 15"
+                        onChange={e => {
+                          const v = e.target.value
+                          setForm(prev => ({ ...prev, profitPercent: v, sellingPrice: v !== '' && cost > 0 ? String(round2(cost * (1 + parseFloat(v) / 100))) : prev.sellingPrice }))
+                        }} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="combo-selling" className="text-xs">Selling price (LKR)</Label>
+                      <Input id="combo-selling" type="number" min="0" step="any" className="h-8 text-sm" value={form.sellingPrice}
+                        placeholder={`${sum.toLocaleString()} (sum of products)`}
+                        onChange={e => {
+                          const v = e.target.value
+                          setForm(prev => ({ ...prev, sellingPrice: v, profitPercent: v !== '' && cost > 0 ? String(round2((parseFloat(v) / cost - 1) * 100)) : v === '' ? '' : prev.profitPercent }))
+                        }} />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-xs text-muted-foreground block">Can be made now</span>
+                      <span className="text-sm font-semibold tabular-nums">{make == null ? '-' : make}</span>
+                    </div>
+                    <p className="col-span-3 text-xs text-muted-foreground">
+                      Cost of the items: LKR {cost.toLocaleString()}. Leave the selling price empty to charge the sum of the product prices (LKR {sum.toLocaleString()}). An offer below applies on top.
+                    </p>
+                  </div>
+                )
+              })()}
             </div>
 
             {/* Rule */}

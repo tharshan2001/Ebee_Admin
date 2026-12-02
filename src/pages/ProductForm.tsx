@@ -273,9 +273,14 @@ export default function ProductForm() {
               <div>
                 <Label htmlFor="productType" className="text-sm text-foreground mb-1.5 block">Product type</Label>
                 <select id="productType" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm disabled:opacity-70"
-                  value={productType} disabled={isEdit} onChange={(e) => setProductType(e.target.value === 'VARIABLE' ? 'VARIABLE' : 'SINGLE')} data-testid="product-type">
+                  value={productType} disabled={isEdit} onChange={(e) => {
+                    // A combo is built from other products, so it has its own editor.
+                    if (e.target.value === 'COMBO') { navigate('/combos?new=1'); return }
+                    setProductType(e.target.value === 'VARIABLE' ? 'VARIABLE' : 'SINGLE')
+                  }} data-testid="product-type">
                   <option value="SINGLE">Single product</option>
                   <option value="VARIABLE">Variable (has variations such as size or colour)</option>
+                  {!isEdit && <option value="COMBO">Combo (a bundle of other products)</option>}
                 </select>
                 {isEdit && selectedProduct?.parentProductId && (
                   <p className="text-xs text-muted-foreground mt-1">This is a variation ({selectedProduct.variationName}). Its name is the header's name plus the variation.</p>

@@ -35,6 +35,7 @@ const Categories = lazy(() => import('./pages/Categories'))
 const Messaging = lazy(() => import('./pages/Messaging'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
 const Drivers = lazy(() => import('./pages/Drivers'))
+const DriverDetailPage = lazy(() => import('./pages/DriverDetailPage'))
 const Expenses = lazy(() => import('./pages/Expenses'))
 const DatabaseBackup = lazy(() => import('./pages/DatabaseBackup'))
 const CustomerMoney = lazy(() => import('./pages/CustomerMoney'))
@@ -333,6 +334,7 @@ function App() {
               <Route path="/purchase-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PurchaseOrders /></RoleGuard>} />
               <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Messaging /></RoleGuard>} />
               <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Drivers /></RoleGuard>} />
+              <Route path="/drivers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><DriverDetailPage /></RoleGuard>} />
               <Route path="/customer-money" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerMoney /></RoleGuard>} />
               <Route path="/customer-dues" element={<Navigate to="/customer-money" replace />} />
               <Route path="/supplier-dues" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><SupplierDues /></RoleGuard>} />

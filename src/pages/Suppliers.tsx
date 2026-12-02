@@ -11,7 +11,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/component
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { supplierService, type SupplierResponse, type CreateSupplierRequest } from '../services/supplierService'
 import { ImportButton } from '@/components/import/ImportButton'
 
@@ -109,7 +108,6 @@ export default function Suppliers() {
       addressLine2: supplier.addressLine2 || '',
       city: supplier.city || '',
       postalCode: supplier.postalCode || '',
-      district: supplier.district || '',
       country: supplier.country || '',
     })
     setFormErrors({})
@@ -389,27 +387,6 @@ export default function Suppliers() {
                   className="h-9 text-sm"
                   placeholder="Jaffna"
                 />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-foreground mb-1.5 block">District</label>
-                <Select value={form.district || ''} onValueChange={(value) => setForm(p => ({ ...p, district: value || '' }))}>
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Select District" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[{ value: 'Jaffna', label: 'Jaffna (JF)' },
-                      { value: 'Kilinochchi', label: 'Kilinochchi (KN)' },
-                      { value: 'Mannar', label: 'Mannar (MN)' },
-                      { value: 'Mullaitivu', label: 'Mullaitivu (ML)' },
-                      { value: 'Vavuniya', label: 'Vavuniya (VN)' },
-                      { value: 'Trincomalee', label: 'Trincomalee (TM)' },
-                      { value: 'Batticaloa', label: 'Batticaloa (BC)' },
-                      { value: 'Ampara', label: 'Ampara (AP)' },
-                    ].map(d => (
-                      <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground mb-1.5 block">Postal Code</label>

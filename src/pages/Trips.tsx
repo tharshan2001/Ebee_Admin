@@ -5,7 +5,7 @@ import { SearchBox } from '@/components/finance/SearchBox'
 import { TablePager } from '@/components/finance/TablePager'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -147,7 +147,7 @@ export default function Trips() {
         </div>
         <Button size="sm" className="h-8 gap-1.5" onClick={() => { setFormData(emptyTrip()); setCreateOpen(true) }}>
           <Plus className="h-4 w-4" />
-          Create Trip
+          Create trip
         </Button>
       </div>
 
@@ -221,82 +221,55 @@ export default function Trips() {
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-md">
-          <DialogTitle>Create Trip</DialogTitle>
-          <form onSubmit={handleCreate} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Create trip</DialogTitle>
+            <DialogDescription>Give the route a name and pick who drives it. You add the orders next.</DialogDescription>
+          </DialogHeader>
+          <form id="trip-create-form" onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="trip-name">Trip Name *</Label>
-              <Input
-                id="trip-name"
-                value={formData.name}
-                onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
-                placeholder="e.g. Colombo Morning Route"
-                required
-              />
+              <Label htmlFor="trip-name" className="text-xs text-muted-foreground">Trip name</Label>
+              <Input id="trip-name" value={formData.name} onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
+                placeholder="Colombo morning route" required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="driver">Driver *</Label>
-              <Select value={formData.driverId} onValueChange={v => setFormData(p => ({ ...p, driverId: v }))}>
+              <Label htmlFor="driver" className="text-xs text-muted-foreground">Driver</Label>
+              <Select value={formData.driverId || undefined} onValueChange={v => setFormData(p => ({ ...p, driverId: v ?? '' }))}>
                 <SelectTrigger id="driver" className="w-full">
-                  {formData.driverId ? (
-                    (() => {
-                      const driver = drivers.find(d => d.id === formData.driverId)
-                      return driver ? `${driver.firstName} ${driver.lastName}` : <SelectValue placeholder="Select driver" />
-                    })()
-                  ) : (
-                    <SelectValue placeholder="Select driver" />
-                  )}
+                  <SelectValue placeholder="Select a driver">
+                    {(() => { const d = drivers.find(x => x.id === formData.driverId); return d ? `${d.firstName} ${d.lastName}` : null })()}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {drivers.length === 0 ? (
-                    <SelectItem value="" disabled>No drivers available</SelectItem>
+                    <SelectItem value="none" disabled>No drivers yet</SelectItem>
                   ) : drivers.map(d => (
-                    <SelectItem key={d.id} value={d.id}>
-                      {d.firstName} {d.lastName}
-                    </SelectItem>
+                    <SelectItem key={d.id} value={d.id}>{d.firstName} {d.lastName}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="start-date">Start Date *</Label>
-                <Input
-                  id="start-date"
-                  type="date"
-                  value={formData.startDate}
-                  onChange={e => setFormData(p => ({ ...p, startDate: e.target.value }))}
-                  required
-                />
+                <Label htmlFor="start-date" className="text-xs text-muted-foreground">Start date</Label>
+                <Input id="start-date" type="date" value={formData.startDate}
+                  onChange={e => setFormData(p => ({ ...p, startDate: e.target.value, endDate: p.endDate < e.target.value ? e.target.value : p.endDate }))} required />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="end-date">End Date *</Label>
-                <Input
-                  id="end-date"
-                  type="date"
-                  value={formData.endDate}
-                  onChange={e => setFormData(p => ({ ...p, endDate: e.target.value }))}
-                  required
-                />
+                <Label htmlFor="end-date" className="text-xs text-muted-foreground">End date</Label>
+                <Input id="end-date" type="date" min={formData.startDate} value={formData.endDate}
+                  onChange={e => setFormData(p => ({ ...p, endDate: e.target.value }))} required />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="notes">Notes</Label>
-              <Input
-                id="notes"
-                value={formData.notes || ''}
-                onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))}
-                placeholder="Optional notes"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => setCreateOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" className="h-8" disabled={submitting}>
-                {submitting ? 'Creating...' : 'Create Trip'}
-              </Button>
+              <Label htmlFor="notes" className="text-xs text-muted-foreground">Notes (optional)</Label>
+              <Input id="notes" value={formData.notes || ''} onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))}
+                placeholder="Anything the driver should know" />
             </div>
           </form>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" form="trip-create-form" disabled={submitting}>{submitting ? 'Creating…' : 'Create trip'}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

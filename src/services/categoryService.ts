@@ -4,6 +4,7 @@ export interface Category {
   id: string
   name: string
   active: boolean
+  subCategories?: string[]
 }
 
 export interface ApiResponse<T> {
@@ -28,8 +29,9 @@ class CategoryService {
     return data.data!
   }
 
-  async update(id: string, name: string): Promise<Category> {
-    const { data } = await api.put<ApiResponse<Category>>(`/categories/${id}`, { name })
+  /** subCategories is the full list; leave it out to keep the current ones. */
+  async update(id: string, name: string, subCategories?: string[]): Promise<Category> {
+    const { data } = await api.put<ApiResponse<Category>>(`/categories/${id}`, { name, ...(subCategories ? { subCategories } : {}) })
     return data.data!
   }
 

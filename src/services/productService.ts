@@ -32,6 +32,11 @@ export interface ProductResponse {
   unitId?: string | null;
   /** VARIABLE = a header (no stock); its variations are the products sold. */
   productType?: 'SINGLE' | 'VARIABLE';
+  subCategory?: string | null;
+  alertQuantity?: number | null;
+  shelfLifeDays?: number | null;
+  weight?: number | null;
+  notForSelling?: boolean;
   parentProductId?: string | null;
   variationName?: string | null;
   /** Batches must carry an expiry date; sold earliest-expiry first. */
@@ -161,6 +166,11 @@ export interface CreateProductRequest {
   specifications?: ProductSpecification[];
   taxRateId?: string | null;
   tracksExpiry?: boolean;
+  subCategory?: string | null;
+  alertQuantity?: number | null;
+  shelfLifeDays?: number | null;
+  weight?: number | null;
+  notForSelling?: boolean;
   /** VARIABLE creates a header whose variations are added afterwards. */
   productType?: 'SINGLE' | 'VARIABLE';
 }
@@ -183,6 +193,11 @@ export interface UpdateProductRequest {
   specifications?: ProductSpecification[];
   taxRateId?: string | null;
   tracksExpiry?: boolean;
+  subCategory?: string | null;
+  alertQuantity?: number | null;
+  shelfLifeDays?: number | null;
+  weight?: number | null;
+  notForSelling?: boolean;
 }
 
 export interface StockAdjustRequest {
@@ -234,15 +249,15 @@ class ProductService {
     return data.data!;
   }
 
-  async searchProducts(search: string, size = 20): Promise<ProductResponse[]> {
+  async searchProducts(search: string, size = 20, forSale = false): Promise<ProductResponse[]> {
     const params = new URLSearchParams({ search, size: String(size), page: '0' });
     const { data } = await api.get<ApiResponse<PageResponse<ProductResponse> | ProductResponse[]>>(`/products?${params}`);
-    return extractContent(data.data).filter(sellable);
+    return extractContent(data.data).filter(p => sellable(p, forSale));
   }
 
-  async searchProductsAdvanced(q: string): Promise<ProductResponse[]> {
+  async searchProductsAdvanced(q: string, forSale = false): Promise<ProductResponse[]> {
     const { data } = await api.get<ApiResponse<ProductResponse[]>>(`/products/search?q=${encodeURIComponent(q)}`);
-    return (data.data ?? []).filter(sellable);
+    return (data.data ?? []).filter(p => sellable(p, forSale));
   }
 
   async getProductById(id: string): Promise<ProductResponse> {
@@ -273,6 +288,11 @@ class ProductService {
     // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
     if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
     if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
+    if (request.subCategory !== undefined) formData.append('subCategory', request.subCategory ?? '');
+    if (request.alertQuantity != null) formData.append('alertQuantity', String(request.alertQuantity));
+    if (request.shelfLifeDays != null) formData.append('shelfLifeDays', String(request.shelfLifeDays));
+    if (request.weight != null) formData.append('weight', String(request.weight));
+    if (request.notForSelling !== undefined) formData.append('notForSelling', String(request.notForSelling));
     if (request.productType) formData.append('productType', request.productType);
     if (request.discountType !== undefined && request.discountType !== null) {
       formData.append('discountType', request.discountType);
@@ -327,6 +347,11 @@ class ProductService {
     // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
     if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
     if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
+    if (request.subCategory !== undefined) formData.append('subCategory', request.subCategory ?? '');
+    if (request.alertQuantity != null) formData.append('alertQuantity', String(request.alertQuantity));
+    if (request.shelfLifeDays != null) formData.append('shelfLifeDays', String(request.shelfLifeDays));
+    if (request.weight != null) formData.append('weight', String(request.weight));
+    if (request.notForSelling !== undefined) formData.append('notForSelling', String(request.notForSelling));
     if (request.discountType !== undefined) {
       formData.append('discountType', request.discountType ?? '');
     }
@@ -456,8 +481,8 @@ class ProductService {
   }
 }
 
-/** A variable product is only a header: pickers offer its variations instead. */
-const sellable = (p: ProductResponse) => p.productType !== 'VARIABLE';
+/** A variable product is only a header: pickers offer its variations instead. For sale, raw materials are hidden too. */
+const sellable = (p: ProductResponse, forSale: boolean) => p.productType !== 'VARIABLE' && !(forSale && p.notForSelling);
 
 export const productService = new ProductService();
 export default productService;

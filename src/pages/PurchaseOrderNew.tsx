@@ -376,11 +376,11 @@ export default function PurchaseOrderNew() {
                     )}
                   </div>
                   <div className="w-20 shrink-0">
-                    <Input
+                    <Input step="any"
                       type="number"
-                      min="1"
+                      min="0.001"
                       value={item.quantity}
-                      onChange={e => handleLineChange(idx, 'quantity', parseInt(e.target.value) || 1)}
+                      onChange={e => handleLineChange(idx, 'quantity', parseFloat(e.target.value) || 1)}
                       className="h-9 text-sm"
                       placeholder="Qty"
                     />

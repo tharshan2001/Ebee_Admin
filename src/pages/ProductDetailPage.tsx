@@ -88,7 +88,7 @@ export default function ProductDetailPage() {
   }
 
   const handleStockAdjust = async () => {
-    const quantity = parseInt(stockAdjust.quantity, 10)
+    const quantity = parseFloat(stockAdjust.quantity)
     if (!id || !stockAdjust.quantity || quantity <= 0 || !stockAdjust.notes.trim()) return
 
     setStockAdjusting(true)
@@ -472,7 +472,7 @@ export default function ProductDetailPage() {
               </div>
               <div className="w-24 space-y-1.5">
                 <Label htmlFor="adjust-qty" className="text-sm text-foreground">Qty</Label>
-                <Input id="adjust-qty" type="number" min="1" placeholder="0" value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-8 text-sm" />
+                <Input step="any" id="adjust-qty" type="number" min="0.001" placeholder="0" value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-8 text-sm" />
               </div>
             </div>
             {stockAdjust.movementType !== 'RESERVE' && stockAdjust.movementType !== 'RELEASE' && (

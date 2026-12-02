@@ -254,8 +254,8 @@ export default function StockTransfers() {
                 {lines.map(l => (
                   <div key={l.product.id} className="flex items-center gap-2">
                     <span className="flex-1 text-sm truncate">{l.product.name}</span>
-                    <Input type="number" min={1} className="w-20 h-8 text-right" value={l.quantity}
-                      onChange={e => setLines(prev => prev.map(x => x.product.id === l.product.id ? { ...x, quantity: Math.max(0, parseInt(e.target.value) || 0) } : x))} />
+                    <Input step="any" type="number" min={1} className="w-20 h-8 text-right" value={l.quantity}
+                      onChange={e => setLines(prev => prev.map(x => x.product.id === l.product.id ? { ...x, quantity: Math.max(0, parseFloat(e.target.value) || 0) } : x))} />
                     <Button size="icon" variant="ghost" className="size-7" onClick={() => setLines(prev => prev.filter(x => x.product.id !== l.product.id))}><X className="h-3.5 w-3.5" /></Button>
                   </div>
                 ))}

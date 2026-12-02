@@ -128,13 +128,13 @@ function ReturnForm({ items, onConfirm, onCancel }: { items: OrderItemResponse[]
                   {sel?.selected && (
                     <div className="flex items-center gap-1">
                       <Label htmlFor={`ret-qty-${item.id}`} className="text-xs text-muted-foreground">Qty:</Label>
-                      <Input
+                      <Input step="any"
                         id={`ret-qty-${item.id}`}
                         type="number"
                         min={1}
                         max={item.returnableQuantity}
                         value={sel.quantity}
-                        onChange={e => setQuantity(item.id, parseInt(e.target.value) || 1, item.returnableQuantity)}
+                        onChange={e => setQuantity(item.id, parseFloat(e.target.value) || 1, item.returnableQuantity)}
                         className="w-16 h-7 text-xs"
                       />
                     </div>

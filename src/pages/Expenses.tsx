@@ -23,7 +23,7 @@ import {
 } from '@/services/expenseService'
 import { useAuthStore } from '@/stores/authStore'
 
-const emptyForm = () => ({ category: '' as ExpenseCategory | '', amount: '', description: '', dateIncurred: new Date().toISOString().split('T')[0] })
+const emptyForm = () => ({ category: '' as ExpenseCategory | '', amount: '', distanceKm: '', description: '', dateIncurred: new Date().toISOString().split('T')[0] })
 
 /** Expenses: admins approve what is waiting or browse everything; others see their own. */
 export default function Expenses() {
@@ -95,6 +95,11 @@ export default function Expenses() {
       toast.error('All required fields needed')
       return
     }
+    const isMileage = createForm.category === 'MILEAGE'
+    if (isMileage && !(Number(createForm.distanceKm) > 0)) {
+      toast.error('Enter a distance above 0 km')
+      return
+    }
     setCreating(true)
     try {
       await expenseService.createExpense(
@@ -103,6 +108,7 @@ export default function Expenses() {
           amount: parseFloat(createForm.amount),
           description: createForm.description,
           dateIncurred: createForm.dateIncurred,
+          distanceKm: isMileage ? Number(createForm.distanceKm) : undefined,
         },
         receiptFile || undefined,
       )
@@ -233,6 +239,19 @@ export default function Expenses() {
                 />
               </div>
             </div>
+            {createForm.category === 'MILEAGE' && (
+              <div>
+                <Label htmlFor="expense-distance" className="text-xs text-muted-foreground mb-1.5 block">Distance (km) *</Label>
+                <Input
+                  id="expense-distance"
+                  type="number" min="0.01" step="0.01"
+                  value={createForm.distanceKm}
+                  onChange={(e) => setCreateForm({ ...createForm, distanceKm: e.target.value })}
+                  placeholder="0"
+                  className="h-8 text-sm"
+                />
+              </div>
+            )}
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Description *</Label>
               <Textarea
@@ -316,6 +335,12 @@ export default function Expenses() {
                   <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Date Incurred</p>
                   <p className="text-sm mt-1">{day(selectedExpense.dateIncurred)}</p>
                 </div>
+                {selectedExpense.distanceKm != null && (
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Distance</p>
+                    <p className="text-sm mt-1">{selectedExpense.distanceKm.toLocaleString('en-US')} km</p>
+                  </div>
+                )}
               </div>
 
               <Separator />

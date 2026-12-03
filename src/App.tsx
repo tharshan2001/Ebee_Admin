@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/sonner'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import Sidebar from './components/layout/Sidebar'
 import NotificationBell from './components/layout/NotificationBell'
+import MrBuzz from './components/assistant/MrBuzz'
 import RoleGuard from './components/layout/RoleGuard'
 import { AnimatedPage } from './components/layout/AnimatedPage'
 import { TourProvider } from '@/contexts/TourContext'
@@ -238,6 +239,7 @@ function AppLayout() {
               <p className="text-xs text-muted-foreground leading-tight mt-0.5">{currentSubtitle}</p>
             )}
           </div>
+          <MrBuzz />
           <NotificationBell />
         </header>
         <main id="main-content" className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8" role="main" aria-label="Page content">

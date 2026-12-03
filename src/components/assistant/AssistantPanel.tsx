@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { ActionPreview, AssistantReply, Choice } from '@/services/assistantService'
 import buzzSmall from '@/assets/buzz-small.png'
+import type { FormState } from './forms/types'
 import ReplyMessage from './ReplyMessage'
 
 export interface Turn {
@@ -15,6 +16,8 @@ export interface Turn {
   /** A reply still being written. */
   partial?: string
   reply?: AssistantReply
+  /** How far the form in this reply has got. */
+  form?: FormState
   error?: string
 }
 
@@ -24,9 +27,10 @@ interface Props {
   onSend: (message: string, choice?: Choice) => void
   onOpen: (route: string) => void
   onAction: (turnId: number, action: ActionPreview) => void
+  onForm: (turnId: number, form: FormState) => void
 }
 
-export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction }: Props) {
+export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction, onForm }: Props) {
   const [text, setText] = useState('')
   const reducedMotion = useReducedMotion()
   const latest = useRef<HTMLDivElement>(null)
@@ -67,6 +71,7 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction }
               <div key={turn.id} ref={i === turns.length - 1 ? latest : undefined} className="space-y-2">
                 <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground">{turn.question}</p>
                 {turn.reply && <ReplyMessage reply={turn.reply} onOpen={onOpen} onAction={action => onAction(turn.id, action)}
+                  form={turn.form} onForm={form => onForm(turn.id, form)}
                   // Only the newest question can still be answered.
                   onChoose={i === turns.length - 1 && !busy ? choice => onSend(turn.said ?? turn.question, choice) : undefined} />}
                 {turn.error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{turn.error}</p>}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { assistantService, type ActionPreview, type ChatTurn, type Choice, type TaskState } from '@/services/assistantService'
 import type { Turn } from './AssistantPanel'
 import { errorMessage } from './errorMessage'
+import type { FormState } from './forms/types'
 
 /**
  * What goes back with the next message: what the user typed, plus the model's own free talk. Answers read from
@@ -9,7 +10,7 @@ import { errorMessage } from './errorMessage'
  */
 function remembered(turns: Turn[]): ChatTurn[] {
   return turns.flatMap(({ question, said, reply }) => {
-    if (!reply || reply.kind === 'TASK' || reply.kind === 'CHOICES') return []
+    if (!reply || reply.kind === 'TASK' || reply.kind === 'CHOICES' || reply.kind === 'FORM') return []
     const asked: ChatTurn = { speaker: 'USER', text: (said ?? question).slice(0, 2000) }
     return reply.kind === 'CHAT' ? [asked, { speaker: 'ASSISTANT' as const, text: reply.text.slice(0, 2000) }] : [asked]
   }).slice(-12)
@@ -51,10 +52,14 @@ export function useConversation() {
     setTurns(list => list.map(t => (t.id === turnId && t.reply ? { ...t, reply: { ...t.reply, action } } : t)))
   }, [])
 
+  const setForm = useCallback((turnId: number, form: FormState) => {
+    setTurns(list => list.map(t => (t.id === turnId ? { ...t, form } : t)))
+  }, [])
+
   const reset = useCallback(() => {
     task.current = null
     setTurns([])
   }, [])
 
-  return { turns, busy, send, setAction, reset }
+  return { turns, busy, send, setAction, setForm, reset }
 }

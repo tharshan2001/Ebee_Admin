@@ -20,7 +20,7 @@ export interface ActionPreview {
 }
 
 export interface AssistantReply {
-  kind: 'PAGE' | 'GUIDE' | 'DATA' | 'TASK' | 'CHAT' | 'CHOICES' | 'UNKNOWN'
+  kind: 'PAGE' | 'GUIDE' | 'DATA' | 'TASK' | 'CHAT' | 'CHOICES' | 'FORM' | 'UNKNOWN'
   title: string | null
   text: string
   /** True when the model wrote `text`. */
@@ -34,6 +34,8 @@ export interface AssistantReply {
   action: ActionPreview | null
   /** What the message might have meant, when Mr. Buzz is asking. Missing from an older backend. */
   choices?: Choice[]
+  /** The form to show for a FORM reply. */
+  form?: string | null
 }
 
 /** Sent back as `choice`, with the same message, when picked. */
@@ -62,7 +64,7 @@ export const assistantService = {
   /** `onText` hears a free-talk reply as it is written. Goes through axios, so sign-in refresh still applies. */
   chat: async (message: string, task: TaskState | null, history: ChatTurn[], onText: (text: string) => void,
     choice?: string): Promise<AssistantReply> => {
-    const response = await api.post<string>('/assistant/chat/stream', { message, task, history, choice }, {
+    const response = await api.post<string>('/assistant/chat/stream', { message, task, history, choice, forms: true }, {
       responseType: 'text',
       timeout: 90000,
       onDownloadProgress: progress => {

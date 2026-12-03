@@ -24,8 +24,8 @@ class CategoryService {
     return data.data!
   }
 
-  async create(name: string): Promise<Category> {
-    const { data } = await api.post<ApiResponse<Category>>('/categories', { name })
+  async create(name: string, subCategories?: string[]): Promise<Category> {
+    const { data } = await api.post<ApiResponse<Category>>('/categories', { name, ...(subCategories ? { subCategories } : {}) })
     return data.data!
   }
 

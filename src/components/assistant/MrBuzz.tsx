@@ -17,7 +17,7 @@ export default function MrBuzz() {
   const navigate = useNavigate()
   const [enabled, setEnabled] = useState(false)
   const [open, setOpen] = useState(false)
-  const { turns, busy, send, setAction, reset } = useConversation()
+  const { turns, busy, send, setAction, setForm, reset } = useConversation()
   const available = isAdmin && enabled
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function MrBuzz() {
             {turns.length > 0 && <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={reset} disabled={busy}>New chat</Button>}
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col pt-3">
-            <AssistantPanel turns={turns} busy={busy} onSend={send} onOpen={openPage} onAction={setAction} />
+            <AssistantPanel turns={turns} busy={busy} onSend={send} onOpen={openPage} onAction={setAction} onForm={setForm} />
           </div>
         </SheetContent>
       </Sheet>

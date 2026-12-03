@@ -1,5 +1,7 @@
 import { ArrowRight } from 'lucide-react'
-import type { AssistantReply } from '@/services/assistantService'
+import type { AssistantReply, PurchasePreview } from '@/services/assistantService'
+import PurchaseApproval from './PurchaseApproval'
+import PurchaseForm from './PurchaseForm'
 import SuggestionChips from './SuggestionChips'
 
 /** Guide steps mark button and field names as **bold**; nothing else is interpreted. */
@@ -9,12 +11,15 @@ function Emphasised({ text }: { text: string }) {
 
 interface Props {
   reply: AssistantReply
+  /** The prepared purchase for this reply, kept with the conversation so closing the panel doesn't lose it. */
+  purchase: PurchasePreview | null
+  onPurchase: (preview: PurchasePreview | null) => void
   onOpen: (route: string) => void
   onPick: (id: string, label: string) => void
   disabled: boolean
 }
 
-export default function ReplyCard({ reply, onOpen, onPick, disabled }: Props) {
+export default function ReplyCard({ reply, purchase, onPurchase, onOpen, onPick, disabled }: Props) {
   return (
     <div className="space-y-3">
       <div className="rounded-xl border border-border bg-card p-3">
@@ -42,6 +47,13 @@ export default function ReplyCard({ reply, onOpen, onPick, disabled }: Props) {
           </ul>
         )}
         {reply.kind === 'DATA' && <p className="mt-2 text-xs text-muted-foreground">Read from Ebee just now.</p>}
+        {reply.kind === 'PURCHASE' && (
+          <div className="mt-2">
+            {purchase
+              ? <PurchaseApproval preview={purchase} onChange={onPurchase} onOpen={onOpen} />
+              : <PurchaseForm prefill={reply.prefill} onPrepared={onPurchase} />}
+          </div>
+        )}
         {reply.note && <p className="mt-2 text-xs text-muted-foreground">{reply.note}</p>}
         {reply.link && (
           <button type="button" onClick={() => onOpen(reply.link!.route)}

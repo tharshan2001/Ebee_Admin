@@ -3,7 +3,7 @@ import { useReducedMotion } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import type { AssistantReply, AssistantSuggestion } from '@/services/assistantService'
+import type { AssistantReply, AssistantSuggestion, PurchasePreview } from '@/services/assistantService'
 import buzzSmall from '@/assets/buzz-small.png'
 import ReplyCard from './ReplyCard'
 import SuggestionChips from './SuggestionChips'
@@ -12,6 +12,7 @@ export interface Turn {
   id: number
   question: string
   reply?: AssistantReply
+  purchase?: PurchasePreview | null
   error?: string
 }
 
@@ -21,18 +22,21 @@ interface Props {
   busy: boolean
   onAsk: (question: { text: string } | { id: string; label: string }) => void
   onOpen: (route: string) => void
+  onPurchase: (turnId: number, preview: PurchasePreview | null) => void
 }
 
-export default function AssistantPanel({ turns, starters, busy, onAsk, onOpen }: Props) {
+export default function AssistantPanel({ turns, starters, busy, onAsk, onOpen, onPurchase }: Props) {
   const [text, setText] = useState('')
   const reducedMotion = useReducedMotion()
   const latest = useRef<HTMLDivElement>(null)
   const pick = (id: string, label: string) => onAsk({ id, label })
 
+  const count = turns.length
+
   useEffect(() => {
     // Show the new question at the top, so a long guide is read from its first step.
     latest.current?.scrollIntoView({ block: 'start' })
-  }, [turns])
+  }, [count, busy])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -58,7 +62,10 @@ export default function AssistantPanel({ turns, starters, busy, onAsk, onOpen }:
             {turns.map((turn, i) => (
               <div key={turn.id} ref={i === turns.length - 1 ? latest : undefined} className="space-y-3">
                 <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground break-words">{turn.question}</p>
-                {turn.reply && <ReplyCard reply={turn.reply} onOpen={onOpen} onPick={pick} disabled={busy} />}
+                {turn.reply && (
+                  <ReplyCard reply={turn.reply} purchase={turn.purchase ?? null} onPurchase={preview => onPurchase(turn.id, preview)}
+                    onOpen={onOpen} onPick={pick} disabled={busy} />
+                )}
                 {turn.error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{turn.error}</p>}
                 {!turn.reply && !turn.error && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Looking" />}
               </div>

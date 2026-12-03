@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useAuth } from '@/contexts/AuthContext'
-import { assistantService, type AssistantSuggestion } from '@/services/assistantService'
+import { assistantService, type AssistantSuggestion, type PurchasePreview } from '@/services/assistantService'
 import buzzHead from '@/assets/buzz-head.png'
 import AssistantPanel, { type Turn } from './AssistantPanel'
+import { errorMessage } from './errorMessage'
 
 const SHORTCUT = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘J' : 'Ctrl J'
 
@@ -51,10 +52,12 @@ export default function MrBuzz() {
     try {
       finish({ reply: await assistantService.ask('id' in question ? { id: question.id } : { text: question.text }) })
     } catch (err) {
-      const message = (err as { response?: { data?: { message?: string } } }).response?.data?.message
-      finish({ error: message || "Mr. Buzz couldn't answer just now. Try again." })
+      finish({ error: errorMessage(err, "Mr. Buzz couldn't answer just now. Try again.") })
     }
   }, [])
+
+  const setPurchase = (turnId: number, purchase: PurchasePreview | null) =>
+    setTurns(list => list.map(t => (t.id === turnId ? { ...t, purchase } : t)))
 
   const openPage = (route: string) => {
     setOpen(false)
@@ -76,11 +79,11 @@ export default function MrBuzz() {
             <img src={buzzHead} alt="" className="h-9 w-9 object-contain" />
             <div>
               <SheetTitle>Mr. Buzz</SheetTitle>
-              <SheetDescription className="text-xs">Answers, finds pages and explains steps</SheetDescription>
+              <SheetDescription className="text-xs">Answers, explains and prepares purchases</SheetDescription>
             </div>
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col pt-3">
-            <AssistantPanel turns={turns} starters={starters} busy={busy} onAsk={ask} onOpen={openPage} />
+            <AssistantPanel turns={turns} starters={starters} busy={busy} onAsk={ask} onOpen={openPage} onPurchase={setPurchase} />
           </div>
         </SheetContent>
       </Sheet>

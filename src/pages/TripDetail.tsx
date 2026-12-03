@@ -62,6 +62,7 @@ export default function TripDetail() {
   const [addExpenseOpen, setAddExpenseOpen] = useState(false)
   const [addExpenseCategory, setAddExpenseCategory] = useState<ExpenseCategory>('PETROL')
   const [addExpenseAmount, setAddExpenseAmount] = useState('')
+  const [addExpenseDistance, setAddExpenseDistance] = useState('')
   const [addExpenseDescription, setAddExpenseDescription] = useState('')
   const [addExpenseDate, setAddExpenseDate] = useState(new Date().toISOString().split('T')[0])
   const [addExpenseSubmitting, setAddExpenseSubmitting] = useState(false)
@@ -191,7 +192,9 @@ export default function TripDetail() {
   }
 
   const handleAddExpense = async () => {
+    const isMileage = addExpenseCategory === 'MILEAGE'
     if (!trip || !addExpenseAmount || !addExpenseDescription) return
+    if (isMileage && !(Number(addExpenseDistance) > 0)) return
     setAddExpenseSubmitting(true)
     try {
       await expenseService.createExpense({
@@ -200,10 +203,12 @@ export default function TripDetail() {
         description: addExpenseDescription,
         dateIncurred: addExpenseDate,
         tripId: trip.id,
+        distanceKm: isMileage ? Number(addExpenseDistance) : undefined,
       })
       toast.success('Expense added')
       setAddExpenseOpen(false)
       setAddExpenseAmount('')
+      setAddExpenseDistance('')
       setAddExpenseDescription('')
       loadTrip()
     } catch (err: unknown) {
@@ -478,6 +483,20 @@ export default function TripDetail() {
                 placeholder="0.00"
               />
             </div>
+            {addExpenseCategory === 'MILEAGE' && (
+              <div className="space-y-2">
+                <Label htmlFor="trip-expense-distance">Distance (km)</Label>
+                <Input
+                  id="trip-expense-distance"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={addExpenseDistance}
+                  onChange={e => setAddExpenseDistance(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Description</Label>
               <Input
@@ -499,7 +518,7 @@ export default function TripDetail() {
             <Button variant="outline" onClick={() => setAddExpenseOpen(false)}>Cancel</Button>
             <Button
               onClick={handleAddExpense}
-              disabled={!addExpenseAmount || parseFloat(addExpenseAmount) <= 0 || !addExpenseDescription || addExpenseSubmitting}
+              disabled={!addExpenseAmount || parseFloat(addExpenseAmount) <= 0 || (addExpenseCategory === 'MILEAGE' && !(Number(addExpenseDistance) > 0)) || !addExpenseDescription || addExpenseSubmitting}
             >
               {addExpenseSubmitting ? 'Adding...' : 'Add Expense'}
             </Button>

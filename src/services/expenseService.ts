@@ -12,6 +12,8 @@ export interface ExpenseResponse {
   description: string;
   receiptUrl: string | null;
   dateIncurred: string;
+  /** Set on MILEAGE claims only. */
+  distanceKm: number | null;
   status: ExpenseStatus;
   createdById: string;
   createdByEmail: string;
@@ -35,6 +37,8 @@ export interface CreateExpenseRequest {
   dateIncurred: string;
   driverId?: string | null;
   tripId?: string | null;
+  /** Required (positive) for MILEAGE, rejected for every other category. */
+  distanceKm?: number;
 }
 
 interface ApiResponse<T> {

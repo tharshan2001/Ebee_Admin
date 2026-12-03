@@ -3,13 +3,15 @@ import { useReducedMotion } from 'motion/react'
 import { Loader2, SendHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import type { ActionPreview, AssistantReply } from '@/services/assistantService'
+import type { ActionPreview, AssistantReply, Choice } from '@/services/assistantService'
 import buzzSmall from '@/assets/buzz-small.png'
 import ReplyMessage from './ReplyMessage'
 
 export interface Turn {
   id: number
   question: string
+  /** The message behind a picked choice; `question` then holds the choice's label. */
+  said?: string
   /** A reply still being written. */
   partial?: string
   reply?: AssistantReply
@@ -19,7 +21,7 @@ export interface Turn {
 interface Props {
   turns: Turn[]
   busy: boolean
-  onSend: (message: string) => void
+  onSend: (message: string, choice?: Choice) => void
   onOpen: (route: string) => void
   onAction: (turnId: number, action: ActionPreview) => void
 }
@@ -64,7 +66,9 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction }
             {turns.map((turn, i) => (
               <div key={turn.id} ref={i === turns.length - 1 ? latest : undefined} className="space-y-2">
                 <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground">{turn.question}</p>
-                {turn.reply && <ReplyMessage reply={turn.reply} onOpen={onOpen} onAction={action => onAction(turn.id, action)} />}
+                {turn.reply && <ReplyMessage reply={turn.reply} onOpen={onOpen} onAction={action => onAction(turn.id, action)}
+                  // Only the newest question can still be answered.
+                  onChoose={i === turns.length - 1 && !busy ? choice => onSend(turn.said ?? turn.question, choice) : undefined} />}
                 {turn.error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{turn.error}</p>}
                 {!turn.reply && !turn.error && (turn.partial
                   ? (

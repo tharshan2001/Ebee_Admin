@@ -1,47 +1,42 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, SendHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import type { AssistantReply, AssistantSuggestion, PurchasePreview } from '@/services/assistantService'
+import type { ActionPreview, AssistantReply } from '@/services/assistantService'
 import buzzSmall from '@/assets/buzz-small.png'
-import ReplyCard from './ReplyCard'
-import SuggestionChips from './SuggestionChips'
+import ReplyMessage from './ReplyMessage'
 
 export interface Turn {
   id: number
   question: string
   reply?: AssistantReply
-  purchase?: PurchasePreview | null
   error?: string
 }
 
 interface Props {
   turns: Turn[]
-  starters: AssistantSuggestion[]
   busy: boolean
-  onAsk: (question: { text: string } | { id: string; label: string }) => void
+  onSend: (message: string) => void
   onOpen: (route: string) => void
-  onPurchase: (turnId: number, preview: PurchasePreview | null) => void
+  onAction: (turnId: number, action: ActionPreview) => void
 }
 
-export default function AssistantPanel({ turns, starters, busy, onAsk, onOpen, onPurchase }: Props) {
+export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction }: Props) {
   const [text, setText] = useState('')
   const reducedMotion = useReducedMotion()
   const latest = useRef<HTMLDivElement>(null)
-  const pick = (id: string, label: string) => onAsk({ id, label })
-
   const count = turns.length
 
   useEffect(() => {
-    // Show the new question at the top, so a long guide is read from its first step.
+    // Show the newest message at the top, so a long answer is read from its start.
     latest.current?.scrollIntoView({ block: 'start' })
   }, [count, busy])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     if (!text.trim() || busy) return
-    onAsk({ text: text.trim() })
+    onSend(text.trim())
     setText('')
   }
 
@@ -54,29 +49,27 @@ export default function AssistantPanel({ turns, starters, busy, onAsk, onOpen, o
               ? <img src={buzzSmall} alt="" className="h-40 object-contain" />
               : <video src="/buzz-wave.webm" poster={buzzSmall} autoPlay muted playsInline aria-hidden="true" className="h-40 w-40 object-contain" />}
             <h3 className="mt-3 text-base font-semibold text-foreground">Hi, I am Mr. Buzz</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Ask about your business, find a page, or learn how something is done.</p>
-            <SuggestionChips suggestions={starters} onPick={pick} disabled={busy} className="mt-4 justify-center" />
+            <p className="mt-1 text-sm text-muted-foreground">Ask me anything, or tell me what you want to do, like “add a product”.</p>
           </div>
         ) : (
           <div className="space-y-4 pb-4">
             {turns.map((turn, i) => (
-              <div key={turn.id} ref={i === turns.length - 1 ? latest : undefined} className="space-y-3">
-                <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground break-words">{turn.question}</p>
-                {turn.reply && (
-                  <ReplyCard reply={turn.reply} purchase={turn.purchase ?? null} onPurchase={preview => onPurchase(turn.id, preview)}
-                    onOpen={onOpen} onPick={pick} disabled={busy} />
-                )}
+              <div key={turn.id} ref={i === turns.length - 1 ? latest : undefined} className="space-y-2">
+                <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground">{turn.question}</p>
+                {turn.reply && <ReplyMessage reply={turn.reply} onOpen={onOpen} onAction={action => onAction(turn.id, action)} />}
                 {turn.error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{turn.error}</p>}
-                {!turn.reply && !turn.error && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Looking" />}
+                {!turn.reply && !turn.error && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Thinking" />}
               </div>
             ))}
           </div>
         )}
       </div>
       <form onSubmit={submit} className="flex gap-2 border-t border-border p-3">
-        <Input value={text} onChange={e => setText(e.target.value)} maxLength={300} autoFocus
-          aria-label="Ask Mr. Buzz" placeholder="Where is… or how do I…" />
-        <Button type="submit" variant="outline" disabled={busy || !text.trim()}>Send</Button>
+        <Input value={text} onChange={e => setText(e.target.value)} maxLength={500} autoFocus
+          aria-label="Message Mr. Buzz" placeholder="Message Mr. Buzz…" />
+        <Button type="submit" size="icon" aria-label="Send" disabled={busy || !text.trim()}>
+          <SendHorizontal className="h-4 w-4" />
+        </Button>
       </form>
     </>
   )

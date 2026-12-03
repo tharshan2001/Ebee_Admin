@@ -1,7 +1,19 @@
-import { useCallback, useRef, useState } from 'react'
-import { assistantService, type ActionPreview, type TaskState } from '@/services/assistantService'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { assistantService, type ActionPreview, type ChatTurn, type TaskState } from '@/services/assistantService'
 import type { Turn } from './AssistantPanel'
 import { errorMessage } from './errorMessage'
+
+/**
+ * What goes back with the next message: what the user typed, plus the model's own free talk. Answers read from
+ * Ebee stay here, so no figures reach the model.
+ */
+function remembered(turns: Turn[]): ChatTurn[] {
+  return turns.flatMap(({ question, reply }) => {
+    if (!reply || reply.kind === 'TASK') return []
+    const asked: ChatTurn = { speaker: 'USER', text: question.slice(0, 2000) }
+    return reply.kind === 'CHAT' ? [asked, { speaker: 'ASSISTANT' as const, text: reply.text.slice(0, 2000) }] : [asked]
+  }).slice(-12)
+}
 
 /** The messages so far and the task in progress, kept while the app is open. */
 export function useConversation() {
@@ -9,6 +21,8 @@ export function useConversation() {
   const task = useRef<TaskState | null>(null)
   const nextId = useRef(0)
   const busy = turns.some(t => !t.reply && !t.error)
+  const history = useRef<Turn[]>([])
+  useEffect(() => { history.current = turns }, [turns])
 
   const send = useCallback(async (message: string) => {
     const id = ++nextId.current
@@ -16,7 +30,8 @@ export function useConversation() {
     const finish = (result: Partial<Turn>) => setTurns(list => list.map(t => (t.id === id ? { ...t, ...result } : t)))
     try {
       const sentFor = task.current
-      const reply = await assistantService.chat(message, sentFor)
+      const reply = await assistantService.chat(message, sentFor, remembered(history.current),
+        partial => finish({ partial }))
       // A newer preview, or a cancel, means the older cards can no longer be approved.
       if (sentFor?.actionId && reply.task?.actionId !== sentFor.actionId) {
         setTurns(list => list.map(t => (t.reply?.action?.id === sentFor.actionId && t.reply.action.status === 'PENDING'

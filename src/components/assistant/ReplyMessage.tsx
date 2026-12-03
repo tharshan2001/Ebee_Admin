@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
-import type { ActionPreview, AssistantReply } from '@/services/assistantService'
+import { Button } from '@/components/ui/button'
+import type { ActionPreview, AssistantReply, Choice } from '@/services/assistantService'
 import ActionCard from './ActionCard'
 
 /** Guide steps mark button and field names as **bold**; nothing else is interpreted. */
@@ -11,9 +12,11 @@ interface Props {
   reply: AssistantReply
   onOpen: (route: string) => void
   onAction: (action: ActionPreview) => void
+  /** Absent when the choices can no longer be picked. */
+  onChoose?: (choice: Choice) => void
 }
 
-export default function ReplyMessage({ reply, onOpen, onAction }: Props) {
+export default function ReplyMessage({ reply, onOpen, onAction, onChoose }: Props) {
   const linkStyle = 'inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-emerald-700 hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring dark:text-emerald-400'
   return (
     <div className="space-y-2">
@@ -47,6 +50,16 @@ export default function ReplyMessage({ reply, onOpen, onAction }: Props) {
           </button>
         )}
       </div>
+      {!!reply.choices?.length && (
+        <div role="group" aria-label="Choices" className="flex flex-col items-start gap-1.5">
+          {reply.choices.map(choice => (
+            <Button key={choice.id} type="button" variant="outline" size="sm" disabled={!onChoose}
+              className="h-auto max-w-full whitespace-normal py-1.5 text-left" onClick={() => onChoose?.(choice)}>
+              {choice.label}
+            </Button>
+          ))}
+        </div>
+      )}
       {reply.action && <ActionCard action={reply.action} onChange={onAction} onOpen={onOpen} />}
     </div>
   )

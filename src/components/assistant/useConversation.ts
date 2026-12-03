@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { assistantService, type ActionPreview, type ChatTurn, type TaskState } from '@/services/assistantService'
+import { assistantService, type ActionPreview, type ChatTurn, type Choice, type TaskState } from '@/services/assistantService'
 import type { Turn } from './AssistantPanel'
 import { errorMessage } from './errorMessage'
 
@@ -8,9 +8,9 @@ import { errorMessage } from './errorMessage'
  * Ebee stay here, so no figures reach the model.
  */
 function remembered(turns: Turn[]): ChatTurn[] {
-  return turns.flatMap(({ question, reply }) => {
-    if (!reply || reply.kind === 'TASK') return []
-    const asked: ChatTurn = { speaker: 'USER', text: question.slice(0, 2000) }
+  return turns.flatMap(({ question, said, reply }) => {
+    if (!reply || reply.kind === 'TASK' || reply.kind === 'CHOICES') return []
+    const asked: ChatTurn = { speaker: 'USER', text: (said ?? question).slice(0, 2000) }
     return reply.kind === 'CHAT' ? [asked, { speaker: 'ASSISTANT' as const, text: reply.text.slice(0, 2000) }] : [asked]
   }).slice(-12)
 }
@@ -24,14 +24,15 @@ export function useConversation() {
   const history = useRef<Turn[]>([])
   useEffect(() => { history.current = turns }, [turns])
 
-  const send = useCallback(async (message: string) => {
+  const send = useCallback(async (message: string, choice?: Choice) => {
     const id = ++nextId.current
-    setTurns(list => [...list, { id, question: message }])
+    // A picked choice is shown as the bubble, but it is the original message that is sent again.
+    setTurns(list => [...list, choice ? { id, question: choice.label, said: message } : { id, question: message }])
     const finish = (result: Partial<Turn>) => setTurns(list => list.map(t => (t.id === id ? { ...t, ...result } : t)))
     try {
       const sentFor = task.current
       const reply = await assistantService.chat(message, sentFor, remembered(history.current),
-        partial => finish({ partial }))
+        partial => finish({ partial }), choice?.id)
       // A newer preview, or a cancel, means the older cards can no longer be approved.
       if (sentFor?.actionId && reply.task?.actionId !== sentFor.actionId) {
         setTurns(list => list.map(t => (t.reply?.action?.id === sentFor.actionId && t.reply.action.status === 'PENDING'

@@ -50,7 +50,7 @@ export default function AssistantPanel({ turns, starters, busy, onAsk, onOpen }:
               ? <img src={buzzSmall} alt="" className="h-40 object-contain" />
               : <video src="/buzz-wave.webm" poster={buzzSmall} autoPlay muted playsInline aria-hidden="true" className="h-40 w-40 object-contain" />}
             <h3 className="mt-3 text-base font-semibold text-foreground">Hi, I am Mr. Buzz</h3>
-            <p className="mt-1 text-sm text-muted-foreground">I can find a page or explain how something is done.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Ask about your business, find a page, or learn how something is done.</p>
             <SuggestionChips suggestions={starters} onPick={pick} disabled={busy} className="mt-4 justify-center" />
           </div>
         ) : (

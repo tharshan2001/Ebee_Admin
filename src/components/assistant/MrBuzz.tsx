@@ -76,7 +76,7 @@ export default function MrBuzz() {
             <img src={buzzHead} alt="" className="h-9 w-9 object-contain" />
             <div>
               <SheetTitle>Mr. Buzz</SheetTitle>
-              <SheetDescription className="text-xs">Finds pages and explains how things are done</SheetDescription>
+              <SheetDescription className="text-xs">Answers, finds pages and explains steps</SheetDescription>
             </div>
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col pt-3">

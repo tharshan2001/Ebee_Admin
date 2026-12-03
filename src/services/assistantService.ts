@@ -6,12 +6,14 @@ export interface AssistantSuggestion {
 }
 
 export interface AssistantReply {
-  kind: 'PAGE' | 'GUIDE' | 'UNKNOWN'
+  kind: 'PAGE' | 'GUIDE' | 'DATA' | 'UNKNOWN'
   title: string | null
   text: string
   /** True when the model worded `text` from the guide or page shown. */
   generated: boolean
   steps: string[]
+  /** Lines of a live answer; empty for pages and guides. */
+  rows: { label: string; detail: string | null; value: string; route: string | null }[]
   note: string | null
   link: { label: string; route: string } | null
   suggestions: AssistantSuggestion[]

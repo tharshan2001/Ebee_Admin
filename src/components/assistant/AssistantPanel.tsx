@@ -10,6 +10,8 @@ import ReplyMessage from './ReplyMessage'
 export interface Turn {
   id: number
   question: string
+  /** A reply still being written. */
+  partial?: string
   reply?: AssistantReply
   error?: string
 }
@@ -27,11 +29,17 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction }
   const reducedMotion = useReducedMotion()
   const latest = useRef<HTMLDivElement>(null)
   const count = turns.length
+  const end = useRef<HTMLDivElement>(null)
+  const partial = turns[count - 1]?.partial
 
   useEffect(() => {
     // Show the newest message at the top, so a long answer is read from its start.
     latest.current?.scrollIntoView({ block: 'start' })
   }, [count, busy])
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' })
+  }, [partial])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -49,7 +57,7 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction }
               ? <img src={buzzSmall} alt="" className="h-40 object-contain" />
               : <video src="/buzz-wave.webm" poster={buzzSmall} autoPlay muted playsInline aria-hidden="true" className="h-40 w-40 object-contain" />}
             <h3 className="mt-3 text-base font-semibold text-foreground">Hi, I am Mr. Buzz</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Ask me anything, or tell me what you want to do, like “add a product”.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Chat with me about anything, or tell me what you want to do, like “add a product”.</p>
           </div>
         ) : (
           <div className="space-y-4 pb-4">
@@ -58,14 +66,22 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction }
                 <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground">{turn.question}</p>
                 {turn.reply && <ReplyMessage reply={turn.reply} onOpen={onOpen} onAction={action => onAction(turn.id, action)} />}
                 {turn.error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{turn.error}</p>}
-                {!turn.reply && !turn.error && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Thinking" />}
+                {!turn.reply && !turn.error && (turn.partial
+                  ? (
+                    <div aria-busy="true" className="mr-auto w-fit max-w-[92%] space-y-2 rounded-xl bg-muted px-3 py-2 text-sm text-foreground">
+                      <p className="whitespace-pre-line break-words">{turn.partial}</p>
+                      <p className="text-xs text-muted-foreground">General AI answer, not from Ebee. It can be wrong.</p>
+                    </div>
+                  )
+                  : <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Thinking" />)}
               </div>
             ))}
+            <div ref={end} />
           </div>
         )}
       </div>
       <form onSubmit={submit} className="flex gap-2 border-t border-border p-3">
-        <Input value={text} onChange={e => setText(e.target.value)} maxLength={500} autoFocus
+        <Input value={text} onChange={e => setText(e.target.value)} maxLength={1000} autoFocus
           aria-label="Message Mr. Buzz" placeholder="Message Mr. Buzz…" />
         <Button type="submit" size="icon" aria-label="Send" disabled={busy || !text.trim()}>
           <SendHorizontal className="h-4 w-4" />

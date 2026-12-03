@@ -34,15 +34,38 @@ export interface AssistantReply {
   action: ActionPreview | null
 }
 
+/** An earlier line of the conversation. Live figures are never sent back. */
+export interface ChatTurn {
+  speaker: 'USER' | 'ASSISTANT'
+  text: string
+}
+
+/** The stream is one JSON object a line; the last line may still be arriving. */
+function lines(body: string): { text?: string; reply?: AssistantReply }[] {
+  return body.slice(0, body.lastIndexOf('\n') + 1).split('\n').filter(Boolean).map(line => JSON.parse(line))
+}
+
 export const assistantService = {
   isEnabled: async (): Promise<boolean> => {
     const response = await api.get('/assistant')
     return response.data.data.enabled === true
   },
 
-  chat: async (message: string, task: TaskState | null): Promise<AssistantReply> => {
-    const response = await api.post('/assistant/chat', { message, task })
-    return response.data.data
+  /** `onText` hears a free-talk reply as it is written. Goes through axios, so sign-in refresh still applies. */
+  chat: async (message: string, task: TaskState | null, history: ChatTurn[], onText: (text: string) => void): Promise<AssistantReply> => {
+    const response = await api.post<string>('/assistant/chat/stream', { message, task, history }, {
+      responseType: 'text',
+      timeout: 90000,
+      onDownloadProgress: progress => {
+        const request = (progress.event as ProgressEvent<XMLHttpRequest> | undefined)?.target
+        if (!request || request.status !== 200) return
+        const text = lines(request.responseText).findLast(line => line.text !== undefined)?.text
+        if (text) onText(text)
+      },
+    })
+    const reply = lines(response.data).find(line => line.reply)?.reply
+    if (!reply) throw new Error('The reply was cut off')
+    return reply
   },
 
   approve: async (id: string): Promise<ActionPreview> => {

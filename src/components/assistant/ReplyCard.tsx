@@ -19,7 +19,8 @@ export default function ReplyCard({ reply, onOpen, onPick, disabled }: Props) {
     <div className="space-y-3">
       <div className="rounded-xl border border-border bg-card p-3">
         {reply.title && <h3 className="text-sm font-semibold text-foreground">{reply.title}</h3>}
-        <p className="text-sm text-muted-foreground">{reply.text}</p>
+        <p className={reply.generated ? 'mt-1 text-sm text-foreground' : 'text-sm text-muted-foreground'}>{reply.text}</p>
+        {reply.generated && <p className="mt-1 text-xs text-muted-foreground">Written by AI. Check it against the page.</p>}
         {reply.steps.length > 0 && (
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-foreground">
             {reply.steps.map(step => <li key={step}><Emphasised text={step} /></li>)}
@@ -33,6 +34,7 @@ export default function ReplyCard({ reply, onOpen, onPick, disabled }: Props) {
           </button>
         )}
       </div>
+      {reply.suggestions.length > 0 && reply.kind !== 'UNKNOWN' && <p className="text-xs text-muted-foreground">Not what you meant?</p>}
       <SuggestionChips suggestions={reply.suggestions} onPick={onPick} disabled={disabled} />
     </div>
   )

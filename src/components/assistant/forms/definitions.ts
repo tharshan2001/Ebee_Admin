@@ -15,7 +15,7 @@ export const optional = (v: Values, key: string) => text(v, key) || undefined
 export const number = (v: Values, key: string) => (text(v, key) ? Number(text(v, key)) : undefined)
 export const files = (v: Values, key: string) => (v[key] as File[] | undefined) ?? []
 export const flag = (v: Values, key: string) => v[key] === true
-const today = () => new Date().toLocaleDateString('en-CA')
+export const today = () => new Date().toLocaleDateString('en-CA')
 export const phone = /^0\d{9}$/
 export const badPhone = (v: Values, ...keys: string[]) =>
   keys.some(k => text(v, k) && !phone.test(text(v, k))) ? 'Phone numbers need 10 digits, starting with 0.' : null

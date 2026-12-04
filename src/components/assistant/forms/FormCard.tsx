@@ -1,17 +1,15 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { errorMessage } from '../errorMessage'
 import { differs } from './changes'
+import FieldInput from './FieldInput'
 import { FORMS } from './index'
 import RecordPicker from './RecordPicker'
+import { asked, missing, shown, starting } from './values'
 import type { Field, FormState, Option, Value, Values } from './types'
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
-const control = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring'
 
 interface Props {
   name: string
@@ -19,21 +17,6 @@ interface Props {
   state?: FormState
   onChange: (state: FormState) => void
   onOpen: (route: string) => void
-}
-
-function starting(fields: Field[]): Values {
-  return Object.fromEntries(fields.map(f => [f.key, f.initial?.() ?? (f.type === 'checkbox' ? false : f.type === 'files' ? [] : '')]))
-}
-
-function empty(value: Value | undefined) {
-  return Array.isArray(value) ? value.length === 0 : !String(value ?? '').trim()
-}
-
-function shown(field: Field, value: Value | undefined, options: Option[]) {
-  if (field.type === 'checkbox') return value ? 'Yes' : 'No'
-  if (empty(value)) return '—'
-  if (Array.isArray(value)) return value.map(file => file.name).join(', ')
-  return options.find(o => o.value === value)?.label ?? String(value)
 }
 
 function Preview({ file }: { file: File }) {
@@ -47,10 +30,21 @@ function Preview({ file }: { file: File }) {
   return <img src={url} alt={file.name} className="h-16 w-16 rounded-md border border-border object-cover" />
 }
 
+function Estimate({ work, values }: { work: (values: Values) => Promise<string>; values: Values }) {
+  const [text, setText] = useState('Working out the total…')
+  useEffect(() => {
+    let gone = false
+    work(values)
+      .then(result => { if (!gone) setText(result) })
+      .catch(() => { if (!gone) setText("Couldn't work out the total.") })
+    return () => { gone = true }
+  }, [work, values])
+  return <p className="text-muted-foreground">{text}</p>
+}
+
 /** A form in the chat: fill in, check the summary, then save. Nothing is saved before the second step. */
 export default function FormCard({ name, title, state, onChange, onOpen }: Props) {
   const definition = FORMS[name]
-  const id = useId()
   const [loaded, setLoaded] = useState<Record<string, Option[]>>({})
   const [loadError, setLoadError] = useState('')
   const [picking, setPicking] = useState(false)
@@ -70,7 +64,7 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
 
   const current: FormState = state ?? { step: definition.record ? 'pick' : 'fill', values: starting(definition.fields) }
   const { step, values, picked } = current
-  const fields = definition.fields.filter(f => !f.when || f.when(values))
+  const fields = asked(definition.fields, values)
   const optionsOf = (f: Field) => {
     const options = Array.isArray(f.options) ? f.options : loaded[f.key] ?? []
     // A record can hold a value that is no longer offered, such as a renamed category: it must not look unset.
@@ -97,12 +91,12 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
 
   const review = (event: FormEvent) => {
     event.preventDefault()
-    const missing = fields.find(f => f.required && empty(values[f.key]))
+    const gap = missing(definition.fields, values)
     const tooBig = fields.flatMap(f => (f.type === 'files' ? (values[f.key] as File[]) : [])).find(file => file.size > MAX_FILE_BYTES)
-    const error = missing ? `Fill in ${missing.label}.`
-      : tooBig ? `${tooBig.name} is larger than 5 MB.`
+    const error = gap
+      ?? (tooBig ? `${tooBig.name} is larger than 5 MB.`
         : definition.check?.(values, picked?.before)
-          ?? (editing && changed.length === 0 ? 'Nothing is changed yet.' : null)
+          ?? (editing && changed.length === 0 ? 'Nothing is changed yet.' : null))
     onChange(error ? { step: 'fill', values, picked, error } : { step: 'review', values, picked })
   }
 
@@ -126,7 +120,7 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
 
       {step === 'pick' && definition.record && (
         <>
-          <RecordPicker source={definition.record} disabled={picking} onPick={pick} />
+          <RecordPicker noun={definition.record.noun} find={definition.record.find} disabled={picking} onPick={pick} />
           {problem && <p role="alert" className="text-destructive">{problem}</p>}
           <Button type="button" size="sm" variant="ghost" onClick={cancel}>Cancel</Button>
         </>
@@ -134,43 +128,9 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
 
       {step === 'fill' && (
         <form onSubmit={review} noValidate className="space-y-3">
-          {fields.map(field => {
-            const inputId = `${id}-${field.key}`
-            const value = values[field.key]
-            return (
-              <div key={field.key} className="space-y-1">
-                {field.type === 'checkbox' ? (
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={value === true} onChange={e => set(field.key, e.target.checked)} />
-                    {field.label}
-                  </label>
-                ) : (
-                  <>
-                    <Label htmlFor={inputId} className="text-xs text-muted-foreground">{field.label}{field.required && ' *'}</Label>
-                    {field.type === 'select' ? (
-                      <select id={inputId} className={control} value={String(value)} onChange={e => set(field.key, e.target.value)}>
-                        <option value="">{field.required ? 'Choose…' : 'None'}</option>
-                        {optionsOf(field).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
-                    ) : field.type === 'textarea' ? (
-                      <Textarea id={inputId} rows={2} value={String(value)} onChange={e => set(field.key, e.target.value)} />
-                    ) : field.type === 'files' ? (
-                      <>
-                        <Input id={inputId} type="file" accept={field.accept} multiple={field.multiple}
-                          onChange={e => set(field.key, Array.from(e.target.files ?? []))} />
-                        {/* A file input forgets its choice when redrawn; the chosen names are kept here. */}
-                        {!empty(value) && <p className="text-xs text-muted-foreground">Chosen: {shown(field, value, [])}</p>}
-                      </>
-                    ) : (
-                      <Input id={inputId} type={field.type} min={field.type === 'number' ? 0 : undefined} step={field.type === 'number' ? 'any' : undefined}
-                        value={String(value)} onChange={e => set(field.key, e.target.value)} />
-                    )}
-                    {field.hint && <p className="text-xs text-muted-foreground">{field.hint}</p>}
-                  </>
-                )}
-              </div>
-            )
-          })}
+          {fields.map(field => (
+            <FieldInput key={field.key} field={field} value={values[field.key]} options={optionsOf(field)} onChange={value => set(field.key, value)} />
+          ))}
           {problem && <p role="alert" className="text-destructive">{problem}</p>}
           <div className="flex gap-2">
             <Button type="submit" size="sm">Show summary</Button>
@@ -186,7 +146,7 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
             {changed.map(field => (
               <div key={field.key} className="flex justify-between gap-3 py-1">
                 <dt className="text-muted-foreground">{field.label}</dt>
-                <dd className="min-w-0 break-words text-right">
+                <dd className="min-w-0 whitespace-pre-line break-words text-right">
                   {editing && field.type !== 'files' && <span className="text-muted-foreground line-through">{shown(field, picked.before[field.key], optionsOf(field))}</span>}
                   {editing && field.type !== 'files' && <span aria-label="becomes"> → </span>}
                   {shown(field, values[field.key], optionsOf(field))}
@@ -199,6 +159,8 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
               .filter(file => file.type.startsWith('image/'))
               .map(file => <Preview key={`${file.name}-${file.size}`} file={file} />)}
           </div>
+          {definition.estimate && <Estimate work={definition.estimate} values={values} />}
+          {definition.note && <p className="font-medium">{definition.note}</p>}
           {definition.confirm && <p className="font-medium">{definition.confirm.warning}</p>}
           {problem && <p role="alert" className="text-destructive">{problem}</p>}
           <div className="flex flex-wrap gap-2">

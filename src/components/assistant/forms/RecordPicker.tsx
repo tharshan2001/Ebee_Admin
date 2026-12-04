@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { errorMessage } from '../errorMessage'
@@ -11,13 +11,17 @@ interface Props {
   /** Must stay the same function between renders. */
   find: (query: string) => Promise<Found[]>
   disabled?: boolean
+  initialQuery?: string
+  /** Called when what was asked for to begin with matches exactly one record. */
+  onOnly?: (option: Found) => void
   onPick: (option: Found) => void
 }
 
 /** Finds the record a change is about. */
-export default function RecordPicker({ noun, find, disabled, onPick }: Props) {
+export default function RecordPicker({ noun, find, disabled, initialQuery = '', onOnly, onPick }: Props) {
   const id = useId()
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
+  const only = useRef(initialQuery ? onOnly : undefined)
   const [found, setFound] = useState<{ query: string; options: Found[]; error?: string }>()
 
   useEffect(() => {
@@ -31,6 +35,12 @@ export default function RecordPicker({ noun, find, disabled, onPick }: Props) {
   }, [find, query])
 
   const current = found?.query === query ? found : undefined
+
+  useEffect(() => {
+    if (!found || found.query !== initialQuery) return
+    if (found.options.length === 1) only.current?.(found.options[0])
+    only.current = undefined
+  }, [found, initialQuery])
 
   return (
     <div className="space-y-2">

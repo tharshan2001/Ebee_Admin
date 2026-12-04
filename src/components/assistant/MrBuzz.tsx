@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -6,11 +7,12 @@ import { useAuth } from '@/contexts/AuthContext'
 import { assistantService } from '@/services/assistantService'
 import AssistantPanel from './AssistantPanel'
 import BeeMascot from './BeeMascot'
+import BuzzButton from './BuzzButton'
 import { useConversation } from './useConversation'
 
 const SHORTCUT = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘J' : 'Ctrl J'
 
-/** Header button and side panel. Renders nothing unless the server has the assistant switched on. */
+/** Floating button and side panel. Renders nothing unless the server has the assistant switched on. */
 export default function MrBuzz() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
@@ -51,11 +53,7 @@ export default function MrBuzz() {
 
   return (
     <>
-      <Button variant="outline" size="sm" className="mr-3 h-9 gap-2 pl-1.5" onClick={() => setOpen(true)} aria-keyshortcuts="Meta+J Control+J">
-        <BeeMascot head className="h-6" />
-        Ask Mr. Buzz
-        <kbd className="font-sans text-xs text-muted-foreground">{SHORTCUT}</kbd>
-      </Button>
+      {createPortal(<BuzzButton shortcut={SHORTCUT} onClick={() => setOpen(true)} />, document.body)}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="gap-0 data-[side=right]:w-[460px] data-[side=right]:sm:max-w-[460px]">
           <SheetHeader className="flex-row items-center gap-3 border-b border-border pr-12">

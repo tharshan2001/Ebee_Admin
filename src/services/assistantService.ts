@@ -36,6 +36,8 @@ export interface AssistantReply {
   choices?: Choice[]
   /** The form to show for a FORM reply. */
   form?: string | null
+  /** What a view should search for to begin with. */
+  query?: string | null
 }
 
 /** Sent back as `choice`, with the same message, when picked. */

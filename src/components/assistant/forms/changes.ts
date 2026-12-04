@@ -1,10 +1,11 @@
 import { categoryService } from '@/services/categoryService'
 import { customerService, type AddressRequest, type CustomerUpdateRequest } from '@/services/customerService'
+import { saveCustomerTerms } from '@/services/customerTerms'
 import { locationService, type LocationType } from '@/services/locationService'
 import { pricingService } from '@/services/pricingService'
 import { productService, type ProductResponse, type UpdateProductRequest } from '@/services/productService'
 import { supplierService } from '@/services/supplierService'
-import { CREATE_FORMS, badPhone, files, flag, number, optional, text } from './definitions'
+import { CREATE_FORMS, CUSTOMER_EXTRAS, badPhone, files, flag, number, optional, text } from './definitions'
 import type { Field, FormDefinition, Option, Value, Values } from './types'
 
 /** Whether a value differs from the record's. Chosen files always count. */
@@ -142,7 +143,8 @@ async function customerValues(id: string): Promise<Values> {
   const c = await customerService.getCustomerById(id)
   return {
     firstName: c.firstName, lastName: c.lastName, phoneNumber: c.phoneNumber, phoneNumber2: asText(c.phoneNumber2),
-    email: asText(c.email), bookNo: asText(c.bookNo),
+    email: asText(c.email), bookNo: asText(c.bookNo), vatNumber: asText(c.vatNumber),
+    creditLimit: asText(c.creditLimit), priceGroupId: asText(c.priceGroupId),
     ...Object.fromEntries(addressKeys.map(k => [k, asText(c.address?.[k])])),
   }
 }
@@ -162,13 +164,15 @@ const customerEdit: FormDefinition = {
     { key: 'phoneNumber', label: 'Phone', type: 'text', required: true },
     { key: 'phoneNumber2', label: 'Second phone', type: 'text' },
     { key: 'email', label: 'Email', type: 'text' },
-    { key: 'bookNo', label: 'Book number', type: 'text' },
+    ...CUSTOMER_EXTRAS,
     { key: 'street', label: 'Street', type: 'text' },
     { key: 'addressLine2', label: 'Address line 2', type: 'text' },
     ...CREATE_FORMS.customer.fields.filter(f => ['city', 'district', 'postalCode', 'country'].includes(f.key))
       .map(f => ({ ...f, required: false, initial: undefined })),
   ],
-  check: (v, before) => (before?.district && !text(v, 'district') ? "District can't be emptied here." : changedPhone(v, before, 'phoneNumber', 'phoneNumber2')),
+  check: (v, before) => (before?.district && !text(v, 'district') ? "District can't be emptied here."
+    : before?.creditLimit && !text(v, 'creditLimit') ? "Credit limit can't be emptied: enter 0 for none."
+      : changedPhone(v, before, 'phoneNumber', 'phoneNumber2')),
   // Names, phone and the whole address are required or replaced by the server, so they are read again just before saving.
   save: async (v, picked) => {
     const now = await customerValues(picked!.id)
@@ -182,8 +186,13 @@ const customerEdit: FormDefinition = {
     if (changed('phoneNumber2')) request.phoneNumber2 = text(v, 'phoneNumber2')
     if (changed('email')) Object.assign(request, text(v, 'email') ? { email: text(v, 'email') } : { clearEmail: true })
     if (changed('bookNo')) request.bookNo = text(v, 'bookNo')
+    if (changed('vatNumber')) request.vatNumber = text(v, 'vatNumber')
     const saved = await customerService.updateCustomer(picked!.id, request)
-    return { message: `Saved ${saved.firstName} ${saved.lastName}.`, route: `/customers/${saved.id}` }
+    const failed = await saveCustomerTerms(saved.id, {
+      creditLimit: changed('creditLimit') ? number(v, 'creditLimit') : undefined,
+      priceGroupId: changed('priceGroupId') ? text(v, 'priceGroupId') || null : undefined,
+    })
+    return { message: `Saved ${saved.firstName} ${saved.lastName}. ${failed}`.trim(), route: `/customers/${saved.id}` }
   },
 }
 

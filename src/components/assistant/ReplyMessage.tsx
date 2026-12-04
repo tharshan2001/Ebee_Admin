@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ActionPreview, AssistantReply, Choice } from '@/services/assistantService'
 import ActionCard from './ActionCard'
+import DetailsCard from './DetailsCard'
 import FormCard from './forms/FormCard'
 import type { Found, FormState } from './forms/types'
 
@@ -66,7 +67,8 @@ export default function ReplyMessage({ reply, onOpen, onAction, onChoose, form, 
           ))}
         </div>
       )}
-      {reply.kind === 'FORM' && reply.form && <FormCard name={reply.form} title={reply.title} state={form} made={made} onChange={onForm} onOpen={onOpen} />}
+      {reply.kind === 'FORM' && reply.form?.endsWith('-view') && <DetailsCard name={reply.form} query={reply.query ?? ''} state={form} onChange={onForm} onOpen={onOpen} />}
+      {reply.kind === 'FORM' && reply.form && !reply.form.endsWith('-view') && <FormCard name={reply.form} title={reply.title} state={form} made={made} onChange={onForm} onOpen={onOpen} />}
       {reply.action && <ActionCard action={reply.action} onChange={onAction} onOpen={onOpen} />}
     </div>
   )

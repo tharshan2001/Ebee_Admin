@@ -1,0 +1,4 @@
+/* The corner belongs to Mr. Buzz: pages end above his button, and pop-up messages stack above it. */
+body[data-buzz-button] #main-content { padding-bottom: 5.5rem; }
+body[data-buzz-button] [data-sonner-toaster][data-y-position='bottom'] { bottom: 5.5rem !important; }
+@media print { body[data-buzz-button] #main-content { padding-bottom: 0; } }

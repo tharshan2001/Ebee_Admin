@@ -27,6 +27,12 @@ export interface Field {
   multiple?: boolean
 }
 
+/** One record, read for showing: label and value pairs, and where it lives in Ebee. */
+export interface Details { title: string; rows: [string, string][]; route: string }
+
+/** Something that can be looked up and shown. */
+export interface View { noun: string; find: (query: string) => Promise<Found[]>; load: (id: string) => Promise<Details> }
+
 /** What saving came to; `made` lets a later form offer the new record. */
 export interface Result { message: string; route: string; made?: Found }
 
@@ -60,7 +66,9 @@ export interface FormDefinition {
 
 /** Where a form has got to. Kept with the conversation, so closing the panel cannot make it save twice. */
 export interface FormState {
-  step: 'pick' | 'fill' | 'review' | 'saving' | 'done' | 'cancelled'
+  step: 'pick' | 'fill' | 'review' | 'saving' | 'done' | 'cancelled' | 'view'
+  /** A record being shown, for a view. */
+  details?: Details
   values: Values
   picked?: Picked
   error?: string

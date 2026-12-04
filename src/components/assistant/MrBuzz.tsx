@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useAuth } from '@/contexts/AuthContext'
 import { assistantService } from '@/services/assistantService'
-import buzzHead from '@/assets/buzz-head.png'
 import AssistantPanel from './AssistantPanel'
+import BeeMascot from './BeeMascot'
 import { useConversation } from './useConversation'
 
 const SHORTCUT = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘J' : 'Ctrl J'
@@ -52,14 +52,14 @@ export default function MrBuzz() {
   return (
     <>
       <Button variant="outline" size="sm" className="mr-3 h-9 gap-2 pl-1.5" onClick={() => setOpen(true)} aria-keyshortcuts="Meta+J Control+J">
-        <img src={buzzHead} alt="" className="h-6 w-6 object-contain" />
+        <BeeMascot head className="h-6" />
         Ask Mr. Buzz
         <kbd className="font-sans text-xs text-muted-foreground">{SHORTCUT}</kbd>
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="gap-0 data-[side=right]:w-[460px] data-[side=right]:sm:max-w-[460px]">
           <SheetHeader className="flex-row items-center gap-3 border-b border-border pr-12">
-            <img src={buzzHead} alt="" className="h-9 w-9 object-contain" />
+            <BeeMascot head className="h-9" />
             <div className="min-w-0 flex-1">
               <SheetTitle>Mr. Buzz</SheetTitle>
               <SheetDescription className="text-xs">Asks before it changes anything</SheetDescription>

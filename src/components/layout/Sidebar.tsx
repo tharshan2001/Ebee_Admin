@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
-import { Activity, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, FileText, Clock, Route, BookOpen } from 'lucide-react'
+import { Activity, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -221,6 +221,8 @@ function useFilteredSections() {
         })
         .filter(item => !item.children || item.children.length > 0),
     }))
+    // A section this role can open nothing in is left out.
+    .filter(section => section.items.length > 0)
 }
 
 function flattenSectionItems(section: Section): { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; group?: string }[] {
@@ -241,6 +243,35 @@ export default function Sidebar() {
   const navigate = useNavigate()
   const sections = useFilteredSections()
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
+  const [seenPath, setSeenPath] = useState(location.pathname)
+  const aside = useRef<HTMLElement>(null)
+  /** What opened the menu, to go back to; and whether the keyboard did, so focus should follow it in. */
+  const opener = useRef<HTMLElement | null>(null)
+  const focusMenu = useRef(false)
+
+  // Going to another page closes the menu.
+  if (seenPath !== location.pathname) {
+    setSeenPath(location.pathname)
+    setSelectedSection(null)
+  }
+
+  useEffect(() => {
+    if (!selectedSection) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      setSelectedSection(null)
+      opener.current?.focus()
+    }
+    const onPress = (event: PointerEvent) => {
+      if (!aside.current?.contains(event.target as Node)) setSelectedSection(null)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPress)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPress)
+    }
+  }, [selectedSection])
   const [profile, setProfile] = useState<ProfileResponse | null>(null)
 
   useEffect(() => {
@@ -284,35 +315,41 @@ export default function Sidebar() {
     return null
   }, [sections, location.pathname])
 
-  useEffect(() => {
-    if (activeSection) {
-      setSelectedSection(activeSection)
-    }
-  }, [activeSection])
-
-  useEffect(() => {
-    setSelectedSection(null)
-  }, [location.pathname])
-
+  /** Where a section with only one page goes; null when there are pages to choose between. */
   const getSectionHref = (section: Section): string | null => {
-    if (section.items.length === 1 && !section.items[0].children) {
-      return section.items[0].href ?? null
-    }
-    return null
+    const pages = flattenSectionItems(section)
+    return pages.length === 1 ? pages[0].href : null
   }
 
-  const hasSubRoutes = (section: Section): boolean => {
-    return section.items.some(i => i.children && i.children.length > 0) || section.items.length > 1
+  const openMenu = (name: string, event: MouseEvent<HTMLButtonElement>) => {
+    opener.current = event.currentTarget
+    // A click made by the keyboard has no click count.
+    focusMenu.current = event.detail === 0
+    setSelectedSection(name)
   }
 
-  const handleSectionClick = (section: Section) => {
+  const handleSectionClick = (section: Section, event: MouseEvent<HTMLButtonElement>) => {
     const directHref = getSectionHref(section)
     if (directHref) {
       navigate(directHref)
       setSelectedSection(null)
+    } else if (selectedSection === section.name) {
+      setSelectedSection(null)
     } else {
-      setSelectedSection(prev => prev === section.name ? null : section.name)
+      openMenu(section.name, event)
     }
+  }
+
+  /** The bottom button opens the menu for where you are, else the first one there is. */
+  const toggleMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    if (selectedSection) {
+      setSelectedSection(null)
+      return
+    }
+    const menus = sections.filter(s => !getSectionHref(s))
+    // Roles with only single pages still need the menu: it holds Log out.
+    const target = menus.find(s => s.name === activeSection) ?? menus[0] ?? sections[0]
+    if (target) openMenu(target.name, event)
   }
 
   const handleItemClick = (href: string) => {
@@ -335,7 +372,7 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-50">
+    <aside ref={aside} className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
         <div className="w-[80px] h-full bg-sidebar-rail text-sidebar-rail-foreground border-r border-black/5 flex flex-col py-4 items-center shrink-0 relative z-50">
@@ -357,7 +394,8 @@ export default function Sidebar() {
                 <button
                   key={section.name}
                   type="button"
-                  onClick={() => handleSectionClick(section)}
+                  onClick={event => handleSectionClick(section, event)}
+                  aria-expanded={getSectionHref(section) ? undefined : selectedSection === section.name}
                   aria-label={label}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
@@ -385,14 +423,9 @@ export default function Sidebar() {
               <Settings className="w-5 h-5" strokeWidth={2} />
             </button>
             <button
-              onClick={() => {
-                if (selectedSection) {
-                  setSelectedSection(null)
-                } else {
-                  const firstWithSubRoutes = sections.find(s => s.items.some(i => i.children) || s.items.length > 1)
-                  if (firstWithSubRoutes) setSelectedSection(firstWithSubRoutes.name)
-                }
-              }}
+              type="button"
+              onClick={toggleMenu}
+              aria-expanded={!!selectedSection}
               className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25"
               title={selectedSection ? 'Close panel' : 'Open panel'}
               aria-label={selectedSection ? 'Close menu panel' : 'Open menu panel'}
@@ -403,7 +436,7 @@ export default function Sidebar() {
         </div>
 
         {/* Sliding panel */}
-        <div className={cn(
+        <div inert={!selectedSection} className={cn(
           'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-panel rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl z-40',
           selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
@@ -453,9 +486,11 @@ export default function Sidebar() {
                       <motion.div key={item.href} variants={staggerItem}>
                         {heading && <p className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">{heading}</p>}
                         <button
+                          ref={i === 0 ? el => { if (el && focusMenu.current) { focusMenu.current = false; el.focus() } } : undefined}
+                          aria-current={isActive ? 'page' : undefined}
                           onClick={() => handleItemClick(item.href)}
                           className={cn(
-                            'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors',
+                            'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
                               ? 'bg-sidebar-rail text-foreground font-medium'
                               : 'text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground'

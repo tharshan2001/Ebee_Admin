@@ -28,4 +28,52 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_API_BASE_URL: https://ebee.lk/api
+          VITE_API_URL: https://ebee.lk/api
+          VITE_WS_URL: https://ebee.lk/ws
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-frontend-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+
+      - name: Deploy to VPS
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          tar -cf /tmp/ebee-admin-dist.tar -C dist .
+          scp -i ~/.ssh/deploy_key -o ConnectTimeout=15 /tmp/ebee-admin-dist.tar "${SSH_USER}@${SSH_HOST}:/tmp/ebee-admin-dist.tar"
+          ssh -i ~/.ssh/deploy_key -o ConnectTimeout=15 "${SSH_USER}@${SSH_HOST}" '
+            set -euo pipefail
+            test -d /opt/ebee-core/frontend/dist
+            rm -rf /opt/ebee-core/frontend/dist/*
+            tar -xf /tmp/ebee-admin-dist.tar -C /opt/ebee-core/frontend/dist
+            rm -f /tmp/ebee-admin-dist.tar
+            test -s /opt/ebee-core/frontend/dist/index.html
+            curl -fsS -o /dev/null --max-time 10 https://ebee.lk/
+            echo "Frontend deploy complete"
+          '

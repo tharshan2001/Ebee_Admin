@@ -1,6 +1,5 @@
 import { categoryService } from '@/services/categoryService'
 import { customerService } from '@/services/customerService'
-import { saveCustomerTerms } from '@/services/customerTerms'
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, expenseService, type ExpenseCategory } from '@/services/expenseService'
 import { locationService, type LocationType } from '@/services/locationService'
 import { pricingService } from '@/services/pricingService'
@@ -26,15 +25,6 @@ export const address: Field[] = [
   { key: 'district', label: 'District', type: 'select', options: DISTRICTS },
   { key: 'postalCode', label: 'Postal code', type: 'text' },
   { key: 'country', label: 'Country', type: 'text' },
-]
-
-/** The rest of a customer: asked the same way when creating and editing. */
-export const CUSTOMER_EXTRAS: Field[] = [
-  { key: 'bookNo', label: 'Book number', type: 'text' },
-  { key: 'vatNumber', label: 'VAT number', type: 'text' },
-  { key: 'creditLimit', label: 'Credit limit (LKR)', type: 'number' },
-  { key: 'priceGroupId', label: 'Price group', type: 'select',
-    options: async () => (await pricingService.listGroups()).filter(g => g.active).map(g => ({ value: g.id, label: g.name })) },
 ]
 
 export const CREATE_FORMS: Record<string, FormDefinition> = {
@@ -115,21 +105,20 @@ export const CREATE_FORMS: Record<string, FormDefinition> = {
       { key: 'street', label: 'Street address', type: 'text' },
       { key: 'addressLine2', label: 'Address line 2', type: 'text' },
       ...address.map(f => (f.key === 'district' ? { ...f, required: true } : f)),
-      ...CUSTOMER_EXTRAS,
+      { key: 'bookNo', label: 'Book number', type: 'text' },
     ],
     check: v => badPhone(v, 'phoneNumber', 'phoneNumber2'),
     save: async v => {
       const created = await customerService.createCustomer({
         firstName: text(v, 'firstName'), lastName: text(v, 'lastName'), phoneNumber: text(v, 'phoneNumber'),
         phoneNumber2: optional(v, 'phoneNumber2'), email: optional(v, 'email'),
-        bookNo: optional(v, 'bookNo'), vatNumber: optional(v, 'vatNumber'),
+        bookNo: optional(v, 'bookNo'),
         address: {
           street: text(v, 'street'), addressLine2: optional(v, 'addressLine2'), city: text(v, 'city'),
           district: text(v, 'district'), postalCode: text(v, 'postalCode'), country: optional(v, 'country'),
         },
       })
-      const failed = await saveCustomerTerms(created.id, { creditLimit: number(v, 'creditLimit'), priceGroupId: optional(v, 'priceGroupId') })
-      return { message: `Created ${created.firstName} ${created.lastName}. Ebee sends them the usual welcome message. ${failed}`.trim(), route: `/customers/${created.id}` }
+      return { message: `Created ${created.firstName} ${created.lastName}. Ebee sends them the usual welcome message.`, route: `/customers/${created.id}` }
     },
   },
   expense: {

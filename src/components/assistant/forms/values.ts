@@ -1,7 +1,7 @@
 import type { Field, Option, Value, Values } from './types'
 
 export function starting(fields: Field[]): Values {
-  return Object.fromEntries(fields.map(f => [f.key, f.initial?.() ?? (f.type === 'checkbox' ? false : f.type === 'files' || f.type === 'lines' ? [] : '')]))
+  return Object.fromEntries(fields.map(f => [f.key, f.initial?.() ?? (f.type === 'checkbox' ? false : f.type === 'files' || f.type === 'lines' || f.type === 'multi' ? [] : '')]))
 }
 
 export function empty(value: Value | undefined) {
@@ -16,6 +16,7 @@ export function shown(field: Field, value: Value | undefined, options: Option[])
   if (empty(value)) return '—'
   if (field.type === 'files') return (value as File[]).map(file => file.name).join(', ')
   if (field.type === 'search') return (value as Option).label
+  if (field.type === 'multi') return (value as Option[]).map(o => o.label).join('\n')
   if (field.type === 'lines') {
     return (value as Values[]).map(row => asked(field.columns!, row).filter(c => !empty(row[c.key]))
       .map((c, i) => (i === 0 ? '' : `${c.label.charAt(0).toLowerCase()}${c.label.slice(1)} `) + shown(c, row[c.key], Array.isArray(c.options) ? c.options : []))

@@ -72,6 +72,7 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction, 
                 <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground">{turn.question}</p>
                 {turn.reply && <ReplyMessage reply={turn.reply} onOpen={onOpen} onAction={action => onAction(turn.id, action)}
                   form={turn.form} onForm={form => onForm(turn.id, form)}
+                  made={turns.slice(0, i).flatMap(t => (t.reply?.form && t.form?.result?.made ? [{ form: t.reply.form, record: t.form.result.made }] : []))}
                   // Only the newest question can still be answered.
                   onChoose={i === turns.length - 1 && !busy ? choice => onSend(turn.said ?? turn.question, choice) : undefined} />}
                 {turn.error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{turn.error}</p>}

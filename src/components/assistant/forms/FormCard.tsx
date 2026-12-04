@@ -7,7 +7,7 @@ import FieldInput from './FieldInput'
 import { FORMS } from './index'
 import RecordPicker from './RecordPicker'
 import { asked, missing, shown, starting } from './values'
-import type { Field, FormState, Option, Value, Values } from './types'
+import type { Field, Found, FormState, Option, Value, Values } from './types'
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
 
@@ -15,6 +15,8 @@ interface Props {
   name: string
   title: string | null
   state?: FormState
+  /** Records made earlier in this chat, newest last, by the form that made them. */
+  made?: { form: string; record: Found }[]
   onChange: (state: FormState) => void
   onOpen: (route: string) => void
 }
@@ -43,7 +45,7 @@ function Estimate({ work, values }: { work: (values: Values) => Promise<string>;
 }
 
 /** A form in the chat: fill in, check the summary, then save. Nothing is saved before the second step. */
-export default function FormCard({ name, title, state, onChange, onOpen }: Props) {
+export default function FormCard({ name, title, state, made, onChange, onOpen }: Props) {
   const definition = FORMS[name]
   const [loaded, setLoaded] = useState<Record<string, Option[]>>({})
   const [loadError, setLoadError] = useState('')
@@ -64,6 +66,7 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
 
   const current: FormState = state ?? { step: definition.record ? 'pick' : 'fill', values: starting(definition.fields) }
   const { step, values, picked } = current
+  const recent = made?.findLast(m => m.form === definition.record?.recent)?.record
   const fields = asked(definition.fields, values)
   const optionsOf = (f: Field) => {
     const options = Array.isArray(f.options) ? f.options : loaded[f.key] ?? []
@@ -120,6 +123,9 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
 
       {step === 'pick' && definition.record && (
         <>
+          {recent && (
+            <Button type="button" size="sm" variant="outline" disabled={picking} onClick={() => pick(recent)}>Use {recent.label}, just created</Button>
+          )}
           <RecordPicker noun={definition.record.noun} find={definition.record.find} disabled={picking} onPick={pick} />
           {problem && <p role="alert" className="text-destructive">{problem}</p>}
           <Button type="button" size="sm" variant="ghost" onClick={cancel}>Cancel</Button>
@@ -129,7 +135,7 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
       {step === 'fill' && (
         <form onSubmit={review} noValidate className="space-y-3">
           {fields.map(field => (
-            <FieldInput key={field.key} field={field} value={values[field.key]} options={optionsOf(field)} onChange={value => set(field.key, value)} />
+            <FieldInput key={field.key} field={field} value={values[field.key]} options={optionsOf(field)} loading={typeof field.options === 'function' && !loaded[field.key]} onChange={value => set(field.key, value)} />
           ))}
           {problem && <p role="alert" className="text-destructive">{problem}</p>}
           <div className="flex gap-2">
@@ -147,8 +153,8 @@ export default function FormCard({ name, title, state, onChange, onOpen }: Props
               <div key={field.key} className="flex justify-between gap-3 py-1">
                 <dt className="text-muted-foreground">{field.label}</dt>
                 <dd className="min-w-0 whitespace-pre-line break-words text-right">
-                  {editing && field.type !== 'files' && <span className="text-muted-foreground line-through">{shown(field, picked.before[field.key], optionsOf(field))}</span>}
-                  {editing && field.type !== 'files' && <span aria-label="becomes"> → </span>}
+                  {editing && field.type !== 'files' && field.type !== 'multi' && <span className="text-muted-foreground line-through">{shown(field, picked.before[field.key], optionsOf(field))}</span>}
+                  {editing && field.type !== 'files' && field.type !== 'multi' && <span aria-label="becomes"> → </span>}
                   {shown(field, values[field.key], optionsOf(field))}
                 </dd>
               </div>

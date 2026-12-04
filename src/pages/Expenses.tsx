@@ -205,6 +205,7 @@ export default function Expenses() {
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Category *</Label>
               <Select
+                items={EXPENSE_CATEGORY_LABELS}
                 value={createForm.category}
                 onValueChange={(v) => setCreateForm({ ...createForm, category: v as ExpenseCategory })}
               >

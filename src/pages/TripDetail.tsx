@@ -463,7 +463,7 @@ export default function TripDetail() {
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select value={addExpenseCategory} onValueChange={v => setAddExpenseCategory(v as ExpenseCategory)}>
+              <Select items={EXPENSE_CATEGORY_LABELS} value={addExpenseCategory} onValueChange={v => setAddExpenseCategory(v as ExpenseCategory)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {EXPENSE_CATEGORIES.map(cat => (

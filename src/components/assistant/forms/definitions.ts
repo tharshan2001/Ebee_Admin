@@ -10,24 +10,24 @@ import { errorMessage } from '../errorMessage'
 import { DISTRICTS } from './districts'
 import type { Field, FormDefinition, Values } from './types'
 
-const text = (v: Values, key: string) => String(v[key] ?? '').trim()
-const optional = (v: Values, key: string) => text(v, key) || undefined
-const number = (v: Values, key: string) => (text(v, key) ? Number(text(v, key)) : undefined)
-const files = (v: Values, key: string) => (v[key] as File[] | undefined) ?? []
-const flag = (v: Values, key: string) => v[key] === true
-const today = () => new Date().toLocaleDateString('en-CA')
-const phone = /^0\d{9}$/
-const badPhone = (v: Values, ...keys: string[]) =>
+export const text = (v: Values, key: string) => String(v[key] ?? '').trim()
+export const optional = (v: Values, key: string) => text(v, key) || undefined
+export const number = (v: Values, key: string) => (text(v, key) ? Number(text(v, key)) : undefined)
+export const files = (v: Values, key: string) => (v[key] as File[] | undefined) ?? []
+export const flag = (v: Values, key: string) => v[key] === true
+export const today = () => new Date().toLocaleDateString('en-CA')
+export const phone = /^0\d{9}$/
+export const badPhone = (v: Values, ...keys: string[]) =>
   keys.some(k => text(v, k) && !phone.test(text(v, k))) ? 'Phone numbers need 10 digits, starting with 0.' : null
 
-const address: Field[] = [
+export const address: Field[] = [
   { key: 'city', label: 'City', type: 'text' },
   { key: 'district', label: 'District', type: 'select', options: DISTRICTS },
   { key: 'postalCode', label: 'Postal code', type: 'text' },
   { key: 'country', label: 'Country', type: 'text' },
 ]
 
-export const FORMS: Record<string, FormDefinition> = {
+export const CREATE_FORMS: Record<string, FormDefinition> = {
   product: {
     approveLabel: 'Create product',
     fields: [

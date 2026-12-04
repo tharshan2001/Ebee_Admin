@@ -37,6 +37,8 @@ export interface CustomerUpdateRequest {
   phoneNumber2?: string;
   email?: string;
   clearEmail?: boolean;
+  /** "" removes it. */
+  bookNo?: string;
   address?: AddressRequest | null;
 }
 

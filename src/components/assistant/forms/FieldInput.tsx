@@ -13,11 +13,37 @@ interface Props {
   field: Field
   value: Value | undefined
   options: Option[]
+  /** The choices are still being read. */
+  loading?: boolean
   onChange: (value: Value) => void
 }
 
+/** Several of the choices, ticked. */
+function Ticks({ field, value, options, loading, onChange }: Props) {
+  const chosen = (value as Option[] | undefined) ?? []
+  return (
+    <fieldset className="space-y-1">
+      <legend className="text-xs text-muted-foreground">{field.label}{field.required && ' *'}</legend>
+      {options.length === 0 ? <p className="text-xs text-muted-foreground">{loading ? 'Loading…' : field.none}</p> : (
+        <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+          {options.map(option => {
+            const ticked = chosen.some(c => c.value === option.value)
+            return (
+              <label key={option.value} className="flex items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={ticked}
+                  onChange={() => onChange(ticked ? chosen.filter(c => c.value !== option.value) : [...chosen, option])} />
+                <span>{option.label}</span>
+              </label>
+            )
+          })}
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
 /** The lines of a list, such as the products on an order. */
-function Lines({ field, value, onChange }: Omit<Props, 'options'>) {
+function Lines({ field, value, onChange }: Pick<Props, 'field' | 'value' | 'onChange'>) {
   const rows = (value as Values[] | undefined) ?? []
   const columns = field.columns!
   const change = (index: number, key: string, next: Value) => onChange(rows.map((row, i) => (i === index ? { ...row, [key]: next } : row)))
@@ -41,8 +67,10 @@ function Lines({ field, value, onChange }: Omit<Props, 'options'>) {
   )
 }
 
-export default function FieldInput({ field, value, options, onChange }: Props) {
+export default function FieldInput(props: Props) {
+  const { field, value, options, onChange } = props
   const id = useId()
+  if (field.type === 'multi') return <Ticks {...props} />
   if (field.type === 'lines') return <Lines field={field} value={value} onChange={onChange} />
   if (field.type === 'checkbox') {
     return (

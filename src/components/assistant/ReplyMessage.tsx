@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import type { ActionPreview, AssistantReply, Choice } from '@/services/assistantService'
 import ActionCard from './ActionCard'
 import FormCard from './forms/FormCard'
-import type { FormState } from './forms/types'
+import type { Found, FormState } from './forms/types'
 
 /** Guide steps mark button and field names as **bold**; nothing else is interpreted. */
 function Emphasised({ text }: { text: string }) {
@@ -17,10 +17,12 @@ interface Props {
   /** Absent when the choices can no longer be picked. */
   onChoose?: (choice: Choice) => void
   form?: FormState
+  /** Records made earlier in this chat, by the form that made them. */
+  made?: { form: string; record: Found }[]
   onForm: (form: FormState) => void
 }
 
-export default function ReplyMessage({ reply, onOpen, onAction, onChoose, form, onForm }: Props) {
+export default function ReplyMessage({ reply, onOpen, onAction, onChoose, form, made, onForm }: Props) {
   const linkStyle = 'inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-emerald-700 hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring dark:text-emerald-400'
   return (
     <div className="space-y-2">
@@ -64,7 +66,7 @@ export default function ReplyMessage({ reply, onOpen, onAction, onChoose, form, 
           ))}
         </div>
       )}
-      {reply.kind === 'FORM' && reply.form && <FormCard name={reply.form} title={reply.title} state={form} onChange={onForm} onOpen={onOpen} />}
+      {reply.kind === 'FORM' && reply.form && <FormCard name={reply.form} title={reply.title} state={form} made={made} onChange={onForm} onOpen={onOpen} />}
       {reply.action && <ActionCard action={reply.action} onChange={onAction} onOpen={onOpen} />}
     </div>
   )

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
-import { Loader2, SendHorizontal } from 'lucide-react'
+import { SendHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { ActionPreview, AssistantReply, Choice } from '@/services/assistantService'
-import buzzSmall from '@/assets/buzz-small.png'
+import BeeMascot from './BeeMascot'
 import type { FormState } from './forms/types'
 import ReplyMessage from './ReplyMessage'
 
@@ -30,9 +29,16 @@ interface Props {
   onForm: (turnId: number, form: FormState) => void
 }
 
+/** What he is most often wanted for, so nobody has to guess what to type. */
+const STARTERS = [
+  { label: 'Add a customer', message: 'add a customer' },
+  { label: 'Place an order', message: 'place an order' },
+  { label: "Today's sales", message: 'show my sales today' },
+  { label: 'Assign orders to a trip', message: 'assign orders to a trip' },
+]
+
 export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction, onForm }: Props) {
   const [text, setText] = useState('')
-  const reducedMotion = useReducedMotion()
   const latest = useRef<HTMLDivElement>(null)
   const count = turns.length
   const end = useRef<HTMLDivElement>(null)
@@ -59,11 +65,16 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction, 
       <div className="min-h-0 flex-1 overflow-y-auto px-4" aria-live="polite">
         {turns.length === 0 ? (
           <div className="flex min-h-full flex-col items-center justify-center py-4 text-center">
-            {reducedMotion
-              ? <img src={buzzSmall} alt="" className="h-40 object-contain" />
-              : <video src="/buzz-wave.webm" poster={buzzSmall} autoPlay muted playsInline aria-hidden="true" className="h-40 w-40 object-contain" />}
+            <BeeMascot className="h-40" />
             <h3 className="mt-3 text-base font-semibold text-foreground">Hi, I am Mr. Buzz</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Chat with me about anything, or tell me what you want to do, like “add a product”.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Chat with me about anything, or tell me what you want to do.</p>
+            <div role="group" aria-label="Things to try" className="mt-4 flex max-w-sm flex-wrap justify-center gap-2">
+              {STARTERS.map(starter => (
+                <Button key={starter.message} type="button" variant="outline" size="sm" disabled={busy} onClick={() => onSend(starter.message)}>
+                  {starter.label}
+                </Button>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="space-y-4 pb-4">
@@ -83,7 +94,12 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction, 
                       <p className="text-xs text-muted-foreground">General AI answer, not from Ebee. It can be wrong.</p>
                     </div>
                   )
-                  : <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Thinking" />)}
+                  : (
+                    <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <BeeMascot head mood="thinking" className="h-9" />
+                      Thinking…
+                    </div>
+                  ))}
               </div>
             ))}
             <div ref={end} />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { assistantService, type ActionPreview } from '@/services/assistantService'
+import BeeMascot from './BeeMascot'
 import { errorMessage } from './errorMessage'
 
 interface Props {
@@ -54,10 +55,13 @@ export default function ActionCard({ action, onChange, onOpen }: Props) {
       )}
       {action.status === 'REJECTED' && <p className="text-sm text-muted-foreground">Not done. Nothing was changed by this one.</p>}
       {action.result && (
-        <button type="button" onClick={() => onOpen(action.result!.route)}
-          className="inline-flex items-center gap-1 rounded-sm text-left text-sm font-semibold text-emerald-700 hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring dark:text-emerald-400">
-          {action.result.label} <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-2">
+          <BeeMascot head mood="happy" className="h-8" />
+          <button type="button" onClick={() => onOpen(action.result!.route)}
+            className="inline-flex items-center gap-1 rounded-sm text-left text-sm font-semibold text-emerald-700 hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring dark:text-emerald-400">
+            {action.result.label} <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>

@@ -1,0 +1,21 @@
+.bee{--x:0;--y:0;display:block;flex:none;padding:0;border:0;background:none;cursor:pointer;aspect-ratio:320/360;-webkit-tap-highlight-color:transparent}
+.bee svg{display:block;width:100%;height:100%;overflow:visible}
+.bee .head{transform-origin:160px 260px;transform:translate(calc(var(--x)*10px),calc(var(--y)*7px)) rotate(calc(var(--x)*5deg))}
+.bee .features{transform:translate(calc(var(--x)*30px),calc(var(--y)*24px))}
+.bee .antennae{transform:translate(calc(var(--x)*-12px),calc(var(--y)*-8px))}
+.bee .pupil{transform:translate(calc(var(--x)*5px),calc(var(--y)*5px))}
+.bee .eye{transform-origin:center;transform-box:fill-box;animation:bee-blink 4.6s infinite}
+.bee .grin,.bee .heart{display:none}
+.bee.happy .open{display:none}
+.bee.happy .grin,.bee.happy .heart{display:inline}
+.bee.happy svg{animation:bee-squash .45s ease-out;transform-origin:50% 100%}
+@keyframes bee-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes bee-squash{30%{transform:scale(1.07,.92)}65%{transform:scale(.97,1.04)}}
+@media (prefers-reduced-motion:reduce){.bee .eye,.bee.happy svg{animation:none}}
+.bee.head-only{cursor:inherit;aspect-ratio:240/260}
+.bee.head-only .eye{animation:none}
+.bee.thinking .head{animation:bee-ponder 1.8s ease-in-out infinite}
+.bee.thinking .pupil{animation:bee-look 1.8s ease-in-out infinite}
+@keyframes bee-ponder{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes bee-look{0%,100%{transform:translate(-8px,-9px)}50%{transform:translate(8px,-9px)}}
+@media (prefers-reduced-motion:reduce){.bee.thinking .head{animation:none;transform:rotate(-8deg)}.bee.thinking .pupil{animation:none;transform:translate(-8px,-9px)}}

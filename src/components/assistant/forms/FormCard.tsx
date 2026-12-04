@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '../errorMessage'
+import BeeMascot from '../BeeMascot'
 import { differs } from './changes'
 import FieldInput from './FieldInput'
 import { FORMS } from './index'
@@ -116,7 +117,8 @@ export default function FormCard({ name, title, state, made, onChange, onOpen }:
 
   return (
     <section aria-label={title ?? 'Form'} className="space-y-3 rounded-xl border border-border p-3 text-sm">
-      <h4 className="font-semibold">
+      <h4 className="flex items-center gap-2 font-semibold">
+        {step === 'done' && <BeeMascot head mood="happy" className="h-8" />}
         {step === 'pick' || step === 'fill' ? title : step === 'done' ? 'Done' : step === 'cancelled' ? 'Cancelled. Nothing was saved.' : `${title}: check before ${definition.confirm ? 'confirming' : 'saving'}`}
       </h4>
       {picked && step !== 'done' && step !== 'cancelled' && <p className="text-xs text-muted-foreground">{picked.label}</p>}

@@ -1,11 +1,8 @@
-import { useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, useReducedMotion, useAnimation } from 'motion/react'
-import { easeOut } from '@/lib/animation'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { PlusIcon } from '@animateicons/react/lucide'
-import buzzCalm from '@/assets/buzz-calm.webm'
+import BeeMascot from '@/components/assistant/BeeMascot'
 
 const PERIOD_OPTIONS = [
   { value: 'today', label: 'Today' },
@@ -29,42 +26,6 @@ interface DashboardHeaderProps {
 export default function DashboardHeader({ period, onPeriodChange }: DashboardHeaderProps) {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const prefersReducedMotion = useReducedMotion()
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const floatControls = useAnimation()
-
-  useEffect(() => {
-    if (!prefersReducedMotion) {
-      floatControls.set({ y: 0, rotate: 0 })
-      floatControls.start({
-        y: [0, -8, 0],
-        rotate: [0, 1, 0, -1, 0],
-      }, {
-        duration: 3.5,
-        ease: 'easeInOut',
-        repeat: Infinity,
-        repeatType: 'reverse',
-        delay: 0.5,
-      })
-    }
-  }, [prefersReducedMotion, floatControls])
-
-  const settleAndFloat = async () => {
-    await floatControls.start({
-      rotate: [0, -4, 2, -1, 0],
-      y: [0, -4, 0],
-    }, { duration: 0.2, ease: 'easeOut' })
-    floatControls.start({
-      y: [0, -8, 0],
-      rotate: [0, 1, 0, -1, 0],
-    }, {
-      duration: 3.5,
-      ease: 'easeInOut',
-      repeat: Infinity,
-      repeatType: 'reverse',
-    })
-  }
-
   return (
     <section className="relative flex items-center justify-between pb-6">
       <div className="flex items-center gap-4">
@@ -86,91 +47,7 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
             Here&rsquo;s your business overview for today
           </p>
         </div>
-        <motion.div
-          initial={prefersReducedMotion ? {} : { x: -800, y: -100, opacity: 0, rotate: -15 }}
-          animate={prefersReducedMotion ? {} : { x: 0, y: 0, opacity: 1, rotate: 0 }}
-          transition={{
-            x: { duration: 0.5, ease: easeOut },
-            y: { duration: 0.5, ease: easeOut },
-            opacity: { duration: 0.3 },
-            rotate: { duration: 0.5, ease: easeOut },
-          }}
-          className="w-28 h-28 shrink-0 mt-2 p-2"
-        >
-          <motion.div
-            animate={prefersReducedMotion ? {} : floatControls}
-            className="relative"
-          >
-            <motion.div
-              animate={prefersReducedMotion ? {} : {
-                y: [0, 8, 0],
-              }}
-              transition={{
-                duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-              }}
-              className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-20 h-[3px] bg-black/30 blur-[2px] rounded-full"
-            />
-            <motion.div
-              animate={prefersReducedMotion ? {} : {
-                scaleY: [1, 0.7, 1],
-                opacity: [1, 0.4, 1],
-              }}
-              transition={{
-                duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-              }}
-              className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-16 h-2 bg-black/20 blur-md rounded-full"
-            />
-            <motion.div
-              animate={prefersReducedMotion ? {} : {
-                scaleY: [1, 0.6, 1],
-                opacity: [1, 0.3, 1],
-              }}
-              transition={{
-                duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-              }}
-              className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-24 h-3 bg-black/10 blur-lg rounded-full"
-            />
-            <motion.div
-              animate={prefersReducedMotion ? {} : {
-                scaleY: [1, 0.5, 1],
-                opacity: [1, 0.2, 1],
-              }}
-              transition={{
-                duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-              }}
-              className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-28 h-4 bg-yellow-400/25 blur-2xl rounded-full"
-            />
-            <motion.div
-              animate={prefersReducedMotion ? {} : {
-                opacity: [0.2, 0.08, 0.2],
-              }}
-              transition={{
-                duration: 3.5, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', delay: 0.5,
-              }}
-              className="absolute -inset-8 bg-yellow-400/8 blur-3xl rounded-full -z-10"
-            />
-            <video
-              ref={videoRef}
-              src="/buzz-wave.webm"
-              autoPlay
-              muted
-              playsInline
-              preload="auto"
-              onEnded={() => {
-                if (videoRef.current) {
-                  videoRef.current.src = buzzCalm
-                  videoRef.current.loop = true
-                  videoRef.current.play()
-                  settleAndFloat()
-                }
-              }}
-              className="w-full h-full object-contain relative"
-              style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.2))' }}
-            />
-            <div className="absolute inset-0 bg-yellow-400/12 blur-xl rounded-full -z-15 scale-110" />
-            <div className="absolute inset-2 bg-yellow-300/5 blur-2xl rounded-full -z-20 scale-[1.3]" />
-          </motion.div>
-        </motion.div>
+        <BeeMascot className="h-28 shrink-0" />
       </div>
       <div className="flex items-center gap-3">
         <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => navigate('/orders/quick')}>

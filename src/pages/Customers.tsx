@@ -1,5 +1,3 @@
-import { saveCustomerTerms } from '@/services/customerTerms'
-import { pricingService, type PriceGroup } from '@/services/pricingService'
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
@@ -63,13 +61,6 @@ export default function Customers() {
   const [loading, setLoading] = useState(true);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  const [creditLimit, setCreditLimit] = useState('');
-  const [priceGroupId, setPriceGroupId] = useState('');
-  const [priceGroups, setPriceGroups] = useState<PriceGroup[]>([]);
-  useEffect(() => {
-    pricingService.listGroups().then(groups => setPriceGroups(groups.filter(g => g.active))).catch(() => {});
-  }, []);
 
   const [formData, setFormData] = useState<CustomerRequest>({
     firstName: '',
@@ -168,13 +159,10 @@ export default function Customers() {
           phoneNumber2: customer.phoneNumber2 || '',
           email: customer.email || '',
           bookNo: customer.bookNo || '',
-          vatNumber: customer.vatNumber || '',
           address: customer.address ? { ...customer.address, street: customer.address.street ?? '', addressLine2: customer.address.addressLine2 ?? '', city: customer.address.city ?? '', district: customer.address.district ?? '', postalCode: customer.address.postalCode ?? '', country: customer.address.country ?? '' } : { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
         })
         setPhone2Enabled(!!customer.phoneNumber2)
         setOriginalEmail(customer.email)
-        setCreditLimit(String(customer.creditLimit ?? ''))
-        setPriceGroupId(customer.priceGroupId ?? '')
       }
     }).catch(() => {
       if (cancelled) return;
@@ -206,12 +194,6 @@ export default function Customers() {
       return;
     }
 
-    const limit = creditLimit.trim() ? Number(creditLimit) : undefined;
-    if (limit !== undefined && !(limit >= 0)) {
-      toast.error('Credit limit must be 0 or more');
-      return;
-    }
-
     try {
       setSubmitting(true);
       if (mode === 'edit' && selectedCustomer) {
@@ -225,7 +207,6 @@ export default function Customers() {
           email: wasEmailModified ? currentEmail : undefined,
           clearEmail: wasEmailModified && currentEmail === '' ? true : undefined,
           bookNo: formData.bookNo?.trim() || '',
-          vatNumber: formData.vatNumber?.trim() || '',
           address: {
             street: formData.address?.street?.trim() || '',
             addressLine2: formData.address?.addressLine2?.trim() || undefined,
@@ -236,21 +217,15 @@ export default function Customers() {
           },
         };
         const updated = await customerService.updateCustomer(selectedCustomer.id, updateData);
-        const failed = await saveCustomerTerms(updated.id, {
-          creditLimit: limit !== undefined && limit !== selectedCustomer.creditLimit ? limit : undefined,
-          priceGroupId: priceGroupId !== (selectedCustomer.priceGroupId ?? '') ? priceGroupId || null : undefined,
-        });
-        if (failed) toast.error(failed);
-        else toast.success(`${updated.firstName} ${updated.lastName} updated`);
+        toast.success(`${updated.firstName} ${updated.lastName} updated`);
       } else {
-        const created = await customerService.createCustomer({
+        await customerService.createCustomer({
           firstName: formData.firstName.trim(),
           lastName: formData.lastName.trim(),
           phoneNumber: formData.phoneNumber.trim(),
           phoneNumber2: phone2,
           email: formData.email?.trim() || undefined,
           bookNo: formData.bookNo?.trim() || undefined,
-          vatNumber: formData.vatNumber?.trim() || undefined,
           address: {
             street: formData.address?.street?.trim() || '',
             addressLine2: formData.address?.addressLine2?.trim() || undefined,
@@ -260,9 +235,7 @@ export default function Customers() {
             country: formData.address?.country?.trim() || undefined,
           },
         });
-        const failed = await saveCustomerTerms(created.id, { creditLimit: limit || undefined, priceGroupId: priceGroupId || undefined });
-        if (failed) toast.error(`Customer created. ${failed}`);
-        else toast.success('Customer created');
+        toast.success('Customer created');
       }
       closeModal();
       fetchCustomers();
@@ -339,7 +312,7 @@ export default function Customers() {
           </div>
           <ImportButton type="customers" className="ml-auto h-9" />
           <Button
-            onClick={() => { setPhone2Enabled(false); setCreditLimit(''); setPriceGroupId(''); setFormData({ firstName: '', lastName: '', phoneNumber: '', phoneNumber2: '', email: '', bookNo: '', vatNumber: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
+            onClick={() => { setPhone2Enabled(false); setFormData({ firstName: '', lastName: '', phoneNumber: '', phoneNumber2: '', email: '', bookNo: '', address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' } }); navigate(`/customers?mode=create&${buildListParams()}`) }}
             data-testid="add-customer-button"
           >
             <PlusIcon className="h-4 w-4" />
@@ -740,28 +713,9 @@ export default function Customers() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="customer-book-no" className="text-sm text-muted-foreground">Book No</Label>
-                <Input id="customer-book-no" value={formData.bookNo || ''} onChange={(e) => setFormData({ ...formData, bookNo: e.target.value })} className="h-8 text-sm" data-testid="customer-book-no" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="customer-vat" className="text-sm text-muted-foreground">VAT Number</Label>
-                <Input id="customer-vat" value={formData.vatNumber || ''} onChange={(e) => setFormData({ ...formData, vatNumber: e.target.value })} className="h-8 text-sm" data-testid="customer-vat-number" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="customer-limit" className="text-sm text-muted-foreground">Credit Limit (LKR)</Label>
-                <Input id="customer-limit" type="number" min="0" step="0.01" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} placeholder="0" className="h-8 text-sm" data-testid="customer-credit-limit" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="customer-price-group" className="text-sm text-muted-foreground">Price Group</Label>
-                <select id="customer-price-group" value={priceGroupId} onChange={(e) => setPriceGroupId(e.target.value)} data-testid="customer-price-group"
-                  className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm">
-                  <option value="">Normal prices</option>
-                  {priceGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                  {priceGroupId && !priceGroups.some(g => g.id === priceGroupId) && <option value={priceGroupId}>Current group (inactive)</option>}
-                </select>
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="customer-book-no" className="text-sm text-muted-foreground">Book No</Label>
+              <Input id="customer-book-no" value={formData.bookNo || ''} onChange={(e) => setFormData({ ...formData, bookNo: e.target.value })} className="h-8 text-sm" data-testid="customer-book-no" />
             </div>
 
             <Separator />

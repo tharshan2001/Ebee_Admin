@@ -26,6 +26,8 @@ export interface CustomerRequest {
   phoneNumber: string;
   phoneNumber2?: string;
   email?: string;
+  bookNo?: string;
+  vatNumber?: string;
   address: AddressRequest;
 }
 
@@ -39,6 +41,8 @@ export interface CustomerUpdateRequest {
   clearEmail?: boolean;
   /** "" removes it. */
   bookNo?: string;
+  /** "" removes it. */
+  vatNumber?: string;
   address?: AddressRequest | null;
 }
 
@@ -51,6 +55,7 @@ export interface CustomerResponse {
   phoneNumber2?: string | null;
   email: string | null;
   bookNo: string | null;
+  vatNumber?: string | null;
   totalOrders: number;
   creditLimit: number;
   outstandingBalance: number;

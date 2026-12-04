@@ -35,8 +35,8 @@ export interface ImportJob {
 export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[]; optional: string[]; help: string }> = {
   products: {
     label: 'Products', required: ['name', 'category', 'price'],
-    optional: ['item_code', 'cost_price', 'brand', 'description', 'vat', 'vat_rate', 'tracks_expiry'],
-    help: 'Matched by item code, ignoring case: existing products are updated (blank cells keep what is stored), new ones created. Leave item_code blank to have one generated; such rows always create a new product. Missing categories are created; vat: 1 = charge VAT, 0 = no VAT, blank leaves it as it is. vat_rate (a rate name) is only needed if you have more than one VAT rate. cost_price is ignored for products that have stock.',
+    optional: ['item_code', 'cost_price', 'brand', 'description', 'vat', 'vat_rate', 'tracks_expiry', 'sub_category', 'unit', 'discount_type', 'discount_value', 'max_discount_type', 'max_discount_value', 'alert_quantity', 'shelf_life_days', 'weight', 'tags', 'not_for_selling', 'quantity', 'location_code', 'lot_number', 'expiry_date', 'manufactured_date'],
+    help: 'Matched by item code, ignoring case: existing products are updated (blank cells keep what is stored), new ones created. Leave item_code blank to have one generated; such rows always create a new product. Missing categories are created; vat: 1 = charge VAT, 0 = no VAT, blank leaves it as it is. vat_rate (a rate name) is only needed if you have more than one VAT rate. cost_price is ignored for products that have stock. quantity (or qty) adds opening stock at cost_price, only where the product has no stock yet. Missing sub-categories are added; unit must already exist; discount types are percentage or fixed. Images are added on the product page.',
   },
   'opening-stock': {
     label: 'Opening stock', required: ['item_code', 'quantity', 'unit_cost'],
@@ -45,12 +45,12 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
   },
   customers: {
     label: 'Customers', required: ['phone', 'first_name', 'district'],
-    optional: ['phone_2', 'last_name', 'street', 'city', 'email', 'vat_number', 'credit_limit', 'opening_balance', 'address_line2', 'postal_code', 'book_no'],
-    help: 'Matched by phone (not phone_2). New customers need first_name, last_name, phone and district. Existing ones keep the address on file, and blank cells keep what is stored. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = their advance; posted only if they have no transactions yet.',
+    optional: ['phone_2', 'last_name', 'street', 'city', 'email', 'vat_number', 'credit_limit', 'opening_balance', 'address_line2', 'postal_code', 'book_no', 'country', 'price_group'],
+    help: 'Matched by phone (not phone_2). New customers need first_name, last_name, phone and district. Existing ones keep the address on file, and blank cells keep what is stored. price_group must already exist. No welcome SMS/email is sent. opening_balance: positive = they owe you, negative = their advance; posted only if they have no transactions yet.',
   },
   suppliers: {
     label: 'Suppliers', required: ['name', 'address_line1', 'city'],
-    optional: ['contact_person', 'email', 'phone', 'district', 'opening_balance'],
+    optional: ['contact_person', 'email', 'phone', 'district', 'opening_balance', 'address_line2', 'postal_code', 'country'],
     help: 'Matched by name (existing suppliers keep their details). opening_balance: positive = you owe them, negative = prepaid; posted only if they have no transactions yet.',
   },
 }

@@ -761,35 +761,36 @@ export default function ProductForm() {
             </div>
           </div>
 
-          <div className="sticky bottom-0 z-10 mt-4 flex items-center gap-4 rounded-lg border border-border bg-card px-4 py-2.5 shadow-sm">
-            <p
-              className={cn('min-w-0 flex-1 text-xs', showBlockers ? 'text-destructive' : 'text-muted-foreground')}
-              role={showBlockers ? 'alert' : 'status'}
-            >
-              {formBlockers[0] ?? 'Ready to save.'}
-            </p>
-            <div className="flex shrink-0 items-center gap-3">
-              <Button type="button" variant="ghost" className="shrink-0 whitespace-nowrap" onClick={() => requestLeave(backPath)}>Cancel</Button>
-              {!isEdit && !isVariable && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="shrink-0 whitespace-nowrap"
-                  disabled={submitting}
-                  onClick={() => {
-                    submitIntentRef.current = 'save-and-stock'
-                    document.querySelector<HTMLFormElement>('#product-form')?.requestSubmit()
-                  }}
-                >
-                  {submitting && savingIntent === 'save-and-stock' ? 'Saving...' : 'Create & Add Stock'}
-                </Button>
-              )}
-              <Button type="submit" className="shrink-0 whitespace-nowrap" disabled={submitting} data-testid="product-submit" onClick={() => { submitIntentRef.current = 'save' }}>
-                {submitting && (isEdit || savingIntent === 'save') ? 'Saving...' : isEdit ? 'Update Product' : 'Create Product'}
-              </Button>
-            </div>
-          </div>
         </form>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-4 border-t border-border pt-3">
+        <p
+          className={cn('min-w-0 flex-1 text-xs', showBlockers ? 'text-destructive' : 'text-muted-foreground')}
+          role={showBlockers ? 'alert' : 'status'}
+        >
+          {formBlockers[0] ?? 'Ready to save.'}
+        </p>
+        <div className="flex shrink-0 items-center gap-3">
+          <Button type="button" variant="ghost" className="shrink-0 whitespace-nowrap" onClick={() => requestLeave(backPath)}>Cancel</Button>
+          {!isEdit && !isVariable && (
+            <Button
+              type="button"
+              variant="outline"
+              className="shrink-0 whitespace-nowrap"
+              disabled={submitting}
+              onClick={() => {
+                submitIntentRef.current = 'save-and-stock'
+                document.querySelector<HTMLFormElement>('#product-form')?.requestSubmit()
+              }}
+            >
+              {submitting && savingIntent === 'save-and-stock' ? 'Saving...' : 'Create & Add Stock'}
+            </Button>
+          )}
+          <Button type="submit" form="product-form" className="shrink-0 whitespace-nowrap" disabled={submitting} data-testid="product-submit" onClick={() => { submitIntentRef.current = 'save' }}>
+            {submitting && (isEdit || savingIntent === 'save') ? 'Saving...' : isEdit ? 'Update Product' : 'Create Product'}
+          </Button>
+        </div>
       </div>
 
       <AlertDialog open={leaveTo !== null} onOpenChange={open => { if (!open) setLeaveTo(null) }}>

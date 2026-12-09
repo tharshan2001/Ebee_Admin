@@ -41,6 +41,7 @@ const KIND: Record<string, string> = {
   SUPPLIER_INVOICE: 'Supplier bills',
   SUPPLIER_PAYMENT: 'Payments to suppliers',
   SUPPLIER_EXPENSE: 'Returns to suppliers',
+  SUPPLIER_RETURN: 'Returns to suppliers',
   SUPPLIER_ADJUSTMENT: 'Supplier balance adjustments',
   AGENT_COMMISSION: 'Commissions earned by agents',
   AGENT_PAYOUT: 'Commissions paid to agents',

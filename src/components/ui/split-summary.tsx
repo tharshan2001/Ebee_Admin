@@ -57,7 +57,27 @@ export function SplitSummary({
         {note != null && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
 
-      <div className="flex h-1 gap-[2px]" role="group" aria-label="Split of the whole">
+      <dl className="grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+        {stats.map(s => (
+          <div key={s.label} className={cn('relative min-w-0 rounded-lg transition-colors hover:bg-muted/60', s.pressed && 'bg-muted')}>
+            <button
+              type="button"
+              onClick={s.onClick}
+              aria-pressed={s.pressed}
+              aria-label={`${s.label}: ${s.value ?? 'unavailable'}`}
+              className="absolute inset-0 z-10 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            <dt className="relative flex items-center gap-1.5 px-2 pt-1.5 text-xs text-muted-foreground">
+              <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', FILL[s.tone])} aria-hidden="true" />
+              <span className="truncate">{s.label}</span>
+            </dt>
+            <dd className={cn('relative px-2 pb-1.5 text-3xl font-semibold leading-tight tabular-nums', TEXT[s.tone])}>
+              {s.value == null ? '—' : s.value.toLocaleString('en-US')}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-2 flex h-1 gap-[2px]" role="group" aria-label="Split of the whole">
         {barParts.length === 0 ? (
           <span className="flex-1 rounded-full bg-muted" />
         ) : (
@@ -78,27 +98,6 @@ export function SplitSummary({
           ))
         )}
       </div>
-
-      <dl className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
-        {stats.map(s => (
-          <div key={s.label} className={cn('relative min-w-0 rounded-lg transition-colors hover:bg-muted/60', s.pressed && 'bg-muted')}>
-            <button
-              type="button"
-              onClick={s.onClick}
-              aria-pressed={s.pressed}
-              aria-label={`${s.label}: ${s.value ?? 'unavailable'}`}
-              className="absolute inset-0 z-10 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <dt className="relative flex items-center gap-1.5 px-2 pt-1.5 text-xs text-muted-foreground">
-              <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', FILL[s.tone])} aria-hidden="true" />
-              <span className="truncate">{s.label}</span>
-            </dt>
-            <dd className={cn('relative px-2 pb-1.5 text-3xl font-semibold leading-tight tabular-nums', TEXT[s.tone])}>
-              {s.value == null ? '—' : s.value.toLocaleString('en-US')}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </div>
   )
 }

@@ -288,6 +288,12 @@ export default function PurchaseOrderDetail() {
   const ordered = order.items.reduce((s, i) => s + i.quantity, 0)
   const received = order.items.reduce((s, i) => s + (i.receivedQuantity ?? 0), 0)
   const outstanding = order.outstandingBalance ?? 0
+  const returnedUnits = order.items.reduce((s, i) => s + (i.returnedQuantity ?? 0), 0)
+  const returnedAmount = order.returnedAmount ?? 0
+  // The order as it stands after returns; paid and owed are measured against this.
+  const netTotal = order.totalAmount - returnedAmount
+  // Paid more than the net total: the supplier owes the difference back.
+  const refundDue = Math.max((order.paidAmount ?? 0) - netTotal, 0)
   const methodLabel = order.paymentMethod
     ? order.paymentMethod === 'BANK_TRANSFER' ? 'Bank transfer' : order.paymentMethod === 'CARD_PAYMENT' ? 'Card' : order.paymentMethod.charAt(0) + order.paymentMethod.slice(1).toLowerCase()
     : null
@@ -345,7 +351,8 @@ export default function PurchaseOrderDetail() {
         <div className="grid grid-cols-5 gap-3 bg-card border border-border rounded-xl p-4" data-testid="po-summary">
           <div className="flex flex-col border-r border-border pr-2">
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Total</span>
-            <span className="text-lg font-semibold text-foreground tabular-nums">{totalFormatted(order.totalAmount)}</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{totalFormatted(netTotal)}</span>
+            {returnedAmount > 0 && <span className="text-xs text-muted-foreground">{totalFormatted(returnedAmount)} returned</span>}
           </div>
           <div className="flex flex-col border-r border-border px-2">
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Paid</span>
@@ -353,13 +360,14 @@ export default function PurchaseOrderDetail() {
             {order.paymentStatus && <span className="text-xs text-muted-foreground">{PAYMENT_LABELS[order.paymentStatus]}</span>}
           </div>
           <div className="flex flex-col border-r border-border px-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">We owe</span>
-            <span className={cn('text-lg font-semibold tabular-nums', outstanding > 0 ? 'text-amber-700' : 'text-foreground')}>{totalFormatted(outstanding)}</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">{refundDue > 0 ? 'Refund due' : 'We owe'}</span>
+            <span className={cn('text-lg font-semibold tabular-nums', outstanding > 0 || refundDue > 0 ? 'text-amber-700' : 'text-foreground')}>{totalFormatted(refundDue > 0 ? refundDue : outstanding)}</span>
+            {refundDue > 0 && <span className="text-xs text-muted-foreground">Supplier owes you</span>}
           </div>
           <div className="flex flex-col border-r border-border px-2">
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Received</span>
-            <span className="text-lg font-semibold text-foreground tabular-nums">{received} of {ordered}</span>
-            <span className="text-xs text-muted-foreground">{order.receivedAt ? `Done ${day(order.receivedAt)}` : 'units'}</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{received - returnedUnits} of {ordered}</span>
+            <span className="text-xs text-muted-foreground">{returnedUnits > 0 ? `${returnedUnits} returned` : order.receivedAt ? `Done ${day(order.receivedAt)}` : 'units'}</span>
           </div>
           <div className="flex flex-col pl-2">
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Created</span>
@@ -405,9 +413,21 @@ export default function PurchaseOrderDetail() {
                 ))}
               </tbody>
               <tfoot>
+                {returnedAmount > 0 && (
+                  <>
+                    <tr className="border-t border-border">
+                      <td colSpan={6} className="px-3 py-2 text-right text-sm text-muted-foreground">Ordered</td>
+                      <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{totalFormatted(order.totalAmount)}</td>
+                    </tr>
+                    <tr>
+                      <td colSpan={6} className="px-3 py-2 text-right text-sm text-muted-foreground">Returned</td>
+                      <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">−{totalFormatted(returnedAmount)}</td>
+                    </tr>
+                  </>
+                )}
                 <tr className="border-t border-border">
-                  <td colSpan={5} className="px-3 py-2.5 text-right text-sm font-medium">Total</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{totalFormatted(order.totalAmount)}</td>
+                  <td colSpan={6} className="px-3 py-2.5 text-right text-sm font-medium">Total</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{totalFormatted(netTotal)}</td>
                 </tr>
               </tfoot>
             </table>

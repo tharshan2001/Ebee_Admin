@@ -102,7 +102,10 @@ export default function PurchaseOrders() {
                         : <span className="text-sm text-muted-foreground">-</span>}
                     </TableCell>
                     <TableCell className="text-right text-sm tabular-nums">{order.items?.length || 0}</TableCell>
-                    <TableCell className="text-right text-sm font-medium tabular-nums">{money(order.totalAmount)}</TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      <span className="font-medium">{money(order.totalAmount - (order.returnedAmount ?? 0))}</span>
+                      {(order.returnedAmount ?? 0) > 0 && <span className="block text-xs text-muted-foreground">{money(order.returnedAmount)} returned</span>}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

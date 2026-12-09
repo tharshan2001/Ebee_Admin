@@ -122,6 +122,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 const pageNames: Record<string, string> = {
   '/': 'Dashboard',
   '/agents': 'Agents',
+  '/agent-applications': 'Agent applications',
   '/customers': 'Customers',
   '/orders': 'Orders',
   '/products': 'Products',
@@ -178,6 +179,7 @@ const pageNames: Record<string, string> = {
 const pageSubtitles: Record<string, string> = {
   '/': 'Overview of your business',
   '/agents': 'Manage your sales agents',
+  '/agent-applications': 'People who applied to become agents',
   '/customers': 'View and manage customers',
   '/orders': 'Track customer orders and status',
   '/products': 'Manage your product catalog',

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ChangeEvent, type FormEvent } from 'react'
 import { pricingService, type Unit } from '@/services/pricingService'
 import { variationService, type VariationTemplate } from '@/services/variationService'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -6,25 +6,63 @@ import { toast } from '@/lib/toast'
 import { productService, type ProductResponse, type UpdateProductRequest, type ProductSpecification } from '../services/productService'
 import { categoryService, type Category } from '../services/categoryService'
 import { taxService, type TaxRate } from '../services/taxService'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
-import { Package, Image, ArrowLeft, Layers, Boxes, Banknote, Warehouse, Percent, ListChecks, ChevronDown, ChevronUp, AlertCircle, Tag } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Package, Image, ArrowLeft, Layers, Banknote, Warehouse, Percent, ListChecks, ChevronDown, ChevronUp, Tag, X } from 'lucide-react'
 import { UploadIcon, PlusIcon, XIcon } from '@animateicons/react/lucide'
+
+type PendingImage = { file: File; url: string }
+type VariationRow = { name: string; price: string; cost: string; code: string }
+
+const MAX_IMAGES = 10
+
+const sectionClass = 'bg-card border border-border rounded-lg'
+const sectionHeader = 'flex items-center justify-between gap-3 px-4 py-3 border-b border-border'
+const sectionTitle = 'flex items-center gap-2 text-sm font-semibold text-foreground'
+
+/** Error text for a discount type + value pair, or '' when it is fine (or not set). */
+function discountProblem(type: string, value: string, price: number): string {
+  if (!type) return ''
+  const n = parseFloat(value)
+  if (value === '' || !Number.isFinite(n) || n <= 0) return 'Enter a value above zero.'
+  if (type === 'PERCENTAGE' && n > 100) return "A percentage can't exceed 100%."
+  if (type === 'FIXED' && price > 0 && n > price) return "A fixed amount can't exceed the selling price."
+  return ''
+}
 
 export default function ProductForm() {
   const navigate = useNavigate()
   const { productId } = useParams()
   const isEdit = !!productId
+  const backPath = isEdit ? `/products/${productId}` : '/products'
 
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null)
   const [activeCategories, setActiveCategories] = useState<Category[]>([])
   const [loadingProduct, setLoadingProduct] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
   const submitIntentRef = useRef<'save' | 'save-and-stock'>('save')
+  const [savingIntent, setSavingIntent] = useState<'save' | 'save-and-stock'>('save')
+  const [showErrors, setShowErrors] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [leaveTo, setLeaveTo] = useState<string | null>(null)
+  const touch = () => setDirty(true)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -50,26 +88,43 @@ export default function ProductForm() {
   const [weight, setWeight] = useState('')
   const [notForSelling, setNotForSelling] = useState(false)
   // Variable products: a header plus variations, each variation its own product with its own stock.
-  type VariationRow = { name: string; price: string; cost: string; code: string }
   const [productType, setProductType] = useState<'SINGLE' | 'VARIABLE'>('SINGLE')
   const [variationRows, setVariationRows] = useState<VariationRow[]>([])
   const [existingVariations, setExistingVariations] = useState<ProductResponse[]>([])
   const [templates, setTemplates] = useState<VariationTemplate[]>([])
   const [templateId, setTemplateId] = useState('')
   const [showDiscounts, setShowDiscounts] = useState(false)
-  const [showSpecs, setShowSpecs] = useState(true)
+  const [showSpecs, setShowSpecs] = useState(false)
   const isVariable = productType === 'VARIABLE'
   const addTemplateRows = () => {
     const t = templates.find(x => x.id === templateId)
     if (!t) return
     const have = new Set([...variationRows.map(r => r.name.trim().toLowerCase()), ...existingVariations.map(v => (v.variationName || '').toLowerCase())])
     setVariationRows(rows => [...rows, ...t.values.filter(v => !have.has(v.toLowerCase())).map(v => ({ name: v, price: '', cost: '', code: '' }))])
+    touch()
   }
   const [taxRates, setTaxRates] = useState<TaxRate[]>([])
-  const [images, setImages] = useState<File[]>([])
+  // Previews are created once per picked file (not on every render) and revoked when dropped.
+  const [images, setImages] = useState<PendingImage[]>([])
+  const imagesRef = useRef<PendingImage[]>([])
   const [urlsToRemove, setUrlsToRemove] = useState<string[]>([])
   const [specifications, setSpecifications] = useState<ProductSpecification[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    imagesRef.current = images
+  }, [images])
+
+  useEffect(() => () => {
+    imagesRef.current.forEach(img => URL.revokeObjectURL(img.url))
+  }, [])
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   useEffect(() => {
     variationService.templates().then(setTemplates).catch(() => {})
@@ -107,6 +162,7 @@ export default function ProductForm() {
         maxDiscountValue: prod.maxDiscountValue != null ? prod.maxDiscountValue.toString() : '',
       })
       setSpecifications(prod.specifications || [])
+      if ((prod.specifications || []).length > 0) setShowSpecs(true)
       setTaxRateId(prod.taxRateId || '')
       setUnitId(prod.unitId || '')
       setProductType(prod.productType === 'VARIABLE' ? 'VARIABLE' : 'SINGLE')
@@ -127,10 +183,47 @@ export default function ProductForm() {
     return () => { cancelled = true }
   }, [productId, navigate])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const numericPrice = parseFloat(formData.price) || 0
+  const nameError = !formData.name.trim() ? 'Add a product name.' : ''
+  const categoryError = !formData.category.trim() ? 'Choose a category.' : ''
+  const itemCodeError = isEdit && !formData.itemCode.trim() ? 'Item code is required.' : ''
+  const variationsError = isVariable && !isEdit && variationRows.filter(r => r.name.trim()).length === 0 ? 'Add at least one variation.' : ''
+  const discountError = discountProblem(formData.discountType, formData.discountValue, numericPrice)
+  const capError = discountProblem(formData.maxDiscountType, formData.maxDiscountValue, numericPrice)
+  const formBlockers = [
+    nameError,
+    categoryError,
+    itemCodeError,
+    variationsError,
+    discountError && `Default discount: ${discountError}`,
+    capError && `Discount cap: ${capError}`,
+  ].filter(Boolean)
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (submitting) return
+    const intent = submitIntentRef.current
+    submitIntentRef.current = 'save'
+
+    if (formBlockers.length > 0) {
+      setShowErrors(true)
+      if (discountError || capError) setShowDiscounts(true)
+      const target = nameError
+        ? '#name'
+        : categoryError
+        ? '#category'
+        : itemCodeError
+        ? '#itemCode'
+        : variationsError
+        ? '#add-variation-row'
+        : ''
+      if (target) document.querySelector<HTMLElement>(target)?.focus()
+      return
+    }
+
+    setSavingIntent(intent)
     setSubmitting(true)
+    setFormError(null)
     try {
       const name = formData.name.trim()
       const itemCode = formData.itemCode.trim()
@@ -143,13 +236,9 @@ export default function ProductForm() {
       const discountValue = formData.discountValue ? parseFloat(formData.discountValue) : null
       const maxDiscountType = formData.maxDiscountType || null
       const maxDiscountValue = formData.maxDiscountValue ? parseFloat(formData.maxDiscountValue) : null
+      const imageFiles = images.map(img => img.file)
 
       const newRows = variationRows.filter(r => r.name.trim())
-      if (isVariable && !isEdit && newRows.length === 0) {
-        toast.error('Add at least one variation')
-        setSubmitting(false)
-        return
-      }
       const toVariationInputs = () => newRows.map(r => ({
         variationName: r.name.trim(),
         price: r.price ? parseFloat(r.price) : null,
@@ -172,7 +261,7 @@ export default function ProductForm() {
           weight: weight ? parseFloat(weight) : null,
           notForSelling,
         }
-        if (images.length > 0) updateData.images = images
+        if (imageFiles.length > 0) updateData.images = imageFiles
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
         if (specifications.length > 0) updateData.specifications = specifications
         await productService.updateProduct(productId, updateData)
@@ -197,47 +286,25 @@ export default function ProductForm() {
           notForSelling,
           productType,
           // Images picked while creating used to be dropped; send them with the product.
-          images: images.length > 0 ? images : undefined,
+          images: imageFiles.length > 0 ? imageFiles : undefined,
         })
         if (unitId) await pricingService.setBaseUnit(created.id, unitId)
         if (isVariable) await variationService.add(created.id, toVariationInputs())
         toast.success('Product created')
-        if (submitIntentRef.current === 'save-and-stock' && !isVariable) {
+        if (intent === 'save-and-stock' && !isVariable) {
           navigate(`/products/${created.id}?openStock=1`, { replace: true })
         } else {
           navigate(`/products/${created.id}`, { replace: true })
         }
-        submitIntentRef.current = 'save'
       }
     } catch (error) {
       console.error('[ProductForm] Failed to save product:', error)
-      toast.error((error as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't save product")
+      const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't save product"
+      setFormError(message)
+      toast.error(message)
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newFiles = Array.from(e.target.files || [])
-    const existingUrls = isEdit && selectedProduct
-      ? selectedProduct.imageUrls.filter(url => !urlsToRemove.includes(url))
-      : []
-    const existingCount = existingUrls.length
-    const remaining = 10 - existingCount - images.length
-    if (newFiles.length <= remaining) {
-      setImages([...images, ...newFiles])
-    } else {
-      toast.error(`Maximum 10 images allowed. You can add ${remaining} more.`)
-    }
-    e.target.value = ''
-  }
-
-  if (loadingProduct) {
-    return (
-      <div className="flex items-center justify-center h-48">
-        <p className="text-sm text-muted-foreground">Loading product...</p>
-      </div>
-    )
   }
 
   const existingUrls = isEdit && selectedProduct
@@ -245,15 +312,52 @@ export default function ProductForm() {
     : []
   const existingCount = existingUrls.length
   const totalImageCount = existingCount + images.length
-  const emptySlots = Math.max(10 - totalImageCount, 0)
 
-  const formBlockers: string[] = []
-  if (!formData.name.trim()) formBlockers.push('Name is required.')
-  if (!formData.category.trim()) formBlockers.push('Category is required.')
-  if (isEdit && !formData.itemCode.trim()) formBlockers.push('Item code is required.')
-  if (isVariable && !isEdit && variationRows.filter(r => r.name.trim()).length === 0) formBlockers.push('Add at least one variation.')
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.target.files || [])
+    e.target.value = ''
+    const remaining = Math.max(MAX_IMAGES - totalImageCount, 0)
+    if (picked.length > remaining) {
+      toast.error(`Maximum ${MAX_IMAGES} images allowed. Added the first ${remaining}.`)
+    }
+    const accepted = picked.slice(0, remaining).map(file => ({ file, url: URL.createObjectURL(file) }))
+    if (accepted.length > 0) setImages(prev => [...prev, ...accepted])
+  }
 
-  const numericPrice = parseFloat(formData.price) || 0
+  const removePendingImage = (index: number) => {
+    const target = images[index]
+    if (target) URL.revokeObjectURL(target.url)
+    setImages(prev => prev.filter((_, i) => i !== index))
+    touch()
+  }
+
+  const requestLeave = (path: string) => {
+    if (dirty) setLeaveTo(path)
+    else navigate(path)
+  }
+
+  if (loadingProduct) {
+    return (
+      <div className="flex h-full flex-col">
+        <div className="mb-4 flex shrink-0 items-center gap-3">
+          <Skeleton className="size-8 rounded-md" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-4">
+          <div className="space-y-4">
+            <Skeleton className="h-72 w-full rounded-lg" />
+            <Skeleton className="h-52 w-full rounded-lg" />
+            <Skeleton className="h-44 w-full rounded-lg" />
+          </div>
+          <div className="space-y-4">
+            <Skeleton className="h-56 w-full rounded-lg" />
+            <Skeleton className="h-20 w-full rounded-lg" />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const numericDiscount = parseFloat(formData.discountValue) || 0
   const rawDiscountAmount = formData.discountType === 'PERCENTAGE'
     ? numericPrice * (Math.min(100, Math.max(0, numericDiscount)) / 100)
@@ -270,76 +374,123 @@ export default function ProductForm() {
   const wac = selectedProduct?.inventory?.averageCost ?? 0
   const marginPct = isEdit && wac > 0 && discountedPrice > 0 ? ((discountedPrice - wac) / discountedPrice) * 100 : null
   const availableSubCategories = activeCategories.find(c => c.name === formData.category)?.subCategories ?? []
+  const showBlockers = showErrors && formBlockers.length > 0
+
+  const structureOptions: { value: 'SINGLE' | 'VARIABLE'; label: string; testId: string; desc: string; icon: typeof Package }[] = [
+    { value: 'SINGLE', label: 'Single item', testId: 'product-type', desc: 'One SKU with one price and stock count.', icon: Package },
+    { value: 'VARIABLE', label: 'Variable', testId: 'product-type-variable', desc: 'Options like size or pack, each tracked separately.', icon: Layers },
+  ]
 
   return (
     <div className="h-full flex flex-col overflow-x-hidden">
       <div className="flex items-center gap-3 mb-4 shrink-0">
-        <Button variant="ghost" size="icon" className="size-8" onClick={() => navigate(-1)}>
+        <Button variant="ghost" size="icon" className="size-8" aria-label={isEdit ? 'Back to product' : 'Back to products'} onClick={() => requestLeave(backPath)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl font-semibold text-foreground truncate">
-              {isEdit ? formData.name || 'Edit Product' : 'Create Product'}
-            </h1>
-            {notForSelling && (
-              <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                Not for selling
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {isEdit ? `Update product details and images${formData.itemCode ? ` · ${formData.itemCode}` : ''}` : 'Set up identity, pricing, stock rules, and media.'}
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-sm text-muted-foreground">
+            {isEdit ? `Editing ${formData.name || 'product'}${formData.itemCode ? ` · ${formData.itemCode}` : ''}` : 'Set up identity, pricing, stock rules, and media.'}
           </p>
+          {notForSelling && (
+            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+              Not for selling
+            </span>
+          )}
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-        <form id="product-form" onSubmit={handleSubmit} className="space-y-4 pb-4 min-w-0">
-          {formBlockers.length > 0 && (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>Required before saving: <span className="text-foreground">{formBlockers.join(' · ')}</span></span>
-            </div>
-          )}
-
-          <div className="space-y-4 min-w-0">
-              <section className="bg-card border border-border rounded-lg p-5">
-                <div className="flex items-center gap-2 mb-4">
-                  <Package className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Product identity</span>
+        <form id="product-form" onSubmit={handleSubmit} onChange={touch} noValidate className="min-w-0">
+          <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-4">
+            <div className="min-w-0 space-y-4">
+              {formError && (
+                <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
+                  {formError}
                 </div>
-                <div className="space-y-4">
+              )}
+
+              <section className={sectionClass}>
+                <div className={sectionHeader}>
+                  <h2 className={sectionTitle}><Package className="h-3.5 w-3.5 text-muted-foreground" />Basic details</h2>
+                  <span className="text-xs text-muted-foreground">* required</span>
+                </div>
+                <div className="space-y-4 p-4">
                   <div>
                     <Label className="text-sm text-foreground mb-2 block">Product structure</Label>
-                    <div className={`grid grid-cols-1 gap-3 ${isEdit ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
-                      <button type="button" disabled={isEdit} data-testid="product-type" data-value="SINGLE" onClick={() => setProductType('SINGLE')} className={`text-left rounded-lg border p-3 transition-colors ${productType === 'SINGLE' ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'border-border bg-background hover:bg-muted/30'} ${isEdit ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}>
-                        <div className="flex items-center gap-2 text-sm font-medium text-foreground"><Package className="h-4 w-4 text-muted-foreground" />Single item</div>
-                        <p className="mt-1 text-xs text-muted-foreground">One SKU with one price and stock count.</p>
-                      </button>
-                      <button type="button" disabled={isEdit} data-testid="product-type-variable" data-value="VARIABLE" onClick={() => setProductType('VARIABLE')} className={`text-left rounded-lg border p-3 transition-colors ${productType === 'VARIABLE' ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'border-border bg-background hover:bg-muted/30'} ${isEdit ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}>
-                        <div className="flex items-center gap-2 text-sm font-medium text-foreground"><Layers className="h-4 w-4 text-muted-foreground" />Variable</div>
-                        <p className="mt-1 text-xs text-muted-foreground">Options like size or pack, each tracked separately.</p>
-                      </button>
-                      {!isEdit && (
-                        <button type="button" onClick={() => navigate('/combos/new')} className="text-left rounded-lg border border-border bg-background p-3 hover:bg-muted/30 transition-colors cursor-pointer">
-                          <div className="flex items-center gap-2 text-sm font-medium text-foreground"><Boxes className="h-4 w-4 text-muted-foreground" />Combo bundle</div>
-                          <p className="mt-1 text-xs text-muted-foreground">Bundle existing products in the combo editor.</p>
-                        </button>
-                      )}
+                    <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5" role="group" aria-label="Product structure">
+                      {structureOptions.map(option => {
+                        const Icon = option.icon
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            disabled={isEdit}
+                            aria-pressed={productType === option.value}
+                            data-testid={option.testId}
+                            data-value={option.value}
+                            onClick={() => { setProductType(option.value); touch() }}
+                            className={cn(
+                              'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed',
+                              productType === option.value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                              isEdit && productType !== option.value && 'opacity-50'
+                            )}
+                          >
+                            <Icon className="h-3.5 w-3.5" />{option.label}
+                          </button>
+                        )
+                      })}
                     </div>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      {isEdit ? "The structure can't be changed after the product is created. " : ''}
+                      {structureOptions.find(o => o.value === productType)?.desc}
+                      {!isEdit && (
+                        <>
+                          {' '}Bundling products?{' '}
+                          <button type="button" className="font-medium text-primary hover:underline" onClick={() => requestLeave('/combos/new')}>Create a combo instead</button>.
+                        </>
+                      )}
+                    </p>
                     {isEdit && selectedProduct?.parentProductId && <p className="text-xs text-muted-foreground mt-2">This is a variation ({selectedProduct.variationName}). Its name is the header's name plus the variation.</p>}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="sm:col-span-2">
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2">
                       <Label htmlFor="name" className="text-sm text-foreground mb-1.5 block">Name *</Label>
-                      <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required placeholder="Product name" className="h-9 text-sm" data-testid="product-name" />
+                      <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Product name" className="h-9 text-sm" data-testid="product-name" aria-invalid={showErrors && !!nameError} aria-describedby={showErrors && nameError ? 'name-error' : undefined} />
+                      {showErrors && nameError && <p id="name-error" className="mt-1 text-xs text-destructive" role="alert">{nameError}</p>}
                     </div>
                     <div>
-                      <Label htmlFor="itemCode" className="text-sm text-foreground mb-1.5 block">Item Code{isEdit ? ' *' : ''}</Label>
-                      <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} required={isEdit} placeholder={isEdit ? 'e.g., ITEM-001' : 'Leave blank to auto-generate'} className="h-9 text-sm" data-testid="product-item-code" />
+                      <Label htmlFor="itemCode" className="text-sm text-foreground mb-1.5 block">Item code{isEdit ? ' *' : ''}</Label>
+                      <Input id="itemCode" value={formData.itemCode} onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })} placeholder={isEdit ? 'e.g., ITEM-001' : 'Leave blank to generate'} className="h-9 text-sm" data-testid="product-item-code" aria-invalid={showErrors && !!itemCodeError} aria-describedby={showErrors && itemCodeError ? 'itemCode-error' : undefined} />
+                      {showErrors && itemCodeError && <p id="itemCode-error" className="mt-1 text-xs text-destructive" role="alert">{itemCodeError}</p>}
                     </div>
                   </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <Label htmlFor="category" className="text-sm text-foreground mb-1.5 block">Category *</Label>
+                      <Select value={formData.category} onValueChange={(v) => { setFormData({ ...formData, category: v ?? '' }); setSubCategory(''); touch() }}>
+                        <SelectTrigger id="category" className="h-9 w-full text-sm" data-testid="product-category" aria-invalid={showErrors && !!categoryError} aria-describedby={showErrors && categoryError ? 'category-error' : undefined}><SelectValue placeholder="Select category" /></SelectTrigger>
+                        <SelectContent>{activeCategories.map(cat => <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                      {showErrors && categoryError && <p id="category-error" className="mt-1 text-xs text-destructive" role="alert">{categoryError}</p>}
+                    </div>
+                    <div>
+                      <Label htmlFor="subCategory" className="text-sm text-foreground mb-1.5 block">Sub-category</Label>
+                      <Select value={subCategory || '_none'} onValueChange={(v) => { setSubCategory(!v || v === '_none' ? '' : v); touch() }}>
+                        <SelectTrigger id="subCategory" className="h-9 w-full text-sm" data-testid="product-sub-category">{subCategory || 'None'}</SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="_none">None</SelectItem>
+                          {availableSubCategories.map(sc => <SelectItem key={sc} value={sc}>{sc}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="brand" className="text-sm text-foreground mb-1.5 block">Brand</Label>
+                      <Input id="brand" value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} placeholder="Optional" className="h-9 text-sm" />
+                    </div>
+                  </div>
+
                   <div>
                     <Label htmlFor="description" className="text-sm text-foreground mb-1.5 block">Description</Label>
                     <Textarea id="description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} placeholder="Product description..." className="text-sm" />
@@ -348,233 +499,177 @@ export default function ProductForm() {
               </section>
 
               {isVariable && (
-                <section className="bg-card border border-border rounded-lg p-5" data-testid="variations-section">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Layers className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Variations</span>
+                <section className={sectionClass} data-testid="variations-section">
+                  <div className={sectionHeader}>
+                    <h2 className={sectionTitle}><Layers className="h-3.5 w-3.5 text-muted-foreground" />Variations</h2>
                   </div>
-                  <p className="text-xs text-muted-foreground mb-4">Each variation is its own product with its own stock, named like "{formData.name || 'Product'} - Large". Leave price/cost blank to inherit.</p>
-                  <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <select aria-label="Fill from template" className="h-8 rounded-md border border-border bg-background px-2 text-sm min-w-0 flex-1 sm:flex-none" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-                      <option value="">Fill from template…</option>
-                      {templates.map(t => <option key={t.id} value={t.id}>{t.name}: {t.values.join(', ')}</option>)}
-                    </select>
-                    <Button type="button" size="sm" variant="outline" className="h-8" disabled={!templateId} onClick={addTemplateRows}>Add rows</Button>
-                    <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => setVariationRows(r => [...r, { name: '', price: '', cost: '', code: '' }])}>Add blank row</Button>
-                  </div>
-                  {(existingVariations.length > 0 || variationRows.length > 0) ? (
-                    <div className="overflow-x-auto border border-border rounded-lg">
-                      <table className="w-full min-w-[560px] text-sm">
-                        <thead className="bg-muted/40">
-                          <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                            <th className="py-2 px-3 font-medium">Variation</th><th className="py-2 px-3 font-medium">Item code</th><th className="py-2 px-3 font-medium">Price (LKR)</th><th className="py-2 px-3 font-medium">Cost (LKR)</th><th className="w-16 px-3" />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {existingVariations.map(v => (
-                            <tr key={v.id} className="border-b border-border last:border-b-0 bg-muted/20">
-                              <td className="py-2 px-3">{v.variationName} <span className="ml-1 text-xs text-muted-foreground">Saved</span></td>
-                              <td className="py-2 px-3 text-muted-foreground">{v.itemCode}</td>
-                              <td className="py-2 px-3 tabular-nums">{v.price.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
-                              <td className="py-2 px-3 tabular-nums">{(v.costPrice ?? 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
-                              <td className="py-2 px-3 text-right"><a className="text-xs text-primary hover:underline" href={`/products/${v.id}`}>Open</a></td>
-                            </tr>
-                          ))}
-                          {variationRows.map((r, i) => (
-                            <tr key={i} className="border-b border-border last:border-b-0">
-                              <td className="p-2"><Input aria-label="Variation name" className="h-8 min-w-0" value={r.name} maxLength={100} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></td>
-                              <td className="p-2"><Input aria-label="Item code" className="h-8 min-w-0" placeholder="auto" value={r.code} maxLength={50} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} /></td>
-                              <td className="p-2"><Input aria-label="Price" type="number" min="0" step="any" className="h-8 min-w-0" placeholder={formData.price || 'same'} value={r.price} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></td>
-                              <td className="p-2"><Input aria-label="Cost" type="number" min="0" step="any" className="h-8 min-w-0" placeholder="same" value={r.cost} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></td>
-                              <td className="p-2 text-right"><Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setVariationRows(rows => rows.filter((_, j) => j !== i))}>Remove</Button></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                  <div className="p-4">
+                    <p className="text-xs text-muted-foreground mb-4">Each variation is its own product with its own stock, named like "{formData.name || 'Product'} - Large". Leave price/cost blank to inherit.</p>
+                    <div className="flex flex-wrap items-center gap-2 mb-3">
+                      <Select value={templateId || '_none'} onValueChange={(v) => setTemplateId(!v || v === '_none' ? '' : v)}>
+                        <SelectTrigger aria-label="Fill from template" className="h-8 w-64 text-sm">
+                          {templateId ? (() => { const t = templates.find(x => x.id === templateId); return t ? `${t.name}: ${t.values.join(', ')}` : 'Fill from template…' })() : 'Fill from template…'}
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="_none">No template</SelectItem>
+                          {templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name}: {t.values.join(', ')}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button type="button" size="sm" variant="outline" className="h-8" disabled={!templateId} onClick={addTemplateRows}>Add rows</Button>
+                      <Button id="add-variation-row" type="button" size="sm" variant="outline" className="h-8" onClick={() => { setVariationRows(r => [...r, { name: '', price: '', cost: '', code: '' }]); touch() }}>Add blank row</Button>
                     </div>
-                  ) : (
-                    <div className="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted-foreground">No variations added yet. Add a row or apply a template.</div>
-                  )}
-                </section>
-              )}
-
-              <section className="bg-card border border-border rounded-lg p-5">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="flex items-center gap-2">
-                    <Banknote className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pricing & tax</span>
-                  </div>
-                  {isEdit && wac > 0 && <p className="text-xs text-muted-foreground">Avg cost (WAC): <span className="text-foreground tabular-nums">LKR {wac.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></p>}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="price" className="text-sm text-foreground mb-1.5 block">Selling Price (LKR)</Label>
-                    <Input id="price" type="number" min="0" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} placeholder="0.00" className="h-9 text-sm" />
-                    {(cappedDiscountAmount > 0 || marginPct !== null) && numericPrice > 0 && (
-                      <div className="mt-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground space-y-0.5">
-                        {cappedDiscountAmount > 0 && <p>Net after discount: <span className="text-foreground tabular-nums">LKR {discountedPrice.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> <span className="tabular-nums">(-LKR {cappedDiscountAmount.toFixed(2)})</span></p>}
-                        {marginPct !== null && <p className={marginPct < 0 ? 'text-destructive' : 'text-foreground'}>Margin: {marginPct.toFixed(1)}%</p>}
+                    {(existingVariations.length > 0 || variationRows.length > 0) ? (
+                      <div className="overflow-x-auto border border-border rounded-lg">
+                        <table className="w-full min-w-[560px] text-sm">
+                          <thead className="bg-muted/40">
+                            <tr className="text-left text-xs text-muted-foreground border-b border-border">
+                              <th className="py-2 px-3 font-medium">Variation</th><th className="py-2 px-3 font-medium">Item code</th><th className="py-2 px-3 font-medium">Price (LKR)</th><th className="py-2 px-3 font-medium">Cost (LKR)</th><th className="w-16 px-3" />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {existingVariations.map(v => (
+                              <tr key={v.id} className="border-b border-border last:border-b-0 bg-muted/20">
+                                <td className="py-2 px-3">{v.variationName} <span className="ml-1 text-xs text-muted-foreground">Saved</span></td>
+                                <td className="py-2 px-3 text-muted-foreground">{v.itemCode}</td>
+                                <td className="py-2 px-3 tabular-nums">{v.price.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
+                                <td className="py-2 px-3 tabular-nums">{(v.costPrice ?? 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
+                                <td className="py-2 px-3 text-right"><button type="button" className="text-xs text-primary hover:underline" onClick={() => requestLeave(`/products/${v.id}`)}>Open</button></td>
+                              </tr>
+                            ))}
+                            {variationRows.map((r, i) => (
+                              <tr key={i} className="border-b border-border last:border-b-0">
+                                <td className="p-2"><Input aria-label="Variation name" className="h-8 min-w-0" value={r.name} maxLength={100} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></td>
+                                <td className="p-2"><Input aria-label="Item code" className="h-8 min-w-0" placeholder="auto" value={r.code} maxLength={50} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} /></td>
+                                <td className="p-2"><Input aria-label="Price" type="number" min="0" step="any" className="h-8 min-w-0" placeholder={formData.price || 'same'} value={r.price} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></td>
+                                <td className="p-2"><Input aria-label="Cost" type="number" min="0" step="any" className="h-8 min-w-0" placeholder="same" value={r.cost} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></td>
+                                <td className="p-2 text-right"><Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setVariationRows(rows => rows.filter((_, j) => j !== i)); touch() }}>Remove</Button></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className={cn('rounded-lg border border-dashed py-6 text-center text-xs', showErrors && variationsError ? 'border-destructive text-destructive' : 'border-border text-muted-foreground')} role={showErrors && variationsError ? 'alert' : undefined}>
+                        {showErrors && variationsError ? variationsError : 'No variations added yet. Add a row or apply a template.'}
                       </div>
                     )}
                   </div>
-                  <div>
-                    <Label htmlFor="taxRate" className="text-sm text-foreground mb-1.5 block">VAT rate</Label>
-                    <Select value={taxRateId || 'none'} onValueChange={(v) => setTaxRateId(!v || v === 'none' ? '' : v)}>
-                      <SelectTrigger id="taxRate" className="h-9 text-sm" data-testid="tax-rate-select">
-                        {taxRateId ? (() => { const r = taxRates.find(t => t.id === taxRateId); return r ? `${r.name} (${r.rate}%)` : 'VAT rate' })() : <span>No VAT</span>}
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none" disabled={isEdit && !!selectedProduct?.taxRateId}>No VAT</SelectItem>
-                        {taxRates.map(r => <SelectItem key={r.id} value={r.id}>{r.name} ({r.rate}%)</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground mt-1">{isEdit && selectedProduct?.taxRateId ? 'Can be changed to another rate, not removed.' : 'Charged only when the business is VAT registered.'}</p>
+                </section>
+              )}
+
+              <section className={sectionClass}>
+                <div className={sectionHeader}>
+                  <h2 className={sectionTitle}><Banknote className="h-3.5 w-3.5 text-muted-foreground" />Pricing &amp; tax</h2>
+                  {isEdit && wac > 0 && <p className="text-xs text-muted-foreground">Average stock cost: <span className="text-foreground tabular-nums">LKR {wac.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></p>}
+                </div>
+                <div className="p-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="price" className="text-sm text-foreground mb-1.5 block">Selling price (LKR)</Label>
+                      <Input id="price" type="number" min="0" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} placeholder="0.00" className="h-9 text-sm tabular-nums" data-testid="product-price" />
+                      {(cappedDiscountAmount > 0 || marginPct !== null) && numericPrice > 0 && (
+                        <div className="mt-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground space-y-0.5">
+                          {cappedDiscountAmount > 0 && <p>Net after discount: <span className="text-foreground tabular-nums">LKR {discountedPrice.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> <span className="tabular-nums">(-LKR {cappedDiscountAmount.toFixed(2)})</span></p>}
+                          {marginPct !== null && <p className={marginPct < 0 ? 'text-destructive' : 'text-foreground'}>Margin on net price: {marginPct.toFixed(1)}%</p>}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor="taxRate" className="text-sm text-foreground mb-1.5 block">VAT rate</Label>
+                      <Select value={taxRateId || 'none'} onValueChange={(v) => { setTaxRateId(!v || v === 'none' ? '' : v); touch() }}>
+                        <SelectTrigger id="taxRate" className="h-9 w-full text-sm" data-testid="tax-rate-select">
+                          {taxRateId ? (() => { const r = taxRates.find(t => t.id === taxRateId); return r ? `${r.name} (${r.rate}%)` : 'VAT rate' })() : <span>No VAT</span>}
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none" disabled={isEdit && !!selectedProduct?.taxRateId}>No VAT</SelectItem>
+                          {taxRates.map(r => <SelectItem key={r.id} value={r.id}>{r.name} ({r.rate}%)</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground mt-1">{isEdit && selectedProduct?.taxRateId ? 'Can be changed to another rate, not removed.' : 'Charged only when the business is VAT registered.'}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="border-t border-border mt-4 pt-4">
-                  <button type="button" onClick={() => setShowDiscounts(v => !v)} className="flex w-full items-center justify-between gap-3 text-left">
-                    <div className="flex items-center gap-2">
-                      <Percent className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Discount rules</span>
-                      {(formData.discountType || formData.maxDiscountType) && <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">Configured</span>}
-                    </div>
-                    {showDiscounts ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                  </button>
-                  {showDiscounts && (
-                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <div><p className="text-sm font-medium text-foreground">Catalog discount</p><p className="text-xs text-muted-foreground">Default discount shown for this product.</p></div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Select value={formData.discountType || '_none'} onValueChange={(v) => setFormData({ ...formData, discountType: v === '_none' ? '' : (v ?? ''), discountValue: v === '_none' ? '' : formData.discountValue })}>
-                            <SelectTrigger className="h-9 text-sm" data-testid="product-discount-type"><SelectValue placeholder="No discount" /></SelectTrigger>
-                            <SelectContent><SelectItem value="_none">No discount</SelectItem><SelectItem value="PERCENTAGE">Percentage</SelectItem><SelectItem value="FIXED">Fixed amount</SelectItem></SelectContent>
-                          </Select>
-                          <Input id="discountValue" type="number" step={formData.discountType === 'PERCENTAGE' ? '1' : '0.01'} min="0" max={formData.discountType === 'PERCENTAGE' ? '100' : undefined} value={formData.discountValue} onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })} disabled={!formData.discountType} placeholder={formData.discountType ? 'e.g. 20' : 'Select type first'} className="h-9 text-sm" data-testid="product-discount-value" />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div><p className="text-sm font-medium text-foreground">Per-order discount cap</p><p className="text-xs text-muted-foreground">Maximum discount allowed when taking an order.</p></div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Select value={formData.maxDiscountType || '_none'} onValueChange={(v) => setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : (v ?? ''), maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue })}>
-                            <SelectTrigger className="h-9 text-sm" data-testid="product-max-discount-type"><SelectValue placeholder="No cap" /></SelectTrigger>
-                            <SelectContent><SelectItem value="_none">No cap</SelectItem><SelectItem value="PERCENTAGE">Percentage</SelectItem><SelectItem value="FIXED">Fixed amount</SelectItem></SelectContent>
-                          </Select>
-                          <Input id="maxDiscountValue" type="number" step={formData.maxDiscountType === 'PERCENTAGE' ? '1' : '0.01'} min="0" max={formData.maxDiscountType === 'PERCENTAGE' ? '100' : undefined} value={formData.maxDiscountValue} onChange={(e) => setFormData({ ...formData, maxDiscountValue: e.target.value })} disabled={!formData.maxDiscountType} placeholder={formData.maxDiscountType ? 'e.g. 20' : 'Select type first'} className="h-9 text-sm" data-testid="product-max-discount-value" />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </section>
 
-              <section className="bg-card border border-border rounded-lg p-5">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="flex items-center gap-2"><Image className="h-4 w-4 text-muted-foreground" /><span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Images</span></div>
-                  <span className="text-xs text-muted-foreground tabular-nums">{totalImageCount} / 10</span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                  {Array.from({ length: totalImageCount + emptySlots }).map((_, i) => {
-                    const isExisting = i < existingCount
-                    const isNew = !isExisting && i < totalImageCount
-                    if (isExisting) {
-                      return (<div key={`existing-${i}`} className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted group"><ImageWithFallback src={existingUrls[i]} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" /><button type="button" onClick={() => setUrlsToRemove([...urlsToRemove, existingUrls[i]])} className="absolute top-1 right-1 h-5 w-5 bg-background/90 text-foreground border border-border rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Remove image">&times;</button><span className="absolute bottom-1 left-1 bg-background/90 text-xs text-foreground px-1.5 py-0.5 rounded border border-border">Saved</span></div>)
-                    }
-                    if (isNew) {
-                      const fileIdx = i - existingCount
-                      const file = images[fileIdx]
-                      return (<div key={`new-${i}`} className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted group"><ImageWithFallback src={URL.createObjectURL(file)} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" /><button type="button" onClick={() => setImages(images.filter((_, fi) => fi !== fileIdx))} className="absolute top-1 right-1 h-5 w-5 bg-background/90 text-foreground border border-border rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">&times;</button></div>)
-                    }
-                    return (<button type="button" key={`empty-${i}`} onClick={() => fileInputRef.current?.click()} className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 hover:bg-muted/30 transition-colors"><UploadIcon className="h-4 w-4 text-muted-foreground/40" /><span className="text-xs text-muted-foreground/40">Add</span></button>)
-                  })}
-                </div>
-                <input ref={fileInputRef} type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" />
-              </section>
-
-              <section className="bg-card border border-border rounded-lg p-5">
-                <button type="button" onClick={() => setShowSpecs(v => !v)} className="flex w-full items-center justify-between gap-3 text-left">
-                  <div className="flex items-center gap-2"><ListChecks className="h-4 w-4 text-muted-foreground" /><span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Specifications</span><span className="text-xs text-muted-foreground/70">({specifications.length})</span></div>
-                  {showSpecs ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                </button>
-                {showSpecs && (
-                  <div className="mt-4 pt-4 border-t border-border">
-                    <div className="space-y-2">
-                      {specifications.map((spec, index) => (
-                        <div key={index} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <Input value={spec.key} onChange={(e) => { const updated = [...specifications]; updated[index] = { ...updated[index], key: e.target.value }; setSpecifications(updated) }} placeholder="Attribute" className="h-8 text-sm flex-1 min-w-0" />
-                            <Input value={spec.value} onChange={(e) => { const updated = [...specifications]; updated[index] = { ...updated[index], value: e.target.value }; setSpecifications(updated) }} placeholder="Value" className="h-8 text-sm flex-1 min-w-0" />
+                  <div className="border-t border-border mt-4 pt-4">
+                    <button type="button" aria-expanded={showDiscounts} onClick={() => setShowDiscounts(v => !v)} className="flex w-full items-center justify-between gap-3 text-left">
+                      <div className="flex items-center gap-2">
+                        <Percent className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="text-sm font-medium text-foreground">Discount rules</span>
+                        {(formData.discountType || formData.maxDiscountType) && <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">Configured</span>}
+                        {(discountError || capError) && showErrors && <span className="rounded-md border border-destructive/30 bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">Needs attention</span>}
+                      </div>
+                      {showDiscounts ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                    </button>
+                    {showDiscounts && (
+                      <div className="mt-4 grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <div><p className="text-sm font-medium text-foreground">Default discount</p><p className="text-xs text-muted-foreground">Discount applied to this product by default.</p></div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Select value={formData.discountType || '_none'} onValueChange={(v) => { setFormData({ ...formData, discountType: v === '_none' ? '' : (v ?? ''), discountValue: v === '_none' ? '' : formData.discountValue }); touch() }}>
+                              <SelectTrigger aria-label="Default discount type" className="h-9 w-full text-sm" data-testid="product-discount-type"><SelectValue placeholder="No discount" /></SelectTrigger>
+                              <SelectContent><SelectItem value="_none">No discount</SelectItem><SelectItem value="PERCENTAGE">Percentage</SelectItem><SelectItem value="FIXED">Fixed amount</SelectItem></SelectContent>
+                            </Select>
+                            <Input id="discountValue" aria-label="Default discount value" type="number" step="any" min="0" max={formData.discountType === 'PERCENTAGE' ? '100' : undefined} value={formData.discountValue} onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })} disabled={!formData.discountType} placeholder={formData.discountType ? 'e.g. 7.5' : 'Select type first'} className="h-9 text-sm tabular-nums" data-testid="product-discount-value" aria-invalid={showErrors && !!discountError} />
                           </div>
-                          <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0 self-end sm:self-auto text-muted-foreground hover:text-destructive" onClick={() => setSpecifications(specifications.filter((_, i) => i !== index))}><XIcon className="h-3.5 w-3.5" /></Button>
+                          {discountError && (showErrors || formData.discountValue !== '') && <p className="text-xs text-destructive" role="alert">{discountError}</p>}
                         </div>
-                      ))}
-                    </div>
-                    <Button type="button" variant="outline" size="sm" className="mt-3 gap-1" onClick={() => setSpecifications([...specifications, { key: '', value: '', sortOrder: specifications.length }])}><PlusIcon className="h-3.5 w-3.5" />Add specification</Button>
-                  </div>
-                )}
-              </section>
-
-              <section className="bg-card border border-border rounded-lg p-5">
-                <div className="flex items-center gap-2 mb-4"><Tag className="h-4 w-4 text-muted-foreground" /><span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Organization</span></div>
-                <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="category" className="text-sm text-foreground mb-1.5 block">Category *</Label>
-                    <Select value={formData.category} onValueChange={(v) => { setFormData({ ...formData, category: v ?? '' }); setSubCategory('') }}>
-                      <SelectTrigger className="h-9 text-sm" data-testid="product-category"><SelectValue placeholder="Select category" /></SelectTrigger>
-                      <SelectContent>{activeCategories.map(cat => <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="subCategory" className="text-sm text-foreground mb-1.5 block">Sub-category</Label>
-                    <select id="subCategory" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm" value={subCategory} onChange={(e) => setSubCategory(e.target.value)} data-testid="product-sub-category">
-                      <option value="">None</option>
-                      {availableSubCategories.map(sc => <option key={sc} value={sc}>{sc}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <Label htmlFor="brand" className="text-sm text-foreground mb-1.5 block">Brand</Label>
-                    <Input id="brand" value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} placeholder="e.g., Samsung, Apple" className="h-9 text-sm" />
-                  </div>
-                  <div>
-                    <Label htmlFor="tags" className="text-sm text-foreground mb-1.5 block">Search tags</Label>
-                    <Input id="tags" value={formData.tags} onChange={(e) => setFormData({ ...formData, tags: e.target.value })} placeholder="Comma-separated keywords" className="h-9 text-sm" />
+                        <div className="space-y-2">
+                          <div><p className="text-sm font-medium text-foreground">Per-order discount cap</p><p className="text-xs text-muted-foreground">Maximum discount allowed when taking an order.</p></div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Select value={formData.maxDiscountType || '_none'} onValueChange={(v) => { setFormData({ ...formData, maxDiscountType: v === '_none' ? '' : (v ?? ''), maxDiscountValue: v === '_none' ? '' : formData.maxDiscountValue }); touch() }}>
+                              <SelectTrigger aria-label="Discount cap type" className="h-9 w-full text-sm" data-testid="product-max-discount-type"><SelectValue placeholder="No cap" /></SelectTrigger>
+                              <SelectContent><SelectItem value="_none">No cap</SelectItem><SelectItem value="PERCENTAGE">Percentage</SelectItem><SelectItem value="FIXED">Fixed amount</SelectItem></SelectContent>
+                            </Select>
+                            <Input id="maxDiscountValue" aria-label="Discount cap value" type="number" step="any" min="0" max={formData.maxDiscountType === 'PERCENTAGE' ? '100' : undefined} value={formData.maxDiscountValue} onChange={(e) => setFormData({ ...formData, maxDiscountValue: e.target.value })} disabled={!formData.maxDiscountType} placeholder={formData.maxDiscountType ? 'e.g. 20' : 'Select type first'} className="h-9 text-sm tabular-nums" data-testid="product-max-discount-value" aria-invalid={showErrors && !!capError} />
+                          </div>
+                          {capError && (showErrors || formData.maxDiscountValue !== '') && <p className="text-xs text-destructive" role="alert">{capError}</p>}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </section>
 
-              <section className="bg-card border border-border rounded-lg p-5">
-                <div className="flex items-center gap-2 mb-4"><Warehouse className="h-4 w-4 text-muted-foreground" /><span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Inventory & handling</span></div>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
+              <section className={sectionClass}>
+                <div className={sectionHeader}>
+                  <h2 className={sectionTitle}><Warehouse className="h-3.5 w-3.5 text-muted-foreground" />Inventory &amp; handling</h2>
+                </div>
+                <div className="space-y-4 p-4">
+                  <div className="grid grid-cols-3 gap-3">
                     <div>
                       <Label htmlFor="unitId" className="text-sm text-foreground mb-1.5 block">Base unit</Label>
-                      <select id="unitId" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm" value={unitId} onChange={(e) => setUnitId(e.target.value)} data-testid="product-unit">
-                        <option value="">Piece</option>
-                        {units.filter(u => !u.pack || u.id === unitId).map(u => <option key={u.id} value={u.id}>{u.name} ({u.shortName})</option>)}
-                      </select>
+                      <Select value={unitId || '_piece'} onValueChange={(v) => { setUnitId(!v || v === '_piece' ? '' : v); touch() }}>
+                        <SelectTrigger id="unitId" className="h-9 w-full text-sm" data-testid="product-unit">
+                          {unitId ? (() => { const u = units.find(x => x.id === unitId); return u ? `${u.name} (${u.shortName})` : 'Unit' })() : 'Piece'}
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="_piece">Piece</SelectItem>
+                          {units.filter(u => !u.pack || u.id === unitId).map(u => <SelectItem key={u.id} value={u.id}>{u.name} ({u.shortName})</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
                       <Label htmlFor="alertQuantity" className="text-sm text-foreground mb-1.5 block">Low-stock alert</Label>
-                      <Input id="alertQuantity" type="number" min="0" step="any" className="h-9 text-sm" placeholder="e.g. 10" value={alertQuantity} onChange={(e) => setAlertQuantity(e.target.value)} />
+                      <Input id="alertQuantity" type="number" min="0" step="any" className="h-9 text-sm tabular-nums" placeholder="e.g. 10" value={alertQuantity} onChange={(e) => setAlertQuantity(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor="weight" className="text-sm text-foreground mb-1.5 block">Weight per unit (kg)</Label>
+                      <Input id="weight" type="number" min="0" step="any" className="h-9 text-sm tabular-nums" placeholder="e.g. 0.25" value={weight} onChange={(e) => setWeight(e.target.value)} />
                     </div>
                   </div>
-                  <div>
-                    <Label htmlFor="weight" className="text-sm text-foreground mb-1.5 block">Weight per unit (kg)</Label>
-                    <Input id="weight" type="number" min="0" step="any" className="h-9 text-sm" placeholder="e.g. 0.25" value={weight} onChange={(e) => setWeight(e.target.value)} />
-                  </div>
                   <div className="border-t border-border pt-4 space-y-4">
-                    <label className="flex items-start justify-between gap-3 cursor-pointer">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={notForSelling} onChange={(e) => setNotForSelling(e.target.checked)} data-testid="not-for-selling" />
                       <div><span className="text-sm font-medium text-foreground block">Not for selling</span><span className="text-xs text-muted-foreground">Hide from order pickers. Can still be bought and counted.</span></div>
-                      <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={notForSelling} onChange={(e) => setNotForSelling(e.target.checked)} data-testid="not-for-selling" />
                     </label>
                     <div className="space-y-3">
-                      <label className="flex items-start justify-between gap-3 cursor-pointer">
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={tracksExpiry} onChange={(e) => setTracksExpiry(e.target.checked)} data-testid="tracks-expiry" />
                         <div><span className="text-sm font-medium text-foreground block">Track expiry dates</span><span className="text-xs text-muted-foreground">Require batch expiry and sell earliest-expiry first.</span></div>
-                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={tracksExpiry} onChange={(e) => setTracksExpiry(e.target.checked)} data-testid="tracks-expiry" />
                       </label>
                       {tracksExpiry && (
-                        <div className="pl-3 border-l border-border">
+                        <div className="ml-7 max-w-xs">
                           <Label htmlFor="shelfLifeDays" className="text-xs text-muted-foreground mb-1 block">Default shelf life (days)</Label>
-                          <Input id="shelfLifeDays" type="number" min="1" step="1" className="h-8 w-full text-sm" placeholder="e.g. 180" value={shelfLifeDays} onChange={(e) => setShelfLifeDays(e.target.value)} />
+                          <Input id="shelfLifeDays" type="number" min="1" step="1" className="h-8 w-full text-sm tabular-nums" placeholder="e.g. 180" value={shelfLifeDays} onChange={(e) => setShelfLifeDays(e.target.value)} />
                           <p className="text-xs text-muted-foreground mt-1">Used to suggest expiry when stock arrives without one.</p>
                         </div>
                       )}
@@ -582,24 +677,140 @@ export default function ProductForm() {
                   </div>
                 </div>
               </section>
+            </div>
+
+            <div className="min-w-0 space-y-4">
+              <section className={sectionClass}>
+                <div className={sectionHeader}>
+                  <h2 className={sectionTitle}><Image className="h-3.5 w-3.5 text-muted-foreground" />Images</h2>
+                  <span className="text-xs text-muted-foreground tabular-nums">{totalImageCount} / {MAX_IMAGES}</span>
+                </div>
+                <div className="space-y-3 p-4">
+                  {totalImageCount > 0 && (
+                    <div className="grid grid-cols-4 gap-2">
+                      {existingUrls.map((url, i) => (
+                        <div key={url} className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
+                          <ImageWithFallback src={url} className="h-full w-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground" />
+                          <button type="button" aria-label={`Remove saved image ${i + 1}`} onClick={() => { setUrlsToRemove([...urlsToRemove, url]); touch() }} className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-border bg-background/90 text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                      {images.map((img, i) => (
+                        <div key={img.url} className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
+                          <ImageWithFallback src={img.url} className="h-full w-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground" />
+                          <span className="absolute bottom-1 left-1 rounded border border-border bg-background/90 px-1.5 py-0.5 text-xs text-foreground">New</span>
+                          <button type="button" aria-label={`Remove new image ${i + 1}`} onClick={() => removePendingImage(i)} className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-border bg-background/90 text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {totalImageCount < MAX_IMAGES ? (
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <UploadIcon className="h-4 w-4" />
+                      {totalImageCount === 0 ? 'Add images' : 'Add more images'}
+                    </button>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Maximum of {MAX_IMAGES} images reached.</p>
+                  )}
+                  {urlsToRemove.length > 0 && (
+                    <p className="text-xs text-muted-foreground" role="status">
+                      {urlsToRemove.length} saved {urlsToRemove.length === 1 ? 'image' : 'images'} will be removed when you save.{' '}
+                      <button type="button" className="font-medium text-primary hover:underline" onClick={() => setUrlsToRemove([])}>Undo</button>
+                    </p>
+                  )}
+                  <input ref={fileInputRef} type="file" multiple accept="image/*" aria-label="Choose images" onChange={handleFileChange} className="hidden" />
+                </div>
+              </section>
+
+              <section className={sectionClass}>
+                <button type="button" aria-expanded={showSpecs} onClick={() => setShowSpecs(v => !v)} className={cn(sectionHeader, 'w-full text-left', showSpecs ? '' : 'border-b-0')}>
+                  <span className={sectionTitle}>
+                    <ListChecks className="h-3.5 w-3.5 text-muted-foreground" />Specifications
+                    <span className="text-xs font-normal text-muted-foreground tabular-nums">({specifications.length})</span>
+                  </span>
+                  {showSpecs ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                </button>
+                {showSpecs && (
+                  <div className="space-y-2 p-4">
+                    {specifications.length === 0 && <p className="text-xs text-muted-foreground">Extra attributes, for example Colour: Red.</p>}
+                    {specifications.map((spec, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <Input aria-label={`Specification ${index + 1} attribute`} value={spec.key} onChange={(e) => { const updated = [...specifications]; updated[index] = { ...updated[index], key: e.target.value }; setSpecifications(updated) }} placeholder="Attribute" className="h-8 min-w-0 flex-1 text-sm" />
+                        <Input aria-label={`Specification ${index + 1} value`} value={spec.value} onChange={(e) => { const updated = [...specifications]; updated[index] = { ...updated[index], value: e.target.value }; setSpecifications(updated) }} placeholder="Value" className="h-8 min-w-0 flex-1 text-sm" />
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Remove specification ${index + 1}`} className="size-7 shrink-0 text-muted-foreground hover:text-destructive" onClick={() => { setSpecifications(specifications.filter((_, i) => i !== index)); touch() }}><XIcon className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => { setSpecifications([...specifications, { key: '', value: '', sortOrder: specifications.length }]); touch() }}><PlusIcon className="h-3.5 w-3.5" />Add specification</Button>
+                  </div>
+                )}
+              </section>
+
+              <section className={sectionClass}>
+                <div className={sectionHeader}>
+                  <h2 className={sectionTitle}><Tag className="h-3.5 w-3.5 text-muted-foreground" />Search tags</h2>
+                </div>
+                <div className="p-4">
+                  <Label htmlFor="tags" className="sr-only">Search tags</Label>
+                  <Input id="tags" value={formData.tags} onChange={(e) => setFormData({ ...formData, tags: e.target.value })} placeholder="Comma-separated keywords" className="h-9 text-sm" />
+                  <p className="mt-1 text-xs text-muted-foreground">Extra words that help staff find this product.</p>
+                </div>
+              </section>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-border pt-4 mt-4 sm:flex-row sm:items-center sm:justify-end">
-            <p className="text-xs text-muted-foreground sm:mr-auto">{formBlockers[0] ?? 'Ready to save.'}</p>
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              <Button type="button" variant="ghost" onClick={() => navigate(-1)}>Cancel</Button>
+          <div className="sticky bottom-0 z-10 mt-4 flex items-center gap-4 rounded-lg border border-border bg-card px-4 py-2.5 shadow-sm">
+            <p
+              className={cn('min-w-0 flex-1 text-xs', showBlockers ? 'text-destructive' : 'text-muted-foreground')}
+              role={showBlockers ? 'alert' : 'status'}
+            >
+              {formBlockers[0] ?? 'Ready to save.'}
+            </p>
+            <div className="flex shrink-0 items-center gap-3">
+              <Button type="button" variant="ghost" className="shrink-0 whitespace-nowrap" onClick={() => requestLeave(backPath)}>Cancel</Button>
               {!isEdit && !isVariable && (
-                <Button type="submit" variant="outline" disabled={submitting || formBlockers.length > 0} onClick={() => { submitIntentRef.current = 'save-and-stock' }}>
-                  {submitting && submitIntentRef.current === 'save-and-stock' ? 'Saving...' : 'Create & Add Stock'}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="shrink-0 whitespace-nowrap"
+                  disabled={submitting}
+                  onClick={() => {
+                    submitIntentRef.current = 'save-and-stock'
+                    document.querySelector<HTMLFormElement>('#product-form')?.requestSubmit()
+                  }}
+                >
+                  {submitting && savingIntent === 'save-and-stock' ? 'Saving...' : 'Create & Add Stock'}
                 </Button>
               )}
-              <Button type="submit" disabled={submitting || formBlockers.length > 0} data-testid="product-submit" onClick={() => { submitIntentRef.current = 'save' }}>
-                {submitting && (isEdit || submitIntentRef.current === 'save') ? 'Saving...' : isEdit ? 'Update Product' : 'Create Product'}
+              <Button type="submit" className="shrink-0 whitespace-nowrap" disabled={submitting} data-testid="product-submit" onClick={() => { submitIntentRef.current = 'save' }}>
+                {submitting && (isEdit || savingIntent === 'save') ? 'Saving...' : isEdit ? 'Update Product' : 'Create Product'}
               </Button>
             </div>
           </div>
         </form>
       </div>
+
+      <AlertDialog open={leaveTo !== null} onOpenChange={open => { if (!open) setLeaveTo(null) }}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have unsaved changes to this product. If you leave now, they will be lost.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (leaveTo) navigate(leaveTo) }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

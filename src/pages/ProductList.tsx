@@ -7,14 +7,14 @@ import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { Card, CardContent } from '@/components/ui/card';
-import { KpiStrip } from '@/components/ui/kpi-strip';
+import { SplitSummary } from '@/components/ui/split-summary';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
-import { Pencil, Package, CheckCircle2, AlertCircle, Ellipsis } from 'lucide-react'
+import { Pencil, Package, CheckCircle2, Ellipsis } from 'lucide-react'
 import { Trash2Icon, SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from '@animateicons/react/lucide';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -289,29 +289,28 @@ export default function ProductList() {
           </div>
         </div>
 
-        <KpiStrip items={[
-          {
-            label: 'Total products', value: productStats ? productStats.total : '—', icon: Package, tone: 'info',
-            hint: productStats ? `${Math.max(productStats.total - productStats.active, 0)} inactive` : 'Could not load',
-            onClick: () => handleFilterChange({ active: undefined, stock: undefined }),
-            pressed: !showActiveOnly && stockFilter === 'all',
-          },
-          {
-            label: 'Active', value: productStats ? productStats.active : '—', icon: CheckCircle2, tone: 'success',
-            hint: productStats
-              ? productStats.total - productStats.active === 0 ? 'All products active' : `${productStats.total - productStats.active} not active`
-              : undefined,
-            onClick: () => handleFilterChange({ active: showActiveOnly ? undefined : '1' }),
-            pressed: showActiveOnly,
-          },
-          {
-            label: 'Low stock', value: productStats ? productStats.lowStock : '—', icon: AlertCircle, tone: 'warning',
-            hint: productStats && productStats.lowStock > 0 ? `of ${productStats.total} at or below reorder level` : undefined,
-            hintTone: 'warning',
-            onClick: () => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low' }),
-            pressed: stockFilter === 'low',
-          },
-        ]} />
+        <SplitSummary
+          title={productStats ? `${productStats.total.toLocaleString('en-US')} products` : 'Products'}
+          note={productStats ? (productStats.total - productStats.active > 0 ? `${productStats.total - productStats.active} inactive` : 'All active') : 'Could not load'}
+          onTitleClick={() => handleFilterChange({ active: undefined, stock: undefined })}
+          stats={[
+            {
+              label: 'Healthy stock', value: productStats ? Math.max(productStats.total - productStats.lowStock, 0) : null, tone: 'success', inBar: true,
+              onClick: () => handleFilterChange({ stock: stockFilter === 'in' ? undefined : 'in' }),
+              pressed: stockFilter === 'in',
+            },
+            {
+              label: 'Low stock', value: productStats ? productStats.lowStock : null, tone: 'warning', inBar: true,
+              onClick: () => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low' }),
+              pressed: stockFilter === 'low',
+            },
+            {
+              label: 'Active', value: productStats ? productStats.active : null, tone: 'info',
+              onClick: () => handleFilterChange({ active: showActiveOnly ? undefined : '1' }),
+              pressed: showActiveOnly,
+            },
+          ]}
+        />
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">

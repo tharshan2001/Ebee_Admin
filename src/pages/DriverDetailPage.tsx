@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DataTable } from '@/components/ui/data-table'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Pencil, UserX } from 'lucide-react'
@@ -207,26 +208,37 @@ export default function DriverDetailPage() {
           {trips.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">No trips yet.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="text-left px-4 py-2 font-medium">Trip</th>
-                  <th className="text-left px-3 py-2 font-medium">Dates</th>
-                  <th className="text-left px-3 py-2 font-medium">Status</th>
-                  <th className="text-right px-4 py-2 font-medium">Delivered</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trips.map(t => (
-                  <tr key={t.id} className="border-b border-border last:border-0 cursor-pointer hover:bg-muted/30" onClick={() => navigate(`/trips/${t.id}`)}>
-                    <td className="px-4 py-2.5 font-medium">{t.name}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{day(t.startDate)}{t.endDate !== t.startDate ? ` – ${day(t.endDate)}` : ''}</td>
-                    <td className="px-3 py-2.5"><Badge variant={TRIP_STATUS[t.status].variant}>{TRIP_STATUS[t.status].label}</Badge></td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{t.deliveredOrderCount} of {t.orderCount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+            rows={trips}
+            getRowKey={(t) => t.id}
+            onRowClick={(t) => navigate(`/trips/${t.id}`)}
+            columns={[
+              { id: 'trip', header: 'Trip', className: 'font-medium',
+                cell: (t) => (
+                  <>
+                    {t.name}
+                  </>
+                ) },
+              { id: 'dates', header: 'Dates', className: 'text-muted-foreground',
+                cell: (t) => (
+                  <>
+                    {day(t.startDate)}{t.endDate !== t.startDate ? ` – ${day(t.endDate)}` : ''}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (t) => (
+                  <>
+                    <Badge variant={TRIP_STATUS[t.status].variant}>{TRIP_STATUS[t.status].label}</Badge>
+                  </>
+                ) },
+              { id: 'delivered', header: 'Delivered', align: 'right', className: 'tabular-nums',
+                cell: (t) => (
+                  <>
+                    {t.deliveredOrderCount} of {t.orderCount}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
       </div>

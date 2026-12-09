@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { TablePager } from '@/components/finance/TablePager'
 import { useServerPage } from '@/hooks/useServerPage'
 import { day, errorMessage, money } from './expenseFormat'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { expenseService, EXPENSE_CATEGORY_LABELS, type ExpenseResponse } from '@/services/expenseService'
 import type { PaymentAccount } from '@/services/financeService'
@@ -89,42 +89,55 @@ export function ApprovalQueue({ version, onChanged, onOpen }: { version: number;
         {loading ? <div className="p-4"><SkeletonTable rows={5} /></div> : rows.length === 0 ? (
           <EmptyState icon={CheckCircle2} title="Nothing waiting for approval" />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10"><input type="checkbox" aria-label="Select all on this page" checked={pageAllPicked} onChange={() => toggle(rows, !pageAllPicked)} /></TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Expense</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Receipt</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map(e => (
-                <TableRow key={e.id} data-testid="queue-row">
-                  <TableCell><input type="checkbox" aria-label={`Select ${e.description}`} checked={selected.has(e.id)} onChange={() => toggle([e], !selected.has(e.id))} /></TableCell>
-                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{day(e.dateIncurred)}</TableCell>
-                  <TableCell>
+          <DataTable
+            rows={rows}
+            getRowKey={(e) => e.id}
+            rowProps={() => ({ 'data-testid': "queue-row" })}
+            columns={[
+              { id: 'toggle-rows-pageallpicked', header: (<><input type="checkbox" aria-label="Select all on this page" checked={pageAllPicked} onChange={() => toggle(rows, !pageAllPicked)} /></>), width: 'w-10',
+                cell: (e) => (
+                  <>
+                    <input type="checkbox" aria-label={`Select ${e.description}`} checked={selected.has(e.id)} onChange={() => toggle([e], !selected.has(e.id))} />
+                  </>
+                ) },
+              { id: 'date', header: 'Date', className: 'whitespace-nowrap text-sm text-muted-foreground',
+                cell: (e) => (
+                  <>
+                    {day(e.dateIncurred)}
+                  </>
+                ) },
+              { id: 'expense', header: 'Expense',
+                cell: (e) => (
+                  <>
                     <button type="button" className="block max-w-md truncate text-left text-sm font-medium hover:underline" onClick={() => onOpen(e.id)}>{e.description}</button>
                     <span className="text-xs text-muted-foreground">{e.driverName || e.createdByName} · {EXPENSE_CATEGORY_LABELS[e.category] ?? e.category}</span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-right text-sm font-semibold tabular-nums">{money(e.amount)}</TableCell>
-                  <TableCell>
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'whitespace-nowrap text-sm font-semibold tabular-nums',
+                cell: (e) => (
+                  <>
+                    {money(e.amount)}
+                  </>
+                ) },
+              { id: 'receipt', header: 'Receipt',
+                cell: (e) => (
+                  <>
                     {e.receiptUrl
-                      ? <a href={e.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><FileText className="h-3.5 w-3.5" /> Receipt</a>
-                      : <span className="text-xs text-muted-foreground">No receipt</span>}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-right">
+                    ? <a href={e.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><FileText className="h-3.5 w-3.5" /> Receipt</a>
+                    : <span className="text-xs text-muted-foreground">No receipt</span>}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right', className: 'whitespace-nowrap',
+                cell: (e) => (
+                  <>
                     <div className="flex items-center justify-end gap-1.5">
                       <Button size="sm" className="h-7 px-3 text-xs" disabled={busy} onClick={() => setConfirm([e])}>Approve</Button>
                       <Button size="sm" variant="outline" className="h-7 px-3 text-xs text-destructive hover:text-destructive" onClick={() => setRejecting(e)}>Reject</Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
       <TablePager {...pager} />

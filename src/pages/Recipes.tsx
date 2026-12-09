@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DownloadButtons } from '@/components/DownloadButtons'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -124,33 +124,57 @@ export default function Recipes() {
         {!loading && recipes.length === 0 ? (
           <EmptyState icon={BookOpen} title="No recipes yet" description="Add one for each product you make." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Finished product</TableHead><TableHead className="text-right">One batch makes</TableHead>
-                <TableHead className="text-right">Ingredients</TableHead><TableHead className="text-right">Cost per batch</TableHead>
-                <TableHead className="text-right">Cost per piece</TableHead><TableHead>Status</TableHead><TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recipes.map(r => (
-                <TableRow key={r.id}>
-                  <TableCell className="text-sm font-medium">{r.finishedProductName} <span className="text-xs font-normal text-muted-foreground">{r.finishedProductItemCode}</span></TableCell>
-                  <TableCell className="text-right tabular-nums">{r.outputQuantity}</TableCell>
-                  <TableCell className="text-right tabular-nums">{r.ingredients.length}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(r.costPerBatch)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(r.costPerUnit)}</TableCell>
-                  <TableCell>{r.active ? <Badge variant="outline">Active</Badge> : <Badge variant="warning">Off</Badge>}</TableCell>
-                  <TableCell>
+          <DataTable
+            rows={recipes}
+            getRowKey={(r) => r.id}
+            columns={[
+              { id: 'finished-product', header: 'Finished product', className: 'text-sm font-medium',
+                cell: (r) => (
+                  <>
+                    {r.finishedProductName} <span className="text-xs font-normal text-muted-foreground">{r.finishedProductItemCode}</span>
+                  </>
+                ) },
+              { id: 'one-batch-makes', header: 'One batch makes', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.outputQuantity}
+                  </>
+                ) },
+              { id: 'ingredients', header: 'Ingredients', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.ingredients.length}
+                  </>
+                ) },
+              { id: 'cost-per-batch', header: 'Cost per batch', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {money(r.costPerBatch)}
+                  </>
+                ) },
+              { id: 'cost-per-piece', header: 'Cost per piece', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {money(r.costPerUnit)}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (r) => (
+                  <>
+                    {r.active ? <Badge variant="outline">Active</Badge> : <Badge variant="warning">Off</Badge>}
+                  </>
+                ) },
+              { id: 'c6', header: '', width: 'w-24',
+                cell: (r) => (
+                  <>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Edit ${r.finishedProductName}`} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${r.finishedProductName}`} onClick={() => setToDelete(r)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
 
@@ -196,23 +220,38 @@ export default function Recipes() {
             </div>
 
             {ingredients.length > 0 && (
-              <Table>
-                <TableHeader>
-                  <TableRow><TableHead>Ingredient</TableHead><TableHead>Per batch</TableHead><TableHead>Wastage %</TableHead><TableHead /></TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ingredients.map((i, idx) => (
-                    <TableRow key={i.product.id}>
-                      <TableCell className="text-sm">{i.product.name}</TableCell>
-                      <TableCell><Input aria-label="Quantity per batch" type="number" min="0" step="any" className="h-8 w-28 text-sm" value={i.quantity}
-                        onChange={e => setIngredients(prev => prev.map((x, j) => j === idx ? { ...x, quantity: e.target.value } : x))} /></TableCell>
-                      <TableCell><Input aria-label="Wastage percent" type="number" min="0" max="99" step="any" className="h-8 w-24 text-sm" placeholder="0" value={i.wastage}
-                        onChange={e => setIngredients(prev => prev.map((x, j) => j === idx ? { ...x, wastage: e.target.value } : x))} /></TableCell>
-                      <TableCell className="text-right"><Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setIngredients(prev => prev.filter((_, j) => j !== idx))}>Remove</Button></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={ingredients}
+            getRowKey={(i) => i.product.id}
+            columns={[
+              { id: 'ingredient', header: 'Ingredient', className: 'text-sm',
+                cell: (i) => (
+                  <>
+                    {i.product.name}
+                  </>
+                ) },
+              { id: 'per-batch', header: 'Per batch',
+                cell: (i, idx) => (
+                  <>
+                    <Input aria-label="Quantity per batch" type="number" min="0" step="any" className="h-8 w-28 text-sm" value={i.quantity}
+                    onChange={e => setIngredients(prev => prev.map((x, j) => j === idx ? { ...x, quantity: e.target.value } : x))} />
+                  </>
+                ) },
+              { id: 'wastage', header: 'Wastage %',
+                cell: (i, idx) => (
+                  <>
+                    <Input aria-label="Wastage percent" type="number" min="0" max="99" step="any" className="h-8 w-24 text-sm" placeholder="0" value={i.wastage}
+                    onChange={e => setIngredients(prev => prev.map((x, j) => j === idx ? { ...x, wastage: e.target.value } : x))} />
+                  </>
+                ) },
+              { id: 'c3', header: '', align: 'right',
+                cell: (i, idx) => (
+                  <>
+                    <Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setIngredients(prev => prev.filter((_, j) => j !== idx))}>Remove</Button>
+                  </>
+                ) },
+            ]}
+          />
             )}
 
             <div>

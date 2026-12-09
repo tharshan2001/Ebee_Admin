@@ -1,25 +1,25 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { FileText, Loader2 } from 'lucide-react'
-import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon, KeyRoundIcon } from '@animateicons/react/lucide'
+import { FileText, RefreshCw } from 'lucide-react'
+import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent } from '@/components/ui/card'
 import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader , TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton'
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
-import { agentService, type AgentResponse } from '../services'
+import { agentService, agentApplicationService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 import AgentEditModal from '../components/agents/AgentEditModal'
-import { useReducedMotion } from 'motion/react'
 
 const ITEMS_PER_PAGE = 10
+/** The list endpoint caps a page at 200. Agents are few, so one load serves search, filter and counts. */
+const LOAD_SIZE = 200
+
+type StatusFilter = 'all' | 'active' | 'suspended'
 
 export default function Agents() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -27,14 +27,16 @@ export default function Agents() {
 
   const search = searchParams.get('search') || ''
   const currentPage = parseInt(searchParams.get('page') || '1', 10)
+  const status: StatusFilter = searchParams.get('status') === 'active' ? 'active' : searchParams.get('status') === 'suspended' ? 'suspended' : 'all'
   const mode = searchParams.get('mode')
   const agentIdParam = searchParams.get('agentId')
 
   const [agents, setAgents] = useState<AgentResponse[]>([])
-  const [totalElements, setTotalElements] = useState(0)
-  const [totalPagesState, setTotalPagesState] = useState(1)
+  const [totalOnServer, setTotalOnServer] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(false)
+  const [reloadToken, setReloadToken] = useState(0)
+  const [pendingApplications, setPendingApplications] = useState<number | null>(null)
   const [selectedAgent, setSelectedAgent] = useState<AgentResponse | null>(null)
   const [searchInput, setSearchInput] = useState(search)
 
@@ -42,349 +44,262 @@ export default function Agents() {
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
       for (const [key, value] of Object.entries(updates)) {
-        if (value === undefined || value === '') {
-          next.delete(key)
-        } else {
-          next.set(key, value)
-        }
+        if (value === undefined || value === '') next.delete(key)
+        else next.set(key, value)
       }
       return next
     }, { replace: true })
   }, [setSearchParams])
 
-  const fetchAgents = useCallback(async (p: number, s: string) => {
-    try {
-      setLoading(true)
-      const res = await agentService.getAllAgentsPaginated({
-        page: p - 1,
-        size: ITEMS_PER_PAGE,
-        search: s || undefined,
+  useEffect(() => {
+    let cancelled = false
+    agentService.getAllAgentsPaginated({ page: 0, size: LOAD_SIZE })
+      .then(res => {
+        if (cancelled) return
+        setAgents(res.content)
+        setTotalOnServer(res.totalElements)
+        setError(false)
       })
-      setAgents(res.content)
-      setTotalElements(res.totalElements)
-      setTotalPagesState(res.totalPages)
-    } catch (err) {
-      setError('Failed to load agents')
-      toast.error("Couldn't load agents")
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
+      .catch(err => {
+        if (cancelled) return
+        setError(true)
+        toast.error("Couldn't load agents")
+        console.error(err)
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [reloadToken])
+
+  useEffect(() => {
+    let cancelled = false
+    agentApplicationService.getAll()
+      .then(list => { if (!cancelled) setPendingApplications(list.length) })
+      .catch(() => { if (!cancelled) setPendingApplications(null) })
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
-    fetchAgents(currentPage, search) // eslint-disable-line react-hooks/set-state-in-effect
-  }, [currentPage, search, fetchAgents])
-
-  const fetchAgentById = async (id: string) => {
-    try {
-      const agent = await agentService.getAgentById(id)
-      setSelectedAgent(agent)
-    } catch {
-      setSelectedAgent(null)
+    let cancelled = false
+    if (agentIdParam && mode && mode !== 'create') {
+      agentService.getAgentById(agentIdParam)
+        .then(a => { if (!cancelled) setSelectedAgent(a) })
+        .catch(() => { if (!cancelled) setSelectedAgent(null) })
+    } else {
+      Promise.resolve().then(() => { if (!cancelled) setSelectedAgent(null) })
     }
-  }
+    return () => { cancelled = true }
+  }, [agentIdParam, mode])
 
   useEffect(() => {
-    if (agentIdParam && mode && mode !== 'create') {
-      fetchAgentById(agentIdParam) // eslint-disable-line react-hooks/set-state-in-effect
-    } else {
-      setSelectedAgent(null)
-    }
-  }, [agentIdParam, mode])
+    const timer = setTimeout(() => {
+      if (searchInput !== search) updateSearchParams({ search: searchInput || undefined, page: undefined })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, search, updateSearchParams])
+
+  const counts = useMemo(() => {
+    const active = agents.filter(a => a.isActive).length
+    return { all: agents.length, active, suspended: agents.length - active }
+  }, [agents])
+
+  const filtered = useMemo(() => {
+    const q = searchInput.trim().toLowerCase()
+    return agents.filter(a => {
+      if (status === 'active' && !a.isActive) return false
+      if (status === 'suspended' && a.isActive) return false
+      if (!q) return true
+      return [a.fullName, a.firstName, a.lastName, a.agentCode, a.phoneNumber, a.nicNumber, a.email, a.district]
+        .some(v => v?.toLowerCase().includes(q))
+    })
+  }, [agents, searchInput, status])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE))
+  const page = Math.min(Math.max(currentPage, 1), totalPages)
+  const pageRows = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
+  const filtersOn = searchInput.trim() !== '' || status !== 'all'
 
   const buildListParams = () => {
     const p = new URLSearchParams()
     if (search) p.set('search', search)
-    if (currentPage > 1) p.set('page', String(currentPage))
+    if (status !== 'all') p.set('status', status)
+    if (page > 1) p.set('page', String(page))
     return p.toString()
   }
 
-  const viewAgent = (agent: AgentResponse) => {
-    navigate(`/agents/${agent.id}`)
-  }
-
-  const openCreate = () => {
-    navigate(`/agents?mode=create&${buildListParams()}`)
-  }
-
-  const openEdit = () => {
-    if (!selectedAgent) return
-    navigate(`/agents?mode=edit&agentId=${selectedAgent.id}&${buildListParams()}`)
-  }
-
-  const openCommission = () => {
-    if (!selectedAgent) return
-    navigate(`/agents?mode=commission&agentId=${selectedAgent.id}&${buildListParams()}`)
-  }
-
-  const closeModal = () => {
-    navigate(`/agents?${buildListParams()}`)
-  }
-
-  const handleSearchChange = (value: string) => {
-    setSearchInput(value)
-  }
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      updateSearchParams({ search: searchInput || undefined, page: undefined })
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchInput, updateSearchParams])
-
-  const setAgentPage = (page: number) => {
-    updateSearchParams({ page: page > 1 ? String(page) : undefined })
-  }
-
-  const totalActive = agents.filter(a => a.isActive).length
-  const totalSuspended = agents.filter(a => !a.isActive).length
+  const openCreate = () => navigate(`/agents?mode=create&${buildListParams()}`)
+  const closeModal = () => navigate(`/agents?${buildListParams()}`)
+  const viewAgent = (agent: AgentResponse) => navigate(`/agents/${agent.id}`)
+  const setStatus = (next: StatusFilter) => updateSearchParams({ status: next === 'all' || next === status ? undefined : next, page: undefined })
+  const setAgentPage = (p: number) => updateSearchParams({ page: p > 1 ? String(p) : undefined })
+  const clearFilters = () => { setSearchInput(''); updateSearchParams({ search: undefined, status: undefined, page: undefined }) }
 
   const getPageNumbers = () => {
     const pages: (number | string)[] = []
-    if (totalPagesState <= 7) {
-      for (let i = 1; i <= totalPagesState; i++) pages.push(i)
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
     } else {
       pages.push(1)
-      if (currentPage > 3) pages.push('...')
-      const start = Math.max(2, currentPage - 1)
-      const end = Math.min(totalPagesState - 1, currentPage + 1)
-      for (let i = start; i <= end; i++) pages.push(i)
-      if (currentPage < totalPagesState - 2) pages.push('...')
-      pages.push(totalPagesState)
+      if (page > 3) pages.push('...')
+      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i)
+      if (page < totalPages - 2) pages.push('...')
+      pages.push(totalPages)
     }
     return pages
   }
 
   const showCreateModal = mode === 'create'
-  const [agentConfirm, setAgentConfirm] = useState<{ action: 'reset-password' | 'activate' | 'deactivate'; agent: AgentResponse } | null>(null)
   const showEditModal = mode === 'edit' && !!selectedAgent
   const showCommissionDialog = mode === 'commission' && !!selectedAgent
 
-  if (loading) return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SkeletonStat /><SkeletonStat /><SkeletonStat />
-      </div>
-      <SkeletonTable rows={8} />
-    </div>
-  )
-  if (error) return <div className="p-8 text-center text-destructive">{error}</div>
-
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
-          <div className="relative max-w-xs">
+          <div className="relative max-w-xs flex-1">
             <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search by code, phone, or NIC..."
-              className="w-full pl-8 h-8 text-sm pr-8"
+              aria-label="Search agents"
+              placeholder="Search name, code, phone or NIC..."
+              className="w-full pl-8 h-8 text-sm"
               value={searchInput}
-              onChange={(e) => handleSearchChange(e.target.value)}
+              onChange={(e) => setSearchInput(e.target.value)}
             />
-            {searchInput !== search && (
-              <Loader2 className="absolute right-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground animate-spin" />
-            )}
           </div>
-          <Button
-            variant="outline"
-            onClick={() => navigate('/agent-applications')}
-          >
+          <Button variant="outline" onClick={() => navigate('/agent-applications')}>
             <FileText className="h-4 w-4" />
             Applications
+            {pendingApplications != null && pendingApplications > 0 && (
+              <span className="ml-0.5 rounded-full bg-primary px-1.5 text-xs font-medium tabular-nums text-primary-foreground">{pendingApplications}</span>
+            )}
           </Button>
-          <Button
-            onClick={openCreate}
-            className="ml-auto"
-          >
+          <Button onClick={openCreate} className="ml-auto">
             <PlusIcon className="h-4 w-4" />
-            Add Agent
+            Add agent
           </Button>
         </div>
 
-        {/* Stats */}
         <KpiStrip items={[
-          { label: 'Total Agents', value: totalElements, icon: UsersIcon, tone: 'info' },
-          { label: 'Active', value: totalActive, icon: UserCheckIcon, tone: 'success' },
-          { label: 'Suspended', value: totalSuspended, icon: UserXIcon, tone: 'danger' },
+          {
+            label: 'All agents', value: error ? '—' : counts.all, icon: UsersIcon, tone: 'info',
+            onClick: () => updateSearchParams({ status: undefined, page: undefined }), pressed: status === 'all',
+          },
+          {
+            label: 'Active', value: error ? '—' : counts.active, icon: UserCheckIcon, tone: 'success',
+            onClick: () => setStatus('active'), pressed: status === 'active',
+          },
+          {
+            label: 'Suspended', value: error ? '—' : counts.suspended, icon: UserXIcon, tone: 'danger',
+            onClick: () => setStatus('suspended'), pressed: status === 'suspended',
+          },
         ]} />
       </div>
 
-      {/* Table area */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0 overflow-visible">
-            <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Agent Name</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>District</TableHead>
-                  <TableHead>Commission</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead></TableHead>
-                </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {agents.length === 0 ? (
-                <tr>
-                    <TableCell colSpan={7} className="h-32 text-center"><EmptyState icon={UsersIcon} title="No agents found" size="sm" className="py-0" /></TableCell>
-                  </tr>
-                ) : (
-                  agents.map((agent) => (
-                    <tr key={agent.id}>
-                      <TableCell className="pl-4 sm:pl-6 lg:pl-8">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
-                              {agent.firstName?.[0] || agent.agentCode[0]}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-foreground">{agent.fullName || agent.agentCode}</p>
-                            <p className="text-xs text-muted-foreground">{agent.firstName} {agent.lastName}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {agent.agentCode}
-                      </TableCell>
-                      <TableCell>
-                        {agent.phoneNumber || '-'}
-                      </TableCell>
-                      <TableCell>
-                        {agent.district || '-'}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="secondary">
-                            {(agent.effectiveCommissionRate ?? agent.commissionRate)}%
-                          </Badge>
-                          <Badge variant="outline" className="text-xs px-1.5 py-0 h-5 font-normal text-muted-foreground">
-                            {agent.commissionType}
-                          </Badge>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <Badge variant="outline" className={agent.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}>
-                          {agent.isActive ? 'active' : 'suspended'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="ghost" size="icon-sm" onClick={() => viewAgent(agent)}>
-                          <ExternalLinkIcon className="size-3.5" />
-                        </Button>
-                      </TableCell>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              {/* Expandable detail rows (rendered outside TableBody hack) */}
-            </Table>
-          </CardContent>
-        </Card>
-
-        </div>
-
-        {/* Pagination */}
-        {totalElements > 0 && (
-          <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
-            <p className="text-sm text-muted-foreground">
-              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, totalElements)} of {totalElements} agents
-            </p>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
+        {error && !loading && (
+          <div role="alert" className="m-4 flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+            <span className="text-destructive">Couldn't load agents.</span>
+            <Button variant="outline" size="sm" onClick={() => { setLoading(true); setReloadToken(t => t + 1) }}>
+              <RefreshCw className="h-3.5 w-3.5" /> Try again
+            </Button>
+          </div>
+        )}
+        <DataTable
+          rows={pageRows}
+          getRowKey={(agent) => agent.id}
+          onRowClick={viewAgent}
+          loading={loading}
+          empty={
+            <div className="rounded-xl border border-border/50">
+              <EmptyState
+                icon={UsersIcon}
+                title={error ? 'No agents to show' : filtersOn ? 'No agents match' : 'No agents yet'}
                 size="sm"
-                className="h-8"
-                disabled={currentPage === 1}
-                onClick={() => setAgentPage(Math.max(1, currentPage - 1))}
-              >
+                action={filtersOn && !error ? <Button variant="outline" size="sm" onClick={clearFilters}>Clear search and filters</Button> : undefined}
+              />
+            </div>
+          }
+          columns={[
+            {
+              id: 'agent', header: 'Agent',
+              cell: (agent) => (
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
+                      {agent.firstName?.[0] || agent.agentCode[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-foreground">{agent.fullName || agent.agentCode}</p>
+                    <p className="truncate text-xs text-muted-foreground">{agent.email}</p>
+                  </div>
+                </div>
+              ),
+            },
+            { id: 'code', header: 'Code', className: 'tabular-nums', cell: (agent) => agent.agentCode },
+            { id: 'phone', header: 'Phone', cell: (agent) => agent.phoneNumber || <span className="text-muted-foreground">Not set</span> },
+            { id: 'district', header: 'District', cell: (agent) => agent.district || <span className="text-muted-foreground">Not set</span> },
+            {
+              id: 'commission', header: 'Commission',
+              cell: (agent) => (
+                <>
+                  <span className="tabular-nums">{agent.effectiveCommissionRate ?? agent.commissionRate}%</span>
+                  {agent.commissionType === 'PERFORMANCE' && <span className="ml-1.5 text-xs text-muted-foreground">performance-based</span>}
+                </>
+              ),
+            },
+            {
+              id: 'status', header: 'Status',
+              cell: (agent) => (
+                <Badge variant="outline" className={agent.isActive ? 'border-brand-green/30 text-brand-green-deep' : 'border-destructive/30 text-destructive'}>
+                  {agent.isActive ? 'Active' : 'Suspended'}
+                </Badge>
+              ),
+            },
+            {
+              id: 'open', header: 'Open', srOnlyHeader: true, align: 'right',
+              cell: (agent) => (
+                <Button variant="ghost" size="icon-sm" aria-label={`Open ${agent.fullName || agent.agentCode}`} onClick={() => viewAgent(agent)}>
+                  <ExternalLinkIcon className="size-3.5" />
+                </Button>
+              ),
+            },
+          ]}
+        />
+        {totalOnServer > agents.length && (
+          <p className="px-4 py-2 text-xs text-muted-foreground">Showing the first {agents.length} of {totalOnServer} agents. Narrow the search to find the rest.</p>
+        )}
+      </div>
+
+      {!loading && filtered.length > 0 && (
+        <div className="shrink-0 border-t border-border py-3 pr-12 flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            Showing {(page - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} {filtersOn ? 'matching agents' : 'agents'}
+          </p>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="sm" className="h-8" disabled={page === 1} onClick={() => setAgentPage(page - 1)}>
                 <ChevronLeftIcon className="size-4" /> Previous
               </Button>
-              {getPageNumbers().map((page, i) =>
-                typeof page === 'string' ? (
+              {getPageNumbers().map((p, i) =>
+                typeof p === 'string' ? (
                   <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
                 ) : (
-                  <Button
-                    key={page}
-                    variant={page === currentPage ? 'default' : 'outline'}
-                    size="sm"
-                    className="min-w-9 h-8 text-xs"
-                    onClick={() => setAgentPage(page)}
-                  >
-                    {page}
+                  <Button key={p} variant={p === page ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setAgentPage(p)}>
+                    {p}
                   </Button>
                 )
               )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8"
-                disabled={currentPage >= totalPagesState}
-                onClick={() => setAgentPage(Math.min(totalPagesState, currentPage + 1))}
-              >
+              <Button variant="outline" size="sm" className="h-8" disabled={page >= totalPages} onClick={() => setAgentPage(page + 1)}>
                 Next <ChevronRightIcon className="size-4" />
               </Button>
             </div>
-          </div>
-        )}
-
-
-      <AlertDialog open={!!agentConfirm} onOpenChange={(open) => { if (!open) setAgentConfirm(null); }}>
-        {agentConfirm && (
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {agentConfirm.action === 'reset-password'
-                  ? 'Reset Password'
-                  : agentConfirm.action === 'deactivate'
-                    ? 'Deactivate Agent'
-                    : 'Activate Agent'}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {agentConfirm.action === 'reset-password'
-                  ? `New password will be sent to ${agentConfirm.agent.agentCode}'s email.`
-                  : agentConfirm.action === 'deactivate'
-                    ? `Deactivate ${agentConfirm.agent.agentCode}?`
-                    : `Activate ${agentConfirm.agent.agentCode}?`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant={agentConfirm.action === 'deactivate' ? 'destructive' : 'default'} onClick={async () => {
-                try {
-                  if (agentConfirm.action === 'reset-password') {
-                    await agentService.resetPassword(agentConfirm.agent.id);
-                    toast.success(`${agentConfirm.agent.agentCode} password reset`);
-                  } else {
-                    const updated = agentConfirm.action === 'deactivate'
-                      ? await agentService.deactivateAgent(agentConfirm.agent.id)
-                      : await agentService.activateAgent(agentConfirm.agent.id);
-                    setAgents(prev => prev.map(a => a.id === updated.id ? updated : a));
-                    setSelectedAgent(updated);
-                    toast.success(`${updated.agentCode} ${agentConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);
-                  }
-                } catch {
-                  toast.error(`Couldn't ${agentConfirm.action === 'reset-password' ? 'reset password' : agentConfirm.action + ' agent'}`);
-                } finally {
-                  setAgentConfirm(null);
-                }
-              }}>
-                {agentConfirm.action === 'reset-password' ? 'Reset' : agentConfirm.action === 'deactivate' ? 'Deactivate' : 'Activate'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        )}
-      </AlertDialog>
+          )}
+        </div>
+      )}
 
       {showCreateModal && (
-        <AgentCreateModal isOpen={true} onClose={closeModal} onSuccess={() => { fetchAgents(currentPage, search); closeModal() }} />
+        <AgentCreateModal isOpen={true} onClose={closeModal} onSuccess={() => { setReloadToken(t => t + 1); closeModal() }} />
       )}
       {showEditModal && selectedAgent && (
         <AgentEditModal isOpen={true} onClose={closeModal} onSuccess={(updated) => { setAgents(prev => prev.map(a => a.id === updated.id ? updated : a)); closeModal() }} agent={selectedAgent} />

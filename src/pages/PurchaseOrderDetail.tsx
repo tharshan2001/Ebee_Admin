@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { TableCell, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { ArrowLeft, Loader2, Pencil } from 'lucide-react'
@@ -384,53 +386,75 @@ export default function PurchaseOrderDetail() {
                 <BoxIcon size={14} className="text-muted-foreground" /> Items <span className="text-xs font-normal text-muted-foreground">· {order.items.length}</span>
               </h3>
             </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="text-left px-4 py-2 font-medium">Product</th>
-                  <th className="text-right px-3 py-2 font-medium">Ordered</th>
-                  <th className="text-right px-3 py-2 font-medium">Received</th>
-                  <th className="text-right px-3 py-2 font-medium">Remaining</th>
-                  <th className="text-right px-3 py-2 font-medium">Returned</th>
-                  <th className="text-right px-3 py-2 font-medium">Unit cost</th>
-                  <th className="text-right px-4 py-2 font-medium">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {order.items.map(item => (
-                  <tr key={item.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2.5">
-                      <span className="font-medium">{item.productName}</span>
-                      <span className="block text-xs text-muted-foreground">{item.productItemCode}</span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{item.quantity}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{item.receivedQuantity ?? '—'}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{Math.max(item.quantity - (item.receivedQuantity ?? 0) - (item.returnedQuantity ?? 0), 0) || '—'}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{item.returnedQuantity || '—'}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{totalFormatted(item.unitPrice)}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums font-medium whitespace-nowrap">{totalFormatted(item.subtotal)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                {returnedAmount > 0 && (
+            <DataTable
+            rows={order.items}
+            getRowKey={(item) => item.id}
+            footer={
+              <>
+{returnedAmount > 0 && (
                   <>
-                    <tr className="border-t border-border">
-                      <td colSpan={6} className="px-3 py-2 text-right text-sm text-muted-foreground">Ordered</td>
-                      <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{totalFormatted(order.totalAmount)}</td>
-                    </tr>
-                    <tr>
-                      <td colSpan={6} className="px-3 py-2 text-right text-sm text-muted-foreground">Returned</td>
-                      <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">−{totalFormatted(returnedAmount)}</td>
-                    </tr>
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-right text-sm text-muted-foreground">Ordered</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{totalFormatted(order.totalAmount)}</TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-right text-sm text-muted-foreground">Returned</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">−{totalFormatted(returnedAmount)}</TableCell>
+                    </TableRow>
                   </>
                 )}
-                <tr className="border-t border-border">
-                  <td colSpan={6} className="px-3 py-2.5 text-right text-sm font-medium">Total</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{totalFormatted(netTotal)}</td>
-                </tr>
-              </tfoot>
-            </table>
+                <TableRow>
+                  <TableCell colSpan={6} className="text-right text-sm font-medium">Total</TableCell>
+                  <TableCell className="text-right tabular-nums font-semibold whitespace-nowrap">{totalFormatted(netTotal)}</TableCell>
+                </TableRow>
+              </>
+            }
+            columns={[
+              { id: 'product', header: 'Product',
+                cell: (item) => (
+                  <>
+                    <span className="font-medium">{item.productName}</span>
+                    <span className="block text-xs text-muted-foreground">{item.productItemCode}</span>
+                  </>
+                ) },
+              { id: 'ordered', header: 'Ordered', align: 'right', className: 'tabular-nums',
+                cell: (item) => (
+                  <>
+                    {item.quantity}
+                  </>
+                ) },
+              { id: 'received', header: 'Received', align: 'right', className: 'tabular-nums',
+                cell: (item) => (
+                  <>
+                    {item.receivedQuantity ?? '—'}
+                  </>
+                ) },
+              { id: 'remaining', header: 'Remaining', align: 'right', className: 'tabular-nums',
+                cell: (item) => (
+                  <>
+                    {Math.max(item.quantity - (item.receivedQuantity ?? 0) - (item.returnedQuantity ?? 0), 0) || '—'}
+                  </>
+                ) },
+              { id: 'returned', header: 'Returned', align: 'right', className: 'tabular-nums text-muted-foreground',
+                cell: (item) => (
+                  <>
+                    {item.returnedQuantity || '—'}
+                  </>
+                ) },
+              { id: 'unit-cost', header: 'Unit cost', align: 'right', className: 'tabular-nums whitespace-nowrap',
+                cell: (item) => (
+                  <>
+                    {totalFormatted(item.unitPrice)}
+                  </>
+                ) },
+              { id: 'subtotal', header: 'Subtotal', align: 'right', className: 'tabular-nums font-medium whitespace-nowrap',
+                cell: (item) => (
+                  <>
+                    {totalFormatted(item.subtotal)}
+                  </>
+                ) },
+            ]}
+          />
           </div>
 
           <div className="col-span-4 flex flex-col gap-5">

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DownloadButtons } from '@/components/DownloadButtons'
 import { useServerPage } from '@/hooks/useServerPage'
@@ -75,29 +75,61 @@ export default function StockAdjustments() {
           {nothingYet ? (
             <EmptyState icon={ClipboardList} title="No adjustments yet" description="Record stock that was lost, damaged, expired or recounted." />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead><TableHead>Ref no</TableHead><TableHead>Location</TableHead><TableHead>Type</TableHead>
-                  <TableHead className="text-right">Items</TableHead><TableHead className="text-right">Net loss / gain</TableHead>
-                  <TableHead className="text-right">Recovered</TableHead><TableHead>Reason</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map(r => (
-                  <TableRow key={r.id} className="cursor-pointer" onClick={() => view(r.id)}>
-                    <TableCell className="text-sm">{showDate(r.adjustmentDate)}</TableCell>
-                    <TableCell className="text-sm font-medium">{r.refNo}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{r.locationName}</TableCell>
-                    <TableCell>{r.type === 'ABNORMAL' ? <Badge variant="warning">Abnormal</Badge> : <Badge variant="outline">Normal</Badge>}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.itemCount}</TableCell>
-                    <TableCell className="text-right tabular-nums">{netText(r.netLoss)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.amountRecovered > 0 ? money(r.amountRecovered) : '-'}</TableCell>
-                    <TableCell className="max-w-64 truncate text-sm text-muted-foreground">{r.reason}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={rows}
+            getRowKey={(r) => r.id}
+            onRowClick={(r) => view(r.id)}
+            columns={[
+              { id: 'date', header: 'Date', className: 'text-sm',
+                cell: (r) => (
+                  <>
+                    {showDate(r.adjustmentDate)}
+                  </>
+                ) },
+              { id: 'ref-no', header: 'Ref no', className: 'text-sm font-medium',
+                cell: (r) => (
+                  <>
+                    {r.refNo}
+                  </>
+                ) },
+              { id: 'location', header: 'Location', className: 'text-sm text-muted-foreground',
+                cell: (r) => (
+                  <>
+                    {r.locationName}
+                  </>
+                ) },
+              { id: 'type', header: 'Type',
+                cell: (r) => (
+                  <>
+                    {r.type === 'ABNORMAL' ? <Badge variant="warning">Abnormal</Badge> : <Badge variant="outline">Normal</Badge>}
+                  </>
+                ) },
+              { id: 'items', header: 'Items', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.itemCount}
+                  </>
+                ) },
+              { id: 'net-loss-gain', header: 'Net loss / gain', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {netText(r.netLoss)}
+                  </>
+                ) },
+              { id: 'recovered', header: 'Recovered', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.amountRecovered > 0 ? money(r.amountRecovered) : '-'}
+                  </>
+                ) },
+              { id: 'reason', header: 'Reason', className: 'max-w-64 truncate text-sm text-muted-foreground',
+                cell: (r) => (
+                  <>
+                    {r.reason}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
         <TablePager {...pager} />
@@ -109,26 +141,48 @@ export default function StockAdjustments() {
             <DialogTitle>{open?.summary.refNo} · {open && showDate(open.summary.adjustmentDate)}</DialogTitle>
             <DialogDescription>{open?.summary.locationName} · {open?.summary.type === 'ABNORMAL' ? 'Abnormal' : 'Normal'} · {open?.summary.reason}</DialogDescription>
           </DialogHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead><TableHead>Direction</TableHead><TableHead className="text-right">Quantity</TableHead>
-                <TableHead className="text-right">Unit cost</TableHead><TableHead className="text-right">Value</TableHead><TableHead>Lot</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {open?.lines.map((l, i) => (
-                <TableRow key={i}>
-                  <TableCell className="text-sm">{l.productName} <span className="text-xs text-muted-foreground">{l.productItemCode}</span></TableCell>
-                  <TableCell className="text-sm">{l.direction === 'DECREASE' ? 'Decrease' : 'Increase'}</TableCell>
-                  <TableCell className="text-right tabular-nums">{l.quantity}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(l.unitCost)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(l.value)}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{l.lotNumber ?? '-'}{l.expiryDate ? ` · exp ${showDate(l.expiryDate)}` : ''}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            rows={open?.lines ?? []}
+            getRowKey={(l, i) => i}
+            columns={[
+              { id: 'product', header: 'Product', className: 'text-sm',
+                cell: (l) => (
+                  <>
+                    {l.productName} <span className="text-xs text-muted-foreground">{l.productItemCode}</span>
+                  </>
+                ) },
+              { id: 'direction', header: 'Direction', className: 'text-sm',
+                cell: (l) => (
+                  <>
+                    {l.direction === 'DECREASE' ? 'Decrease' : 'Increase'}
+                  </>
+                ) },
+              { id: 'quantity', header: 'Quantity', align: 'right', className: 'tabular-nums',
+                cell: (l) => (
+                  <>
+                    {l.quantity}
+                  </>
+                ) },
+              { id: 'unit-cost', header: 'Unit cost', align: 'right', className: 'tabular-nums',
+                cell: (l) => (
+                  <>
+                    {money(l.unitCost)}
+                  </>
+                ) },
+              { id: 'value', header: 'Value', align: 'right', className: 'tabular-nums',
+                cell: (l) => (
+                  <>
+                    {money(l.value)}
+                  </>
+                ) },
+              { id: 'lot', header: 'Lot', className: 'text-sm text-muted-foreground',
+                cell: (l) => (
+                  <>
+                    {l.lotNumber ?? '-'}{l.expiryDate ? ` · exp ${showDate(l.expiryDate)}` : ''}
+                  </>
+                ) },
+            ]}
+          />
           <p className="text-sm text-muted-foreground">
             {open && open.summary.netLoss < 0 ? 'Net gain' : 'Net loss'} {open && netText(open.summary.netLoss).replace(' gain', '')}{open && open.summary.amountRecovered > 0 ? ` · recovered ${money(open.summary.amountRecovered)}` : ''}
           </p>

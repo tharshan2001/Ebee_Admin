@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useServerPage } from '@/hooks/useServerPage'
 import { auditLogService, type AuditLogEntry } from '@/services/auditLogService'
 
@@ -105,27 +105,46 @@ export default function Activity() {
             <EmptyState icon={ActivityIcon} title={filtered ? 'Nothing matches' : 'No activity yet'}
               description={filtered ? 'Try another category, date or search.' : 'Sign-ins, orders, stock and money changes appear here.'} />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Time</TableHead><TableHead>Who</TableHead><TableHead>Action</TableHead><TableHead>What happened</TableHead><TableHead>Record</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map(e => {
-                  const w = who(e)
-                  return (
-                    <TableRow key={e.id} className="cursor-pointer" onClick={() => setOpen(e)}>
-                      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{timeFmt.format(new Date(e.createdAt))}</TableCell>
-                      <TableCell className="whitespace-nowrap text-sm">{w.name}</TableCell>
-                      <TableCell><Badge variant={actionVariant(e.action)}>{sentence(e.action)}</Badge></TableCell>
-                      <TableCell className="max-w-xs truncate text-sm" title={e.summary}>{e.summary}</TableCell>
-                      <TableCell className="whitespace-nowrap text-sm"><RecordLink e={e} /></TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={rows.map((e) => {
+          const w = who(e)
+          return { e, w }
+        })}
+            getRowKey={({ e }) => e.id}
+            onRowClick={({ e }) => setOpen(e)}
+            columns={[
+              { id: 'time', header: 'Time', className: 'whitespace-nowrap text-sm text-muted-foreground',
+                cell: ({ e }) => (
+                  <>
+                    {timeFmt.format(new Date(e.createdAt))}
+                  </>
+                ) },
+              { id: 'who', header: 'Who', className: 'whitespace-nowrap text-sm',
+                cell: ({ w }) => (
+                  <>
+                    {w.name}
+                  </>
+                ) },
+              { id: 'action', header: 'Action',
+                cell: ({ e }) => (
+                  <>
+                    <Badge variant={actionVariant(e.action)}>{sentence(e.action)}</Badge>
+                  </>
+                ) },
+              { id: 'what-happened', header: 'What happened', className: 'max-w-xs truncate text-sm', cellProps: ({ e }) => ({ 'title': e.summary }),
+                cell: ({ e }) => (
+                  <>
+                    {e.summary}
+                  </>
+                ) },
+              { id: 'record', header: 'Record', className: 'whitespace-nowrap text-sm',
+                cell: ({ e }) => (
+                  <>
+                    <RecordLink e={e} />
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
         <TablePager {...pager} />

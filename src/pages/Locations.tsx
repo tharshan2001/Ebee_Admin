@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { locationService, type LocationStock, type LocationType, type StockLocation } from '@/services/locationService'
@@ -113,29 +113,54 @@ export default function Locations() {
         </CardHeader>
         <CardContent className="p-0">
           {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
-            <Table>
-              <TableHeader>
-                <TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>District</TableHead><TableHead /><TableHead className="w-[1%]" /></TableRow>
-              </TableHeader>
-              <TableBody>
-                {locations.map(l => {
-                  const Icon = l.type === 'WAREHOUSE' ? Warehouse : Store
-                  return (
-                    <TableRow key={l.id} className={cn(!l.active && 'opacity-50')} data-testid="location-row">
-                      <TableCell className="font-mono text-xs">{l.code}</TableCell>
-                      <TableCell className="font-medium"><span className="inline-flex items-center gap-2"><Icon className="h-3.5 w-3.5 text-muted-foreground" />{l.name}</span></TableCell>
-                      <TableCell className="text-muted-foreground">{l.type === 'WAREHOUSE' ? 'Warehouse' : 'Shop'}</TableCell>
-                      <TableCell className="text-muted-foreground">{l.district ?? '—'}</TableCell>
-                      <TableCell>
-                        {l.isDefault && <Badge variant="success">Default</Badge>}
-                        {!l.active && <Badge variant="outline">Inactive</Badge>}
-                      </TableCell>
-                      <TableCell><Button size="icon" variant="ghost" className="size-7" onClick={() => openEdit(l)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button></TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={locations.map((l) => {
+          const Icon = l.type === 'WAREHOUSE' ? Warehouse : Store
+          return { l, Icon }
+        })}
+            getRowKey={({ l }) => l.id}
+            rowProps={() => ({ 'data-testid': 'location-row' })}
+            rowClassName={({ l }) => cn(!l.active && 'opacity-50')}
+            columns={[
+              { id: 'code', header: 'Code', className: 'font-mono text-xs',
+                cell: ({ l }) => (
+                  <>
+                    {l.code}
+                  </>
+                ) },
+              { id: 'name', header: 'Name', className: 'font-medium',
+                cell: ({ l, Icon }) => (
+                  <>
+                    <span className="inline-flex items-center gap-2"><Icon className="h-3.5 w-3.5 text-muted-foreground" />{l.name}</span>
+                  </>
+                ) },
+              { id: 'type', header: 'Type', className: 'text-muted-foreground',
+                cell: ({ l }) => (
+                  <>
+                    {l.type === 'WAREHOUSE' ? 'Warehouse' : 'Shop'}
+                  </>
+                ) },
+              { id: 'district', header: 'District', className: 'text-muted-foreground',
+                cell: ({ l }) => (
+                  <>
+                    {l.district ?? '—'}
+                  </>
+                ) },
+              { id: 'c4', header: '',
+                cell: ({ l }) => (
+                  <>
+                    {l.isDefault && <Badge variant="success">Default</Badge>}
+                    {!l.active && <Badge variant="outline">Inactive</Badge>}
+                  </>
+                ) },
+              { id: 'c5', header: '', width: 'w-[1%]',
+                cell: ({ l }) => (
+                  <>
+                    <Button size="icon" variant="ghost" className="size-7" onClick={() => openEdit(l)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>
@@ -165,22 +190,40 @@ export default function Locations() {
             stock === null ? <Skeleton className="h-16 w-full" /> : (
               <div>
                 <p className="text-sm font-medium mb-1">{stockProduct.name} <span className="text-xs text-muted-foreground">{stockProduct.itemCode}</span></p>
-                <Table>
-                  <TableHeader>
-                    <TableRow><TableHead>Location</TableHead><TableHead className="text-right">On hand</TableHead><TableHead className="text-right">Reserved</TableHead><TableHead className="text-right">Available</TableHead></TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {stock.map(s => (
-                      <TableRow key={s.id} data-testid="stock-row">
-                        <TableCell>{s.locationName}</TableCell>
-                        <TableCell className="text-right tabular-nums">{s.quantity}</TableCell>
-                        <TableCell className="text-right tabular-nums text-muted-foreground">{s.reservedQuantity}</TableCell>
-                        <TableCell className={cn('text-right tabular-nums font-medium', s.isLowStock && 'text-destructive')}>{s.availableQuantity}</TableCell>
-                      </TableRow>
-                    ))}
-                    {stock.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-xs text-muted-foreground py-4">No stock anywhere yet.</TableCell></TableRow>}
-                  </TableBody>
-                </Table>
+                <DataTable
+            rows={stock}
+            getRowKey={(s) => s.id}
+            rowProps={() => ({ 'data-testid': 'stock-row' })}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">No stock anywhere yet.</div>
+            }
+            columns={[
+              { id: 'location', header: 'Location',
+                cell: (s) => (
+                  <>
+                    {s.locationName}
+                  </>
+                ) },
+              { id: 'on-hand', header: 'On hand', align: 'right', className: 'tabular-nums',
+                cell: (s) => (
+                  <>
+                    {s.quantity}
+                  </>
+                ) },
+              { id: 'reserved', header: 'Reserved', align: 'right', className: 'tabular-nums text-muted-foreground',
+                cell: (s) => (
+                  <>
+                    {s.reservedQuantity}
+                  </>
+                ) },
+              { id: 'available', header: 'Available', align: 'right', className: (s) => cn('text-right tabular-nums font-medium', s.isLowStock && 'text-destructive'),
+                cell: (s) => (
+                  <>
+                    {s.availableQuantity}
+                  </>
+                ) },
+            ]}
+          />
               </div>
             )
           )}
@@ -195,24 +238,37 @@ export default function Locations() {
         </CardHeader>
         <CardContent className="p-0">
           {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
-            <Table>
-              <TableHeader><TableRow><TableHead>Agent</TableHead><TableHead>Code</TableHead><TableHead className="w-64">Ships from</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {agents.map(a => (
-                  <TableRow key={a.id} data-testid="agent-location-row">
-                    <TableCell>{a.fullName ?? `${a.firstName} ${a.lastName}`}</TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">{a.agentCode}</TableCell>
-                    <TableCell>
-                      <select className={selectClass} value={a.locationId ?? ''} onChange={e => setAgentHome(a, e.target.value)}>
-                        <option value="">Default location</option>
-                        {active.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-                      </select>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {agents.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-xs text-muted-foreground py-4">No agents.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={agents}
+            getRowKey={(a) => a.id}
+            rowProps={() => ({ 'data-testid': 'agent-location-row' })}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">No agents.</div>
+            }
+            columns={[
+              { id: 'agent', header: 'Agent',
+                cell: (a) => (
+                  <>
+                    {a.fullName ?? `${a.firstName} ${a.lastName}`}
+                  </>
+                ) },
+              { id: 'code', header: 'Code', className: 'font-mono text-xs text-muted-foreground',
+                cell: (a) => (
+                  <>
+                    {a.agentCode}
+                  </>
+                ) },
+              { id: 'ships-from', header: 'Ships from', width: 'w-64',
+                cell: (a) => (
+                  <>
+                    <select className={selectClass} value={a.locationId ?? ''} onChange={e => setAgentHome(a, e.target.value)}>
+                      <option value="">Default location</option>
+                      {active.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                    </select>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>

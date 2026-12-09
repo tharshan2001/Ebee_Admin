@@ -9,7 +9,7 @@ import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -18,7 +18,6 @@ import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
 import { supplierService, type SupplierResponse, type SupplierOutstandingOrdersResponse, type SupplierDuesPage, type SupplierPaymentResponse, type SupplierLedgerEntry, type PurchasePaymentMethod, PurchasePaymentMethod as PPM } from '../services/supplierService'
-import { cn } from '@/lib/utils'
 
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -175,61 +174,67 @@ export default function SupplierDues() {
           ) : shown.length === 0 ? (
             <EmptyState icon={WalletIcon} title={search ? 'No matching suppliers' : 'You owe no suppliers'} description={search ? 'Try another name or phone number' : undefined} />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead className="w-44">Share of total</TableHead>
-                  <TableHead className="text-right">We owe</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shown.map(supplier => {
-                  const owed = supplier.outstandingBalance ?? 0
-                  const share = totalOutstanding > 0 ? owed / totalOutstanding : 0
-                  const initials = supplier.name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
-                  return (
-                    <TableRow key={supplier.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">{initials}</span>
-                          <span className="text-sm font-medium">{supplier.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <p className="text-sm">{supplier.contactPerson || '—'}</p>
-                        <p className="text-xs tabular-nums text-muted-foreground">{supplier.phone || 'No phone'}</p>
-                      </TableCell>
-                      <TableCell>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-brand-green" style={{ width: `${Math.max(share, 0) * 100}%` }} />
-                        </div>
-                        <p className="mt-1 text-xs tabular-nums text-muted-foreground">{Math.round(share * 100)}%</p>
-                      </TableCell>
-                      <TableCell className="text-right text-sm font-semibold tabular-nums text-destructive">{formatCurrency(owed)}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {owed > 0 && <Button size="sm" onClick={() => handlePay(supplier)} className="h-7 px-3 text-xs">Pay</Button>}
-                          <Button size="sm" variant="outline" onClick={() => handleViewOrders(supplier)} className="h-7 px-3 text-xs">Orders</Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger aria-label={`More actions for ${supplier.name}`}
-                              className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-44">
-                              <DropdownMenuItem onClick={() => handleViewLedger(supplier)}>Ledger history</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleAdjust(supplier)}>Adjust balance</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={shown.map((supplier) => {
+          const owed = supplier.outstandingBalance ?? 0
+          const share = totalOutstanding > 0 ? owed / totalOutstanding : 0
+          const initials = supplier.name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+          return { supplier, owed, share, initials }
+        })}
+            getRowKey={({ supplier }) => supplier.id}
+            columns={[
+              { id: 'supplier', header: 'Supplier',
+                cell: ({ supplier, initials }) => (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">{initials}</span>
+                      <span className="text-sm font-medium">{supplier.name}</span>
+                    </div>
+                  </>
+                ) },
+              { id: 'contact', header: 'Contact',
+                cell: ({ supplier }) => (
+                  <>
+                    <p className="text-sm">{supplier.contactPerson || '—'}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">{supplier.phone || 'No phone'}</p>
+                  </>
+                ) },
+              { id: 'share-of-total', header: 'Share of total', width: 'w-44',
+                cell: ({ share }) => (
+                  <>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-brand-green" style={{ width: `${Math.max(share, 0) * 100}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs tabular-nums text-muted-foreground">{Math.round(share * 100)}%</p>
+                  </>
+                ) },
+              { id: 'we-owe', header: 'We owe', align: 'right', className: 'text-sm font-semibold tabular-nums text-destructive',
+                cell: ({ owed }) => (
+                  <>
+                    {formatCurrency(owed)}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right',
+                cell: ({ supplier, owed }) => (
+                  <>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {owed > 0 && <Button size="sm" onClick={() => handlePay(supplier)} className="h-7 px-3 text-xs">Pay</Button>}
+                      <Button size="sm" variant="outline" onClick={() => handleViewOrders(supplier)} className="h-7 px-3 text-xs">Orders</Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger aria-label={`More actions for ${supplier.name}`}
+                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem onClick={() => handleViewLedger(supplier)}>Ledger history</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleAdjust(supplier)}>Adjust balance</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
         <TablePager {...pager} />
@@ -438,48 +443,56 @@ export default function SupplierDues() {
             <p className="text-sm text-muted-foreground text-center py-4">No ledger entries</p>
           ) : (
             <div className="overflow-y-auto flex-1">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Effective Date</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Debit</TableHead>
-                    <TableHead className="text-right">Credit</TableHead>
-                    <TableHead>Reference</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ledgerEntries.map(entry => (
-                    <TableRow key={entry.id}>
-                      <TableCell className="whitespace-nowrap">
-                        {new Date(entry.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {entry.effectiveDate ? new Date(entry.effectiveDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs">
-                          {entry.transactionType}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="max-w-[200px] truncate">
-                        {entry.description ?? '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {entry.debit > 0 ? formatCurrency(entry.debit) : ''}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {entry.credit > 0 ? formatCurrency(entry.credit) : ''}
-                      </TableCell>
-                      <TableCell className="max-w-[150px] truncate text-xs text-muted-foreground">
-                        {entry.reference ?? '—'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={ledgerEntries}
+            getRowKey={(entry) => entry.id}
+            columns={[
+              { id: 'date', header: 'Date', className: 'whitespace-nowrap',
+                cell: (entry) => (
+                  <>
+                    {new Date(entry.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </>
+                ) },
+              { id: 'effective-date', header: 'Effective Date', className: 'whitespace-nowrap',
+                cell: (entry) => (
+                  <>
+                    {entry.effectiveDate ? new Date(entry.effectiveDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                  </>
+                ) },
+              { id: 'type', header: 'Type',
+                cell: (entry) => (
+                  <>
+                    <Badge variant="outline" className="text-xs">
+                      {entry.transactionType}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'description', header: 'Description', className: 'max-w-[200px] truncate',
+                cell: (entry) => (
+                  <>
+                    {entry.description ?? '—'}
+                  </>
+                ) },
+              { id: 'debit', header: 'Debit', align: 'right',
+                cell: (entry) => (
+                  <>
+                    {entry.debit > 0 ? formatCurrency(entry.debit) : ''}
+                  </>
+                ) },
+              { id: 'credit', header: 'Credit', align: 'right',
+                cell: (entry) => (
+                  <>
+                    {entry.credit > 0 ? formatCurrency(entry.credit) : ''}
+                  </>
+                ) },
+              { id: 'reference', header: 'Reference', className: 'max-w-[150px] truncate text-xs text-muted-foreground',
+                cell: (entry) => (
+                  <>
+                    {entry.reference ?? '—'}
+                  </>
+                ) },
+            ]}
+          />
             </div>
           )}
           <DialogFooter>

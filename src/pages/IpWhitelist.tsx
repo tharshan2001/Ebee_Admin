@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from '@/lib/toast'
-import { Monitor, ShieldOff } from 'lucide-react'
+import { Monitor } from 'lucide-react'
 import { PlusIcon, SearchIcon, Trash2Icon, ShieldCheckIcon, GlobeIcon, TerminalIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Badge } from '@/components/ui/badge'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogHeader, DialogDescription } from '@/components/ui/dialog'
@@ -223,43 +223,51 @@ export default function IpWhitelist() {
               }
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Admin</TableHead>
-                  <TableHead>IP Address</TableHead>
-                  <TableHead>Added By</TableHead>
-                  <TableHead>Added At</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell className="text-sm font-medium">{entry.userEmail}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="text-xs font-mono">
-                        <GlobeIcon className="h-3 w-3 mr-1" />
-                        {entry.ipAddress}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{entry.createdByEmail || '—'}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {new Date(entry.createdAt).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setRemovingEntry(entry)}
-                      >
-                        <Trash2Icon className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={filtered}
+            getRowKey={(entry) => entry.id}
+            columns={[
+              { id: 'admin', header: 'Admin', className: 'text-sm font-medium',
+                cell: (entry) => (
+                  <>
+                    {entry.userEmail}
+                  </>
+                ) },
+              { id: 'ip-address', header: 'IP Address',
+                cell: (entry) => (
+                  <>
+                    <Badge variant="outline" className="text-xs font-mono">
+                      <GlobeIcon className="h-3 w-3 mr-1" />
+                      {entry.ipAddress}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'added-by', header: 'Added By', className: 'text-sm text-muted-foreground',
+                cell: (entry) => (
+                  <>
+                    {entry.createdByEmail || '—'}
+                  </>
+                ) },
+              { id: 'added-at', header: 'Added At', className: 'text-sm text-muted-foreground',
+                cell: (entry) => (
+                  <>
+                    {new Date(entry.createdAt).toLocaleDateString()}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right',
+                cell: (entry) => (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setRemovingEntry(entry)}
+                    >
+                      <Trash2Icon className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>

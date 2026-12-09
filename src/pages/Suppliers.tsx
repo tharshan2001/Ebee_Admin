@@ -2,14 +2,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Pencil, Handshake, Ban } from 'lucide-react'
-import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, XIcon, CheckIcon } from '@animateicons/react/lucide'
+import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { supplierService, type SupplierResponse, type CreateSupplierRequest } from '../services/supplierService'
 import { ImportButton } from '@/components/import/ImportButton'
@@ -174,85 +172,93 @@ export default function Suppliers() {
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-border/50 shadow-sm rounded-2xl overflow-hidden">
-          <CardContent className="p-6">
-            <Table>
-              <TableHeader>
-                <tr className="border-b border-border/50 text-xs text-muted-foreground">
-                  <TableHead className="w-[50px] font-medium">#</TableHead>
-                  <TableHead className="font-medium">Name</TableHead>
-                  <TableHead className="font-medium">Contact</TableHead>
-                  <TableHead className="font-medium">Phone</TableHead>
-                  <TableHead className="font-medium">Email</TableHead>
-                  <TableHead className="w-[80px] font-medium text-center">Status</TableHead>
-                  <TableHead className="w-[130px] font-medium text-right">Outstanding</TableHead>
-                  <TableHead className="text-right w-[100px] font-medium">Actions</TableHead>
-                </tr>
-              </TableHeader>
-              <TableBody className="[&_tr:last-child]:border-0">
-                {loading ? (
-                  <tr className="border-b border-border/50">
-                    <TableCell colSpan={8}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
-                  </tr>
-                ) : suppliers.length === 0 ? (
-                  <tr className="border-b border-border/50">
-                    <TableCell colSpan={8}>
-                      <div className="flex flex-col items-center justify-center py-14 text-center">
-                        <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                          <Handshake className="h-7 w-7 text-muted-foreground" />
-                        </div>
-                        <EmptyState icon={Handshake} title="No suppliers yet" size="sm" />
-                        <p className="text-xs text-muted-foreground mt-1">Add your first supplier above</p>
-                      </div>
-                    </TableCell>
-                  </tr>
-                ) : (
-                  suppliers.map((supplier, idx) => (
-                    <tr key={supplier.id} className="border-b border-border/50 transition-colors hover:bg-muted/30">
-                      <TableCell className="text-xs tabular-nums text-muted-foreground">{(currentPage - 1) * PAGE_SIZE + idx + 1}</TableCell>
-                      <TableCell><span className="text-sm font-medium">{supplier.name}</span></TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{supplier.contactPerson || '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{supplier.phone || '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{supplier.email || '—'}</TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant={supplier.isActive ? 'success' : 'neutral'} className={supplier.isActive ? '' : 'opacity-60'}>
-                          {supplier.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className={`text-sm text-right tabular-nums font-medium ${(supplier.outstandingBalance ?? 0) > 0 ? 'text-destructive' : ''}`}>
-                        {totalFormatted(supplier.outstandingBalance)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-0.5">
-                          {supplier.isActive && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => openEdit(supplier)}
-                                className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => setDeactivateTarget(supplier)}
-                                className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
-                              >
-                                <Ban className="h-3.5 w-3.5" />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
-                    </tr>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <DataTable
+            rows={suppliers}
+            getRowKey={(supplier) => supplier.id}
+            loading={loading}
+            empty={
+              <div className="flex flex-col items-center justify-center py-14 text-center">
+                <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
+                  <Handshake className="h-7 w-7 text-muted-foreground" />
+                </div>
+                <EmptyState icon={Handshake} title="No suppliers yet" size="sm" />
+                <p className="text-xs text-muted-foreground mt-1">Add your first supplier above</p>
+              </div>
+            }
+            columns={[
+              { id: 'c0', header: '#', width: 'w-[50px]', className: 'text-xs tabular-nums text-muted-foreground',
+                cell: (supplier, idx) => (
+                  <>
+                    {(currentPage - 1) * PAGE_SIZE + idx + 1}
+                  </>
+                ) },
+              { id: 'name', header: 'Name',
+                cell: (supplier) => (
+                  <>
+                    <span className="text-sm font-medium">{supplier.name}</span>
+                  </>
+                ) },
+              { id: 'contact', header: 'Contact', className: 'text-sm text-muted-foreground',
+                cell: (supplier) => (
+                  <>
+                    {supplier.contactPerson || '—'}
+                  </>
+                ) },
+              { id: 'phone', header: 'Phone', className: 'text-sm text-muted-foreground',
+                cell: (supplier) => (
+                  <>
+                    {supplier.phone || '—'}
+                  </>
+                ) },
+              { id: 'email', header: 'Email', className: 'text-sm text-muted-foreground',
+                cell: (supplier) => (
+                  <>
+                    {supplier.email || '—'}
+                  </>
+                ) },
+              { id: 'status', header: 'Status', align: 'center', width: 'w-[80px]',
+                cell: (supplier) => (
+                  <>
+                    <Badge variant={supplier.isActive ? 'success' : 'neutral'} className={supplier.isActive ? '' : 'opacity-60'}>
+                      {supplier.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'outstanding', header: 'Outstanding', align: 'right', width: 'w-[130px]', className: (supplier) => `text-sm text-right tabular-nums font-medium ${(supplier.outstandingBalance ?? 0) > 0 ? 'text-destructive' : ''}`,
+                cell: (supplier) => (
+                  <>
+                    {totalFormatted(supplier.outstandingBalance)}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right', width: 'w-[100px]',
+                cell: (supplier) => (
+                  <>
+                    <div className="flex items-center justify-end gap-0.5">
+                      {supplier.isActive && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => openEdit(supplier)}
+                            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setDeactivateTarget(supplier)}
+                            className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
+                          >
+                            <Ban className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
       </div>
 
       {!loading && totalPages > 1 && (

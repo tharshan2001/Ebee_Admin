@@ -9,7 +9,7 @@ import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -160,52 +160,57 @@ export default function CustomerAdvance() {
         ) : shown.length === 0 ? (
           <EmptyState icon={CreditCard} title="No advance balances" description={search ? 'No customers match your search' : 'No customers have paid ahead yet'} />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead className="text-right">Advance</TableHead>
-                <TableHead className="text-right">Still owes</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.map(customer => {
-                const bal = balances[customer.id]
-                // A negative balance means the customer is in credit, not that they owe a negative amount.
-                const owes = bal?.outstandingBalance ?? 0
-                return (
-                  <TableRow key={customer.id}>
-                    <TableCell><CustomerCell id={customer.id} name={`${customer.firstName} ${customer.lastName}`.trim()} phone={customer.phoneNumber} /></TableCell>
-                    <TableCell className="text-right text-sm font-semibold text-emerald-700 tabular-nums">{formatCurrency(bal?.advanceBalance ?? 0)}</TableCell>
-                    <TableCell className={cn('text-right text-sm tabular-nums', owes > 0 ? 'text-destructive' : 'text-muted-foreground')}>
-                      {owes < 0 ? `In credit ${formatCurrency(-owes)}` : owes > 0 ? formatCurrency(owes) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {owes > 0 && (bal?.advanceBalance ?? 0) > 0 && (
-                          <Button size="sm" onClick={() => handlePayDues(customer, bal!)} className="h-7 px-3 text-xs">
-                            <ArrowUpRight className="h-3.5 w-3.5" /> Use on orders
-                          </Button>
-                        )}
-                        <Button size="sm" variant="outline" onClick={() => {
-                          setSelectedCustomer(customer)
-                          setAddAmount('')
-                          setAddDescription('')
-                          setShowAddAdvance(true)
-                        }} className="h-7 px-3 text-xs">
-                          <Plus className="h-3.5 w-3.5" /> Add
+          <DataTable
+            rows={shown.map((customer) => {
+          const bal = balances[customer.id]
+          const owes = bal?.outstandingBalance ?? 0
+          return { customer, bal, owes }
+        })}
+            getRowKey={({ customer }) => customer.id}
+            columns={[
+              { id: 'customer', header: 'Customer',
+                cell: ({ customer }) => (
+                  <>
+                    <CustomerCell id={customer.id} name={`${customer.firstName} ${customer.lastName}`.trim()} phone={customer.phoneNumber} />
+                  </>
+                ) },
+              { id: 'advance', header: 'Advance', align: 'right', className: 'text-sm font-semibold text-emerald-700 tabular-nums',
+                cell: ({ bal }) => (
+                  <>
+                    {formatCurrency(bal?.advanceBalance ?? 0)}
+                  </>
+                ) },
+              { id: 'still-owes', header: 'Still owes', align: 'right', className: ({ owes }) => cn('text-right text-sm tabular-nums', owes > 0 ? 'text-destructive' : 'text-muted-foreground'),
+                cell: ({ owes }) => (
+                  <>
+                    {owes < 0 ? `In credit ${formatCurrency(-owes)}` : owes > 0 ? formatCurrency(owes) : '—'}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right',
+                cell: ({ customer, bal, owes }) => (
+                  <>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {owes > 0 && (bal?.advanceBalance ?? 0) > 0 && (
+                        <Button size="sm" onClick={() => handlePayDues(customer, bal!)} className="h-7 px-3 text-xs">
+                          <ArrowUpRight className="h-3.5 w-3.5" /> Use on orders
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => handleViewHistory(customer, bal!)} className="h-7 px-2 text-xs">
-                          <History className="h-3.5 w-3.5" /> History
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => {
+                        setSelectedCustomer(customer)
+                        setAddAmount('')
+                        setAddDescription('')
+                        setShowAddAdvance(true)
+                      }} className="h-7 px-3 text-xs">
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleViewHistory(customer, bal!)} className="h-7 px-2 text-xs">
+                        <History className="h-3.5 w-3.5" /> History
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
         )}
         </div>
         <TablePager {...pager} />

@@ -6,17 +6,15 @@ import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, ExternalLinkIc
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent } from '@/components/ui/card'
 import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { AVAILABILITY_CONFIG } from '@/components/drivers/driverAvailability'
 import { Label } from '@/components/ui/label'
 import { driverService, type DriverResponse } from '../services/driverService'
-import { SkeletonTable } from '@/components/ui/skeleton'
 
 const ITEMS_PER_PAGE = 10
 
@@ -161,64 +159,61 @@ export default function Drivers() {
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0 overflow-visible">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Driver</TableHead>
-                  <TableHead>License</TableHead>
-                  <TableHead>Availability</TableHead>
-                  <TableHead className="text-right w-16">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {loading ? (
-                  <tr>
-                    <TableCell colSpan={4}><SkeletonTable rows={8} /></TableCell>
-                  </tr>
-                ) : paginatedDrivers.length === 0 ? (
-                  <tr>
-                    <TableCell colSpan={4}><EmptyState icon={Navigation} title="No drivers found" size="sm" /></TableCell>
-                  </tr>
-                ) : paginatedDrivers.map((driver) => {
-                  const av = AVAILABILITY_CONFIG[driver.availability] || AVAILABILITY_CONFIG.OFFLINE
-                  return (
-                    <tr key={driver.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group">
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8">
-                          <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
-                            {driver.firstName?.[0] || 'D'}
-                          </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-foreground font-medium">{driver.firstName} {driver.lastName}</p>
-                            <p className="text-xs text-muted-foreground">{driver.email}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="tabular-nums">{driver.licenseNumber}</TableCell>
-                      <TableCell>
-                        <Badge variant={av.variant} className="gap-1.5">
-                          <span className={`h-1.5 w-1.5 rounded-full ${av.dot}`} />
-                          {av.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon-sm" onClick={() => viewDriver(driver)}>
-                            <ExternalLinkIcon className="size-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </Table>
-          </CardContent>
-        </Card>
+        <DataTable
+            rows={paginatedDrivers.map((driver) => {
+          const av = AVAILABILITY_CONFIG[driver.availability] || AVAILABILITY_CONFIG.OFFLINE
+          return { driver, av }
+        })}
+            getRowKey={({ driver }) => driver.id}
+            loading={loading}
+            rowClassName={() => 'has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group'}
+            empty={
+              <EmptyState icon={Navigation} title="No drivers found" size="sm" />
+            }
+            columns={[
+              { id: 'driver', header: 'Driver',
+                cell: ({ driver }) => (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
+                        {driver.firstName?.[0] || 'D'}
+                      </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="text-foreground font-medium">{driver.firstName} {driver.lastName}</p>
+                        <p className="text-xs text-muted-foreground">{driver.email}</p>
+                      </div>
+                    </div>
+                  </>
+                ) },
+              { id: 'license', header: 'License', className: 'tabular-nums',
+                cell: ({ driver }) => (
+                  <>
+                    {driver.licenseNumber}
+                  </>
+                ) },
+              { id: 'availability', header: 'Availability',
+                cell: ({ av }) => (
+                  <>
+                    <Badge variant={av.variant} className="gap-1.5">
+                      <span className={`h-1.5 w-1.5 rounded-full ${av.dot}`} />
+                      {av.label}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'action', header: 'Action', align: 'right', width: 'w-16',
+                cell: ({ driver }) => (
+                  <>
+                    <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon-sm" onClick={() => viewDriver(driver)}>
+                        <ExternalLinkIcon className="size-3.5" />
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
       </div>
 
       {!loading && totalPages > 1 && (

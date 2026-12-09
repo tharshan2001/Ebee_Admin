@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { variationService, type VariationTemplate } from '@/services/variationService'
@@ -80,29 +80,35 @@ export default function VariationTemplates() {
         {!loading && templates.length === 0 ? (
           <EmptyState icon={SlidersHorizontal} title="No templates yet" description="Add one for sizes, colours or anything your products come in." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow><TableHead>Name</TableHead><TableHead>Values</TableHead><TableHead className="w-24" /></TableRow>
-            </TableHeader>
-            <TableBody>
-              {templates.map(t => (
-                <TableRow key={t.id}>
-                  <TableCell className="text-sm font-medium">{t.name}</TableCell>
-                  <TableCell>
+          <DataTable
+            rows={templates}
+            getRowKey={(t) => t.id}
+            columns={[
+              { id: 'name', header: 'Name', className: 'text-sm font-medium',
+                cell: (t) => (
+                  <>
+                    {t.name}
+                  </>
+                ) },
+              { id: 'values', header: 'Values',
+                cell: (t) => (
+                  <>
                     <div className="flex flex-wrap gap-1.5">
                       {t.values.map(v => <span key={v} className="rounded-md border border-border px-2 py-0.5 text-xs">{v}</span>)}
                     </div>
-                  </TableCell>
-                  <TableCell>
+                  </>
+                ) },
+              { id: 'c2', header: '', width: 'w-24',
+                cell: (t) => (
+                  <>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Edit ${t.name}`} onClick={() => openEdit(t)}><Pencil className="h-4 w-4" /></Button>
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Delete ${t.name}`} onClick={() => setToDelete(t)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
 

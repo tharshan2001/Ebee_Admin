@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { commissionService, type CommissionResponse } from '@/services/commissionService'
 import { payoutService } from '@/services/payoutService'
@@ -88,50 +88,62 @@ export function CommissionStage({ stage, onChanged }: { stage: Stage; onChanged:
       </div>
 
       {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {pickableRows.length > 0 && (
-                <TableHead className="w-10">
-                  <input type="checkbox" aria-label="Select all" checked={allPicked}
-                    onChange={() => setSelected(allPicked ? [] : pickableRows.map(c => c.id))} />
-                </TableHead>
-              )}
-              <TableHead>Agent</TableHead>
-              <TableHead>Order</TableHead>
-              <TableHead className="text-right">Order amount</TableHead>
-              <TableHead className="text-right">Commission</TableHead>
-              <TableHead>{stage.status === 'CALCULATED' ? 'Counted' : stage.status === 'APPROVED' ? 'Ready to pay on' : stage.status === 'PROCESSING' ? 'Delivered' : 'Paid'}</TableHead>
-              <TableHead className="w-[1%]" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(c => {
-              const release = releaseDate(c)
-              const daysLeft = release ? Math.ceil((release.getTime() - now) / 86_400_000) : null
-              return (
-                <TableRow key={c.id} data-testid="stage-row">
-                  {pickableRows.length > 0 && (
-                    <TableCell>{pickable(c) && <input type="checkbox" aria-label={`Select ${c.orderNumber}`} checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />}</TableCell>
-                  )}
-                  <TableCell className="whitespace-nowrap">
+        <DataTable
+            rows={rows.map((c) => {
+          const release = releaseDate(c)
+          const daysLeft = release ? Math.ceil((release.getTime() - now) / 86_400_000) : null
+          return { c, release, daysLeft }
+        })}
+            getRowKey={({ c }) => c.id}
+            rowProps={() => ({ 'data-testid': 'stage-row' })}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">Nothing at this stage.</div>
+            }
+            columns={[
+              { id: 'setselected-allpicked-pickablerows-map-c-c-id', header: (<><input type="checkbox" aria-label="Select all" checked={allPicked}
+                    onChange={() => setSelected(allPicked ? [] : pickableRows.map(c => c.id))} /></>), width: 'w-10', hidden: !(pickableRows.length > 0),
+                cell: ({ c }) => (
+                  <>
+                    {pickable(c) && <input type="checkbox" aria-label={`Select ${c.orderNumber}`} checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />}
+                  </>
+                ) },
+              { id: 'agent', header: 'Agent', className: 'whitespace-nowrap',
+                cell: ({ c }) => (
+                  <>
                     <Link to={`/commissions/${c.agentId}`} className="text-sm font-medium hover:underline underline-offset-2">{c.agentCode}</Link>
                     <span className="block text-xs text-muted-foreground">{c.agentName}</span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  </>
+                ) },
+              { id: 'order', header: 'Order', className: 'whitespace-nowrap',
+                cell: ({ c }) => (
+                  <>
                     <Link to={`/orders/${c.orderId}`} className="text-sm hover:underline underline-offset-2">{c.orderNumber}</Link>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-sm whitespace-nowrap">{money(c.orderAmount)}</TableCell>
-                  <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">
+                  </>
+                ) },
+              { id: 'order-amount', header: 'Order amount', align: 'right', className: 'tabular-nums text-sm whitespace-nowrap',
+                cell: ({ c }) => (
+                  <>
+                    {money(c.orderAmount)}
+                  </>
+                ) },
+              { id: 'commission', header: 'Commission', align: 'right', className: 'tabular-nums text-sm font-medium whitespace-nowrap',
+                cell: ({ c }) => (
+                  <>
                     {money(c.commissionAmount)} <span className="text-xs font-normal text-muted-foreground">{c.commissionRate}%</span>
-                  </TableCell>
-                  <TableCell className="text-sm whitespace-nowrap">
+                  </>
+                ) },
+              { id: 'stage-status-calculated-counted-stage-status-approved-ready-to-pay-on-stage-status-processing-delivered-paid', header: (<>{stage.status === 'CALCULATED' ? 'Counted' : stage.status === 'APPROVED' ? 'Ready to pay on' : stage.status === 'PROCESSING' ? 'Delivered' : 'Paid'}</>), className: 'text-sm whitespace-nowrap',
+                cell: ({ c, release, daysLeft }) => (
+                  <>
                     {stage.status === 'CALCULATED' && day(c.calculatedAt ?? c.createdAt)}
                     {stage.status === 'APPROVED' && (release ? <>{day(release.toISOString())} <span className="text-xs text-muted-foreground">{daysLeft! > 0 ? `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}` : 'tonight'}</span></> : '—')}
                     {stage.status === 'PROCESSING' && day(c.approvedAt)}
                     {stage.status === 'PAID' && <>{day(c.paidAt)} {onStatement.has(c.id) && <Badge variant="neutral" className="ml-1">On statement</Badge>}</>}
-                  </TableCell>
-                  <TableCell className="text-right whitespace-nowrap">
+                  </>
+                ) },
+              { id: 'c6', header: '', align: 'right', width: 'w-[1%]', className: 'whitespace-nowrap',
+                cell: ({ c, daysLeft }) => (
+                  <>
                     {stage.status === 'APPROVED' && daysLeft !== null && daysLeft <= 0 && (
                       <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy}
                         onClick={() => run(() => commissionService.markAsProcessing(c.id), 'Moved to ready to pay', "Couldn't move it")}>Release now</Button>
@@ -139,15 +151,10 @@ export function CommissionStage({ stage, onChanged }: { stage: Stage; onChanged:
                     {(stage.status === 'CALCULATED' || stage.status === 'APPROVED') && (
                       <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive hover:text-destructive" onClick={() => setRejecting(c)}>Reject</Button>
                     )}
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-            {rows.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">Nothing at this stage.</TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
+                  </>
+                ) },
+            ]}
+          />
       )}
 
       <Dialog open={confirm === 'pay'} onOpenChange={o => { if (!o) setConfirm(null) }}>
@@ -235,38 +242,55 @@ export function PayoutsPanel() {
         <p className="text-xs text-muted-foreground">Make them from the Paid tab. Download the PDF, send it to the agent, then mark it sent.</p>
       </div>
       {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Agent</TableHead>
-              <TableHead>Made</TableHead>
-              <TableHead className="text-right">Commissions</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-[1%]" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(p => (
-              <TableRow key={p.id} data-testid="payout-row">
-                <TableCell className="text-sm font-medium whitespace-nowrap">{p.agentName}</TableCell>
-                <TableCell className="text-sm whitespace-nowrap">{day(p.createdAt)}</TableCell>
-                <TableCell className="text-right tabular-nums text-sm">{p.commissionIds.length}</TableCell>
-                <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">{money(p.totalAmount)}</TableCell>
-                <TableCell>
-                  {p.status === 'PROCESSED'
+        <DataTable
+            rows={rows}
+            getRowKey={(p) => p.id}
+            rowProps={() => ({ 'data-testid': 'payout-row' })}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">No payout statements yet.</div>
+            }
+            columns={[
+              { id: 'agent', header: 'Agent', className: 'text-sm font-medium whitespace-nowrap',
+                cell: (p) => (
+                  <>
+                    {p.agentName}
+                  </>
+                ) },
+              { id: 'made', header: 'Made', className: 'text-sm whitespace-nowrap',
+                cell: (p) => (
+                  <>
+                    {day(p.createdAt)}
+                  </>
+                ) },
+              { id: 'commissions', header: 'Commissions', align: 'right', className: 'tabular-nums text-sm',
+                cell: (p) => (
+                  <>
+                    {p.commissionIds.length}
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums text-sm font-medium whitespace-nowrap',
+                cell: (p) => (
+                  <>
+                    {money(p.totalAmount)}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (p) => (
+                  <>
+                    {p.status === 'PROCESSED'
                     ? <Badge variant="success">Sent {p.paidAt ? day(p.paidAt) : ''}</Badge>
                     : <Badge variant="warning">Not sent</Badge>}
-                </TableCell>
-                <TableCell className="text-right whitespace-nowrap">
-                  <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={busy === p.id} onClick={() => pdf(p)}><Download className="h-3.5 w-3.5" /> PDF</Button>
-                  {p.status !== 'PROCESSED' && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy === p.id} onClick={() => markSent(p)}>Mark sent</Button>}
-                </TableCell>
-              </TableRow>
-            ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">No payout statements yet.</TableCell></TableRow>}
-          </TableBody>
-        </Table>
+                  </>
+                ) },
+              { id: 'c5', header: '', align: 'right', width: 'w-[1%]', className: 'whitespace-nowrap',
+                cell: (p) => (
+                  <>
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={busy === p.id} onClick={() => pdf(p)}><Download className="h-3.5 w-3.5" /> PDF</Button>
+                    {p.status !== 'PROCESSED' && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy === p.id} onClick={() => markSent(p)}>Mark sent</Button>}
+                  </>
+                ) },
+            ]}
+          />
       )}
     </div>
   )

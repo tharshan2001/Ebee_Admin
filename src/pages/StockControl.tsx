@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { stockControlService, type ExpiringBatch, type LotSale } from '@/services/stockControlService'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -72,24 +72,59 @@ export default function StockControl() {
             <Button size="sm" variant="outline" onClick={loadBatches}>Show</Button>
             <Button size="sm" variant="destructive" disabled={expired.length === 0} onClick={() => setConfirmWriteOff(true)} data-testid="write-off">Write off expired ({expired.length})</Button>
           </div>
-          <Table>
-            <TableHeader><TableRow><TableHead>Product</TableHead><TableHead>Batch</TableHead><TableHead>Location</TableHead><TableHead>Expires</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Value</TableHead><TableHead className="w-[1%]" /></TableRow></TableHeader>
-            <TableBody>
-              {(batches ?? []).map(b => (
-                <TableRow key={b.layerId} data-testid="expiring-row">
-                  <TableCell className="text-sm">{b.productName} <span className="text-xs text-muted-foreground">{b.productItemCode}</span></TableCell>
-                  <TableCell className="font-mono text-xs">{b.lotNumber ?? '—'}</TableCell>
-                  <TableCell className="text-xs">{b.locationName}</TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">{b.expiryDate} <Badge variant={b.daysLeft < 0 ? 'destructive' : b.daysLeft <= 7 ? 'warning' : 'outline'}>{b.daysLeft < 0 ? 'expired' : `${b.daysLeft}d`}</Badge></TableCell>
-                  <TableCell className="text-right tabular-nums">{b.remainingQuantity}</TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">{money(b.value)}</TableCell>
-                  <TableCell>{b.lotNumber && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openRecall(b)}>Who got it</Button>}</TableCell>
-                </TableRow>
-              ))}
-              {batches?.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-xs text-muted-foreground py-6">Nothing expiring in this window.</TableCell></TableRow>}
-              {batches === null && <TableRow><TableCell colSpan={7} className="text-center text-xs text-muted-foreground py-6">Loading…</TableCell></TableRow>}
-            </TableBody>
-          </Table>
+          <DataTable
+            rows={(batches ?? [])}
+            getRowKey={(b) => b.layerId}
+            rowProps={() => ({ 'data-testid': 'expiring-row' })}
+            loading={batches === null}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">Nothing expiring in this window.</div>
+            }
+            columns={[
+              { id: 'product', header: 'Product', className: 'text-sm',
+                cell: (b) => (
+                  <>
+                    {b.productName} <span className="text-xs text-muted-foreground">{b.productItemCode}</span>
+                  </>
+                ) },
+              { id: 'batch', header: 'Batch', className: 'font-mono text-xs',
+                cell: (b) => (
+                  <>
+                    {b.lotNumber ?? '—'}
+                  </>
+                ) },
+              { id: 'location', header: 'Location', className: 'text-xs',
+                cell: (b) => (
+                  <>
+                    {b.locationName}
+                  </>
+                ) },
+              { id: 'expires', header: 'Expires', className: 'text-xs whitespace-nowrap',
+                cell: (b) => (
+                  <>
+                    {b.expiryDate} <Badge variant={b.daysLeft < 0 ? 'destructive' : b.daysLeft <= 7 ? 'warning' : 'outline'}>{b.daysLeft < 0 ? 'expired' : `${b.daysLeft}d`}</Badge>
+                  </>
+                ) },
+              { id: 'qty', header: 'Qty', align: 'right', className: 'tabular-nums',
+                cell: (b) => (
+                  <>
+                    {b.remainingQuantity}
+                  </>
+                ) },
+              { id: 'value', header: 'Value', align: 'right', className: 'tabular-nums text-xs',
+                cell: (b) => (
+                  <>
+                    {money(b.value)}
+                  </>
+                ) },
+              { id: 'c6', header: '', width: 'w-[1%]',
+                cell: (b) => (
+                  <>
+                    {b.lotNumber && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openRecall(b)}>Who got it</Button>}
+                  </>
+                ) },
+            ]}
+          />
         </CardContent>
       </Card>
 
@@ -110,21 +145,40 @@ export default function StockControl() {
             <DialogTitle>Who got batch {recall?.batch.lotNumber}</DialogTitle>
             <DialogDescription>{recall?.batch.productName}: every order that took units from this batch.</DialogDescription>
           </DialogHeader>
-          <Table>
-            <TableHeader><TableRow><TableHead>Order</TableHead><TableHead>Customer</TableHead><TableHead>Phone</TableHead><TableHead className="text-right">Qty</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {(recall?.sales ?? []).map(s => (
-                <TableRow key={s.orderId + s.lotNumber}>
-                  <TableCell className="text-xs">{s.orderNumber}<span className="block text-muted-foreground">{new Date(s.orderDate).toLocaleDateString()}</span></TableCell>
-                  <TableCell className="text-sm">{s.customerName}</TableCell>
-                  <TableCell className="text-xs">{s.customerPhone ?? '—'}</TableCell>
-                  <TableCell className="text-right tabular-nums">{s.quantity - s.returnedQuantity}{s.returnedQuantity > 0 && <span className="text-xs text-muted-foreground"> ({s.returnedQuantity} returned)</span>}</TableCell>
-                </TableRow>
-              ))}
-              {recall?.sales?.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-xs text-muted-foreground py-4">Nobody has bought from this batch.</TableCell></TableRow>}
-              {recall && recall.sales === null && <TableRow><TableCell colSpan={4} className="text-center text-xs text-muted-foreground py-4">Loading…</TableCell></TableRow>}
-            </TableBody>
-          </Table>
+          <DataTable
+            rows={(recall?.sales ?? [])}
+            getRowKey={(s) => s.orderId + s.lotNumber}
+            loading={!!(recall && recall.sales === null)}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">Nobody has bought from this batch.</div>
+            }
+            columns={[
+              { id: 'order', header: 'Order', className: 'text-xs',
+                cell: (s) => (
+                  <>
+                    {s.orderNumber}<span className="block text-muted-foreground">{new Date(s.orderDate).toLocaleDateString()}</span>
+                  </>
+                ) },
+              { id: 'customer', header: 'Customer', className: 'text-sm',
+                cell: (s) => (
+                  <>
+                    {s.customerName}
+                  </>
+                ) },
+              { id: 'phone', header: 'Phone', className: 'text-xs',
+                cell: (s) => (
+                  <>
+                    {s.customerPhone ?? '—'}
+                  </>
+                ) },
+              { id: 'qty', header: 'Qty', align: 'right', className: 'tabular-nums',
+                cell: (s) => (
+                  <>
+                    {s.quantity - s.returnedQuantity}{s.returnedQuantity > 0 && <span className="text-xs text-muted-foreground"> ({s.returnedQuantity} returned)</span>}
+                  </>
+                ) },
+            ]}
+          />
         </DialogContent>
       </Dialog>
     </div>

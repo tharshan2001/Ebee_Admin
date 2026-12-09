@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { cn } from '@/lib/utils'
 import { stockControlService, type ReconciliationRow } from '@/services/stockControlService'
 
@@ -46,37 +46,48 @@ export default function BalanceCheck() {
             <input type="checkbox" checked={mismatchesOnly} onChange={e => reload(e.target.checked)} /> Only customers that don't agree
           </label>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Customer</TableHead>
-              <TableHead className="text-right">Ledger</TableHead>
-              <TableHead className="text-right">Orders still owe</TableHead>
-              <TableHead className="text-right">Stored on account</TableHead>
-              <TableHead className="text-right">Difference</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {(rows ?? []).map(r => (
-              <TableRow key={r.customerId} data-testid="recon-row">
-                <TableCell className="text-sm">
-                  {r.customerName}
-                  {r.legacyAdvanceEntries > 0 && <Badge variant="warning" className="ml-2 font-normal">{r.legacyAdvanceEntries} old advance entr{r.legacyAdvanceEntries === 1 ? 'y' : 'ies'}</Badge>}
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-sm">{money(r.ledgerBalance)}</TableCell>
-                <TableCell className="text-right tabular-nums text-sm">{money(r.ordersOutstanding)}</TableCell>
-                <TableCell className={cn('text-right tabular-nums text-sm', r.storedOutstanding !== r.ledgerBalance && 'text-destructive')}>{money(r.storedOutstanding)}</TableCell>
-                <TableCell className={cn('text-right tabular-nums text-sm font-medium', r.difference !== 0 && 'text-destructive')}>{money(r.difference)}</TableCell>
-              </TableRow>
-            ))}
-            {rows?.length === 0 && (
-              <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8" data-testid="recon-ok">
-                {mismatchesOnly ? 'All customer balances agree.' : 'No customers yet.'}
-              </TableCell></TableRow>
-            )}
-            {rows === null && <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">Checking…</TableCell></TableRow>}
-          </TableBody>
-        </Table>
+        <DataTable
+            rows={(rows ?? [])}
+            getRowKey={(r) => r.customerId}
+            rowProps={() => ({ 'data-testid': 'recon-row' })}
+            loading={!!(rows === null)}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground" data-testid="recon-ok">{mismatchesOnly ? 'All customer balances agree.' : 'No customers yet.'}</div>
+            }
+            columns={[
+              { id: 'customer', header: 'Customer', className: 'text-sm',
+                cell: (r) => (
+                  <>
+                    {r.customerName}
+                    {r.legacyAdvanceEntries > 0 && <Badge variant="warning" className="ml-2 font-normal">{r.legacyAdvanceEntries} old advance entr{r.legacyAdvanceEntries === 1 ? 'y' : 'ies'}</Badge>}
+                  </>
+                ) },
+              { id: 'ledger', header: 'Ledger', align: 'right', className: 'tabular-nums text-sm',
+                cell: (r) => (
+                  <>
+                    {money(r.ledgerBalance)}
+                  </>
+                ) },
+              { id: 'orders-still-owe', header: 'Orders still owe', align: 'right', className: 'tabular-nums text-sm',
+                cell: (r) => (
+                  <>
+                    {money(r.ordersOutstanding)}
+                  </>
+                ) },
+              { id: 'stored-on-account', header: 'Stored on account', align: 'right', className: (r) => cn('text-right tabular-nums text-sm', r.storedOutstanding !== r.ledgerBalance && 'text-destructive'),
+                cell: (r) => (
+                  <>
+                    {money(r.storedOutstanding)}
+                  </>
+                ) },
+              { id: 'difference', header: 'Difference', align: 'right', className: (r) => cn('text-right tabular-nums text-sm font-medium', r.difference !== 0 && 'text-destructive'),
+                cell: (r) => (
+                  <>
+                    {money(r.difference)}
+                  </>
+                ) },
+            ]}
+          />
       </div>
       <p className="text-xs text-muted-foreground">
         To correct one customer, use Adjust on their row in Customer Dues: it posts a proper ledger entry.

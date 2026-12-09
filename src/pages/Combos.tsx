@@ -6,9 +6,8 @@ import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, PlusIcon, SearchIc
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Skeleton } from '@/components/ui/skeleton'
 import { DownloadButtons } from '@/components/DownloadButtons'
 import { ActiveBadge, RuleBadge } from '@/components/combo/ComboBadges'
 import { availabilityDot, comboAvailability, money } from '@/components/combo/comboPresentation'
@@ -145,128 +144,118 @@ export default function Combos() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="overflow-hidden rounded-xl border border-border/50 bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableHead className="h-9 pl-4">Combo</TableHead>
-                <TableHead className="hidden h-9 md:table-cell">Includes</TableHead>
-                <TableHead className="hidden h-9 sm:table-cell">Availability</TableHead>
-                <TableHead className="h-9 text-right">Price</TableHead>
-                <TableHead className="hidden h-9 sm:table-cell">Status</TableHead>
-                <TableHead className="h-9 w-[132px] text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, index) => (
-                  <TableRow key={index} className="hover:bg-transparent">
-                    <TableCell colSpan={6} className="py-3">
-                      <Skeleton className="h-9 w-full rounded-lg" />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : combos.length === 0 ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={6} className="py-0">
-                    <EmptyState
-                      icon={search ? SearchIcon : Package}
-                      title={search ? `No combos match “${search}”` : 'No combos yet'}
-                      description={search ? 'Try another combo name.' : 'Bundle products into a combo to sell them together.'}
-                      action={search
-                        ? <Button variant="outline" size="sm" className="h-8" onClick={clearSearch}>Clear search</Button>
-                        : <Button size="sm" className="h-8 gap-1.5" onClick={openCreate}><PlusIcon className="h-3.5 w-3.5" />Create combo</Button>}
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                combos.map(combo => {
-                  const availability = comboAvailability(combo)
-                  return (
-                    <TableRow
-                      key={combo.id}
-                      className="group cursor-pointer"
-                      onClick={() => openCombo(combo)}
-                    >
-                      <TableCell className="py-3 pl-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                            <Package className="h-4 w-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={e => { e.stopPropagation(); openCombo(combo) }}
-                              className="max-w-[280px] truncate rounded-sm text-left text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-                            >
-                              {combo.name}
-                            </button>
-                            <p className="max-w-[320px] truncate text-xs text-muted-foreground">
-                              {combo.itemCode ?? 'No item code'}
-                              {combo.description ? ` · ${combo.description}` : ''}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden py-3 md:table-cell">
-                        <p className="text-sm text-foreground">{combo.items.length} {combo.items.length === 1 ? 'product' : 'products'}</p>
-                        <div className="mt-1"><RuleBadge combo={combo} /></div>
-                      </TableCell>
-                      <TableCell className="hidden py-3 sm:table-cell">
-                        <div className="flex items-center gap-2">
-                          <span className={cn('size-1.5 rounded-full', availabilityDot[availability.tone])} />
-                          <span className="text-sm tabular-nums text-foreground">{availability.label}</span>
-                        </div>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{availability.detail}</p>
-                      </TableCell>
-                      <TableCell className="py-3 text-right text-sm font-medium tabular-nums text-foreground">
-                        {money(combo.comboPrice)}
-                      </TableCell>
-                      <TableCell className="hidden py-3 sm:table-cell">
-                        <ActiveBadge active={combo.isActive} />
-                      </TableCell>
-                      <TableCell className="py-3">
-                        <div className="flex items-center justify-end gap-0.5">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={e => { e.stopPropagation(); openCombo(combo) }}
-                            className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-                            title="View combo details"
-                            aria-label={`View ${combo.name}`}
-                          >
-                            <ExternalLinkIcon className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={e => { e.stopPropagation(); editCombo(combo) }}
-                            className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-                            title="Edit combo"
-                            aria-label={`Edit ${combo.name}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={e => { e.stopPropagation(); setDeleteTarget(combo) }}
-                            disabled={!combo.isActive}
-                            className="size-8 rounded-lg text-muted-foreground hover:text-destructive disabled:opacity-40"
-                            title={combo.isActive ? 'Deactivate combo' : 'Already inactive'}
-                            aria-label={combo.isActive ? `Deactivate ${combo.name}` : `${combo.name} is already inactive`}
-                          >
-                            <Power className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+            rows={combos.map((combo) => {
+          const availability = comboAvailability(combo)
+          return { combo, availability }
+        })}
+            getRowKey={({ combo }) => combo.id}
+            onRowClick={({ combo }) => openCombo(combo)}
+            loading={loading}
+            rowClassName={() => 'group'}
+            empty={
+              <EmptyState
+                icon={search ? SearchIcon : Package}
+                title={search ? `No combos match “${search}”` : 'No combos yet'}
+                description={search ? 'Try another combo name.' : 'Bundle products into a combo to sell them together.'}
+                action={search
+                  ? <Button variant="outline" size="sm" className="h-8" onClick={clearSearch}>Clear search</Button>
+                  : <Button size="sm" className="h-8 gap-1.5" onClick={openCreate}><PlusIcon className="h-3.5 w-3.5" />Create combo</Button>}
+              />
+            }
+            columns={[
+              { id: 'combo', header: 'Combo',
+                cell: ({ combo }) => (
+                  <>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        <Package className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); openCombo(combo) }}
+                          className="max-w-[280px] truncate rounded-sm text-left text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                        >
+                          {combo.name}
+                        </button>
+                        <p className="max-w-[320px] truncate text-xs text-muted-foreground">
+                          {combo.itemCode ?? 'No item code'}
+                          {combo.description ? ` · ${combo.description}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                ) },
+              { id: 'includes', header: 'Includes', headClassName: 'hidden md:table-cell', className: 'hidden md:table-cell',
+                cell: ({ combo }) => (
+                  <>
+                    <p className="text-sm text-foreground">{combo.items.length} {combo.items.length === 1 ? 'product' : 'products'}</p>
+                    <div className="mt-1"><RuleBadge combo={combo} /></div>
+                  </>
+                ) },
+              { id: 'availability', header: 'Availability', headClassName: 'hidden sm:table-cell', className: 'hidden sm:table-cell',
+                cell: ({ availability }) => (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className={cn('size-1.5 rounded-full', availabilityDot[availability.tone])} />
+                      <span className="text-sm tabular-nums text-foreground">{availability.label}</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{availability.detail}</p>
+                  </>
+                ) },
+              { id: 'price', header: 'Price', align: 'right', className: 'text-sm font-medium tabular-nums text-foreground',
+                cell: ({ combo }) => (
+                  <>
+                    {money(combo.comboPrice)}
+                  </>
+                ) },
+              { id: 'status', header: 'Status', headClassName: 'hidden sm:table-cell', className: 'hidden sm:table-cell',
+                cell: ({ combo }) => (
+                  <>
+                    <ActiveBadge active={combo.isActive} />
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right', width: 'w-[132px]',
+                cell: ({ combo }) => (
+                  <>
+                    <div className="flex items-center justify-end gap-0.5">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={e => { e.stopPropagation(); openCombo(combo) }}
+                        className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+                        title="View combo details"
+                        aria-label={`View ${combo.name}`}
+                      >
+                        <ExternalLinkIcon className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={e => { e.stopPropagation(); editCombo(combo) }}
+                        className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+                        title="Edit combo"
+                        aria-label={`Edit ${combo.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={e => { e.stopPropagation(); setDeleteTarget(combo) }}
+                        disabled={!combo.isActive}
+                        className="size-8 rounded-lg text-muted-foreground hover:text-destructive disabled:opacity-40"
+                        title={combo.isActive ? 'Deactivate combo' : 'Already inactive'}
+                        aria-label={combo.isActive ? `Deactivate ${combo.name}` : `${combo.name} is already inactive`}
+                      >
+                        <Power className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
       </div>
 
       {!loading && totalPages > 1 && (

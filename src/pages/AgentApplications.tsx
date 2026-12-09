@@ -1,4 +1,3 @@
-import { useReducedMotion } from 'motion/react'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -6,10 +5,9 @@ import { ArrowLeft, FileText, Clock } from 'lucide-react'
 import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, UserPlusIcon, XIcon, MailIcon, PhoneIcon, ExternalLinkIcon, UsersIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent } from '@/components/ui/card'
 import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
@@ -213,53 +211,53 @@ export default function AgentApplications() {
 
       {/* Table area */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0 overflow-visible">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead className="w-[100px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {paginated.length === 0 ? (
-                  <tr>
-                    <TableCell colSpan={5} className="h-32 text-center">
-                      <EmptyState icon={FileText} title={search ? 'No matching applications' : 'No applications yet'} size="sm" className="py-0" />
-                    </TableCell>
-                  </tr>
-                ) : (
-                  paginated.map((app) => (
-                    <tr key={app.id} className="cursor-pointer" onClick={() => handleViewDetail(app)}>
-                      <TableCell className="pl-4 sm:pl-6 lg:pl-8 font-medium">
-                        {app.firstName} {app.lastName}
-                      </TableCell>
-                      <TableCell>{app.email}</TableCell>
-                      <TableCell>{app.phoneNumber}</TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {formatDate(app.createdAt)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                          <Button variant="ghost" size="icon-sm" onClick={() => handleViewDetail(app)}>
-                            <ExternalLinkIcon className="size-3.5" />
-                          </Button>
-                          <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(app)}>
-                            <Trash2Icon className="size-3.5 text-destructive" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </Table>
-          </CardContent>
-        </Card>
+        <DataTable
+            rows={paginated}
+            getRowKey={(app) => app.id}
+            onRowClick={(app) => handleViewDetail(app)}
+            empty={
+              <EmptyState icon={FileText} title={search ? 'No matching applications' : 'No applications yet'} size="sm" className="py-0" />
+            }
+            columns={[
+              { id: 'name', header: 'Name', className: 'font-medium',
+                cell: (app) => (
+                  <>
+                    {app.firstName} {app.lastName}
+                  </>
+                ) },
+              { id: 'email', header: 'Email',
+                cell: (app) => (
+                  <>
+                    {app.email}
+                  </>
+                ) },
+              { id: 'phone', header: 'Phone',
+                cell: (app) => (
+                  <>
+                    {app.phoneNumber}
+                  </>
+                ) },
+              { id: 'submitted', header: 'Submitted', className: 'text-muted-foreground text-sm',
+                cell: (app) => (
+                  <>
+                    {formatDate(app.createdAt)}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', width: 'w-[100px]',
+                cell: (app) => (
+                  <>
+                    <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon-sm" onClick={() => handleViewDetail(app)}>
+                        <ExternalLinkIcon className="size-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(app)}>
+                        <Trash2Icon className="size-3.5 text-destructive" />
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
       </div>
 
       {/* Pagination */}

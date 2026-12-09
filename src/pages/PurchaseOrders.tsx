@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useServerPage } from '@/hooks/useServerPage'
 import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus, type PurchasePaymentStatus } from '../services/purchaseOrderService'
 
@@ -82,34 +82,58 @@ export default function PurchaseOrders() {
           ) : !loading && orders.length === 0 ? (
             <EmptyState icon={Receipt} title="Nothing matches" description="Try another status or search." />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>PO number</TableHead><TableHead>Supplier</TableHead><TableHead>Date</TableHead><TableHead>Status</TableHead>
-                  <TableHead>Payment</TableHead><TableHead className="text-right">Items</TableHead><TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {orders.map(order => (
-                  <TableRow key={order.id} className="cursor-pointer" onClick={() => navigate(`/purchase-orders/${order.id}`)}>
-                    <TableCell className="text-sm font-medium">{order.poNumber}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{order.supplierName}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{dateFmt.format(new Date(order.createdAt))}</TableCell>
-                    <TableCell><Badge variant={STATUS_VARIANTS[order.status]}>{STATUS_OPTIONS.find(o => o.value === order.status)?.label ?? order.status}</Badge></TableCell>
-                    <TableCell>
-                      {order.paymentStatus
-                        ? <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]}>{order.paymentStatus === 'PARTIALLY_PAID' ? 'Partly paid' : order.paymentStatus.charAt(0) + order.paymentStatus.slice(1).toLowerCase()}</Badge>
-                        : <span className="text-sm text-muted-foreground">-</span>}
-                    </TableCell>
-                    <TableCell className="text-right text-sm tabular-nums">{order.items?.length || 0}</TableCell>
-                    <TableCell className="text-right text-sm tabular-nums">
-                      <span className="font-medium">{money(order.totalAmount - (order.returnedAmount ?? 0))}</span>
-                      {(order.returnedAmount ?? 0) > 0 && <span className="block text-xs text-muted-foreground">{money(order.returnedAmount)} returned</span>}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={orders}
+            getRowKey={(order) => order.id}
+            onRowClick={(order) => navigate(`/purchase-orders/${order.id}`)}
+            columns={[
+              { id: 'po-number', header: 'PO number', className: 'text-sm font-medium',
+                cell: (order) => (
+                  <>
+                    {order.poNumber}
+                  </>
+                ) },
+              { id: 'supplier', header: 'Supplier', className: 'text-sm text-muted-foreground',
+                cell: (order) => (
+                  <>
+                    {order.supplierName}
+                  </>
+                ) },
+              { id: 'date', header: 'Date', className: 'text-sm text-muted-foreground',
+                cell: (order) => (
+                  <>
+                    {dateFmt.format(new Date(order.createdAt))}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (order) => (
+                  <>
+                    <Badge variant={STATUS_VARIANTS[order.status]}>{STATUS_OPTIONS.find(o => o.value === order.status)?.label ?? order.status}</Badge>
+                  </>
+                ) },
+              { id: 'payment', header: 'Payment',
+                cell: (order) => (
+                  <>
+                    {order.paymentStatus
+                    ? <Badge variant={PAYMENT_STATUS_VARIANTS[order.paymentStatus]}>{order.paymentStatus === 'PARTIALLY_PAID' ? 'Partly paid' : order.paymentStatus.charAt(0) + order.paymentStatus.slice(1).toLowerCase()}</Badge>
+                    : <span className="text-sm text-muted-foreground">-</span>}
+                  </>
+                ) },
+              { id: 'items', header: 'Items', align: 'right', className: 'text-sm tabular-nums',
+                cell: (order) => (
+                  <>
+                    {order.items?.length || 0}
+                  </>
+                ) },
+              { id: 'total', header: 'Total', align: 'right', className: 'text-sm tabular-nums',
+                cell: (order) => (
+                  <>
+                    <span className="font-medium">{money(order.totalAmount - (order.returnedAmount ?? 0))}</span>
+                    {(order.returnedAmount ?? 0) > 0 && <span className="block text-xs text-muted-foreground">{money(order.returnedAmount)} returned</span>}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
         <TablePager {...pager} />

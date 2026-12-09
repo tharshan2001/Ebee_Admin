@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -221,65 +221,70 @@ export default function CustomerOrdersPage() {
             description={searchQuery || statusFilter ? "Try adjusting your search or filter criteria" : "This customer has no orders yet"}
           />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border/50">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/30">
-                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
-                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
-                  <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
-                  <TableHead className="px-6 bg-transparent text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Amount</TableHead>
-                  <TableHead className="px-6 bg-transparent text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {filteredOrders.map(order => (
-                  <TableRow key={order.id} className="group">
-                    <TableCell className="px-6 py-4">
-                      <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary tabular-nums">
-                        <Hash className="h-3 w-3 text-muted-foreground shrink-0" />
-                        {order.orderNumber}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-muted-foreground">
-                      {new Date(order.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      {(() => {
-                        const style = FULFILLMENT_STYLES[order.status]
-                        const Icon = style.icon
-                        return (
-                          <Badge variant={style.badgeVariant} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
-                            <Icon className="h-3 w-3" />
-                            {style.label}
-                          </Badge>
-                        )
-                      })()}
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
-                        {order.paymentStatus.replace('_', ' ')}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right font-mono tabular-nums text-sm">
-                      {currency(order.totalAmount)}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="opacity-70 group-hover:opacity-100 transition-opacity"
-                        onClick={() => navigate(`/orders/${order.id}`)}
-                      >
-                        <ExternalLink className="size-3.5" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </tbody>
-            </Table>
-          </div>
+          <DataTable
+            rows={filteredOrders}
+            getRowKey={(order) => order.id}
+            rowClassName={() => 'group'}
+            columns={[
+              { id: 'order', header: 'Order #',
+                cell: (order) => (
+                  <>
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary tabular-nums">
+                      <Hash className="h-3 w-3 text-muted-foreground shrink-0" />
+                      {order.orderNumber}
+                    </span>
+                  </>
+                ) },
+              { id: 'date', header: 'Date', className: 'text-sm text-muted-foreground',
+                cell: (order) => (
+                  <>
+                    {new Date(order.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (order) => (
+                  <>
+                    {(() => {
+                      const style = FULFILLMENT_STYLES[order.status]
+                      const Icon = style.icon
+                      return (
+                        <Badge variant={style.badgeVariant} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
+                          <Icon className="h-3 w-3" />
+                          {style.label}
+                        </Badge>
+                      )
+                    })()}
+                  </>
+                ) },
+              { id: 'payment', header: 'Payment',
+                cell: (order) => (
+                  <>
+                    <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
+                      {order.paymentStatus.replace('_', ' ')}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'font-mono tabular-nums text-sm',
+                cell: (order) => (
+                  <>
+                    {currency(order.totalAmount)}
+                  </>
+                ) },
+              { id: 'action', header: 'Action', align: 'right',
+                cell: (order) => (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="opacity-70 group-hover:opacity-100 transition-opacity"
+                      onClick={() => navigate(`/orders/${order.id}`)}
+                    >
+                      <ExternalLink className="size-3.5" />
+                    </Button>
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
 

@@ -7,7 +7,7 @@ import { DownloadButtons } from '@/components/DownloadButtons'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -61,37 +61,59 @@ export default function Stock() {
         {nothingYet ? (
           <EmptyState icon={Boxes} title="No stock yet" description="Add products, then import the stock you already have." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead><TableHead>Location</TableHead>
-                <TableHead className="text-right">On hand</TableHead><TableHead className="text-right">Reserved</TableHead>
-                <TableHead className="text-right">Available</TableHead><TableHead className="text-right">Average cost</TableHead>
-                <TableHead className="text-right">Value</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.map(r => (
-                <TableRow key={r.id} className="cursor-pointer" onClick={() => navigate(`/products/${r.productId}`)}>
-                  <TableCell className="text-sm">
+          <DataTable
+            rows={shown}
+            getRowKey={(r) => r.id}
+            onRowClick={(r) => navigate(`/products/${r.productId}`)}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">{loading ? 'Loading…' : 'Nothing matches.'}</div>
+            }
+            columns={[
+              { id: 'product', header: 'Product', className: 'text-sm',
+                cell: (r) => (
+                  <>
                     {r.productName} <span className="text-xs text-muted-foreground">{r.productItemCode}</span>
                     {r.isLowStock && <Badge variant="warning" className="ml-2">Low</Badge>}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{r.locationName ?? '—'}</TableCell>
-                  <TableCell className="text-right tabular-nums">{r.quantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></TableCell>
-                  <TableCell className="text-right tabular-nums">{r.reservedQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></TableCell>
-                  <TableCell className="text-right tabular-nums">{r.availableQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></TableCell>
-                  <TableCell className="text-right tabular-nums">{money(r.averageCost ?? 0)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money((r.averageCost ?? 0) * r.quantity)}</TableCell>
-                </TableRow>
-              ))}
-              {shown.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="py-6 text-center text-xs text-muted-foreground">
-                  {loading ? 'Loading…' : 'Nothing matches.'}
-                </TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+              { id: 'location', header: 'Location', className: 'text-sm text-muted-foreground',
+                cell: (r) => (
+                  <>
+                    {r.locationName ?? '—'}
+                  </>
+                ) },
+              { id: 'on-hand', header: 'On hand', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.quantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span>
+                  </>
+                ) },
+              { id: 'reserved', header: 'Reserved', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.reservedQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span>
+                  </>
+                ) },
+              { id: 'available', header: 'Available', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.availableQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span>
+                  </>
+                ) },
+              { id: 'average-cost', header: 'Average cost', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {money(r.averageCost ?? 0)}
+                  </>
+                ) },
+              { id: 'value', header: 'Value', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {money((r.averageCost ?? 0) * r.quantity)}
+                  </>
+                ) },
+            ]}
+          />
         )}
         </div>
         <TablePager {...pager} />

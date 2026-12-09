@@ -2,7 +2,7 @@ import { Trophy, BarChart3 } from 'lucide-react'
 import { UsersIcon, ActivityIcon, DownloadIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
 import { fmt, fmtPct } from './dashboard-utils'
 import type { TopCustomer, ActivityAuditSummary, FailureReason, AgentLeaderboardEntry } from '@/services/reportService'
@@ -64,26 +64,36 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
           {topCustomers.length === 0 ? (
             <div className="p-6"><EmptyState icon={UsersIcon} title="No customer data" /></div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="text-right">Orders</TableHead>
-                  <TableHead className="text-right">Spent</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {topCustomers.map((c) => (
-                  <TableRow key={c.customerId}>
-                    <TableCell className="text-xs text-muted-foreground">{c.rank}</TableCell>
-                    <TableCell className="text-xs font-medium">{c.customerName}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">{c.orderCount}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">LKR {fmt(c.totalSpent)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={topCustomers}
+            getRowKey={(c) => c.customerId}
+            columns={[
+              { id: 'c0', header: '#', className: 'text-xs text-muted-foreground',
+                cell: (c) => (
+                  <>
+                    {c.rank}
+                  </>
+                ) },
+              { id: 'name', header: 'Name', className: 'text-xs font-medium',
+                cell: (c) => (
+                  <>
+                    {c.customerName}
+                  </>
+                ) },
+              { id: 'orders', header: 'Orders', align: 'right', className: 'text-xs tabular-nums',
+                cell: (c) => (
+                  <>
+                    {c.orderCount}
+                  </>
+                ) },
+              { id: 'spent', header: 'Spent', align: 'right', className: 'text-xs tabular-nums',
+                cell: (c) => (
+                  <>
+                    LKR {fmt(c.totalSpent)}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>
@@ -94,38 +104,49 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
           {leaderboard.length === 0 ? (
             <div className="p-6"><EmptyState icon={Trophy} title="No leaderboard data" /></div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8">#</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead className="text-right">Orders</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-right">Commission</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {leaderboard.map((a) => (
-                  <TableRow key={a.agentId} className={a.currentUser ? 'bg-primary/5' : ''}>
-                    <TableCell className="text-xs">
-                      {a.rank === 1 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
-                       a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-muted-foreground" /> :
-                       a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
-                       <span className="text-muted-foreground">{a.rank}</span>}
-                    </TableCell>
-                    <TableCell className="text-xs font-medium">
-                      <div className="flex items-center gap-1.5">
-                        {a.agentName}
-                        {a.currentUser && <span className="text-xs px-1 py-0.5 rounded bg-primary/10 text-primary font-medium">You</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">{a.totalOrders}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalRevenue)}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">LKR {fmt(a.totalCommission)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={leaderboard}
+            getRowKey={(a) => a.agentId}
+            rowClassName={(a) => a.currentUser ? 'bg-primary/5' : ''}
+            columns={[
+              { id: 'c0', header: '#', width: 'w-8', className: 'text-xs',
+                cell: (a) => (
+                  <>
+                    {a.rank === 1 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
+                    a.rank === 2 ? <Trophy className="h-3.5 w-3.5 text-muted-foreground" /> :
+                    a.rank === 3 ? <Trophy className="h-3.5 w-3.5 text-yellow-500" /> :
+                    <span className="text-muted-foreground">{a.rank}</span>}
+                  </>
+                ) },
+              { id: 'agent', header: 'Agent', className: 'text-xs font-medium',
+                cell: (a) => (
+                  <>
+                    <div className="flex items-center gap-1.5">
+                      {a.agentName}
+                      {a.currentUser && <span className="text-xs px-1 py-0.5 rounded bg-primary/10 text-primary font-medium">You</span>}
+                    </div>
+                  </>
+                ) },
+              { id: 'orders', header: 'Orders', align: 'right', className: 'text-xs tabular-nums',
+                cell: (a) => (
+                  <>
+                    {a.totalOrders}
+                  </>
+                ) },
+              { id: 'revenue', header: 'Revenue', align: 'right', className: 'text-xs tabular-nums',
+                cell: (a) => (
+                  <>
+                    LKR {fmt(a.totalRevenue)}
+                  </>
+                ) },
+              { id: 'commission', header: 'Commission', align: 'right', className: 'text-xs tabular-nums',
+                cell: (a) => (
+                  <>
+                    LKR {fmt(a.totalCommission)}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>
@@ -146,24 +167,30 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
             {!aa || aa.actionBreakdown.length === 0 ? (
               <div className="p-6"><EmptyState icon={ActivityIcon} title="No activity data" /></div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Action</TableHead>
-                    <TableHead className="text-right">Count</TableHead>
-                    <TableHead className="text-right">Users</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {aa.actionBreakdown.map((a, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="text-xs font-medium">{a.action}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">{a.count}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">{a.uniqueUsers}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={aa.actionBreakdown}
+            getRowKey={(a, i) => i}
+            columns={[
+              { id: 'action', header: 'Action', className: 'text-xs font-medium',
+                cell: (a) => (
+                  <>
+                    {a.action}
+                  </>
+                ) },
+              { id: 'count', header: 'Count', align: 'right', className: 'text-xs tabular-nums',
+                cell: (a) => (
+                  <>
+                    {a.count}
+                  </>
+                ) },
+              { id: 'users', header: 'Users', align: 'right', className: 'text-xs tabular-nums',
+                cell: (a) => (
+                  <>
+                    {a.uniqueUsers}
+                  </>
+                ) },
+            ]}
+          />
             )}
           </CardContent>
         </Card>
@@ -183,24 +210,30 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
             {failureReasons.length === 0 ? (
               <div className="p-6"><EmptyState icon={BarChart3} title="No failure data" /></div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Reason</TableHead>
-                    <TableHead className="text-right">Count</TableHead>
-                    <TableHead className="text-right">%</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {failureReasons.map((r, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="text-xs">{r.reason}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">{r.count}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">{fmtPct(r.percentage)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={failureReasons}
+            getRowKey={(r, i) => i}
+            columns={[
+              { id: 'reason', header: 'Reason', className: 'text-xs',
+                cell: (r) => (
+                  <>
+                    {r.reason}
+                  </>
+                ) },
+              { id: 'count', header: 'Count', align: 'right', className: 'text-xs tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.count}
+                  </>
+                ) },
+              { id: 'c2', header: '%', align: 'right', className: 'text-xs tabular-nums',
+                cell: (r) => (
+                  <>
+                    {fmtPct(r.percentage)}
+                  </>
+                ) },
+            ]}
+          />
             )}
           </CardContent>
         </Card>

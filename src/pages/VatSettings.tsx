@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { downloadBlob } from '@/lib/download'
 import { cn } from '@/lib/utils'
@@ -273,35 +273,45 @@ export default function VatSettings() {
         </CardHeader>
         <CardContent className="max-h-56 overflow-y-auto p-0">
           {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
-            <Table>
-              <TableHeader>
-                <TableRow><TableHead>Name</TableHead><TableHead className="text-right">Rate</TableHead><TableHead>Status</TableHead><TableHead className="w-[1%]" /></TableRow>
-              </TableHeader>
-              <TableBody>
-                {rates.map(r => (
-                  <TableRow key={r.id} data-testid="rate-row">
-                    <TableCell className={cn('font-medium', !r.active && 'text-muted-foreground')}>{r.name}</TableCell>
-                    <TableCell className={cn('text-right font-mono text-xs tabular-nums', !r.active && 'text-muted-foreground')}>{r.rate}%</TableCell>
-                    <TableCell><Badge variant={r.active ? 'success' : 'neutral'}>{r.active ? 'Active' : 'Inactive'}</Badge></TableCell>
-                    <TableCell>
-                      <Button size="icon" variant="ghost" className="size-7" aria-label={`Edit VAT rate ${r.name}`} onClick={() => openRate(r)} title="Edit">
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {rates.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-sm">
-                      <div className="space-y-2">
-                        <p className="text-muted-foreground">No VAT rates yet.</p>
-                        <Button size="sm" variant="outline" onClick={() => openRate('new')}>Add your first rate</Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={rates}
+            getRowKey={(r) => r.id}
+            rowProps={() => ({ 'data-testid': 'rate-row' })}
+            empty={
+              <div className="space-y-2">
+                <p className="text-muted-foreground">No VAT rates yet.</p>
+                <Button size="sm" variant="outline" onClick={() => openRate('new')}>Add your first rate</Button>
+              </div>
+            }
+            columns={[
+              { id: 'name', header: 'Name', className: (r) => cn('font-medium', !r.active && 'text-muted-foreground'),
+                cell: (r) => (
+                  <>
+                    {r.name}
+                  </>
+                ) },
+              { id: 'rate', header: 'Rate', align: 'right', className: (r) => cn('text-right font-mono text-xs tabular-nums', !r.active && 'text-muted-foreground'),
+                cell: (r) => (
+                  <>
+                    {r.rate}%
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (r) => (
+                  <>
+                    <Badge variant={r.active ? 'success' : 'neutral'}>{r.active ? 'Active' : 'Inactive'}</Badge>
+                  </>
+                ) },
+              { id: 'c3', header: '', width: 'w-[1%]',
+                cell: (r) => (
+                  <>
+                    <Button size="icon" variant="ghost" className="size-7" aria-label={`Edit VAT rate ${r.name}`} onClick={() => openRate(r)} title="Edit">
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>

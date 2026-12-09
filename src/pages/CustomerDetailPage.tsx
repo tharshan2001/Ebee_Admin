@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
+import { DataTable } from '@/components/ui/data-table'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Pencil, MapPin, Phone, Mail, ShoppingBag, History, Loader2, BookOpen, ChevronRightIcon, AlertTriangle, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
+import { Pencil, ShoppingBag, History, Loader2, ChevronRightIcon, AlertTriangle, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -672,57 +673,48 @@ export default function CustomerDetailPage() {
                 </div>
               ) : (
                 <div className="flex-1 min-h-0">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="sticky top-0 bg-card z-10">
-                      <tr className="bg-muted/30 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b border-border/50">
-                        <th className="px-3 py-2">Order</th>
-                        <th className="px-3 py-2">Date</th>
-                        <th className="px-3 py-2">Status</th>
-                        <th className="px-3 py-2 text-right">Amount</th>
-                        <th className="px-3 py-2 w-14"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="text-sm">
-                      {orders.slice(0, 5).map(order => (
-                        <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-                          <td className="px-3 py-2 font-medium text-primary cursor-pointer text-xs whitespace-nowrap" onClick={() => navigate(`/orders/${order.id}`)}>#{order.orderNumber}</td>
-                          <td className="px-3 py-2 text-muted-foreground text-xs whitespace-nowrap">{formatDate(order.createdAt)}</td>
-                          <td className="px-3 py-2">
-<Badge variant={ORDER_BADGE[order.status]?.variant ?? 'neutral'} className="text-xs px-2 py-0.5 font-normal whitespace-nowrap">
-                              {ORDER_BADGE[order.status]?.label ?? order.status}
-                            </Badge>
-                          </td>
-                          <td className={cn('px-3 py-2 text-right tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground')}>
+                  <DataTable
+                    rows={orders.slice(0, 5)}
+                    getRowKey={(order) => order.id}
+                    onRowClick={(order) => navigate(`/orders/${order.id}`)}
+                    columns={[
+                      { id: 'order', header: 'Order', className: 'font-medium text-primary text-xs whitespace-nowrap', cell: (order) => `#${order.orderNumber}` },
+                      { id: 'date', header: 'Date', className: 'text-muted-foreground text-xs whitespace-nowrap', cell: (order) => formatDate(order.createdAt) },
+                      {
+                        id: 'status', header: 'Status',
+                        cell: (order) => (
+                          <Badge variant={ORDER_BADGE[order.status]?.variant ?? 'neutral'} className="text-xs px-2 py-0.5 font-normal whitespace-nowrap">
+                            {ORDER_BADGE[order.status]?.label ?? order.status}
+                          </Badge>
+                        ),
+                      },
+                      {
+                        id: 'amount', header: 'Amount', align: 'right',
+                        className: (order) => cn('tabular-nums', order.status === 'CANCELLED' ? 'text-muted-foreground line-through' : 'text-foreground'),
+                        cell: (order) => (
+                          <>
                             <div>{currency(order.totalAmount)}</div>
                             {order.outstandingBalance > 0 && (
                               <div className="text-xs text-destructive whitespace-nowrap">Due: {currency(order.outstandingBalance)}</div>
                             )}
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            {order.outstandingBalance > 0 && order.status !== 'CANCELLED' && order.status !== 'RETURNED' && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-5 px-1.5 text-xs text-destructive hover:text-destructive"
-                                onClick={(e) => { e.stopPropagation(); setPayingOrder(order); setShowSinglePayment(true) }}
-                              >
-                                Pay
-                              </Button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                      {Array.from({ length: Math.max(0, 5 - orders.length) }).map((_, i) => (
-                        <tr key={`empty-${i}`} className="border-b border-border/50 last:border-0">
-                          <td className="px-3 py-2 text-muted-foreground/30">—</td>
-                          <td className="px-3 py-2 text-muted-foreground/30">—</td>
-                          <td className="px-3 py-2 text-muted-foreground/30">—</td>
-                          <td className="px-3 py-2 text-right text-muted-foreground/30">—</td>
-                          <td className="px-3 py-2"></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                          </>
+                        ),
+                      },
+                      {
+                        id: 'pay', header: 'Pay', srOnlyHeader: true, width: 'w-14', align: 'right',
+                        cell: (order) => order.outstandingBalance > 0 && order.status !== 'CANCELLED' && order.status !== 'RETURNED' ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-5 px-1.5 text-xs text-destructive hover:text-destructive"
+                            onClick={() => { setPayingOrder(order); setShowSinglePayment(true) }}
+                          >
+                            Pay
+                          </Button>
+                        ) : null,
+                      },
+                    ]}
+                  />
                 </div>
               )}
             </div>

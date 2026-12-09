@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type ChangeEvent, type FormEvent } from 'react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { pricingService, type Unit } from '@/services/pricingService'
 import { variationService, type VariationTemplate } from '@/services/variationService'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -573,33 +574,33 @@ export default function ProductForm() {
                     </div>
                     {(existingVariations.length > 0 || variationRows.length > 0) ? (
                       <div className="overflow-x-auto border border-border rounded-lg">
-                        <table className="w-full min-w-[560px] text-sm">
-                          <thead className="bg-muted/40">
-                            <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                              <th className="py-2 px-3 font-medium">Variation</th><th className="py-2 px-3 font-medium">Item code</th><th className="py-2 px-3 font-medium">Price (LKR)</th><th className="py-2 px-3 font-medium">Cost (LKR)</th><th className="w-16 px-3" />
-                            </tr>
-                          </thead>
-                          <tbody>
+                        <Table className="min-w-[560px]">
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Variation</TableHead><TableHead>Item code</TableHead><TableHead>Price (LKR)</TableHead><TableHead>Cost (LKR)</TableHead><TableHead className="w-16"/>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
                             {existingVariations.map(v => (
-                              <tr key={v.id} className="border-b border-border last:border-b-0 bg-muted/20">
-                                <td className="py-2 px-3">{v.variationName} <span className="ml-1 text-xs text-muted-foreground">Saved</span></td>
-                                <td className="py-2 px-3 text-muted-foreground">{v.itemCode}</td>
-                                <td className="py-2 px-3 tabular-nums">{v.price.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
-                                <td className="py-2 px-3 tabular-nums">{(v.costPrice ?? 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
-                                <td className="py-2 px-3 text-right"><button type="button" className="text-xs text-primary hover:underline" onClick={() => requestLeave(`/products/${v.id}`)}>Open</button></td>
-                              </tr>
+                              <TableRow key={v.id} className="last:border-b-0 bg-muted/20">
+                                <TableCell>{v.variationName} <span className="ml-1 text-xs text-muted-foreground">Saved</span></TableCell>
+                                <TableCell className="text-muted-foreground">{v.itemCode}</TableCell>
+                                <TableCell className="tabular-nums">{v.price.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</TableCell>
+                                <TableCell className="tabular-nums">{(v.costPrice ?? 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</TableCell>
+                                <TableCell className="text-right"><button type="button" className="text-xs text-primary hover:underline" onClick={() => requestLeave(`/products/${v.id}`)}>Open</button></TableCell>
+                              </TableRow>
                             ))}
                             {variationRows.map((r, i) => (
-                              <tr key={i} className="border-b border-border last:border-b-0">
-                                <td className="p-2"><Input aria-label="Variation name" className="h-8 min-w-0" value={r.name} maxLength={100} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></td>
-                                <td className="p-2"><Input aria-label="Item code" className="h-8 min-w-0" placeholder="auto" value={r.code} maxLength={50} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} /></td>
-                                <td className="p-2"><Input aria-label="Price" type="number" min="0" step="any" className="h-8 min-w-0" placeholder={formData.price || 'same'} value={r.price} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></td>
-                                <td className="p-2"><Input aria-label="Cost" type="number" min="0" step="any" className="h-8 min-w-0" placeholder="same" value={r.cost} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></td>
-                                <td className="p-2 text-right"><Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setVariationRows(rows => rows.filter((_, j) => j !== i)); touch() }}>Remove</Button></td>
-                              </tr>
+                              <TableRow key={i} className="last:border-b-0">
+                                <TableCell className="p-2"><Input aria-label="Variation name" className="h-8 min-w-0" value={r.name} maxLength={100} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
+                                <TableCell className="p-2"><Input aria-label="Item code" className="h-8 min-w-0" placeholder="auto" value={r.code} maxLength={50} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} /></TableCell>
+                                <TableCell className="p-2"><Input aria-label="Price" type="number" min="0" step="any" className="h-8 min-w-0" placeholder={formData.price || 'same'} value={r.price} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></TableCell>
+                                <TableCell className="p-2"><Input aria-label="Cost" type="number" min="0" step="any" className="h-8 min-w-0" placeholder="same" value={r.cost} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></TableCell>
+                                <TableCell className="p-2 text-right"><Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setVariationRows(rows => rows.filter((_, j) => j !== i)); touch() }}>Remove</Button></TableCell>
+                              </TableRow>
                             ))}
-                          </tbody>
-                        </table>
+                          </TableBody>
+                        </Table>
                       </div>
                     ) : (
                       <div className={cn('rounded-lg border border-dashed py-6 text-center text-xs', showErrors && variationsError ? 'border-destructive text-destructive' : 'border-border text-muted-foreground')} role={showErrors && variationsError ? 'alert' : undefined}>

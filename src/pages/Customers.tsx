@@ -10,15 +10,14 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
 import { Check, Pencil } from 'lucide-react'
 import { ImportButton } from '@/components/import/ImportButton'
-import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon, WalletIcon } from '@animateicons/react/lucide';
-import { useReducedMotion } from 'motion/react'
+import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils'
 import { useTourStep } from '@/hooks/useTourStep'
 
@@ -330,75 +329,77 @@ export default function Customers() {
 
       {/* Table area */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="overflow-hidden rounded-xl border border-border/50">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/30">
-                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Customer Name</TableHead>
-                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Code</TableHead>
-                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Book No</TableHead>
-                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Phone</TableHead>
-                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Email</TableHead>
-                <TableHead className="px-6 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Orders</TableHead>
-                <TableHead className="px-6 bg-transparent" />
-              </TableRow>
-            </TableHeader>
-            <TableBody className="[&_tr:last-child]:border-0">
-              {paginatedCustomers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="px-6 py-8 text-center">
-                    <EmptyState icon={UsersIcon} title="No customers found" size="sm" className="py-0" />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedCustomers.map((customer) => (
-                  <TableRow key={customer.id} className="group">
-                    <TableCell className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
-                            {customer.firstName?.[0] || customer.lastName?.[0] || '?'}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm">{customer.firstName} {customer.lastName}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <span className="font-mono text-xs text-muted-foreground">{customer.customerCode}</span>
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <span className="font-mono text-xs text-muted-foreground">{customer.bookNo ?? '—'}</span>
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
+        <DataTable
+            rows={paginatedCustomers}
+            getRowKey={(customer) => customer.id}
+            rowClassName={() => 'group'}
+            empty={
+              <EmptyState icon={UsersIcon} title="No customers found" size="sm" className="py-0" />
+            }
+            columns={[
+              { id: 'customer-name', header: 'Customer Name',
+                cell: (customer) => (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-brand-green/20 text-brand-green-deep text-xs font-medium">
+                          {customer.firstName?.[0] || customer.lastName?.[0] || '?'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm">{customer.firstName} {customer.lastName}</span>
+                    </div>
+                  </>
+                ) },
+              { id: 'code', header: 'Code',
+                cell: (customer) => (
+                  <>
+                    <span className="font-mono text-xs text-muted-foreground">{customer.customerCode}</span>
+                  </>
+                ) },
+              { id: 'book-no', header: 'Book No',
+                cell: (customer) => (
+                  <>
+                    <span className="font-mono text-xs text-muted-foreground">{customer.bookNo ?? '—'}</span>
+                  </>
+                ) },
+              { id: 'phone', header: 'Phone',
+                cell: (customer) => (
+                  <>
+                    <span className="inline-flex items-center gap-1 text-sm">
+                      <PhoneIcon className="w-3 h-3 text-muted-foreground" />
+                      {customer.phoneNumber}
+                    </span>
+                  </>
+                ) },
+              { id: 'email', header: 'Email',
+                cell: (customer) => (
+                  <>
+                    {customer.email ? (
                       <span className="inline-flex items-center gap-1 text-sm">
-                        <PhoneIcon className="w-3 h-3 text-muted-foreground" />
-                        {customer.phoneNumber}
+                        <MailIcon className="w-3 h-3 text-muted-foreground" />
+                        {customer.email}
                       </span>
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      {customer.email ? (
-                        <span className="inline-flex items-center gap-1 text-sm">
-                          <MailIcon className="w-3 h-3 text-muted-foreground" />
-                          {customer.email}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 tabular-nums text-sm">
-                      {customer.totalOrders}
-                    </TableCell>
-                    <TableCell className="px-6 py-4" data-tour="customers-actions">
-                      <Button variant="ghost" size="icon" className="size-7" onClick={() => navigate(`/customers/${customer.id}`)}>
-                        <ExternalLinkIcon className="size-3.5" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </>
+                ) },
+              { id: 'orders', header: 'Orders', className: 'tabular-nums text-sm',
+                cell: (customer) => (
+                  <>
+                    {customer.totalOrders}
+                  </>
+                ) },
+              { id: 'c6', header: '', cellProps: () => ({ 'data-tour': 'customers-actions' }),
+                cell: (customer) => (
+                  <>
+                    <Button variant="ghost" size="icon" className="size-7" onClick={() => navigate(`/customers/${customer.id}`)}>
+                      <ExternalLinkIcon className="size-3.5" />
+                    </Button>
+                  </>
+                ) },
+            ]}
+          />
       </div>
 
       {/* Pagination */}

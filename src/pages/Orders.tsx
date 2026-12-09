@@ -8,7 +8,6 @@ import { reportService, type OrderSummary } from '../services/reportService';
 import { productService, computeEffectivePrice, type ProductResponse } from '../services/productService';
 import { comboService } from '@/services/comboService';
 import type { ComboResponse } from '@/types/combo';
-import { DiscountDetails } from '../components/DiscountDetails';
 import OrderForm from '@/components/order/OrderForm';
 import RefundChoiceField from '@/components/orders/RefundChoiceField';
 import { Button } from '@/components/ui/button';
@@ -19,18 +18,15 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
-import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Clock, Truck, Filter, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react'
 import { PlusIcon, SearchIcon, ExternalLinkIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, ShoppingCartIcon, TriangleAlertIcon, PlayIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils';
-import { useReducedMotion } from 'motion/react'
 import { useAuthStore } from '@/stores/authStore'
 import { DownloadButtons } from '@/components/DownloadButtons'
 import { useTourStep } from '@/hooks/useTourStep'
-import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
@@ -837,126 +833,150 @@ export default function Orders() {
             ? <EmptyState icon={SearchIcon} title="No orders match your filter" description="Try adjusting your search or filter criteria" />
             : <EmptyState icon={ShoppingCartIcon} title="No orders yet" description="Create your first order to get started" />
         ) : (
-          <div data-tour="orders-status" className="overflow-hidden rounded-xl border border-border/50">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/30">
-                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Order #</TableHead>
-                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Customer</TableHead>
-                  <TableHead className="px-4 bg-transparent text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Total</TableHead>
-                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment</TableHead>
-                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Status</TableHead>
-                  <TableHead className="px-4 bg-transparent text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead data-tour="orders-actions" className="px-4 bg-transparent text-right w-[80px] text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {filteredOrders.map(order => (
-                  <TableRow key={order.id} className={cn(
-                    "group",
-                    animatedOrderIds.has(order.id) && 'animate-row-enter animate-highlight-new',
-                    updatedOrderIds.has(order.id) && 'animate-highlight-update'
-                  )}>
-                    <TableCell className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      {order.customerName ? (
-                        <>
-                          <span className="text-sm font-normal">{order.customerName}</span>
-                          {order.customerPhone && (
-                            <p className="text-xs text-muted-foreground tabular-nums">{order.customerPhone}</p>
-                          )}
-                        </>
-                      ) : order.customerPhone ? (
-                        <span className="text-sm font-normal tabular-nums">{order.customerPhone}</span>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right font-medium tabular-nums text-sm">
-                      LKR {order.totalAmount.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
-                          {order.paymentStatus}
-                        </Badge>
-                        {order.paymentStatus === 'PARTIALLY_PAID' && order.outstandingBalance > 0 && (
-                          <span className="text-xs text-muted-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString()} due</span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        {(() => { const s = FULFILLMENT_STYLES[order.status]; const Icon = s.icon; return (
-                          <Badge variant={FULFILLMENT_BADGE_VARIANT[order.status]} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
-                            <Icon className="h-3 w-3" />
-                            {s.label}
-                          </Badge>
-                        ); })()}
-                        {(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT') && (
-                          <Tooltip>
-                            <TooltipTrigger>
-                              <CircleAlert className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                            </TooltipTrigger>
-                            <TooltipContent>Delivery {order.deliveryStatus === 'FAILED_PERMANENT' ? 'permanently failed' : 'failed'}</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <span className="text-xs tabular-nums">
-                        {new Date(order.createdAt).toLocaleDateString()}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        {order.status === 'PENDING' && (
-                          <>
-                            <div className="flex flex-col items-center gap-0.5">
-                              <Button size="icon-sm" aria-label={`Confirm order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
-                                <CheckIcon className="size-3.5" />
-                              </Button>
-                              <span className="text-xs text-muted-foreground">Confirm</span>
-                            </div>
-                            <div className="flex flex-col items-center gap-0.5">
-                              <Button size="icon-sm" variant="destructive" aria-label={`Cancel order ${order.orderNumber}`} onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">
-                                <XIcon className="size-3.5" />
-                              </Button>
-                              <span className="text-xs text-muted-foreground">Cancel</span>
-                            </div>
-                          </>
-                        )}
-                        {order.status === 'CONFIRMED' && (
-                          <div className="flex flex-col items-center gap-0.5">
-                            <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as processing`} onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
-                              <PlayIcon className="size-3.5" />
-                            </Button>
-                            <span className="text-xs text-muted-foreground">Process</span>
-                          </div>
-                        )}
-                        {order.status === 'PROCESSING' && (
-                          <div className="flex flex-col items-center gap-0.5">
-                            <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as shipped`} onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
-                              <Truck className="size-3.5" />
-                            </Button>
-                            <span className="text-xs text-muted-foreground">Ship</span>
-                          </div>
-                        )}
-                        <div className="flex flex-col items-center gap-0.5">
-                          <Button variant="ghost" size="icon-sm" aria-label={`View order ${order.orderNumber}`} onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
-                            <ExternalLinkIcon className="size-3.5" />
-                          </Button>
-                          <span className="text-xs text-muted-foreground">View</span>
-                        </div>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </tbody>
-            </Table>
-          </div>
+          <DataTable
+            data-tour="orders-status"
+            rows={filteredOrders}
+            getRowKey={order => order.id}
+            rowClassName={order => cn(
+              'group',
+              animatedOrderIds.has(order.id) && 'animate-row-enter animate-highlight-new',
+              updatedOrderIds.has(order.id) && 'animate-highlight-update'
+            )}
+            columns={[
+              {
+                id: 'order', header: 'Order #',
+                cell: order => (
+                  <>
+                    <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
+                  </>
+                ),
+              },
+              {
+                id: 'customer', header: 'Customer',
+                cell: order => (
+                  <>
+                    {order.customerName ? (
+                                            <>
+                                              <span className="text-sm font-normal">{order.customerName}</span>
+                                              {order.customerPhone && (
+                                                <p className="text-xs text-muted-foreground tabular-nums">{order.customerPhone}</p>
+                                              )}
+                                            </>
+                                          ) : order.customerPhone ? (
+                                            <span className="text-sm font-normal tabular-nums">{order.customerPhone}</span>
+                                          ) : (
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                          )}
+                  </>
+                ),
+              },
+              {
+                id: 'total', header: 'Total', align: 'right',
+                cell: order => (
+                  <>
+                    LKR {order.totalAmount.toLocaleString()}
+                  </>
+                ),
+              },
+              {
+                id: 'payment', header: 'Payment',
+                cell: order => (
+                  <>
+                    <div className="flex items-center gap-1.5">
+                                            <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
+                                              {order.paymentStatus}
+                                            </Badge>
+                                            {order.paymentStatus === 'PARTIALLY_PAID' && order.outstandingBalance > 0 && (
+                                              <span className="text-xs text-muted-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString()} due</span>
+                                            )}
+                                          </div>
+                  </>
+                ),
+              },
+              {
+                id: 'status', header: 'Status',
+                cell: order => (
+                  <>
+                    <div className="flex items-center gap-1.5">
+                                            {(() => { const s = FULFILLMENT_STYLES[order.status]; const Icon = s.icon; return (
+                                              <Badge variant={FULFILLMENT_BADGE_VARIANT[order.status]} className="inline-flex items-center gap-1 text-xs px-2 py-0.5 font-normal">
+                                                <Icon className="h-3 w-3" />
+                                                {s.label}
+                                              </Badge>
+                                            ); })()}
+                                            {(order.deliveryStatus === 'FAILED' || order.deliveryStatus === 'FAILED_PERMANENT') && (
+                                              <Tooltip>
+                                                <TooltipTrigger>
+                                                  <CircleAlert className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                                                </TooltipTrigger>
+                                                <TooltipContent>Delivery {order.deliveryStatus === 'FAILED_PERMANENT' ? 'permanently failed' : 'failed'}</TooltipContent>
+                                              </Tooltip>
+                                            )}
+                                          </div>
+                  </>
+                ),
+              },
+              {
+                id: 'date', header: 'Date',
+                cell: order => (
+                  <>
+                    <span className="text-xs tabular-nums">
+                                            {new Date(order.createdAt).toLocaleDateString()}
+                                          </span>
+                  </>
+                ),
+              },
+              {
+                id: 'actions', header: 'Actions', align: 'right',
+            width: 'w-[80px]',
+            headProps: { 'data-tour': 'orders-actions' } as React.HTMLAttributes<HTMLTableCellElement>,
+                cell: order => (
+                  <>
+                    <div className="flex items-center justify-end gap-2">
+                                            {order.status === 'PENDING' && (
+                                              <>
+                                                <div className="flex flex-col items-center gap-0.5">
+                                                  <Button size="icon-sm" aria-label={`Confirm order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
+                                                    <CheckIcon className="size-3.5" />
+                                                  </Button>
+                                                  <span className="text-xs text-muted-foreground">Confirm</span>
+                                                </div>
+                                                <div className="flex flex-col items-center gap-0.5">
+                                                  <Button size="icon-sm" variant="destructive" aria-label={`Cancel order ${order.orderNumber}`} onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">
+                                                    <XIcon className="size-3.5" />
+                                                  </Button>
+                                                  <span className="text-xs text-muted-foreground">Cancel</span>
+                                                </div>
+                                              </>
+                                            )}
+                                            {order.status === 'CONFIRMED' && (
+                                              <div className="flex flex-col items-center gap-0.5">
+                                                <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as processing`} onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
+                                                  <PlayIcon className="size-3.5" />
+                                                </Button>
+                                                <span className="text-xs text-muted-foreground">Process</span>
+                                              </div>
+                                            )}
+                                            {order.status === 'PROCESSING' && (
+                                              <div className="flex flex-col items-center gap-0.5">
+                                                <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as shipped`} onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
+                                                  <Truck className="size-3.5" />
+                                                </Button>
+                                                <span className="text-xs text-muted-foreground">Ship</span>
+                                              </div>
+                                            )}
+                                            <div className="flex flex-col items-center gap-0.5">
+                                              <Button variant="ghost" size="icon-sm" aria-label={`View order ${order.orderNumber}`} onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
+                                                <ExternalLinkIcon className="size-3.5" />
+                                              </Button>
+                                              <span className="text-xs text-muted-foreground">View</span>
+                                            </div>
+                                          </div>
+                  </>
+                ),
+              },
+            ]}
+          />
         )}
       </div>
 

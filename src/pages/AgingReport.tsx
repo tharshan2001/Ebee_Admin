@@ -1,4 +1,4 @@
-import { useState, Fragment } from 'react'
+import { useState } from 'react'
 import { RefreshCw, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react'
 import { CustomerCell } from '@/components/finance/CustomerCell'
 import { StatStrip } from '@/components/finance/StatStrip'
@@ -7,7 +7,7 @@ import { useServerPage } from '@/hooks/useServerPage'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableCell, TableHead, TableHeader, TableRow, TableBody } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { cn } from '@/lib/utils'
 import { accountingService, type AgingReportResponse } from '../services'
 
@@ -111,94 +111,38 @@ export default function AgingReport() {
             </div>
           </div>
             <div ref={tableRef} className="min-h-0 flex-1 overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-8"></TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead className="text-right">Current</TableHead>
-                    <TableHead className="text-right">1-30 Days</TableHead>
-                    <TableHead className="text-right">31-60 Days</TableHead>
-                    <TableHead className="text-right">61-90 Days</TableHead>
-                    <TableHead className="text-right">90+ Days</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-right">Days Outstanding</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {report.customerBuckets.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                        No outstanding balances
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    shown.map(bucket => {
-                      const isExpanded = expandedRows.has(bucket.customerId)
-                      const hasRisk = bucket.days90Plus > 0
-
-                      return (
-                        <Fragment key={bucket.customerId}>
-                          <TableRow
-                            className={cn(
-                              'cursor-pointer',
-                              hasRisk && 'bg-destructive/5'
-                            )}
-                            onClick={() => toggleRow(bucket.customerId)}
-                          >
-                            <TableCell>
-                              {isExpanded ? (
-                                <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                              ) : (
-                                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                              )}
-                            </TableCell>
-                            <TableCell><CustomerCell id={bucket.customerId} name={bucket.customerName} phone={bucket.phoneNumber} /></TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {bucket.current > 0 ? formatCurrency(bucket.current) : '—'}
-                            </TableCell>
-                            <TableCell className={cn('text-right tabular-nums', getBucketColor('days30', bucket.days30))}>
-                              {bucket.days30 > 0 ? formatCurrency(bucket.days30) : '—'}
-                            </TableCell>
-                            <TableCell className={cn('text-right tabular-nums', getBucketColor('days60', bucket.days60))}>
-                              {bucket.days60 > 0 ? formatCurrency(bucket.days60) : '—'}
-                            </TableCell>
-                            <TableCell className={cn('text-right tabular-nums', getBucketColor('days90', bucket.days90))}>
-                              {bucket.days90 > 0 ? formatCurrency(bucket.days90) : '—'}
-                            </TableCell>
-                            <TableCell className={cn('text-right tabular-nums', getBucketColor('days90Plus', bucket.days90Plus))}>
-                              {bucket.days90Plus > 0 ? formatCurrency(bucket.days90Plus) : '—'}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums font-semibold">
-                              {formatCurrency(bucket.totalOutstanding)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              <Badge
-                                variant={bucket.daysOutstanding > 90 ? 'error' : bucket.daysOutstanding > 60 ? 'warning' : 'outline'}
-                                className="text-xs"
-                              >
-                                {bucket.daysOutstanding}d
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                          {isExpanded && (
-                            <TableRow className="bg-muted/30">
-                              <TableCell colSpan={9} className="px-8 py-3">
-                                <div className="text-xs text-muted-foreground space-y-1">
-                                  {bucket.oldestInvoiceDate && (
-                                    <p>Oldest invoice: {new Date(bucket.oldestInvoiceDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                                  )}
-                                  <p>Days outstanding: {bucket.daysOutstanding}</p>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          )}
-                        </Fragment>
-                      )
-                    })
-                  )}
-                </TableBody>
-              </Table>
+              <DataTable
+                rows={shown}
+                getRowKey={(bucket) => bucket.customerId}
+                onRowClick={(bucket) => toggleRow(bucket.customerId)}
+                rowClassName={(bucket) => cn(bucket.days90Plus > 0 && 'bg-destructive/5')}
+                empty={<div className="py-8 text-center text-sm text-muted-foreground">No outstanding balances</div>}
+                expandedRow={(bucket) => expandedRows.has(bucket.customerId) && (
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    {bucket.oldestInvoiceDate && (
+                      <p>Oldest invoice: {new Date(bucket.oldestInvoiceDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                    )}
+                    <p>Days outstanding: {bucket.daysOutstanding}</p>
+                  </div>
+                )}
+                columns={[
+                  { id: 'toggle', header: 'Expand', srOnlyHeader: true, width: 'w-8', cell: (bucket) => expandedRows.has(bucket.customerId)
+                    ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                    : <ChevronRight className="h-4 w-4 text-muted-foreground" /> },
+                  { id: 'customer', header: 'Customer', cell: (bucket) => <CustomerCell id={bucket.customerId} name={bucket.customerName} phone={bucket.phoneNumber} /> },
+                  { id: 'current', header: 'Current', align: 'right', className: 'tabular-nums', cell: (bucket) => bucket.current > 0 ? formatCurrency(bucket.current) : '—' },
+                  { id: 'days30', header: '1-30 days', align: 'right', className: (bucket) => cn('tabular-nums', getBucketColor('days30', bucket.days30)), cell: (bucket) => bucket.days30 > 0 ? formatCurrency(bucket.days30) : '—' },
+                  { id: 'days60', header: '31-60 days', align: 'right', className: (bucket) => cn('tabular-nums', getBucketColor('days60', bucket.days60)), cell: (bucket) => bucket.days60 > 0 ? formatCurrency(bucket.days60) : '—' },
+                  { id: 'days90', header: '61-90 days', align: 'right', className: (bucket) => cn('tabular-nums', getBucketColor('days90', bucket.days90)), cell: (bucket) => bucket.days90 > 0 ? formatCurrency(bucket.days90) : '—' },
+                  { id: 'days90plus', header: '90+ days', align: 'right', className: (bucket) => cn('tabular-nums', getBucketColor('days90Plus', bucket.days90Plus)), cell: (bucket) => bucket.days90Plus > 0 ? formatCurrency(bucket.days90Plus) : '—' },
+                  { id: 'total', header: 'Total', align: 'right', className: 'tabular-nums font-semibold', cell: (bucket) => formatCurrency(bucket.totalOutstanding) },
+                  { id: 'days', header: 'Days outstanding', align: 'right', className: 'tabular-nums', cell: (bucket) => (
+                    <Badge variant={bucket.daysOutstanding > 90 ? 'error' : bucket.daysOutstanding > 60 ? 'warning' : 'outline'} className="text-xs">
+                      {bucket.daysOutstanding}d
+                    </Badge>
+                  ) },
+                ]}
+              />
             </div>
           <TablePager {...pager} />
         </section>

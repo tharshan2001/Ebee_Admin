@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
-import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type OrderSummary, type TopCustomer, type DeliverySummary, type FailureReason, type CommissionByAgent, type DriverPerformance, type CustomerSummary, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
-import { accountingService, type ReportSummaryResponse } from '@/services/accountingService'
+import { useState, useEffect, useCallback } from 'react'
+import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
 
 function getPreviousPeriod(period: string): string | null {
@@ -17,7 +16,13 @@ function getPreviousPeriod(period: string): string | null {
 export interface DashboardData {
   period: string
   setPeriod: (p: string) => void
+  /** The headline figures (sales, stock, deliveries, profit) are still loading. */
   loading: boolean
+  /** The charts, lists and today's orders are still loading. */
+  detailLoading: boolean
+  /** Names of the figures that could not be loaded, so a failure is not shown as zero. */
+  failed: string[]
+  reload: () => void
   chartView: string
   setChartView: (v: string) => void
   salesSummary: SalesSummary | null
@@ -25,13 +30,10 @@ export interface DashboardData {
   salesTrend: SalesTrend[]
   salesBySource: SalesBySource | null
   salesByStatus: SalesByStatus[]
-  orderSummary: OrderSummary | null
   topCustomers: TopCustomer[]
   deliverySummary: DeliverySummary | null
   failureReasons: FailureReason[]
-  commissionsByAgent: CommissionByAgent[]
   driverPerformance: DriverPerformance[]
-  customerSummary: CustomerSummary | null
   topSellers: TopSeller[]
   productsByCategory: ProductByCategory[]
   inventorySummary: InventorySummary | null
@@ -41,23 +43,15 @@ export interface DashboardData {
   activityAudit: ActivityAuditSummary | null
   todayOrders: OrderResponse[]
   leaderboard: AgentLeaderboardEntry[]
-  trendKey: string
   trendData: SalesTrend[]
-  s: SalesSummary | null
-  os: OrderSummary | null
-  cs: CustomerSummary | null
-  inv: InventorySummary | null
-  pl: ProfitLoss | null
-  ds: DeliverySummary | null
-  cl: CommissionLiability | null
-  aa: ActivityAuditSummary | null
-  // New unified report data
-  unifiedReport: ReportSummaryResponse | null
 }
 
 export function useDashboardData(): DashboardData {
   const [period, setPeriod] = useState('this_month')
   const [loading, setLoading] = useState(true)
+  const [detailLoading, setDetailLoading] = useState(true)
+  const [failed, setFailed] = useState<string[]>([])
+  const [reloadToken, setReloadToken] = useState(0)
   const [chartView, setChartView] = useState('revenue')
 
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
@@ -65,13 +59,10 @@ export function useDashboardData(): DashboardData {
   const [salesTrend, setSalesTrend] = useState<SalesTrend[]>([])
   const [salesBySource, setSalesBySource] = useState<SalesBySource | null>(null)
   const [salesByStatus, setSalesByStatus] = useState<SalesByStatus[]>([])
-  const [orderSummary, setOrderSummary] = useState<OrderSummary | null>(null)
   const [topCustomers, setTopCustomers] = useState<TopCustomer[]>([])
   const [deliverySummary, setDeliverySummary] = useState<DeliverySummary | null>(null)
   const [failureReasons, setFailureReasons] = useState<FailureReason[]>([])
-  const [commissionsByAgent, setCommissionsByAgent] = useState<CommissionByAgent[]>([])
   const [driverPerformance, setDriverPerformance] = useState<DriverPerformance[]>([])
-  const [customerSummary, setCustomerSummary] = useState<CustomerSummary | null>(null)
   const [topSellers, setTopSellers] = useState<TopSeller[]>([])
   const [productsByCategory, setProductsByCategory] = useState<ProductByCategory[]>([])
   const [inventorySummary, setInventorySummary] = useState<InventorySummary | null>(null)
@@ -81,98 +72,87 @@ export function useDashboardData(): DashboardData {
   const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
   const [todayOrders, setTodayOrders] = useState<OrderResponse[]>([])
   const [leaderboard, setLeaderboard] = useState<AgentLeaderboardEntry[]>([])
-  const [unifiedReport, setUnifiedReport] = useState<ReportSummaryResponse | null>(null)
 
   useEffect(() => {
+    let cancelled = false
+    const misses: string[] = []
+    const take = <T,>(label: string, result: PromiseSettledResult<T>, apply: (value: T) => void) => {
+      if (cancelled) return
+      if (result.status === 'fulfilled') apply(result.value)
+      else misses.push(label)
+    }
+    const publish = () => { if (!cancelled) setFailed([...misses]) }
+
     setLoading(true)
+    setDetailLoading(true)
+    setFailed([])
+
     const prevPeriod = getPreviousPeriod(period)
-    const prevPromise = prevPeriod
-      ? reportService.getSalesSummary(prevPeriod).catch(() => null)
-      : Promise.resolve(null)
+
+    // The numbers at the top of the page come first, so the page is usable as soon as they arrive.
     Promise.allSettled([
       reportService.getSalesSummary(period),
+      prevPeriod ? reportService.getSalesSummary(prevPeriod) : Promise.resolve(null),
+      reportService.getInventorySummary(),
+      reportService.getDeliverySummary(period),
+      reportService.getProfitLoss(period),
+      reportService.getCommissionLiability(),
+    ]).then(([sales, prev, inventory, delivery, profit, liability]) => {
+      take('Sales', sales, setSalesSummary)
+      take('Previous period', prev, setPrevSalesSummary)
+      take('Stock', inventory, setInventorySummary)
+      take('Deliveries', delivery, setDeliverySummary)
+      take('Profit and loss', profit, setProfitLoss)
+      take('Commission owed', liability, setCommissionLiability)
+      publish()
+    }).finally(() => { if (!cancelled) setLoading(false) })
+
+    Promise.allSettled([
       reportService.getSalesTrend(period),
       reportService.getSalesBySource(period),
       reportService.getSalesByStatus(period),
-      reportService.getOrderSummary(period),
       reportService.getTopCustomers(period, 5),
-      reportService.getAvgDeliveryTime(period),
-      reportService.getDeliverySummary(period),
-      reportService.getDeliveriesByDriver(period),
       reportService.getDeliveryFailureReasons(period),
-      reportService.getCommissionSummary(period),
-      reportService.getCommissionsByAgent(period),
-      reportService.getCommissionPendingAging(period),
-      reportService.getAgentSummary(period),
-      reportService.getAgentsByDistrict(),
-      reportService.getDriverSummary(),
       reportService.getDriverPerformance(period),
-      reportService.getCustomerSummary(period),
-      reportService.getCustomersByDistrict(),
-      reportService.getProductSummary(),
       reportService.getTopSellers(period, 5),
       reportService.getProductsByCategory(period),
-      reportService.getInventorySummary(),
       reportService.getLowStockItems(5),
-      reportService.getProfitLoss(period),
-      reportService.getCommissionLiability(),
       reportService.getActivityAuditSummary(period),
       reportService.getLeaderboard(),
       orderService.getAllOrders(),
-      prevPromise,
-      accountingService.getSummary(), // New unified endpoint
-    ]).then((results) => {
-      const [r0, r1, r2, r3, r4, r5, , r7, , r9, , r11, , , , , r16, r17, , , r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30] = results
-      if (r0.status === 'fulfilled') setSalesSummary(r0.value)
-      if (r1.status === 'fulfilled') setSalesTrend(r1.value)
-      if (r2.status === 'fulfilled') setSalesBySource(r2.value)
-      if (r3.status === 'fulfilled') setSalesByStatus(r3.value ?? [])
-      if (r4.status === 'fulfilled') setOrderSummary(r4.value)
-      if (r5.status === 'fulfilled') setTopCustomers(r5.value ?? [])
-      if (r7.status === 'fulfilled') setDeliverySummary(r7.value)
-      if (r9.status === 'fulfilled') setFailureReasons(r9.value ?? [])
-      if (r11.status === 'fulfilled') setCommissionsByAgent(r11.value ?? [])
-      if (r16.status === 'fulfilled') setDriverPerformance(r16.value ?? [])
-      if (r17.status === 'fulfilled') setCustomerSummary(r17.value)
-      if (r20.status === 'fulfilled') setTopSellers(r20.value ?? [])
-      if (r21.status === 'fulfilled') setProductsByCategory(r21.value ?? [])
-      if (r22.status === 'fulfilled') setInventorySummary(r22.value)
-      if (r23.status === 'fulfilled') setLowStockItems(r23.value ?? [])
-      if (r24.status === 'fulfilled') setProfitLoss(r24.value)
-      if (r25.status === 'fulfilled') setCommissionLiability(r25.value)
-      if (r26.status === 'fulfilled') setActivityAudit(r26.value)
-      if (r28.status === 'fulfilled') {
+    ]).then(([trend, source, status, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders]) => {
+      take('Sales trend', trend, setSalesTrend)
+      take('Sales by source', source, setSalesBySource)
+      take('Sales by status', status, v => setSalesByStatus(v ?? []))
+      take('Top customers', customers, v => setTopCustomers(v ?? []))
+      take('Delivery failures', reasons, v => setFailureReasons(v ?? []))
+      take('Driver performance', drivers, v => setDriverPerformance(v ?? []))
+      take('Top sellers', sellers, v => setTopSellers(v ?? []))
+      take('Products by category', categories, v => setProductsByCategory(v ?? []))
+      take('Low stock', lowStock, v => setLowStockItems(v ?? []))
+      take('Activity', audit, setActivityAudit)
+      take('Agent leaderboard', board, v => setLeaderboard(Array.isArray(v) ? v : []))
+      take('Today’s orders', orders, v => {
         const today = new Date().toISOString().split('T')[0]
-        setTodayOrders(r28.value.filter((o: OrderResponse) => o.createdAt?.startsWith(today)).reverse().slice(0, 10))
-      }
-      if (r29.status === 'fulfilled') setPrevSalesSummary(r29.value)
-      if (r27.status === 'fulfilled') setLeaderboard(Array.isArray(r27.value) ? r27.value : [])
-      if (r30.status === 'fulfilled') setUnifiedReport(r30.value)
-    }).finally(() => setLoading(false))
-  }, [period])
+        setTodayOrders(v.filter((o: OrderResponse) => o.createdAt?.startsWith(today)).reverse().slice(0, 10))
+      })
+      publish()
+    }).finally(() => { if (!cancelled) setDetailLoading(false) })
+
+    return () => { cancelled = true }
+  }, [period, reloadToken])
+
+  const reload = useCallback(() => setReloadToken(n => n + 1), [])
 
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
-  const trendData = salesTrend.filter(d => {
-    const v = trendKey === 'totalOrders' ? d.totalOrders : d.totalRevenue
-    return v > 0
-  })
-  const s = salesSummary
-  const os = orderSummary
-  const cs = customerSummary
-  const inv = inventorySummary
-  const pl = profitLoss
-  const ds = deliverySummary
-  const cl = commissionLiability
-  const aa = activityAudit
+  const trendData = salesTrend.filter(d => (trendKey === 'totalOrders' ? d.totalOrders : d.totalRevenue) > 0)
 
   return {
-    period, setPeriod, loading, chartView, setChartView,
+    period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
     salesSummary, prevSalesSummary, salesTrend, salesBySource, salesByStatus,
-    orderSummary, topCustomers, deliverySummary, failureReasons, commissionsByAgent,
-    driverPerformance, customerSummary, topSellers, productsByCategory,
+    topCustomers, deliverySummary, failureReasons,
+    driverPerformance, topSellers, productsByCategory,
     inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,
-    todayOrders, leaderboard, trendKey, trendData,
-    s, os, cs, inv, pl, ds, cl, aa,
-    unifiedReport,
+    todayOrders, leaderboard, trendData,
   }
 }

@@ -65,6 +65,7 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
             <div className="p-6"><EmptyState icon={UsersIcon} title="No customer data" /></div>
           ) : (
             <DataTable
+              frame={false}
             rows={topCustomers}
             getRowKey={(c) => c.customerId}
             columns={[
@@ -105,6 +106,7 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
             <div className="p-6"><EmptyState icon={Trophy} title="No leaderboard data" /></div>
           ) : (
             <DataTable
+              frame={false}
             rows={leaderboard}
             getRowKey={(a) => a.agentId}
             rowClassName={(a) => a.currentUser ? 'bg-primary/5' : ''}
@@ -168,6 +170,7 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
               <div className="p-6"><EmptyState icon={ActivityIcon} title="No activity data" /></div>
             ) : (
               <DataTable
+                frame={false}
             rows={aa.actionBreakdown}
             getRowKey={(a, i) => i}
             columns={[
@@ -211,6 +214,7 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
               <div className="p-6"><EmptyState icon={BarChart3} title="No failure data" /></div>
             ) : (
               <DataTable
+                frame={false}
             rows={failureReasons}
             getRowKey={(r, i) => i}
             columns={[

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
+import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select'
 import { PlusIcon } from '@animateicons/react/lucide'
 import BeeMascot from '@/components/assistant/BeeMascot'
 
@@ -27,13 +28,13 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
   const navigate = useNavigate()
   const { user } = useAuth()
   return (
-    <section className="relative flex items-center justify-between pb-6">
+    <section className="relative flex items-center justify-between">
       <div className="flex items-center gap-4">
-        <div className="pl-4">
-          <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight font-display">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight leading-tight font-display">
             {(() => {
               const hour = new Date().getHours()
-              if (hour < 5)  return "Can't sleep?"
+              if (hour < 5)  return "Still up"
               if (hour < 8)  return 'Good morning, early bird'
               if (hour < 12) return 'Good morning'
               if (hour < 14) return 'Good afternoon'
@@ -44,25 +45,23 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
             <span>{user?.name?.split(' ')[0] || 'there'}</span>!
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Here&rsquo;s your business overview for today
+            {PERIOD_OPTIONS.find(o => o.value === period)?.label ?? 'This Month'} at a glance
           </p>
         </div>
-        <BeeMascot className="h-28 shrink-0" />
+        <BeeMascot className="h-16 shrink-0" />
       </div>
       <div className="flex items-center gap-3">
         <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => navigate('/orders/quick')}>
           <PlusIcon className="h-3.5 w-3.5" /> Quick Order
         </Button>
-        <select
-          value={period}
-          onChange={(e) => onPeriodChange(e.target.value)}
-          aria-label="Select period"
-          className="h-7 rounded-md border border-border bg-transparent px-2 text-xs text-muted-foreground outline-none"
-        >
-          {PERIOD_OPTIONS.map(o => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
+        <Select value={period} onValueChange={(v) => v && onPeriodChange(v)}>
+          <SelectTrigger aria-label="Select period" className="h-7 w-[130px] text-xs">
+            {PERIOD_OPTIONS.find(o => o.value === period)?.label}
+          </SelectTrigger>
+          <SelectContent>
+            {PERIOD_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
     </section>
   )

@@ -12,6 +12,10 @@ export interface KpiItem {
   /** One quiet line under the number, such as "7 inactive" or a change against last period. */
   hint?: ReactNode
   hintTone?: 'up' | 'down' | 'warning'
+  /** Makes the tile a button, for numbers that double as a filter. */
+  onClick?: () => void
+  /** Whether the filter this tile applies is on. Only meaningful with onClick. */
+  pressed?: boolean
 }
 
 const TILE: Record<Tone, string> = {
@@ -40,8 +44,17 @@ export function KpiStrip({ items, className }: { items: KpiItem[]; className?: s
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       data-testid="kpi-strip"
     >
-      {items.map(({ label, value, icon: Icon, tone = 'info', hint, hintTone }) => (
-        <div key={label} className="flex min-w-0 items-center gap-3 border-r border-border px-4 py-3.5 last:border-r-0">
+      {items.map(({ label, value, icon: Icon, tone = 'info', hint, hintTone, onClick, pressed }) => (
+        <div key={label} className={cn('relative flex min-w-0 items-center gap-3 border-r border-border px-4 py-3.5 last:border-r-0', onClick && 'transition-colors hover:bg-surface', pressed && 'bg-surface')}>
+          {onClick && (
+            <button
+              type="button"
+              onClick={onClick}
+              aria-pressed={pressed}
+              aria-label={`${label}: ${value}${hint != null && typeof hint === 'string' ? `, ${hint}` : ''}`}
+              className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            />
+          )}
           <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', TILE[tone])}>
             <Icon className="h-5 w-5" aria-hidden="true" />
           </span>

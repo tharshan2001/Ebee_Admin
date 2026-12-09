@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -56,6 +57,10 @@ export default function ProductForm() {
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null)
   const [activeCategories, setActiveCategories] = useState<Category[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
+  const [quickAdd, setQuickAdd] = useState<'category' | 'brand' | null>(null)
+  const [quickName, setQuickName] = useState('')
+  const [quickError, setQuickError] = useState('')
+  const [quickSaving, setQuickSaving] = useState(false)
   const [loadingProduct, setLoadingProduct] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
   const submitIntentRef = useRef<'save' | 'save-and-stock'>('save')
@@ -378,6 +383,35 @@ export default function ProductForm() {
   const marginPct = isEdit && wac > 0 && discountedPrice > 0 ? ((discountedPrice - wac) / discountedPrice) * 100 : null
   const availableSubCategories = activeCategories.find(c => c.name === formData.category)?.subCategories ?? []
   const showBlockers = showErrors && formBlockers.length > 0
+  const closeQuickAdd = () => { setQuickAdd(null); setQuickName(''); setQuickError('') }
+
+  const submitQuickAdd = async (e: FormEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const name = quickName.trim()
+    if (!name) { setQuickError('Enter a name.'); return }
+    setQuickSaving(true)
+    try {
+      if (quickAdd === 'category') {
+        const created = await categoryService.create(name)
+        setActiveCategories(prev => [...prev.filter(c => c.id !== created.id), created])
+        setFormData(prev => ({ ...prev, category: created.name }))
+        setSubCategory('')
+      } else {
+        const created = await brandService.create(name)
+        setBrands(prev => [...prev.filter(b => b.id !== created.id), created])
+        setFormData(prev => ({ ...prev, brand: created.name }))
+      }
+      touch()
+      closeQuickAdd()
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setQuickError(msg || 'Could not add it. Try again.')
+    } finally {
+      setQuickSaving(false)
+    }
+  }
+
   // A product's brand may predate the list or have been deleted; keep it selectable so saving doesn't drop it.
   const brandNames = brands.map(b => b.name)
   const brandValue = brandNames.find(n => n.toLowerCase() === formData.brand.trim().toLowerCase()) ?? formData.brand.trim()
@@ -475,7 +509,7 @@ export default function ProductForm() {
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <Label htmlFor="category" className="text-sm text-foreground mb-1.5 block">Category *</Label>
+                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="category" className="text-sm text-foreground">Category *</Label><button type="button" onClick={() => setQuickAdd('category')} className="text-xs font-medium text-primary hover:underline">+ New</button></div>
                       <Select value={formData.category} onValueChange={(v) => { setFormData({ ...formData, category: v ?? '' }); setSubCategory(''); touch() }}>
                         <SelectTrigger id="category" className="h-9 w-full text-sm" data-testid="product-category" aria-invalid={showErrors && !!categoryError} aria-describedby={showErrors && categoryError ? 'category-error' : undefined}><SelectValue placeholder="Select category" /></SelectTrigger>
                         <SelectContent>{activeCategories.map(cat => <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>)}</SelectContent>
@@ -493,7 +527,7 @@ export default function ProductForm() {
                       </Select>
                     </div>
                     <div>
-                      <Label htmlFor="brand" className="text-sm text-foreground mb-1.5 block">Brand</Label>
+                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="brand" className="text-sm text-foreground">Brand</Label><button type="button" onClick={() => setQuickAdd('brand')} className="text-xs font-medium text-primary hover:underline">+ New</button></div>
                       <Select value={brandValue || '_none'} onValueChange={(v) => { setFormData({ ...formData, brand: !v || v === '_none' ? '' : v }); touch() }}>
                         <SelectTrigger id="brand" className="h-9 w-full text-sm" data-testid="product-brand">{brandValue || <span className="text-muted-foreground">None</span>}</SelectTrigger>
                         <SelectContent>
@@ -806,6 +840,26 @@ export default function ProductForm() {
           </Button>
         </div>
       </div>
+
+      <Dialog open={quickAdd !== null} onOpenChange={open => { if (!open) closeQuickAdd() }}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>{quickAdd === 'category' ? 'New category' : 'New brand'}</DialogTitle>
+            <DialogDescription>It is added to the list and selected on this product.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitQuickAdd} noValidate className="space-y-3">
+            <div>
+              <Label htmlFor="quick-add-name" className="text-sm text-foreground mb-1.5 block">Name</Label>
+              <Input id="quick-add-name" autoFocus value={quickName} onChange={e => { setQuickName(e.target.value); setQuickError('') }} maxLength={100} className="h-9 text-sm" aria-invalid={!!quickError} data-testid="quick-add-name" />
+              {quickError && <p className="mt-1 text-xs text-destructive" role="alert">{quickError}</p>}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={closeQuickAdd}>Cancel</Button>
+              <Button type="submit" disabled={quickSaving} data-testid="quick-add-save">{quickSaving ? 'Adding…' : 'Add'}</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={leaveTo !== null} onOpenChange={open => { if (!open) setLeaveTo(null) }}>
         <AlertDialogContent className="max-w-sm">

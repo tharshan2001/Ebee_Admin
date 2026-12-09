@@ -764,7 +764,7 @@ export default function ProductForm() {
         </form>
       </div>
 
-      <div className="flex shrink-0 items-center gap-4 border-t border-border pt-3">
+      <div className="mt-4 flex shrink-0 items-center gap-4 border-t border-border pt-3">
         <p
           className={cn('min-w-0 flex-1 text-xs', showBlockers ? 'text-destructive' : 'text-muted-foreground')}
           role={showBlockers ? 'alert' : 'status'}

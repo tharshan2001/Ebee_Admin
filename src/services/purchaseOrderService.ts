@@ -40,6 +40,8 @@ export interface PurchaseOrderResponse {
   paymentMethod: PurchasePaymentMethod | null;
   paymentStatus: PurchasePaymentStatus | null;
   paidAmount: number | null;
+  /** Value sent back to the supplier. totalAmount is the order as placed. */
+  returnedAmount: number | null;
   outstandingBalance: number | null;
   paidAt: string | null;
   notes: string | null;

@@ -132,7 +132,7 @@ export default function ComboDetailPage() {
             <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">{money(combo.costTotal)}</p>
           </div>
           <div className="bg-card px-4 py-3">
-            <p className="text-xs text-muted-foreground">Margin</p>
+            <p className="text-xs text-muted-foreground">Markup</p>
             <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">{margin == null ? '—' : `${margin.toFixed(1)}%`}</p>
           </div>
           <div className="bg-card px-4 py-3">

@@ -5,13 +5,15 @@ interface DashboardActionQueueProps {
   pendingOrders: number
   failedDeliveries: number
   lowStockCount: number
+  loading?: boolean
 }
 
 /**
  * What needs a decision today, most urgent first. Only problems that exist are listed, each
  * one a link to the page where it is fixed. When there are none it shrinks to one calm line.
  */
-export default function DashboardActionQueue({ pendingOrders, failedDeliveries, lowStockCount }: DashboardActionQueueProps) {
+export default function DashboardActionQueue({ pendingOrders, failedDeliveries, lowStockCount, loading }: DashboardActionQueueProps) {
+  if (loading) return <div className="h-11 animate-pulse rounded-xl border border-border bg-card" aria-hidden="true" />
   const items = [
     { label: 'Failed deliveries', count: failedDeliveries, to: '/delivery', dot: 'bg-red-500' },
     { label: 'Orders awaiting confirmation', count: pendingOrders, to: '/orders?status=PENDING', dot: 'bg-blue-500' },

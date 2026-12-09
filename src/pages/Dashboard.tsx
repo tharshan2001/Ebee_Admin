@@ -3,6 +3,7 @@ import { staggerContainer } from '@/lib/animation'
 import '@/css/scrollbar-hide.css'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { useDashboardData } from '@/hooks/useDashboardData'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import DashboardKpiGrid from '@/components/dashboard/DashboardKpiGrid'
@@ -23,7 +24,7 @@ export default function Dashboard() {
   useTourStep('/')
 
   const {
-    period, setPeriod, loading, chartView, setChartView,
+    period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
     salesSummary, prevSalesSummary, inventorySummary, profitLoss,
     trendData, salesBySource, salesByStatus,
     deliverySummary, commissionLiability,
@@ -36,81 +37,88 @@ export default function Dashboard() {
     <div className="h-full overflow-hidden">
       <div className="h-full overflow-y-auto overflow-x-hidden pt-1 pb-6 scrollbar-hide">
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-4">
-          {loading ? (
-            <>
-              <div className="h-6 bg-muted/30 animate-pulse rounded-md w-48" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <DashboardHeader period={period} onPeriodChange={setPeriod} />
+
+          {failed.length > 0 && (
+            <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm">
+              <p className="text-foreground">
+                Could not load: {failed.join(', ')}. Those figures are left blank rather than shown as zero.
+              </p>
+              <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" onClick={reload}>Try again</Button>
+            </div>
+          )}
+
+          <DashboardActionQueue
+            loading={loading || detailLoading}
+            pendingOrders={todayOrders.filter(order => order.status === 'PENDING').length}
+            failedDeliveries={deliverySummary?.failCount ?? 0}
+            lowStockCount={lowStockItems.length}
+          />
+
+          <div data-tour="dashboard-stats">
+            {loading ? (
+              <div className="grid grid-cols-4 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <SkeletonCard /><SkeletonCard />
-              </div>
-            </>
-          ) : (
-            <>
-              <DashboardHeader period={period} onPeriodChange={setPeriod} />
-
-              <DashboardActionQueue
-                pendingOrders={todayOrders.filter(order => order.status === 'PENDING').length}
-                failedDeliveries={deliverySummary?.failCount ?? 0}
-                lowStockCount={lowStockItems.length}
-              />
-
-              <div data-tour="dashboard-stats">
-                <DashboardKpiGrid
-                  salesSummary={salesSummary}
-                  prevSalesSummary={prevSalesSummary}
-                  inventorySummary={inventorySummary}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <DashboardActiveTrips />
-                <DashboardTodayOrders todayOrders={todayOrders} />
-              </div>
-
-              <div data-tour="dashboard-charts">
-                <DashboardCharts
-                  trendData={trendData}
-                  salesBySource={salesBySource}
-                  salesByStatus={salesByStatus}
-                  chartView={chartView}
-                  onChartViewChange={setChartView}
-                />
-              </div>
-
-              <DashboardSummaryRow
-                deliverySummary={deliverySummary}
-                inventorySummary={inventorySummary}
-                profitLoss={profitLoss}
-                commissionLiability={commissionLiability}
+            ) : (
+              <DashboardKpiGrid
                 salesSummary={salesSummary}
+                prevSalesSummary={prevSalesSummary}
+                inventorySummary={inventorySummary}
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-6">
+            <DashboardActiveTrips />
+            {detailLoading ? <Card className="h-[340px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} />}
+          </div>
+
+          {detailLoading ? (
+            <Card><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-56 w-full" /></CardContent></Card>
+          ) : (
+            <div data-tour="dashboard-charts">
+              <DashboardCharts
+                trendData={trendData}
+                salesBySource={salesBySource}
+                salesByStatus={salesByStatus}
+                chartView={chartView}
+                onChartViewChange={setChartView}
+              />
+            </div>
+          )}
+
+          {!loading && (
+            <DashboardSummaryRow
+              deliverySummary={deliverySummary}
+              inventorySummary={inventorySummary}
+              profitLoss={profitLoss}
+              commissionLiability={commissionLiability}
+            />
+          )}
+
+          <details className="rounded-xl border border-border bg-card" data-tour="dashboard-recent">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background">
+              More reports
+            </summary>
+            <div className="space-y-4 px-4 pb-4">
+              <DashboardTables
+                topCustomers={topCustomers}
+                leaderboard={leaderboard}
+                activityAudit={activityAudit}
+                failureReasons={failureReasons}
+                period={period}
               />
 
-              <details className="rounded-xl border border-border bg-card">
-                <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background">
-                  More reports
-                </summary>
-                <div className="space-y-4 px-4 pb-4" data-tour="dashboard-recent">
-                  <DashboardTables
-                    topCustomers={topCustomers}
-                    leaderboard={leaderboard}
-                    activityAudit={activityAudit}
-                    failureReasons={failureReasons}
-                    period={period}
-                  />
-
-                  <DashboardDataSections
-                    driverPerformance={driverPerformance}
-                    topSellers={topSellers}
-                    productsByCategory={productsByCategory}
-                    lowStockItems={lowStockItems}
-                    period={period}
-                  />
-                </div>
-              </details>
-            </>
-          )}
+              <DashboardDataSections
+                driverPerformance={driverPerformance}
+                topSellers={topSellers}
+                productsByCategory={productsByCategory}
+                lowStockItems={lowStockItems}
+                period={period}
+              />
+            </div>
+          </details>
         </motion.div>
       </div>
     </div>

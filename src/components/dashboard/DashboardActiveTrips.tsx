@@ -32,6 +32,8 @@ export default function DashboardActiveTrips() {
             rows={activeTrips}
             getRowKey={(trip) => trip.id}
             onRowClick={(trip) => navigate(`/trips/${trip.id}`)}
+            frame={false}
+            className="w-full"
             tableClassName="w-full"
             columns={[
               { id: 'trip', header: 'Trip', className: 'text-xs',

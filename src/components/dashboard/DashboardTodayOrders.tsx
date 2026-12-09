@@ -20,6 +20,8 @@ export default function DashboardTodayOrders({ todayOrders }: DashboardTodayOrde
           <DataTable
             rows={todayOrders}
             getRowKey={(o) => o.id}
+            frame={false}
+            className="w-full"
             tableClassName="w-full"
             columns={[
               { id: 'order', header: 'Order #', className: 'text-xs font-medium',

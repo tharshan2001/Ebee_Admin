@@ -30,8 +30,8 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-3 gap-6">
+        <Card className="col-span-2">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-4">
               <CardTitle>Revenue Trend</CardTitle>
@@ -89,7 +89,7 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
             <CardTitle className="mb-4">Sales by Source</CardTitle>
             <div>
               <div>
-                {!salesBySource ? (
+                {!salesBySource || salesBySource.agent.totalRevenue + salesBySource.direct.totalRevenue <= 0 ? (
                   <EmptyState icon={BarChart3} title="No source data" />
                 ) : (
                   <ResponsiveContainer width="100%" height={192}>
@@ -107,7 +107,7 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                   </ResponsiveContainer>
                 )}
               </div>
-              {salesBySource && (
+              {salesBySource && salesBySource.agent.totalRevenue + salesBySource.direct.totalRevenue > 0 && (
                 <div className="mt-2 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-600" /> Agent</div>

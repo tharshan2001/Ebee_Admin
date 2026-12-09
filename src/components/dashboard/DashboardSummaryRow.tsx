@@ -63,6 +63,9 @@ export default function DashboardSummaryRow({ deliverySummary: ds, inventorySumm
             <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalCommissions)}` : '0'}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Expenses</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalExpenses)}` : '0'}</span></div>
+            {pl && (pl.stockLosses ?? 0) > 0 && (
+              <div className="flex justify-between"><span className="text-muted-foreground">Stock losses</span><span className="tabular-nums font-medium text-destructive">{`-${fmtCompact(pl.stockLosses ?? 0)}`}</span></div>
+            )}
             <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
           </div>
         </CardContent>

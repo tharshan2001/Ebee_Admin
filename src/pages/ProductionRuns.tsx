@@ -5,7 +5,7 @@ import { TablePager } from '@/components/finance/TablePager'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DownloadButtons } from '@/components/DownloadButtons'
 import { useServerPage } from '@/hooks/useServerPage'
@@ -61,30 +61,67 @@ export default function ProductionRuns() {
           {nothingYet ? (
             <EmptyState icon={Factory} title="No production yet" description="Add a recipe, then record what you make." />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead><TableHead>Ref no</TableHead><TableHead>Product</TableHead><TableHead>Location</TableHead>
-                  <TableHead className="text-right">Made</TableHead><TableHead className="text-right">Lost</TableHead>
-                  <TableHead className="text-right">Total cost</TableHead><TableHead className="text-right">Cost per piece</TableHead><TableHead>Lot</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map(r => (
-                  <TableRow key={r.id} className="cursor-pointer" onClick={() => view(r.id)}>
-                    <TableCell className="text-sm">{showDate(r.runDate)}</TableCell>
-                    <TableCell className="text-sm font-medium">{r.refNo}</TableCell>
-                    <TableCell className="text-sm">{r.finishedProductName}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{r.locationName}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.quantityMade}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.quantityLost > 0 ? r.quantityLost : '-'}</TableCell>
-                    <TableCell className="text-right tabular-nums">{money(r.totalCost)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{money(r.unitCost)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{r.lotNumber ?? '-'}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={rows}
+            getRowKey={(r) => r.id}
+            onRowClick={(r) => view(r.id)}
+            columns={[
+              { id: 'date', header: 'Date', className: 'text-sm',
+                cell: (r) => (
+                  <>
+                    {showDate(r.runDate)}
+                  </>
+                ) },
+              { id: 'ref-no', header: 'Ref no', className: 'text-sm font-medium',
+                cell: (r) => (
+                  <>
+                    {r.refNo}
+                  </>
+                ) },
+              { id: 'product', header: 'Product', className: 'text-sm',
+                cell: (r) => (
+                  <>
+                    {r.finishedProductName}
+                  </>
+                ) },
+              { id: 'location', header: 'Location', className: 'text-sm text-muted-foreground',
+                cell: (r) => (
+                  <>
+                    {r.locationName}
+                  </>
+                ) },
+              { id: 'made', header: 'Made', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.quantityMade}
+                  </>
+                ) },
+              { id: 'lost', header: 'Lost', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.quantityLost > 0 ? r.quantityLost : '-'}
+                  </>
+                ) },
+              { id: 'total-cost', header: 'Total cost', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {money(r.totalCost)}
+                  </>
+                ) },
+              { id: 'cost-per-piece', header: 'Cost per piece', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {money(r.unitCost)}
+                  </>
+                ) },
+              { id: 'lot', header: 'Lot', className: 'text-sm text-muted-foreground',
+                cell: (r) => (
+                  <>
+                    {r.lotNumber ?? '-'}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
         <TablePager {...pager} />
@@ -98,20 +135,30 @@ export default function ProductionRuns() {
               {open?.summary.finishedProductName} · {open?.summary.batches} batches · {open?.summary.quantityMade} made{open && open.summary.quantityLost > 0 ? `, ${open.summary.quantityLost} lost` : ''} · {open?.summary.locationName}
             </DialogDescription>
           </DialogHeader>
-          <Table>
-            <TableHeader>
-              <TableRow><TableHead>Used</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Cost</TableHead></TableRow>
-            </TableHeader>
-            <TableBody>
-              {open?.ingredients.map(i => (
-                <TableRow key={i.productId}>
-                  <TableCell className="text-sm">{i.productName} <span className="text-xs text-muted-foreground">{i.productItemCode}</span></TableCell>
-                  <TableCell className="text-right tabular-nums">{i.quantityUsed}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(i.cost)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            rows={open?.ingredients ?? []}
+            getRowKey={(i) => i.productId}
+            columns={[
+              { id: 'used', header: 'Used', className: 'text-sm',
+                cell: (i) => (
+                  <>
+                    {i.productName} <span className="text-xs text-muted-foreground">{i.productItemCode}</span>
+                  </>
+                ) },
+              { id: 'quantity', header: 'Quantity', align: 'right', className: 'tabular-nums',
+                cell: (i) => (
+                  <>
+                    {i.quantityUsed}
+                  </>
+                ) },
+              { id: 'cost', header: 'Cost', align: 'right', className: 'tabular-nums',
+                cell: (i) => (
+                  <>
+                    {money(i.cost)}
+                  </>
+                ) },
+            ]}
+          />
           {open && (
             <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
               <span className="text-muted-foreground">Ingredients</span><span className="text-right tabular-nums">{money(open.ingredientCost)}</span>

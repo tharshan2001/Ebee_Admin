@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { cn } from '@/lib/utils'
@@ -79,35 +79,51 @@ export default function Ledgers() {
           ) : rows.length === 0 ? (
             <EmptyState icon={BookOpen} title={query ? 'No entries match your search' : 'No entries yet'} />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead><TableHead>{party}</TableHead><TableHead>Entry</TableHead>
-                  <TableHead className="text-right">Debit</TableHead><TableHead className="text-right">Credit</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map(e => (
-                  <TableRow key={e.id} data-testid="ledger-row">
-                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{date(e.createdAt)}</TableCell>
-                    <TableCell>
-                      <p className="max-w-56 truncate text-sm font-medium">{e.name || '—'}</p>
-                      {e.code && <p className="text-xs text-muted-foreground">{e.code}</p>}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="font-normal">{TYPE_LABEL[e.transactionType ?? ''] ?? e.transactionType ?? '—'}</Badge>
-                      {e.description && <p className="mt-0.5 max-w-72 truncate text-xs text-muted-foreground" title={e.description}>{e.description}</p>}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-right text-sm tabular-nums">{e.debit ? money(e.debit) : '—'}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right text-sm tabular-nums">{e.credit ? money(e.credit) : '—'}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right text-sm font-semibold tabular-nums">
-                      {money(e.balance)}{e.balance < 0 && <span className="text-xs font-normal text-muted-foreground"> cr</span>}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={rows}
+            getRowKey={(e) => e.id}
+            rowProps={() => ({ 'data-testid': "ledger-row" })}
+            columns={[
+              { id: 'date', header: 'Date', className: 'whitespace-nowrap text-xs text-muted-foreground',
+                cell: (e) => (
+                  <>
+                    {date(e.createdAt)}
+                  </>
+                ) },
+              { id: 'party', header: (<>{party}</>),
+                cell: (e) => (
+                  <>
+                    <p className="max-w-56 truncate text-sm font-medium">{e.name || '—'}</p>
+                    {e.code && <p className="text-xs text-muted-foreground">{e.code}</p>}
+                  </>
+                ) },
+              { id: 'entry', header: 'Entry',
+                cell: (e) => (
+                  <>
+                    <Badge variant="outline" className="font-normal">{TYPE_LABEL[e.transactionType ?? ''] ?? e.transactionType ?? '—'}</Badge>
+                    {e.description && <p className="mt-0.5 max-w-72 truncate text-xs text-muted-foreground" title={e.description}>{e.description}</p>}
+                  </>
+                ) },
+              { id: 'debit', header: 'Debit', align: 'right', className: 'whitespace-nowrap text-sm tabular-nums',
+                cell: (e) => (
+                  <>
+                    {e.debit ? money(e.debit) : '—'}
+                  </>
+                ) },
+              { id: 'credit', header: 'Credit', align: 'right', className: 'whitespace-nowrap text-sm tabular-nums',
+                cell: (e) => (
+                  <>
+                    {e.credit ? money(e.credit) : '—'}
+                  </>
+                ) },
+              { id: 'balance', header: 'Balance', align: 'right', className: 'whitespace-nowrap text-sm font-semibold tabular-nums',
+                cell: (e) => (
+                  <>
+                    {money(e.balance)}{e.balance < 0 && <span className="text-xs font-normal text-muted-foreground"> cr</span>}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
         <TablePager {...pager} />

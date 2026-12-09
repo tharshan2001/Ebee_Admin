@@ -6,7 +6,7 @@ import { downloadProblemRows, reviewRows } from '@/components/import/importRepor
 import { ImportRowsTable } from '@/components/import/ImportRowsTable'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { importService, IMPORT_TYPES, type ImportJob, type ImportResult, type ImportType } from '@/services/importService'
@@ -119,20 +119,42 @@ export default function ImportPage({ type }: { type: ImportType }) {
           {recent.length > 0 && (
             <div className="rounded-xl border border-border bg-card">
               <p className="border-b border-border px-4 py-3 text-sm font-semibold">Recent imports</p>
-              <Table>
-                <TableHeader><TableRow><TableHead>When</TableHead><TableHead>File</TableHead><TableHead>Result</TableHead><TableHead className="text-right">Added</TableHead><TableHead className="text-right">Updated</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {recent.map(j => (
-                    <TableRow key={j.id}>
-                      <TableCell className="whitespace-nowrap text-xs">{new Date(j.createdAt).toLocaleString()}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{j.fileName ?? '—'}</TableCell>
-                      <TableCell><Badge variant={STATUS[j.status][0]}>{STATUS[j.status][1]}</Badge></TableCell>
-                      <TableCell className="text-right tabular-nums">{j.createdCount}</TableCell>
-                      <TableCell className="text-right tabular-nums">{j.updatedCount}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={recent}
+            getRowKey={(j) => j.id}
+            columns={[
+              { id: 'when', header: 'When', className: 'whitespace-nowrap text-xs',
+                cell: (j) => (
+                  <>
+                    {new Date(j.createdAt).toLocaleString()}
+                  </>
+                ) },
+              { id: 'file', header: 'File', className: 'text-xs text-muted-foreground',
+                cell: (j) => (
+                  <>
+                    {j.fileName ?? '—'}
+                  </>
+                ) },
+              { id: 'result', header: 'Result',
+                cell: (j) => (
+                  <>
+                    <Badge variant={STATUS[j.status][0]}>{STATUS[j.status][1]}</Badge>
+                  </>
+                ) },
+              { id: 'added', header: 'Added', align: 'right', className: 'tabular-nums',
+                cell: (j) => (
+                  <>
+                    {j.createdCount}
+                  </>
+                ) },
+              { id: 'updated', header: 'Updated', align: 'right', className: 'tabular-nums',
+                cell: (j) => (
+                  <>
+                    {j.updatedCount}
+                  </>
+                ) },
+            ]}
+          />
             </div>
           )}
         </>

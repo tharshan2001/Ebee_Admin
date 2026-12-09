@@ -4,7 +4,7 @@ import { Package, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { productService, type InventoryLayerResponse } from '../services/productService'
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -102,50 +102,55 @@ export default function ProductCostLayersPage() {
       <Card className="border border-border flex-1 min-h-0 flex flex-col overflow-hidden">
         <CardContent className="p-0 flex-1 min-h-0 flex flex-col">
           <div className="overflow-y-auto flex-1">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/30">
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Layer ID</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Received</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Unit Cost</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Qty</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Remaining</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Value</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="[&_tr:last-child]:border-0">
-                {layersLoading ? (
-                  [1, 2, 3, 4, 5].map((i) => (
-                    <TableRow key={i}>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-20" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-20 ml-auto" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-12 ml-auto" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-12 ml-auto" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-20 ml-auto" /></TableCell>
-                    </TableRow>
-                  ))
-                ) : layers.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="px-5 py-12 text-center text-sm text-muted-foreground">
-                      <Package size={24} className="mx-auto text-muted-foreground/20 mb-2" />
-                      No cost layers found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  layers.map((layer) => (
-                    <TableRow key={layer.id} className="border-b border-hairline-soft hover:bg-gray-50">
-                      <TableCell className="px-5 py-3 text-xs font-mono text-muted-foreground">{layer.id}</TableCell>
-                      <TableCell className="px-5 py-3 text-sm text-muted-foreground text-right whitespace-nowrap">{formatDate(layer.receivedAt)}</TableCell>
-                      <TableCell className="px-5 py-3 text-sm tabular-nums text-right">{currency(layer.unitCost)}</TableCell>
-                      <TableCell className="px-5 py-3 text-sm tabular-nums text-right">{layer.quantity}</TableCell>
-                      <TableCell className="px-5 py-3 text-sm tabular-nums text-right">{layer.remainingQuantity}</TableCell>
-                      <TableCell className="px-5 py-3 text-sm tabular-nums text-right">{currency(layer.unitCost * layer.remainingQuantity)}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={layers}
+            getRowKey={(layer) => layer.id}
+            loading={layersLoading}
+            empty={
+              <div className="py-12 text-center text-sm text-muted-foreground">
+                <Package size={24} className="mx-auto text-muted-foreground/20 mb-2" />
+                No cost layers found
+              </div>
+            }
+            columns={[
+              { id: 'layer-id', header: 'Layer ID', className: 'text-xs font-mono text-muted-foreground',
+                cell: (layer) => (
+                  <>
+                    {layer.id}
+                  </>
+                ) },
+              { id: 'received', header: 'Received', align: 'right', className: 'text-sm text-muted-foreground whitespace-nowrap',
+                cell: (layer) => (
+                  <>
+                    {formatDate(layer.receivedAt)}
+                  </>
+                ) },
+              { id: 'unit-cost', header: 'Unit Cost', align: 'right', className: 'text-sm tabular-nums',
+                cell: (layer) => (
+                  <>
+                    {currency(layer.unitCost)}
+                  </>
+                ) },
+              { id: 'qty', header: 'Qty', align: 'right', className: 'text-sm tabular-nums',
+                cell: (layer) => (
+                  <>
+                    {layer.quantity}
+                  </>
+                ) },
+              { id: 'remaining', header: 'Remaining', align: 'right', className: 'text-sm tabular-nums',
+                cell: (layer) => (
+                  <>
+                    {layer.remainingQuantity}
+                  </>
+                ) },
+              { id: 'value', header: 'Value', align: 'right', className: 'text-sm tabular-nums',
+                cell: (layer) => (
+                  <>
+                    {currency(layer.unitCost * layer.remainingQuantity)}
+                  </>
+                ) },
+            ]}
+          />
           </div>
           <PaginationBar page={page} totalPages={totalPages} onPageChange={setPage} />
         </CardContent>

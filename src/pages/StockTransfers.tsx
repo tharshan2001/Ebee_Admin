@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { locationService, type StockLocation, type StockTransfer, type TransferStatus } from '@/services/locationService'
 import { productService, type ProductResponse } from '@/services/productService'
@@ -148,31 +148,53 @@ export default function StockTransfers() {
         </CardHeader>
         <CardContent className="p-0">
           {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Transfer</TableHead><TableHead>From → To</TableHead><TableHead>Items</TableHead>
-                  <TableHead className="text-right">Cost</TableHead><TableHead>Status</TableHead><TableHead className="w-[1%]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {transfers.map(t => (
-                  <TableRow key={t.id} className="cursor-pointer" onClick={() => setSelected(t)} data-testid="transfer-row">
-                    <TableCell className="font-mono text-xs">{t.transferNumber}</TableCell>
-                    <TableCell className="text-sm">{t.fromLocationName} → {t.toLocationName}</TableCell>
-                    <TableCell className="text-muted-foreground text-xs">{t.items.length} product{t.items.length === 1 ? '' : 's'}</TableCell>
-                    <TableCell className="text-right tabular-nums text-xs">{t.status === 'DRAFT' ? '—' : money(t.totalCost)}</TableCell>
-                    <TableCell><Badge variant={STATUS[t.status].variant}>{STATUS[t.status].label}</Badge></TableCell>
-                    <TableCell onClick={e => e.stopPropagation()}>{actionsFor(t)}</TableCell>
-                  </TableRow>
-                ))}
-                {transfers.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
-                    {activeLocations.length < 2 ? 'Add a second location on the Locations page to move stock between them.' : 'No transfers yet.'}
-                  </TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={transfers}
+            getRowKey={(t) => t.id}
+            onRowClick={(t) => setSelected(t)}
+            rowProps={() => ({ 'data-testid': 'transfer-row' })}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">{activeLocations.length < 2 ? 'Add a second location on the Locations page to move stock between them.' : 'No transfers yet.'}</div>
+            }
+            columns={[
+              { id: 'transfer', header: 'Transfer', className: 'font-mono text-xs',
+                cell: (t) => (
+                  <>
+                    {t.transferNumber}
+                  </>
+                ) },
+              { id: 'from-to', header: (<>From → To</>), className: 'text-sm',
+                cell: (t) => (
+                  <>
+                    {t.fromLocationName} → {t.toLocationName}
+                  </>
+                ) },
+              { id: 'items', header: 'Items', className: 'text-muted-foreground text-xs',
+                cell: (t) => (
+                  <>
+                    {t.items.length} product{t.items.length === 1 ? '' : 's'}
+                  </>
+                ) },
+              { id: 'cost', header: 'Cost', align: 'right', className: 'tabular-nums text-xs',
+                cell: (t) => (
+                  <>
+                    {t.status === 'DRAFT' ? '—' : money(t.totalCost)}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (t) => (
+                  <>
+                    <Badge variant={STATUS[t.status].variant}>{STATUS[t.status].label}</Badge>
+                  </>
+                ) },
+              { id: 'c5', header: '', width: 'w-[1%]', cellProps: () => ({ 'onClick': e => e.stopPropagation() }),
+                cell: (t) => (
+                  <>
+                    {actionsFor(t)}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>
@@ -186,18 +208,30 @@ export default function StockTransfers() {
                 <DialogTitle className="flex items-center gap-2">{selected.transferNumber} <Badge variant={STATUS[selected.status].variant}>{STATUS[selected.status].label}</Badge></DialogTitle>
                 <DialogDescription>{selected.fromLocationName} → {selected.toLocationName}</DialogDescription>
               </DialogHeader>
-              <Table>
-                <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Unit cost</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {selected.items.map(i => (
-                    <TableRow key={i.productId}>
-                      <TableCell className="text-sm">{i.productName} <span className="text-xs text-muted-foreground">{i.productItemCode}</span></TableCell>
-                      <TableCell className="text-right tabular-nums">{i.quantity}</TableCell>
-                      <TableCell className="text-right tabular-nums text-xs">{money(i.unitCost)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={selected.items}
+            getRowKey={(i) => i.productId}
+            columns={[
+              { id: 'product', header: 'Product', className: 'text-sm',
+                cell: (i) => (
+                  <>
+                    {i.productName} <span className="text-xs text-muted-foreground">{i.productItemCode}</span>
+                  </>
+                ) },
+              { id: 'qty', header: 'Qty', align: 'right', className: 'tabular-nums',
+                cell: (i) => (
+                  <>
+                    {i.quantity}
+                  </>
+                ) },
+              { id: 'unit-cost', header: 'Unit cost', align: 'right', className: 'tabular-nums text-xs',
+                cell: (i) => (
+                  <>
+                    {money(i.unitCost)}
+                  </>
+                ) },
+            ]}
+          />
               <div className="text-xs text-muted-foreground grid grid-cols-2 gap-1">
                 <span>Created: {when(selected.createdAt)}</span>
                 <span>Dispatched: {when(selected.dispatchedAt)}</span>

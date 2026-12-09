@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog'
@@ -159,77 +159,83 @@ export default function AdminManagement() {
               }
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((admin) => {
-                  const initials = admin.name
+            <DataTable
+            rows={filtered.map((admin) => {
+          const initials = admin.name
                     .split(' ')
                     .map(n => n[0])
                     .join('')
                     .toUpperCase()
                     .slice(0, 2)
-                  return (
-                    <TableRow key={admin.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                              {initials}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="font-medium text-sm">{admin.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{admin.email}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs uppercase tracking-wider">
-                          {admin.role}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={admin.status === 'active' ? 'default' : 'secondary'}
-                          className="text-xs uppercase tracking-wider"
-                        >
-                          {admin.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => openEditDialog(admin)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => setDeactivatingAdmin(admin)}
-                          >
-                            {admin.status === 'active' ? (
-                              <ShieldOff className="h-4 w-4 text-destructive" />
-                            ) : (
-                              <Shield className="h-4 w-4 text-green-600" />
-                            )}
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+          return { admin, initials }
+        })}
+            getRowKey={({ admin }) => admin.id}
+            columns={[
+              { id: 'name', header: 'Name',
+                cell: ({ admin, initials }) => (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="font-medium text-sm">{admin.name}</span>
+                    </div>
+                  </>
+                ) },
+              { id: 'email', header: 'Email', className: 'text-sm text-muted-foreground',
+                cell: ({ admin }) => (
+                  <>
+                    {admin.email}
+                  </>
+                ) },
+              { id: 'role', header: 'Role',
+                cell: ({ admin }) => (
+                  <>
+                    <Badge variant="outline" className="text-xs uppercase tracking-wider">
+                      {admin.role}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: ({ admin }) => (
+                  <>
+                    <Badge
+                      variant={admin.status === 'active' ? 'default' : 'secondary'}
+                      className="text-xs uppercase tracking-wider"
+                    >
+                      {admin.status}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right',
+                cell: ({ admin }) => (
+                  <>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openEditDialog(admin)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setDeactivatingAdmin(admin)}
+                      >
+                        {admin.status === 'active' ? (
+                          <ShieldOff className="h-4 w-4 text-destructive" />
+                        ) : (
+                          <Shield className="h-4 w-4 text-green-600" />
+                        )}
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>

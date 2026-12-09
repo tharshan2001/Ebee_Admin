@@ -4,12 +4,10 @@ import { toast } from '@/lib/toast';
 import { Pencil, BadgeCheck } from 'lucide-react'
 import { PlusIcon, Trash2Icon, CheckIcon, XIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableBody, TableCell, TableHead, TableHeader } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
 import { brandService, type Brand } from '../services/brandService'
 
 export default function Brands() {
@@ -206,116 +204,110 @@ export default function Brands() {
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-border/50 shadow-sm rounded-2xl overflow-hidden">
-          <CardContent className="p-6">
-            <Table>
-              <TableHeader>
-                <tr className="border-b border-border/50 text-xs text-muted-foreground">
-                  <TableHead className="w-[60px] font-medium">#</TableHead>
-                  <TableHead className="font-medium">Name</TableHead>
-                  <TableHead className="w-[120px] text-right font-medium">Products</TableHead>
-                  <TableHead className="text-right w-[160px] font-medium">Actions</TableHead>
-                </tr>
-              </TableHeader>
-              <TableBody className="[&_tr:last-child]:border-0">
-                {loading ? (
-                  <tr className="border-b border-border/50">
-                    <TableCell colSpan={4}><div className="py-8"><Skeleton className="h-8 w-full rounded-lg" /></div></TableCell>
-                  </tr>
-                ) : filteredBrands.length === 0 ? (
-                  <tr className="border-b border-border/50">
-                    <TableCell colSpan={4}>
-                      <div className="flex flex-col items-center justify-center py-14 text-center">
-                        <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                          <BadgeCheck className="h-7 w-7 text-muted-foreground" />
-                        </div>
-                        <EmptyState icon={BadgeCheck} title="No brands yet" size="sm" />
-                        <p className="text-xs text-muted-foreground mt-1">Create your first brand above</p>
-                      </div>
-                    </TableCell>
-                  </tr>
-                ) : (
-                  paginatedBrands.map((brand, idx) => (
-                    <tr key={brand.id} className="border-b border-border/50 transition-colors hover:bg-muted/30">
-                      <TableCell className="text-xs tabular-nums text-muted-foreground">{(currentPage - 1) * pageSize + idx + 1}</TableCell>
-                      <TableCell>
-                        {editingId === brand.id ? (
-                          <div className="flex flex-col gap-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <Input
-                                value={editName}
-                                onChange={e => setEditName(e.target.value)}
-                                className="h-8 text-sm max-w-xs rounded-lg bg-background border-border/50"
-                                autoFocus
-                                onKeyDown={e => {
-                                  if (e.key === 'Enter') handleRename(brand.id)
-                                  if (e.key === 'Escape') cancelEditing()
-                                }}
-                              />
-                              <Button
-                                type="button"
-                                size="icon-sm"
-                                variant="ghost"
-                                onClick={() => handleRename(brand.id)}
-                                disabled={savingId === brand.id || !editName.trim() || !!editDuplicate}
-                                className="size-7 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                              >
-                                {savingId === brand.id ? (
-                                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                                ) : (
-                                  <CheckIcon className="h-3.5 w-3.5" />
-                                )}
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon-sm"
-                                variant="ghost"
-                                onClick={cancelEditing}
-                                className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
-                              >
-                                <XIcon className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                            {editDuplicate && (
-                              <p className="text-xs text-destructive">Brand &ldquo;{editDuplicate}&rdquo; already exists</p>
+        <DataTable
+            rows={paginatedBrands}
+            getRowKey={(brand) => brand.id}
+            loading={loading}
+            empty={
+              <div className="flex flex-col items-center justify-center py-14 text-center">
+                <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
+                  <BadgeCheck className="h-7 w-7 text-muted-foreground" />
+                </div>
+                <EmptyState icon={BadgeCheck} title="No brands yet" size="sm" />
+                <p className="text-xs text-muted-foreground mt-1">Create your first brand above</p>
+              </div>
+            }
+            columns={[
+              { id: 'c0', header: '#', width: 'w-[60px]', className: 'text-xs tabular-nums text-muted-foreground',
+                cell: (brand, idx) => (
+                  <>
+                    {(currentPage - 1) * pageSize + idx + 1}
+                  </>
+                ) },
+              { id: 'name', header: 'Name',
+                cell: (brand) => (
+                  <>
+                    {editingId === brand.id ? (
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            value={editName}
+                            onChange={e => setEditName(e.target.value)}
+                            className="h-8 text-sm max-w-xs rounded-lg bg-background border-border/50"
+                            autoFocus
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') handleRename(brand.id)
+                              if (e.key === 'Escape') cancelEditing()
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            onClick={() => handleRename(brand.id)}
+                            disabled={savingId === brand.id || !editName.trim() || !!editDuplicate}
+                            className="size-7 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                          >
+                            {savingId === brand.id ? (
+                              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            ) : (
+                              <CheckIcon className="h-3.5 w-3.5" />
                             )}
-                          </div>
-                        ) : (
-                          <span className="text-sm font-medium">{brand.name}</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums text-muted-foreground">{brand.productCount}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-0.5">
-                          {editingId !== brand.id && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => startEditing(brand)}
-                                className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => setDeleteTarget(brand)}
-                                className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
-                              >
-                                <Trash2Icon className="h-3.5 w-3.5" />
-                              </Button>
-                            </>
-                          )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            onClick={cancelEditing}
+                            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                          >
+                            <XIcon className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
-                      </TableCell>
-                    </tr>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                        {editDuplicate && (
+                          <p className="text-xs text-destructive">Brand &ldquo;{editDuplicate}&rdquo; already exists</p>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-sm font-medium">{brand.name}</span>
+                    )}
+                  </>
+                ) },
+              { id: 'products', header: 'Products', align: 'right', width: 'w-[120px]', className: 'text-sm tabular-nums text-muted-foreground',
+                cell: (brand) => (
+                  <>
+                    {brand.productCount}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right', width: 'w-[160px]',
+                cell: (brand) => (
+                  <>
+                    <div className="flex items-center justify-end gap-0.5">
+                      {editingId !== brand.id && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => startEditing(brand)}
+                            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setDeleteTarget(brand)}
+                            className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2Icon className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
       </div>
 
       {!loading && totalPages > 1 && (

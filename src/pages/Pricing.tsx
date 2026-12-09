@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { pricingService, type PriceGroup, type ProductUnit, type Unit } from '@/services/pricingService'
 import { productService, type ProductResponse } from '@/services/productService'
@@ -103,20 +103,41 @@ export default function Pricing() {
           <Button size="sm" onClick={() => { setGroupForm({ name: '', description: '', active: true }); setEditing('new') }} data-testid="new-group"><Plus className="h-3.5 w-3.5 mr-1" /> New group</Button>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Description</TableHead><TableHead /><TableHead className="w-[1%]" /></TableRow></TableHeader>
-            <TableBody>
-              {groups.map(g => (
-                <TableRow key={g.id} data-testid="group-row">
-                  <TableCell className="font-medium">{g.name}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{g.description ?? '—'}</TableCell>
-                  <TableCell>{!g.active && <Badge variant="outline">Inactive</Badge>}</TableCell>
-                  <TableCell><Button size="icon" variant="ghost" className="size-7" onClick={() => { setGroupForm({ name: g.name, description: g.description ?? '', active: g.active }); setEditing(g) }}><Pencil className="h-3.5 w-3.5" /></Button></TableCell>
-                </TableRow>
-              ))}
-              {groups.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-xs text-muted-foreground py-6">No price groups yet.</TableCell></TableRow>}
-            </TableBody>
-          </Table>
+          <DataTable
+            rows={groups}
+            getRowKey={(g) => g.id}
+            rowProps={() => ({ 'data-testid': 'group-row' })}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">No price groups yet.</div>
+            }
+            frame={false}
+            columns={[
+              { id: 'name', header: 'Name', className: 'font-medium',
+                cell: (g) => (
+                  <>
+                    {g.name}
+                  </>
+                ) },
+              { id: 'description', header: 'Description', className: 'text-muted-foreground text-sm',
+                cell: (g) => (
+                  <>
+                    {g.description ?? '—'}
+                  </>
+                ) },
+              { id: 'c2', header: '',
+                cell: (g) => (
+                  <>
+                    {!g.active && <Badge variant="outline">Inactive</Badge>}
+                  </>
+                ) },
+              { id: 'c3', header: '', width: 'w-[1%]',
+                cell: (g) => (
+                  <>
+                    <Button size="icon" variant="ghost" className="size-7" onClick={() => { setGroupForm({ name: g.name, description: g.description ?? '', active: g.active }); setEditing(g) }}><Pencil className="h-3.5 w-3.5" /></Button>
+                  </>
+                ) },
+            ]}
+          />
         </CardContent>
       </Card>
 

@@ -3,7 +3,7 @@ import { Truck } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { fmt } from './dashboard-utils'
 import { useActiveTripsFeed } from '@/hooks/useActiveTripsFeed'
 
@@ -28,32 +28,36 @@ export default function DashboardActiveTrips() {
         ) : activeTrips.length === 0 ? (
           <div className="w-full p-6"><EmptyState icon={Truck} title="No active trips" /></div>
         ) : (
-          <Table className="w-full">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Trip</TableHead>
-                <TableHead>Delivered</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {activeTrips.map((trip) => (
-                <TableRow key={trip.id} className="cursor-pointer" onClick={() => navigate(`/trips/${trip.id}`)}>
-                  <TableCell className="text-xs">
+          <DataTable
+            rows={activeTrips}
+            getRowKey={(trip) => trip.id}
+            onRowClick={(trip) => navigate(`/trips/${trip.id}`)}
+            tableClassName="w-full"
+            columns={[
+              { id: 'trip', header: 'Trip', className: 'text-xs',
+                cell: (trip) => (
+                  <>
                     <Link to={`/trips/${trip.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline underline-offset-2">
                       {trip.name}
                     </Link>
                     <span className="block text-muted-foreground">{trip.driverName ?? 'Unassigned'}</span>
-                  </TableCell>
-                  <TableCell className="text-xs tabular-nums whitespace-nowrap">
+                  </>
+                ) },
+              { id: 'delivered', header: 'Delivered', className: 'text-xs tabular-nums whitespace-nowrap',
+                cell: (trip) => (
+                  <>
                     {trip.deliveredOrderCount} of {trip.orderCount}
                     {trip.failedOrderCount > 0 && <span className="block text-destructive">{trip.failedOrderCount} failed</span>}
-                  </TableCell>
-                  <TableCell className="text-xs text-right tabular-nums whitespace-nowrap">LKR {fmt(trip.expectedAmount)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'text-xs tabular-nums whitespace-nowrap',
+                cell: (trip) => (
+                  <>
+                    LKR {fmt(trip.expectedAmount)}
+                  </>
+                ) },
+            ]}
+          />
         )}
       </CardContent>
     </Card>

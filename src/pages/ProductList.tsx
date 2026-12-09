@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import type { HTMLAttributes } from 'react'
 import { useTourStep } from '@/hooks/useTourStep'
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
@@ -11,7 +12,7 @@ import { KpiStrip } from '@/components/ui/kpi-strip';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
 import { Pencil, Package, CheckCircle2, AlertCircle, Ellipsis } from 'lucide-react'
@@ -68,7 +69,6 @@ export default function ProductList() {
   const [allCategories, setAllCategories] = useState<string[]>([]);
   const [hiddenColumns, setHiddenColumns] = useState<ColumnKey[]>(loadHiddenColumns);
   const show = (key: ColumnKey) => !hiddenColumns.includes(key)
-  const columnCount = 2 + OPTIONAL_COLUMNS.filter(c => show(c.key)).length
   const updateHiddenColumns = (next: ColumnKey[]) => {
     setHiddenColumns(next)
     try { localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(next)) } catch { /* storage unavailable */ }
@@ -316,67 +316,72 @@ export default function ProductList() {
 
       <div className="flex-1 overflow-y-auto min-h-0">
         <div className="hidden md:block">
-          <Card className="border-0 overflow-visible"><CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  {show('brand') && <TableHead>Brand</TableHead>}
-                  {show('stock') && <TableHead className="text-right">Stock</TableHead>}
-                  {show('price') && <TableHead className="text-right">Price</TableHead>}
-                  <TableHead data-tour="products-actions" className="text-right w-[140px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {loading ? (
-                  <TableRow className="text-center text-muted-foreground py-8">
-                    <TableCell colSpan={columnCount}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
-                  </TableRow>
-                ) : filteredProducts.length === 0 ? (
-                  <TableRow className="text-center text-muted-foreground py-8">
-                    <TableCell colSpan={columnCount}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
-                  </TableRow>
-                ) : filteredProducts.map((product) => (
-                  <TableRow key={product.id} className="group">
-                    <TableCell>
-                      <div className="flex max-w-md items-center gap-3">
-                        <button type="button" aria-label={`View ${product.name}`} className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>
-                          {product.imageUrls.length > 0 ? (
-                            <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="h-full w-full object-cover" fallbackClassName="h-5 w-5 text-muted-foreground/40" />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center"><Package className="h-5 w-5 text-muted-foreground/40" /></div>
-                          )}
-                        </button>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <button type="button" className="truncate text-left font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>{product.name}</button>
-                            {product.productType === 'VARIABLE' && <Badge variant="outline">Variable</Badge>}
-                          </div>
-                          <p className="truncate text-xs text-muted-foreground" title={product.category}>
-                            {product.category}<span aria-hidden="true"> · </span><span className="tabular-nums">{product.itemCode}</span>
-                          </p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    {show('brand') && <TableCell className={cn('max-w-[160px] truncate', !product.brand && 'text-muted-foreground')}>{product.brand || '—'}</TableCell>}
-                    {show('stock') && <TableCell className={`text-right tabular-nums ${product.inventory?.isLowStock ? 'font-medium text-destructive' : ''}`}>{product.inventory ? product.inventory.availableQuantity : <span className="text-muted-foreground">—</span>}</TableCell>}
-                    {show('price') && <TableCell className="text-right tabular-nums">LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>}
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-0.5">
-                        <Button variant="ghost" size="icon-sm" aria-label={`View ${product.name}`} onClick={() => viewProduct(product)}><ExternalLinkIcon className="size-3.5" /></Button>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}><Pencil className="size-3.5" /></Button>
-                        {product.isActive ? (
-                          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${product.name}`} onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive"><Trash2Icon className="size-3.5" /></Button>
+          <DataTable
+            rows={filteredProducts}
+            getRowKey={(product) => product.id}
+            loading={loading}
+            rowClassName={() => 'group'}
+            empty={
+              <EmptyState icon={Package} title="No products found" size="sm" />
+            }
+            columns={[
+              { id: 'product', header: 'Product',
+                cell: (product) => (
+                  <>
+                    <div className="flex max-w-md items-center gap-3">
+                      <button type="button" aria-label={`View ${product.name}`} className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>
+                        {product.imageUrls.length > 0 ? (
+                          <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="h-full w-full object-cover" fallbackClassName="h-5 w-5 text-muted-foreground/40" />
                         ) : (
-                          <Button variant="ghost" size="icon-sm" aria-label={`Activate ${product.name}`} onClick={async () => { try { const updated = await productService.activateProduct(product.id); setProducts(prev => prev.map(p => p.id === updated.id ? updated : p)); toast.success(`“${updated.name}” activated`); } catch { toast.error("Couldn't activate product"); } }} className="text-emerald-600 hover:text-emerald-700"><CheckCircle2 className="size-3.5" /></Button>
+                          <div className="flex h-full w-full items-center justify-center"><Package className="h-5 w-5 text-muted-foreground/40" /></div>
                         )}
+                      </button>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <button type="button" className="truncate text-left font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>{product.name}</button>
+                          {product.productType === 'VARIABLE' && <Badge variant="outline">Variable</Badge>}
+                        </div>
+                        <p className="truncate text-xs text-muted-foreground" title={product.category}>
+                          {product.category}<span aria-hidden="true"> · </span><span className="tabular-nums">{product.itemCode}</span>
+                        </p>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </tbody>
-            </Table>
-          </CardContent></Card>
+                    </div>
+                  </>
+                ) },
+              { id: 'brand', header: 'Brand', className: (product) => cn('max-w-[160px] truncate', !product.brand && 'text-muted-foreground'), hidden: !(show('brand')),
+                cell: (product) => (
+                  <>
+                    {product.brand || '—'}
+                  </>
+                ) },
+              { id: 'stock', header: 'Stock', align: 'right', className: (product) => `text-right tabular-nums ${product.inventory?.isLowStock ? 'font-medium text-destructive' : ''}`, hidden: !(show('stock')),
+                cell: (product) => (
+                  <>
+                    {product.inventory ? product.inventory.availableQuantity : <span className="text-muted-foreground">—</span>}
+                  </>
+                ) },
+              { id: 'price', header: 'Price', align: 'right', className: 'tabular-nums', hidden: !(show('price')),
+                cell: (product) => (
+                  <>
+                    LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right', width: 'w-[140px]', headProps: { 'data-tour': 'products-actions' } as HTMLAttributes<HTMLTableCellElement>,
+                cell: (product) => (
+                  <>
+                    <div className="flex items-center justify-end gap-0.5">
+                      <Button variant="ghost" size="icon-sm" aria-label={`View ${product.name}`} onClick={() => viewProduct(product)}><ExternalLinkIcon className="size-3.5" /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}><Pencil className="size-3.5" /></Button>
+                      {product.isActive ? (
+                        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${product.name}`} onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive"><Trash2Icon className="size-3.5" /></Button>
+                      ) : (
+                        <Button variant="ghost" size="icon-sm" aria-label={`Activate ${product.name}`} onClick={async () => { try { const updated = await productService.activateProduct(product.id); setProducts(prev => prev.map(p => p.id === updated.id ? updated : p)); toast.success(`“${updated.name}” activated`); } catch { toast.error("Couldn't activate product"); } }} className="text-emerald-600 hover:text-emerald-700"><CheckCircle2 className="size-3.5" /></Button>
+                      )}
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
         </div>
 
         <div className="space-y-3 md:hidden">

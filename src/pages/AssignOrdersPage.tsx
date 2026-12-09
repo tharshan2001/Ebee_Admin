@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { orderService, type OrderResponse } from '../services/orderService'
 import { tripService, type TripResponse } from '../services/tripService'
@@ -135,40 +135,52 @@ export default function AssignOrdersPage() {
         ) : visible.length === 0 ? (
           <EmptyState icon={Package} title={orders.length === 0 ? 'No orders are waiting for a trip' : 'No orders match your search'} />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[1%]">
-                  <Checkbox aria-label="Select all shown" checked={allVisibleSelected} onCheckedChange={toggleVisible} />
-                </TableHead>
-                <TableHead>Order</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>District</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">To collect</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map(order => (
-                <TableRow key={order.id} onClick={() => toggle(order.id)} className={cn('cursor-pointer', selectedIds.has(order.id) && 'bg-muted')}>
-                  <TableCell onClick={e => e.stopPropagation()}>
+          <DataTable
+            rows={visible}
+            getRowKey={(order) => order.id}
+            onRowClick={(order) => toggle(order.id)}
+            rowClassName={(order) => cn('cursor-pointer', selectedIds.has(order.id) && 'bg-muted')}
+            columns={[
+              { id: 'c0', header: (<><Checkbox aria-label="Select all shown" checked={allVisibleSelected} onCheckedChange={toggleVisible} /></>), width: 'w-[1%]', cellProps: () => ({ 'onClick': e => e.stopPropagation() }),
+                cell: (order) => (
+                  <>
                     <Checkbox aria-label={`Select order ${order.orderNumber}`} checked={selectedIds.has(order.id)} onCheckedChange={() => toggle(order.id)} />
-                  </TableCell>
-                  <TableCell className="text-sm font-medium whitespace-nowrap">
+                  </>
+                ) },
+              { id: 'order', header: 'Order', className: 'text-sm font-medium whitespace-nowrap',
+                cell: (order) => (
+                  <>
                     {order.orderNumber}
                     {order.deliveryStatus === 'FAILED' && <Badge variant="error" className="ml-2">Failed</Badge>}
-                  </TableCell>
-                  <TableCell className="text-sm">
+                  </>
+                ) },
+              { id: 'customer', header: 'Customer', className: 'text-sm',
+                cell: (order) => (
+                  <>
                     {order.customerName || '—'}
                     {order.customerPhone && <span className="block text-xs text-muted-foreground tabular-nums">{order.customerPhone}</span>}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{order.district || '—'}</TableCell>
-                  <TableCell className="text-right tabular-nums text-sm whitespace-nowrap">{money(order.totalAmount ?? 0)}</TableCell>
-                  <TableCell className="text-right tabular-nums text-sm whitespace-nowrap">{order.outstandingBalance > 0 ? money(order.outstandingBalance) : '—'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+              { id: 'district', header: 'District', className: 'text-sm text-muted-foreground',
+                cell: (order) => (
+                  <>
+                    {order.district || '—'}
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums text-sm whitespace-nowrap',
+                cell: (order) => (
+                  <>
+                    {money(order.totalAmount ?? 0)}
+                  </>
+                ) },
+              { id: 'to-collect', header: 'To collect', align: 'right', className: 'tabular-nums text-sm whitespace-nowrap',
+                cell: (order) => (
+                  <>
+                    {order.outstandingBalance > 0 ? money(order.outstandingBalance) : '—'}
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
 

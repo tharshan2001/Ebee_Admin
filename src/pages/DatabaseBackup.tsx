@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { toast } from '@/lib/toast'
 import { Database, HardDrive, Clock, RotateCcw, Loader2, ScrollText, CircuitBoard } from 'lucide-react'
@@ -7,7 +7,7 @@ import { PlusIcon, UploadIcon, DownloadIcon, TriangleAlertIcon, ChevronLeftIcon,
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader, DialogFooter } from '@/components/ui/dialog'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
@@ -352,54 +352,60 @@ export default function DatabaseBackup() {
             <p className="text-sm">Click {'\u201C'}Backup Now{'\u201D'} to create your first backup</p>
           </div>
         ) : (
-          <Card className="border-0 overflow-visible"><CardContent className="p-0">
-            <Table className="text-xs">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="font-normal">Name</TableHead>
-                  <TableHead className="font-normal">Size</TableHead>
-                  <TableHead className="font-normal">Date</TableHead>
-                  <TableHead className="w-40 font-normal">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {paginatedBackups.map((backup) => (
-                  <tr key={backup.name} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <CircuitBoard className="h-3.5 w-3.5 text-muted-foreground" />
-                        {backup.name}
-                      </div>
-                    </TableCell>
-                    <TableCell>{formatBytes(backup.size)}</TableCell>
-                    <TableCell>{formatDate(backup.lastModified)}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => handleDownload(backup.name)}
-                        >
-                          <DownloadIcon className="mr-1 h-3.5 w-3.5" />
-                          Download
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => handleRestoreClick(backup.name)}
-                        >
-                          <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                          Restore
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </CardContent></Card>
+          <DataTable
+            rows={paginatedBackups}
+            getRowKey={(backup) => backup.name}
+            rowClassName={() => 'has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            tableClassName="text-xs"
+            columns={[
+              { id: 'name', header: 'Name',
+                cell: (backup) => (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <CircuitBoard className="h-3.5 w-3.5 text-muted-foreground" />
+                      {backup.name}
+                    </div>
+                  </>
+                ) },
+              { id: 'size', header: 'Size',
+                cell: (backup) => (
+                  <>
+                    {formatBytes(backup.size)}
+                  </>
+                ) },
+              { id: 'date', header: 'Date',
+                cell: (backup) => (
+                  <>
+                    {formatDate(backup.lastModified)}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', width: 'w-40',
+                cell: (backup) => (
+                  <>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={() => handleDownload(backup.name)}
+                      >
+                        <DownloadIcon className="mr-1 h-3.5 w-3.5" />
+                        Download
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={() => handleRestoreClick(backup.name)}
+                      >
+                        <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                        Restore
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
 

@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TableCell, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import {
@@ -231,43 +232,55 @@ export default function BankAccounts() {
           {loading ? (
             <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-9 w-full" />)}</div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Account</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Bank / number</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
-                  <TableHead className="w-[1%]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {accounts.map(a => {
-                  const Icon = TYPE_ICON[a.type] ?? Wallet
-                  return (
-                    <TableRow key={a.id} className={cn(!a.active && 'opacity-50')} data-testid="account-row">
-                      <TableCell className="font-medium">
-                        <span className="inline-flex items-center gap-2"><Icon className="h-3.5 w-3.5 text-muted-foreground" />{a.name}</span>
-                        {!a.active && <Badge variant="outline" className="ml-2 text-xs">Inactive</Badge>}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{TYPE_LABEL[a.type] ?? a.type}</TableCell>
-                      <TableCell className="text-muted-foreground text-xs">{[a.bankName, a.accountNumber].filter(Boolean).join(' · ') || '—'}</TableCell>
-                      <TableCell className={cn('text-right tabular-nums font-medium', a.balance < 0 && 'text-destructive')}>{money(a.balance)}</TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openStatement(a)}>Statement</Button>
-                          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openOpening(a)} data-testid="set-opening">Opening balance</Button>
-                          <Button size="icon" variant="ghost" className="size-7" onClick={() => openEdit(a)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-                {accounts.length === 0 && (
-                  <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">No accounts yet.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={accounts.map((a) => {
+          const Icon = TYPE_ICON[a.type] ?? Wallet
+          return { a, Icon }
+        })}
+            getRowKey={({ a }) => a.id}
+            rowProps={() => ({ 'data-testid': 'account-row' })}
+            rowClassName={({ a }) => cn(!a.active && 'opacity-50')}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">No accounts yet.</div>
+            }
+            columns={[
+              { id: 'account', header: 'Account', className: 'font-medium',
+                cell: ({ a, Icon }) => (
+                  <>
+                    <span className="inline-flex items-center gap-2"><Icon className="h-3.5 w-3.5 text-muted-foreground" />{a.name}</span>
+                    {!a.active && <Badge variant="outline" className="ml-2 text-xs">Inactive</Badge>}
+                  </>
+                ) },
+              { id: 'type', header: 'Type', className: 'text-muted-foreground',
+                cell: ({ a }) => (
+                  <>
+                    {TYPE_LABEL[a.type] ?? a.type}
+                  </>
+                ) },
+              { id: 'bank-number', header: 'Bank / number', className: 'text-muted-foreground text-xs',
+                cell: ({ a }) => (
+                  <>
+                    {[a.bankName, a.accountNumber].filter(Boolean).join(' · ') || '—'}
+                  </>
+                ) },
+              { id: 'balance', header: 'Balance', align: 'right', className: ({ a }) => cn('text-right tabular-nums font-medium', a.balance < 0 && 'text-destructive'),
+                cell: ({ a }) => (
+                  <>
+                    {money(a.balance)}
+                  </>
+                ) },
+              { id: 'c4', header: '', width: 'w-[1%]',
+                cell: ({ a }) => (
+                  <>
+                    <div className="flex justify-end gap-1">
+                      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openStatement(a)}>Statement</Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openOpening(a)} data-testid="set-opening">Opening balance</Button>
+                      <Button size="icon" variant="ghost" className="size-7" onClick={() => openEdit(a)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </CardContent>
       </Card>
@@ -444,42 +457,38 @@ export default function BankAccounts() {
             <div className="space-y-2 py-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-7 w-full" />)}</div>
           ) : (
             <div className="max-h-[55vh] overflow-y-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>What</TableHead>
-                    <TableHead className="text-right">In</TableHead>
-                    <TableHead className="text-right">Out</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <DataTable
+                rows={statement.lines}
+                getRowKey={(l) => l.id}
+                bodyPrefix={
                   <TableRow className="bg-muted/30">
                     <TableCell colSpan={4} className="text-xs text-muted-foreground">Balance at {statement.from}</TableCell>
                     <TableCell className="text-right tabular-nums text-xs">{money(statement.openingBalance)}</TableCell>
                   </TableRow>
-                  {statement.lines.map(l => (
-                    <TableRow key={l.id}>
-                      <TableCell className="text-xs whitespace-nowrap">{l.date}</TableCell>
-                      <TableCell className="text-xs">
-                        <span className="font-medium">{TXN_LABEL[l.type] ?? l.type}</span>
-                        {l.description && <span className="text-muted-foreground"> · {l.description}</span>}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums text-xs text-emerald-700">{l.direction === 'IN' ? money(l.amount) : ''}</TableCell>
-                      <TableCell className="text-right tabular-nums text-xs text-destructive">{l.direction === 'OUT' ? money(l.amount) : ''}</TableCell>
-                      <TableCell className="text-right tabular-nums text-xs">{money(l.balanceAfter)}</TableCell>
-                    </TableRow>
-                  ))}
-                  {statement.lines.length === 0 && (
-                    <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-6">No money moved in this period.</TableCell></TableRow>
-                  )}
+                }
+                footer={
                   <TableRow className="bg-muted/30">
                     <TableCell colSpan={4} className="text-xs font-medium">Balance at {statement.to}</TableCell>
                     <TableCell className="text-right tabular-nums text-xs font-medium">{money(statement.closingBalance)}</TableCell>
                   </TableRow>
-                </TableBody>
-              </Table>
+                }
+                empty={<div className="py-6 text-center text-xs text-muted-foreground">No money moved in this period.</div>}
+                columns={[
+                  { id: 'date', header: 'Date', className: 'text-xs whitespace-nowrap', cell: (l) => l.date },
+                  {
+                    id: 'what', header: 'What', className: 'text-xs',
+                    cell: (l) => (
+                      <>
+                        <span className="font-medium">{TXN_LABEL[l.type] ?? l.type}</span>
+                        {l.description && <span className="text-muted-foreground"> · {l.description}</span>}
+                      </>
+                    ),
+                  },
+                  { id: 'in', header: 'In', align: 'right', className: 'tabular-nums text-xs text-emerald-700', cell: (l) => (l.direction === 'IN' ? money(l.amount) : '') },
+                  { id: 'out', header: 'Out', align: 'right', className: 'tabular-nums text-xs text-destructive', cell: (l) => (l.direction === 'OUT' ? money(l.amount) : '') },
+                  { id: 'balance', header: 'Balance', align: 'right', className: 'tabular-nums text-xs', cell: (l) => money(l.balanceAfter) },
+                ]}
+              />
             </div>
           )}
         </DialogContent>

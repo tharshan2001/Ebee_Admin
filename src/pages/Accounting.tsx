@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { useAuth } from '../contexts/AuthContext'
@@ -262,23 +262,33 @@ export default function Accounting() {
               {summary === null ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div>
                 : summary === 'unavailable' ? <p className="px-4 py-6 text-sm text-muted-foreground">The month's details aren't available from the server yet (it needs the latest backend).</p>
                 : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow><TableHead>What</TableHead><TableHead className="text-right">Entries</TableHead><TableHead className="text-right">Amount</TableHead></TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {summary.lines.map(l => (
-                        <TableRow key={`${l.referenceType}|${l.transactionType}`}>
-                          <TableCell className="text-sm first-letter:uppercase">{kindLabel(l.referenceType, l.transactionType)}</TableCell>
-                          <TableCell className="text-right tabular-nums text-sm">{l.count}</TableCell>
-                          <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">
-                            {l.debit && l.credit ? `+${money(l.debit)} / −${money(l.credit)}` : money(l.debit || l.credit)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {summary.lines.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-sm text-muted-foreground py-6">Nothing recorded in this month.</TableCell></TableRow>}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+            rows={summary.lines}
+            getRowKey={(l) => `${l.referenceType}|${l.transactionType}`}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">Nothing recorded in this month.</div>
+            }
+            columns={[
+              { id: 'what', header: 'What', className: 'text-sm first-letter:uppercase',
+                cell: (l) => (
+                  <>
+                    {kindLabel(l.referenceType, l.transactionType)}
+                  </>
+                ) },
+              { id: 'entries', header: 'Entries', align: 'right', className: 'tabular-nums text-sm',
+                cell: (l) => (
+                  <>
+                    {l.count}
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums text-sm font-medium whitespace-nowrap',
+                cell: (l) => (
+                  <>
+                    {l.debit && l.credit ? `+${money(l.debit)} / −${money(l.credit)}` : money(l.debit || l.credit)}
+                  </>
+                ) },
+            ]}
+          />
                 )}
             </div>
           )}

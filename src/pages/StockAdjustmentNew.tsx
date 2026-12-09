@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { toast } from '@/lib/toast'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -153,45 +153,70 @@ export default function StockAdjustmentNew() {
         {lines.length === 0 ? (
           <p className="text-sm text-muted-foreground">No products yet. Search above to add one.</p>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead><TableHead className="text-right">On hand</TableHead><TableHead>Direction</TableHead>
-                <TableHead>Quantity</TableHead><TableHead>Unit cost</TableHead><TableHead>Lot / expiry</TableHead>
-                <TableHead className="text-right">Value (est.)</TableHead><TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {lines.map((l, i) => (
-                <TableRow key={l.product.id}>
-                  <TableCell className="text-sm">{l.product.name}</TableCell>
-                  <TableCell className="text-right tabular-nums text-sm">{l.product.inventory?.quantity ?? 0}</TableCell>
-                  <TableCell>
+          <DataTable
+            rows={lines}
+            getRowKey={(l) => l.product.id}
+            columns={[
+              { id: 'product', header: 'Product', className: 'text-sm',
+                cell: (l) => (
+                  <>
+                    {l.product.name}
+                  </>
+                ) },
+              { id: 'on-hand', header: 'On hand', align: 'right', className: 'tabular-nums text-sm',
+                cell: (l) => (
+                  <>
+                    {l.product.inventory?.quantity ?? 0}
+                  </>
+                ) },
+              { id: 'direction', header: 'Direction',
+                cell: (l, i) => (
+                  <>
                     <select aria-label="Direction" className="h-8 rounded-md border border-border bg-background px-2 text-sm" value={l.direction} onChange={e => change(i, { direction: e.target.value as AdjustmentDirection })}>
                       <option value="DECREASE">Decrease</option>
                       <option value="INCREASE">Increase</option>
                     </select>
-                  </TableCell>
-                  <TableCell><Input aria-label="Quantity" type="number" min="0" step="any" className="h-8 w-24 text-sm" value={l.quantity} onChange={e => change(i, { quantity: e.target.value })} /></TableCell>
-                  <TableCell>
+                  </>
+                ) },
+              { id: 'quantity', header: 'Quantity',
+                cell: (l, i) => (
+                  <>
+                    <Input aria-label="Quantity" type="number" min="0" step="any" className="h-8 w-24 text-sm" value={l.quantity} onChange={e => change(i, { quantity: e.target.value })} />
+                  </>
+                ) },
+              { id: 'unit-cost', header: 'Unit cost',
+                cell: (l, i) => (
+                  <>
                     {l.direction === 'INCREASE'
-                      ? <Input aria-label="Unit cost" type="number" min="0" step="any" className="h-8 w-24 text-sm" placeholder="average" value={l.unitCost} onChange={e => change(i, { unitCost: e.target.value })} />
-                      : <span className="text-xs text-muted-foreground">oldest batches</span>}
-                  </TableCell>
-                  <TableCell>
+                    ? <Input aria-label="Unit cost" type="number" min="0" step="any" className="h-8 w-24 text-sm" placeholder="average" value={l.unitCost} onChange={e => change(i, { unitCost: e.target.value })} />
+                    : <span className="text-xs text-muted-foreground">oldest batches</span>}
+                  </>
+                ) },
+              { id: 'lot-expiry', header: 'Lot / expiry',
+                cell: (l, i) => (
+                  <>
                     {l.direction === 'INCREASE' && (
                       <div className="flex gap-1">
                         <Input aria-label="Lot number" className="h-8 w-24 text-sm" placeholder="Lot" value={l.lotNumber} maxLength={50} onChange={e => change(i, { lotNumber: e.target.value })} />
                         <Input aria-label="Expiry date" type="date" className="h-8 w-36 text-sm" value={l.expiryDate} onChange={e => change(i, { expiryDate: e.target.value })} />
                       </div>
                     )}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-sm">{money(estimate(l))}</TableCell>
-                  <TableCell className="text-right"><Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setLines(prev => prev.filter((_, j) => j !== i))}>Remove</Button></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+              { id: 'value-est', header: 'Value (est.)', align: 'right', className: 'tabular-nums text-sm',
+                cell: (l) => (
+                  <>
+                    {money(estimate(l))}
+                  </>
+                ) },
+              { id: 'c7', header: '', align: 'right',
+                cell: (l, i) => (
+                  <>
+                    <Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setLines(prev => prev.filter((_, j) => j !== i))}>Remove</Button>
+                  </>
+                ) },
+            ]}
+          />
         )}
         {lines.length > 0 && <p className="mt-3 text-right text-sm text-muted-foreground">{net < 0 ? 'Net gain' : 'Net loss'} (estimate): <span className="font-medium text-foreground tabular-nums">{money(Math.abs(net))}</span></p>}
       </section>

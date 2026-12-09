@@ -5,7 +5,7 @@ import { TablePager } from '@/components/finance/TablePager'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { expenseService, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, type ExpenseCategory, type ExpenseStatus } from '@/services/expenseService'
@@ -48,33 +48,52 @@ export function ExpenseList({ mine, version, onOpen }: Props) {
         ) : rows.length === 0 ? (
           <EmptyState icon={Receipt} title={filtering ? 'No matching expenses' : 'No expenses yet'} description={filtering ? 'Try other filters' : undefined} />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead><TableHead>Expense</TableHead><TableHead>Category</TableHead>
-                <TableHead className="text-right">Amount</TableHead><TableHead>Status</TableHead><TableHead className="w-[1%]">Receipt</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map(e => (
-                <TableRow key={e.id} className="cursor-pointer" onClick={() => onOpen(e.id)}>
-                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{day(e.dateIncurred)}</TableCell>
-                  <TableCell>
+          <DataTable
+            rows={rows}
+            getRowKey={(e) => e.id}
+            onRowClick={(e) => onOpen(e.id)}
+            columns={[
+              { id: 'date', header: 'Date', className: 'whitespace-nowrap text-sm text-muted-foreground',
+                cell: (e) => (
+                  <>
+                    {day(e.dateIncurred)}
+                  </>
+                ) },
+              { id: 'expense', header: 'Expense',
+                cell: (e) => (
+                  <>
                     <button type="button" className="block max-w-md truncate text-left text-sm font-medium hover:underline">{e.description}</button>
                     <span className="text-xs text-muted-foreground">{e.driverName || e.createdByName}</span>
-                  </TableCell>
-                  <TableCell><Badge variant="outline" className="font-normal">{EXPENSE_CATEGORY_LABELS[e.category] ?? e.category}</Badge></TableCell>
-                  <TableCell className="whitespace-nowrap text-right text-sm font-semibold tabular-nums">{money(e.amount)}</TableCell>
-                  <TableCell><Badge variant={statusVariant(e.status)} className="capitalize">{e.status.toLowerCase()}</Badge></TableCell>
-                  <TableCell>
+                  </>
+                ) },
+              { id: 'category', header: 'Category',
+                cell: (e) => (
+                  <>
+                    <Badge variant="outline" className="font-normal">{EXPENSE_CATEGORY_LABELS[e.category] ?? e.category}</Badge>
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'whitespace-nowrap text-sm font-semibold tabular-nums',
+                cell: (e) => (
+                  <>
+                    {money(e.amount)}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (e) => (
+                  <>
+                    <Badge variant={statusVariant(e.status)} className="capitalize">{e.status.toLowerCase()}</Badge>
+                  </>
+                ) },
+              { id: 'receipt', header: 'Receipt', width: 'w-[1%]',
+                cell: (e) => (
+                  <>
                     {e.receiptUrl
-                      ? <a href={e.receiptUrl} target="_blank" rel="noopener noreferrer" aria-label="Open receipt" onClick={ev => ev.stopPropagation()} className="inline-flex text-muted-foreground hover:text-foreground"><FileText className="h-4 w-4" /></a>
-                      : <span className="text-xs text-muted-foreground">—</span>}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                    ? <a href={e.receiptUrl} target="_blank" rel="noopener noreferrer" aria-label="Open receipt" onClick={ev => ev.stopPropagation()} className="inline-flex text-muted-foreground hover:text-foreground"><FileText className="h-4 w-4" /></a>
+                    : <span className="text-xs text-muted-foreground">—</span>}
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
       <TablePager {...pager} />

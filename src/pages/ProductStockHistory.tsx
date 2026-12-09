@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, Lock, Unlock } from 'lucide-react'
+import { Package, ChevronRightIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { productService, type StockMovementResponse } from '../services/productService'
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -113,66 +113,58 @@ export default function ProductStockHistoryPage() {
       <Card className="border border-border flex-1 min-h-0 flex flex-col overflow-hidden">
         <CardContent className="p-0 flex-1 min-h-0 flex flex-col">
           <div className="overflow-y-auto flex-1">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/30">
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Date</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground text-right">Quantity</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Type</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">By</TableHead>
-                  <TableHead className="px-5 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Notes</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="[&_tr:last-child]:border-0">
-                {historyLoading ? (
-                  [1, 2, 3, 4, 5].map((i) => (
-                    <TableRow key={i}>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-20" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-12 ml-auto" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-20" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-24" /></TableCell>
-                      <TableCell className="px-5 py-3"><Skeleton className="h-4 w-40" /></TableCell>
-                    </TableRow>
-                  ))
-                ) : history.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="px-5 py-12 text-center text-sm text-muted-foreground">
-                      <Package size={24} className="mx-auto text-muted-foreground/20 mb-2" />
-                      No stock history found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  history.map((movement) => {
-                    const isReservedMovement = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE'
-                    const displayChange = isReservedMovement && movement.reservedQuantityAfter != null && movement.reservedQuantityBefore != null
+            <DataTable
+            rows={history.map((movement) => {
+          const isReservedMovement = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE'
+          const displayChange = isReservedMovement && movement.reservedQuantityAfter != null && movement.reservedQuantityBefore != null
                       ? movement.reservedQuantityAfter - movement.reservedQuantityBefore
                       : movement.quantityChange
-                    const isIn = displayChange > 0
-                    return (
-                      <TableRow key={movement.id} className="border-b border-hairline-soft hover:bg-gray-50">
-                        <TableCell className="px-5 py-3 text-sm text-muted-foreground whitespace-nowrap">
-                          {formatDate(movement.createdAt)}
-                        </TableCell>
-                        <TableCell className={cn('px-5 py-3 text-sm font-semibold tabular-nums text-right', isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600')}>
-                          {displayChange}
-                        </TableCell>
-                        <TableCell className="px-5 py-3">
-                          <span className={cn('text-xs font-medium px-2 py-0.5 rounded-md', isReservedMovement ? 'bg-amber-50 text-amber-700' : isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
-                            {STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-5 py-3 text-sm text-foreground">
-                          {movement.createdByName || <span className="text-muted-foreground/40">—</span>}
-                        </TableCell>
-                        <TableCell className="px-5 py-3 text-sm text-muted-foreground truncate max-w-[200px]">
-                          {movement.notes || <span className="text-muted-foreground/40">—</span>}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
+          const isIn = displayChange > 0
+          return { movement, isReservedMovement, displayChange, isIn }
+        })}
+            getRowKey={({ movement }) => movement.id}
+            loading={historyLoading}
+            empty={
+              <div className="py-12 text-center text-sm text-muted-foreground">
+                <Package size={24} className="mx-auto text-muted-foreground/20 mb-2" />
+                No stock history found
+              </div>
+            }
+            columns={[
+              { id: 'date', header: 'Date', className: 'text-sm text-muted-foreground whitespace-nowrap',
+                cell: ({ movement }) => (
+                  <>
+                    {formatDate(movement.createdAt)}
+                  </>
+                ) },
+              { id: 'quantity', header: 'Quantity', align: 'right', className: ({ isReservedMovement, isIn }) => cn('px-5 py-3 text-sm font-semibold tabular-nums text-right', isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600'),
+                cell: ({ displayChange }) => (
+                  <>
+                    {displayChange}
+                  </>
+                ) },
+              { id: 'type', header: 'Type',
+                cell: ({ movement, isReservedMovement, isIn }) => (
+                  <>
+                    <span className={cn('text-xs font-medium px-2 py-0.5 rounded-md', isReservedMovement ? 'bg-amber-50 text-amber-700' : isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
+                      {STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}
+                    </span>
+                  </>
+                ) },
+              { id: 'by', header: 'By', className: 'text-sm text-foreground',
+                cell: ({ movement }) => (
+                  <>
+                    {movement.createdByName || <span className="text-muted-foreground/40">—</span>}
+                  </>
+                ) },
+              { id: 'notes', header: 'Notes', className: 'text-sm text-muted-foreground truncate max-w-[200px]',
+                cell: ({ movement }) => (
+                  <>
+                    {movement.notes || <span className="text-muted-foreground/40">—</span>}
+                  </>
+                ) },
+            ]}
+          />
           </div>
           <PaginationBar page={page} totalPages={totalPages} onPageChange={setPage} />
         </CardContent>

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { toast } from '@/lib/toast'
@@ -168,52 +168,68 @@ export default function Trips() {
             <EmptyState icon={Truck} title={filtering ? 'No matching trips' : 'No trips yet'}
               description={filtering ? 'Try another status, driver or search' : 'Create a trip to start organizing deliveries'} />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Trip</TableHead><TableHead>Driver</TableHead><TableHead className="w-48">Deliveries</TableHead>
-                  <TableHead className="text-right">Collected</TableHead><TableHead className="text-right">Expected</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {trips.map(trip => {
-                  const name = driverName(trip.driverId, trip.driverName)
-                  const delivered = trip.deliveredOrderCount ?? 0
-                  const failed = trip.failedOrderCount ?? 0
-                  const share = (n: number) => `${trip.orderCount > 0 ? (n / trip.orderCount) * 100 : 0}%`
-                  return (
-                    <TableRow key={trip.id} className="cursor-pointer" onClick={() => navigate(`/trips/${trip.id}`)}>
-                      <TableCell>
-                        <button type="button" className="block max-w-64 truncate text-left text-sm font-medium hover:underline">{trip.name}</button>
-                        <span className="text-xs tabular-nums text-muted-foreground">
-                          {day(trip.startDate)}{trip.endDate !== trip.startDate ? ` – ${day(trip.endDate)}` : ''}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {name ?? <span className="text-muted-foreground">No driver</span>}
-                      </TableCell>
-                      <TableCell>
-                        {trip.orderCount === 0 ? <span className="text-xs text-muted-foreground">No orders yet</span> : (
-                          <>
-                            <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                              <div className="bg-brand-green" style={{ width: share(delivered) }} />
-                              <div className="bg-destructive" style={{ width: share(failed) }} />
-                            </div>
-                            <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                              {delivered} of {trip.orderCount} delivered{failed ? ` · ${failed} failed` : ''}
-                            </p>
-                          </>
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-right text-sm tabular-nums">{money(trip.collectedAmount ?? 0)}</TableCell>
-                      <TableCell className="whitespace-nowrap text-right text-sm font-semibold tabular-nums">{money(trip.expectedAmount ?? 0)}</TableCell>
-                      <TableCell><Badge variant={STATUS_CONFIG[trip.status].variant}>{STATUS_CONFIG[trip.status].label}</Badge></TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={trips.map((trip) => {
+          const name = driverName(trip.driverId, trip.driverName)
+          const delivered = trip.deliveredOrderCount ?? 0
+          const failed = trip.failedOrderCount ?? 0
+          const share = (n: number) => `${trip.orderCount > 0 ? (n / trip.orderCount) * 100 : 0}%`
+          return { trip, name, delivered, failed, share }
+        })}
+            getRowKey={({ trip }) => trip.id}
+            onRowClick={({ trip }) => navigate(`/trips/${trip.id}`)}
+            columns={[
+              { id: 'trip', header: 'Trip',
+                cell: ({ trip }) => (
+                  <>
+                    <button type="button" className="block max-w-64 truncate text-left text-sm font-medium hover:underline">{trip.name}</button>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {day(trip.startDate)}{trip.endDate !== trip.startDate ? ` – ${day(trip.endDate)}` : ''}
+                    </span>
+                  </>
+                ) },
+              { id: 'driver', header: 'Driver', className: 'text-sm',
+                cell: ({ name }) => (
+                  <>
+                    {name ?? <span className="text-muted-foreground">No driver</span>}
+                  </>
+                ) },
+              { id: 'deliveries', header: 'Deliveries', width: 'w-48',
+                cell: ({ trip, delivered, failed, share }) => (
+                  <>
+                    {trip.orderCount === 0 ? <span className="text-xs text-muted-foreground">No orders yet</span> : (
+                      <>
+                        <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div className="bg-brand-green" style={{ width: share(delivered) }} />
+                          <div className="bg-destructive" style={{ width: share(failed) }} />
+                        </div>
+                        <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                          {delivered} of {trip.orderCount} delivered{failed ? ` · ${failed} failed` : ''}
+                        </p>
+                      </>
+                    )}
+                  </>
+                ) },
+              { id: 'collected', header: 'Collected', align: 'right', className: 'whitespace-nowrap text-sm tabular-nums',
+                cell: ({ trip }) => (
+                  <>
+                    {money(trip.collectedAmount ?? 0)}
+                  </>
+                ) },
+              { id: 'expected', header: 'Expected', align: 'right', className: 'whitespace-nowrap text-sm font-semibold tabular-nums',
+                cell: ({ trip }) => (
+                  <>
+                    {money(trip.expectedAmount ?? 0)}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: ({ trip }) => (
+                  <>
+                    <Badge variant={STATUS_CONFIG[trip.status].variant}>{STATUS_CONFIG[trip.status].label}</Badge>
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
         <TablePager {...pager} />

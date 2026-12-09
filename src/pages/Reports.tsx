@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useReducedMotion } from 'motion/react'
 import { Banknote, BarChart3, CalendarClock } from 'lucide-react'
 import { ShoppingCartIcon, TrendingUpIcon, UsersIcon, WalletIcon } from '@animateicons/react/lucide';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { KpiStrip } from '@/components/ui/kpi-strip';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table'
 import { BlurFade } from '@/components/ui/blur-fade';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -257,39 +256,49 @@ export default function Reports() {
                     ))}
                   </div>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Order ID</TableHead>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Agent</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <tbody className="[&_tr:last-child]:border-0">
-                      {orders.length === 0 ? (
-                        <tr>
-                          <TableCell colSpan={5}><EmptyState icon={ShoppingCartIcon} title="No orders found" size="sm" /></TableCell>
-                        </tr>
-                      ) : (
-                        orders.map((order) => {
-                          const badge = statusBadges[order.status] || { variant: 'neutral' as const, label: order.status };
-                          return (
-                            <tr key={order.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                              <TableCell className="font-medium tabular-nums text-foreground">{order.orderNumber}</TableCell>
-                              <TableCell className="text-charcoal">{order.customerName || order.customerPhone || '—'}</TableCell>
-                              <TableCell className="text-muted-foreground">{order.agentName}</TableCell>
-                              <TableCell className="tabular-nums text-foreground">LKR {fmt(order.totalAmount)}</TableCell>
-                              <TableCell>
-                                <Badge variant={badge.variant}>{badge.label}</Badge>
-                              </TableCell>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </Table>
+                  <DataTable
+            rows={orders.map((order) => {
+          const badge = statusBadges[order.status] || { variant: 'neutral' as const, label: order.status };
+          return { order, badge }
+        })}
+            getRowKey={({ order }) => order.id}
+            rowClassName={() => 'has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            empty={
+              <EmptyState icon={ShoppingCartIcon} title="No orders found" size="sm" />
+            }
+            columns={[
+              { id: 'order-id', header: 'Order ID', className: 'font-medium tabular-nums text-foreground',
+                cell: ({ order }) => (
+                  <>
+                    {order.orderNumber}
+                  </>
+                ) },
+              { id: 'customer', header: 'Customer', className: 'text-charcoal',
+                cell: ({ order }) => (
+                  <>
+                    {order.customerName || order.customerPhone || '—'}
+                  </>
+                ) },
+              { id: 'agent', header: 'Agent', className: 'text-muted-foreground',
+                cell: ({ order }) => (
+                  <>
+                    {order.agentName}
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', className: 'tabular-nums text-foreground',
+                cell: ({ order }) => (
+                  <>
+                    LKR {fmt(order.totalAmount)}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: ({ badge }) => (
+                  <>
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                  </>
+                ) },
+            ]}
+          />
                 )}
             </CardContent>
           </Card>

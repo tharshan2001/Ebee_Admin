@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { pricingService, type Unit } from '@/services/pricingService'
@@ -84,32 +84,45 @@ export default function Units() {
         {!loading && units.length === 0 ? (
           <EmptyState icon={Scale} title="No units yet" description="Add the units your products are counted in." />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead><TableHead>Short name</TableHead><TableHead>Multiple of</TableHead>
-                <TableHead className="text-right">Products</TableHead><TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {units.map(u => (
-                <TableRow key={u.id}>
-                  <TableCell className="text-sm font-medium">{u.name}{u.pack && <span className="ml-2 rounded-md border border-border px-1.5 py-0.5 text-xs font-normal text-muted-foreground">Pack</span>}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{u.shortName}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground tabular-nums">
+          <DataTable
+            rows={units}
+            getRowKey={(u) => u.id}
+            columns={[
+              { id: 'name', header: 'Name', className: 'text-sm font-medium',
+                cell: (u) => (
+                  <>
+                    {u.name}{u.pack && <span className="ml-2 rounded-md border border-border px-1.5 py-0.5 text-xs font-normal text-muted-foreground">Pack</span>}
+                  </>
+                ) },
+              { id: 'short-name', header: 'Short name', className: 'text-sm text-muted-foreground',
+                cell: (u) => (
+                  <>
+                    {u.shortName}
+                  </>
+                ) },
+              { id: 'multiple-of', header: 'Multiple of', className: 'text-sm text-muted-foreground tabular-nums',
+                cell: (u) => (
+                  <>
                     {u.baseUnitId ? `1 ${u.shortName} = ${u.baseUnitMultiplier} ${units.find(b => b.id === u.baseUnitId)?.shortName ?? u.baseUnitName}` : '—'}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{u.productCount}</TableCell>
-                  <TableCell>
+                  </>
+                ) },
+              { id: 'products', header: 'Products', align: 'right', className: 'tabular-nums',
+                cell: (u) => (
+                  <>
+                    {u.productCount}
+                  </>
+                ) },
+              { id: 'c4', header: '', width: 'w-24',
+                cell: (u) => (
+                  <>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Edit ${u.name}`} onClick={() => openEdit(u)}><Pencil className="h-4 w-4" /></Button>
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Delete ${u.name}`} onClick={() => setToDelete(u)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ) },
+            ]}
+          />
         )}
       </div>
 

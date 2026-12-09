@@ -1,6 +1,6 @@
 import { DownloadIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { exportTableToPDF, type ExportColumn } from '@/lib/pdf-export'
 import { fmt, fmtPct } from './dashboard-utils'
 import type { DriverPerformance, TopSeller, ProductByCategory, LowStockItem } from '@/services/reportService'
@@ -66,28 +66,43 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
           </button>
           <CardHeader><CardTitle>Driver Performance</CardTitle></CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Driver</TableHead>
-                  <TableHead className="text-right">Assigned</TableHead>
-                  <TableHead className="text-right">Completed</TableHead>
-                  <TableHead className="text-right">Failed</TableHead>
-                  <TableHead className="text-right">Rate</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {driverPerformance.map((d) => (
-                  <TableRow key={d.driverId}>
-                    <TableCell className="text-xs font-medium">{d.driverName}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">{d.deliveriesAssigned}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums text-emerald-600">{d.deliveriesCompleted}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums text-destructive">{d.deliveriesFailed}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">{fmtPct(d.successRate)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={driverPerformance}
+            getRowKey={(d) => d.driverId}
+            frame={false}
+            columns={[
+              { id: 'driver', header: 'Driver', className: 'text-xs font-medium',
+                cell: (d) => (
+                  <>
+                    {d.driverName}
+                  </>
+                ) },
+              { id: 'assigned', header: 'Assigned', align: 'right', className: 'text-xs tabular-nums',
+                cell: (d) => (
+                  <>
+                    {d.deliveriesAssigned}
+                  </>
+                ) },
+              { id: 'completed', header: 'Completed', align: 'right', className: 'text-xs tabular-nums text-emerald-600',
+                cell: (d) => (
+                  <>
+                    {d.deliveriesCompleted}
+                  </>
+                ) },
+              { id: 'failed', header: 'Failed', align: 'right', className: 'text-xs tabular-nums text-destructive',
+                cell: (d) => (
+                  <>
+                    {d.deliveriesFailed}
+                  </>
+                ) },
+              { id: 'rate', header: 'Rate', align: 'right', className: 'text-xs tabular-nums',
+                cell: (d) => (
+                  <>
+                    {fmtPct(d.successRate)}
+                  </>
+                ) },
+            ]}
+          />
           </CardContent>
         </Card>
       )}
@@ -105,26 +120,37 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
             </button>
             <CardHeader><CardTitle>Top Sellers</CardTitle></CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead>Product</TableHead>
-                    <TableHead className="text-right">Sold</TableHead>
-                    <TableHead className="text-right">Revenue</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {topSellers.map((p) => (
-                    <TableRow key={p.productId}>
-                      <TableCell className="text-xs text-muted-foreground">{p.rank}</TableCell>
-                      <TableCell className="text-xs font-medium truncate max-w-[180px]">{p.productName}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">{p.quantitySold}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">LKR {fmt(p.revenue)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={topSellers}
+            getRowKey={(p) => p.productId}
+            frame={false}
+            columns={[
+              { id: 'c0', header: '#', className: 'text-xs text-muted-foreground',
+                cell: (p) => (
+                  <>
+                    {p.rank}
+                  </>
+                ) },
+              { id: 'product', header: 'Product', className: 'text-xs font-medium truncate max-w-[180px]',
+                cell: (p) => (
+                  <>
+                    {p.productName}
+                  </>
+                ) },
+              { id: 'sold', header: 'Sold', align: 'right', className: 'text-xs tabular-nums',
+                cell: (p) => (
+                  <>
+                    {p.quantitySold}
+                  </>
+                ) },
+              { id: 'revenue', header: 'Revenue', align: 'right', className: 'text-xs tabular-nums',
+                cell: (p) => (
+                  <>
+                    LKR {fmt(p.revenue)}
+                  </>
+                ) },
+            ]}
+          />
             </CardContent>
           </Card>
 
@@ -139,26 +165,37 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
             </button>
             <CardHeader><CardTitle>Products by Category</CardTitle></CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Products</TableHead>
-                    <TableHead className="text-right">Sold</TableHead>
-                    <TableHead className="text-right">Revenue</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {productsByCategory.map((c) => (
-                    <TableRow key={c.category}>
-                      <TableCell className="text-xs font-medium">{c.category}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">{c.productCount}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">{c.quantitySold}</TableCell>
-                      <TableCell className="text-xs text-right tabular-nums">LKR {fmt(c.revenue)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={productsByCategory}
+            getRowKey={(c) => c.category}
+            frame={false}
+            columns={[
+              { id: 'category', header: 'Category', className: 'text-xs font-medium',
+                cell: (c) => (
+                  <>
+                    {c.category}
+                  </>
+                ) },
+              { id: 'products', header: 'Products', align: 'right', className: 'text-xs tabular-nums',
+                cell: (c) => (
+                  <>
+                    {c.productCount}
+                  </>
+                ) },
+              { id: 'sold', header: 'Sold', align: 'right', className: 'text-xs tabular-nums',
+                cell: (c) => (
+                  <>
+                    {c.quantitySold}
+                  </>
+                ) },
+              { id: 'revenue', header: 'Revenue', align: 'right', className: 'text-xs tabular-nums',
+                cell: (c) => (
+                  <>
+                    LKR {fmt(c.revenue)}
+                  </>
+                ) },
+            ]}
+          />
             </CardContent>
           </Card>
         </div>
@@ -176,28 +213,43 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
           </button>
           <CardHeader><CardTitle>Low Stock Items</CardTitle></CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead className="text-right">Stock</TableHead>
-                  <TableHead className="text-right">Reorder</TableHead>
-                  <TableHead className="text-right">Shortfall</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lowStockItems.map((item) => (
-                  <TableRow key={item.productId}>
-                    <TableCell className="text-xs font-medium">{item.productName}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{item.itemCode}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums text-destructive">{item.currentStock}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums">{item.reorderLevel}</TableCell>
-                    <TableCell className="text-xs text-right tabular-nums font-medium text-yellow-500">{item.shortfall}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={lowStockItems}
+            getRowKey={(item) => item.productId}
+            frame={false}
+            columns={[
+              { id: 'product', header: 'Product', className: 'text-xs font-medium',
+                cell: (item) => (
+                  <>
+                    {item.productName}
+                  </>
+                ) },
+              { id: 'code', header: 'Code', className: 'text-xs text-muted-foreground',
+                cell: (item) => (
+                  <>
+                    {item.itemCode}
+                  </>
+                ) },
+              { id: 'stock', header: 'Stock', align: 'right', className: 'text-xs tabular-nums text-destructive',
+                cell: (item) => (
+                  <>
+                    {item.currentStock}
+                  </>
+                ) },
+              { id: 'reorder', header: 'Reorder', align: 'right', className: 'text-xs tabular-nums',
+                cell: (item) => (
+                  <>
+                    {item.reorderLevel}
+                  </>
+                ) },
+              { id: 'shortfall', header: 'Shortfall', align: 'right', className: 'text-xs tabular-nums font-medium text-yellow-500',
+                cell: (item) => (
+                  <>
+                    {item.shortfall}
+                  </>
+                ) },
+            ]}
+          />
           </CardContent>
         </Card>
       )}

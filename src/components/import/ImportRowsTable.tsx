@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { cn } from '@/lib/utils'
 import { describe, type ReviewRow, type RowState } from './importReport'
 
@@ -36,35 +36,32 @@ export function ImportRowsTable({ columns, rows }: Props) {
           </button>
         ))}
       </div>
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-14">Row</TableHead><TableHead className="w-24">Status</TableHead>
-              <TableHead className="min-w-72">What to fix or check</TableHead>
-              {columns.map(c => <TableHead key={c} className="whitespace-nowrap font-mono text-xs">{c}</TableHead>)}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {matching.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map(r => (
-              <TableRow key={r.row} data-testid="import-row">
-                <TableCell className="tabular-nums">{r.row}</TableCell>
-                <TableCell><Badge variant={BADGE[r.state][0]}>{BADGE[r.state][1]}</Badge></TableCell>
-                <TableCell className="text-xs">
-                  {r.problems.map((e, i) => <p key={`p${i}`} className="text-destructive">{describe(e)}</p>)}
-                  {r.notes.map((e, i) => <p key={`n${i}`} className="text-muted-foreground">{describe(e)}</p>)}
-                </TableCell>
-                {columns.map(c => (
-                  <TableCell key={c} className={cn('max-w-56 truncate whitespace-nowrap text-xs',
-                    r.problems.some(e => e.column === c) && 'bg-destructive/10 text-destructive')}>
-                    {r.values[c] || '—'}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        frame={false}
+        rows={matching.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)}
+        getRowKey={(r) => r.row}
+        rowProps={() => ({ 'data-testid': 'import-row' })}
+        columns={[
+          { id: 'row', header: 'Row', width: 'w-14', className: 'tabular-nums', cell: (r) => r.row },
+          { id: 'status', header: 'Status', width: 'w-24', cell: (r) => <Badge variant={BADGE[r.state][0]}>{BADGE[r.state][1]}</Badge> },
+          {
+            id: 'fix', header: 'What to fix or check', width: 'min-w-72', className: 'text-xs',
+            cell: (r) => (
+              <>
+                {r.problems.map((e, i) => <p key={`p${i}`} className="text-destructive">{describe(e)}</p>)}
+                {r.notes.map((e, i) => <p key={`n${i}`} className="text-muted-foreground">{describe(e)}</p>)}
+              </>
+            ),
+          },
+          ...columns.map(c => ({
+            id: `col-${c}`,
+            header: c,
+            headClassName: 'font-mono normal-case',
+            className: (r: (typeof matching)[number]) => cn('max-w-56 truncate whitespace-nowrap text-xs', r.problems.some(e => e.column === c) && 'bg-destructive/10 text-destructive'),
+            cell: (r: (typeof matching)[number]) => r.values[c] || '—',
+          })),
+        ]}
+      />
       {pages > 1 && (
         <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <span>Page {current + 1} of {pages}</span>

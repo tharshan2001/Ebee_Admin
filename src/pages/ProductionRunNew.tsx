@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { toast } from '@/lib/toast'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -133,23 +133,36 @@ export default function ProductionRunNew() {
           <p className="text-sm text-muted-foreground">Choose a recipe and batches to see what the run takes from stock.</p>
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow><TableHead>Takes from stock</TableHead><TableHead className="text-right">Needed</TableHead><TableHead className="text-right">In stock</TableHead><TableHead className="text-right">Cost (est.)</TableHead></TableRow>
-              </TableHeader>
-              <TableBody>
-                {shown.rows.map(r => (
-                  <TableRow key={r.productId}>
-                    <TableCell className="text-sm">{r.productName}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.needed}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {r.isShort ? <span className="text-destructive">{r.inStock}, short by {Math.round((r.needed - r.inStock) * 1000) / 1000}</span> : r.inStock}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{money(r.estimatedCost)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={shown.rows}
+            getRowKey={(r) => r.productId}
+            columns={[
+              { id: 'takes-from-stock', header: 'Takes from stock', className: 'text-sm',
+                cell: (r) => (
+                  <>
+                    {r.productName}
+                  </>
+                ) },
+              { id: 'needed', header: 'Needed', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.needed}
+                  </>
+                ) },
+              { id: 'in-stock', header: 'In stock', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {r.isShort ? <span className="text-destructive">{r.inStock}, short by {Math.round((r.needed - r.inStock) * 1000) / 1000}</span> : r.inStock}
+                  </>
+                ) },
+              { id: 'cost-est', header: 'Cost (est.)', align: 'right', className: 'tabular-nums',
+                cell: (r) => (
+                  <>
+                    {money(r.estimatedCost)}
+                  </>
+                ) },
+            ]}
+          />
             <div className="mt-3 grid max-w-sm grid-cols-2 gap-x-6 gap-y-1 text-sm">
               <span className="text-muted-foreground">Ingredients (est.)</span><span className="text-right tabular-nums">{money(shown.ingredientCost)}</span>
               <span className="text-muted-foreground">Labour and overhead</span><span className="text-right tabular-nums">{money(shown.labourCost)}</span>

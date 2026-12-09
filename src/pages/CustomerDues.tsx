@@ -12,7 +12,7 @@ import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -270,81 +270,87 @@ export default function CustomerDues() {
         ) : shown.length === 0 ? (
           <EmptyState icon={WalletIcon} title={search || filter !== 'all' ? 'No matching customers' : 'Nobody owes you'} description={search ? 'Try another name or phone number' : undefined} />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead className="text-right">Owes</TableHead>
-                <TableHead className="text-right">Advance</TableHead>
-                <TableHead className="w-44">Credit used</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.map(customer => {
-                const advance = balances[customer.id]?.advanceBalance ?? 0
-                const owes = customer.outstandingBalance
-                const used = customer.creditLimit > 0 ? Math.max(owes, 0) / customer.creditLimit : 0
-                const name = `${customer.firstName} ${customer.lastName}`.trim()
-                return (
-                  <TableRow key={customer.id}>
-                    <TableCell><CustomerCell id={customer.id} name={name} phone={customer.phoneNumber} /></TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {owes < 0
-                        ? <span className="text-sm text-emerald-700">In credit {formatCurrency(-owes)}</span>
-                        : <span className={cn('text-sm font-semibold', owes > 0 ? 'text-destructive' : 'text-muted-foreground')}>{formatCurrency(owes)}</span>}
-                    </TableCell>
-                    <TableCell className={cn('text-right text-sm tabular-nums', advance > 0 ? 'text-emerald-700' : 'text-muted-foreground')}>
-                      {advance > 0 ? formatCurrency(advance) : '—'}
-                    </TableCell>
-                    <TableCell>
-                      {customer.creditLimit > 0 ? (
-                        <>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                            <div className={cn('h-full rounded-full', used > 1 ? 'bg-destructive' : used > 0.8 ? 'bg-amber-500' : 'bg-brand-green')}
-                              style={{ width: `${Math.min(used, 1) * 100}%` }} />
-                          </div>
-                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">{Math.round(used * 100)}% of {formatCurrency(customer.creditLimit)}</p>
-                        </>
-                      ) : <span className="text-xs text-muted-foreground">No limit</span>}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {owes > 0 && (
-                          <Button size="sm" onClick={() => handlePayAll(customer)} className="h-7 px-3 text-xs">Take payment</Button>
-                        )}
-                        <Button size="sm" variant="outline" onClick={() => handleViewOrders(customer)} className="h-7 px-3 text-xs">Orders</Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger aria-label={`More actions for ${name}`}
-                            className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem onClick={() => {
-                              setSelectedCustomer(customer)
-                              setCreditLimit(String(customer.creditLimit))
-                              setShowLimit(true)
-                            }}>Set credit limit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => {
-                              setSelectedCustomer(customer)
-                              setAdjustTab('advance')
-                              setAdjustAmount('')
-                              setAdjustDescription('')
-                              setAdjustDate('')
-                              setShowAdjust(true)
-                            }}>Adjust balance</DropdownMenuItem>
-                            {advance > 0 && (
-                              <DropdownMenuItem onClick={() => handleViewAdvanceHistory(customer)}>Advance history</DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          <DataTable
+            rows={shown.map((customer) => {
+          const advance = balances[customer.id]?.advanceBalance ?? 0
+          const owes = customer.outstandingBalance
+          const used = customer.creditLimit > 0 ? Math.max(owes, 0) / customer.creditLimit : 0
+          const name = `${customer.firstName} ${customer.lastName}`.trim()
+          return { customer, advance, owes, used, name }
+        })}
+            getRowKey={({ customer }) => customer.id}
+            columns={[
+              { id: 'customer', header: 'Customer',
+                cell: ({ customer, name }) => (
+                  <>
+                    <CustomerCell id={customer.id} name={name} phone={customer.phoneNumber} />
+                  </>
+                ) },
+              { id: 'owes', header: 'Owes', align: 'right', className: 'tabular-nums',
+                cell: ({ owes }) => (
+                  <>
+                    {owes < 0
+                    ? <span className="text-sm text-emerald-700">In credit {formatCurrency(-owes)}</span>
+                    : <span className={cn('text-sm font-semibold', owes > 0 ? 'text-destructive' : 'text-muted-foreground')}>{formatCurrency(owes)}</span>}
+                  </>
+                ) },
+              { id: 'advance', header: 'Advance', align: 'right', className: ({ advance }) => cn('text-right text-sm tabular-nums', advance > 0 ? 'text-emerald-700' : 'text-muted-foreground'),
+                cell: ({ advance }) => (
+                  <>
+                    {advance > 0 ? formatCurrency(advance) : '—'}
+                  </>
+                ) },
+              { id: 'credit-used', header: 'Credit used', width: 'w-44',
+                cell: ({ customer, used }) => (
+                  <>
+                    {customer.creditLimit > 0 ? (
+                      <>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div className={cn('h-full rounded-full', used > 1 ? 'bg-destructive' : used > 0.8 ? 'bg-amber-500' : 'bg-brand-green')}
+                            style={{ width: `${Math.min(used, 1) * 100}%` }} />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground tabular-nums">{Math.round(used * 100)}% of {formatCurrency(customer.creditLimit)}</p>
+                      </>
+                    ) : <span className="text-xs text-muted-foreground">No limit</span>}
+                  </>
+                ) },
+              { id: 'actions', header: 'Actions', align: 'right',
+                cell: ({ customer, advance, owes, name }) => (
+                  <>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {owes > 0 && (
+                        <Button size="sm" onClick={() => handlePayAll(customer)} className="h-7 px-3 text-xs">Take payment</Button>
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => handleViewOrders(customer)} className="h-7 px-3 text-xs">Orders</Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger aria-label={`More actions for ${name}`}
+                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem onClick={() => {
+                            setSelectedCustomer(customer)
+                            setCreditLimit(String(customer.creditLimit))
+                            setShowLimit(true)
+                          }}>Set credit limit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => {
+                            setSelectedCustomer(customer)
+                            setAdjustTab('advance')
+                            setAdjustAmount('')
+                            setAdjustDescription('')
+                            setAdjustDate('')
+                            setShowAdjust(true)
+                          }}>Adjust balance</DropdownMenuItem>
+                          {advance > 0 && (
+                            <DropdownMenuItem onClick={() => handleViewAdvanceHistory(customer)}>Advance history</DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
         )}
         </div>
         <TablePager {...pager} />

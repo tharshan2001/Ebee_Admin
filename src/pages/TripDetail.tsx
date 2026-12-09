@@ -5,7 +5,7 @@ import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, Receipt, Stic
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -319,47 +319,57 @@ export default function TripDetail() {
                 />
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>District</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Delivery</TableHead>
-                    {trip.status === 'PLANNED' && <TableHead className="w-[1%]" />}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {trip.orderIds.map(orderId => {
-                    const order = orders.find(o => o.id === orderId)
-                    return (
-                      <TableRow key={orderId}>
-                        <TableCell className="text-sm font-medium whitespace-nowrap">
-                          <Link to={`/orders/${orderId}`} className="hover:underline underline-offset-2">{order?.orderNumber || orderId.slice(0, 8)}</Link>
-                        </TableCell>
-                        <TableCell className="text-sm">{order?.customerName || '—'}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{order?.district || '—'}</TableCell>
-                        <TableCell className="text-right tabular-nums text-sm whitespace-nowrap">{order?.totalAmount ? money(order.totalAmount) : '—'}</TableCell>
-                        <TableCell>
-                          {order?.deliveryStatus && (
-                            <Badge variant={DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.variant || 'neutral'}>
-                              {DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.label || order.deliveryStatus}
-                            </Badge>
-                          )}
-                        </TableCell>
-                        {trip.status === 'PLANNED' && (
-                          <TableCell>
-                            <Button variant="ghost" size="icon" className="size-7" aria-label={`Remove ${order?.orderNumber ?? 'order'} from trip`} onClick={() => handleRemoveOrder(orderId)}>
-                              <Minus size={14} />
-                            </Button>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+              <DataTable
+            rows={trip.orderIds.map((orderId) => {
+          const order = orders.find(o => o.id === orderId)
+          return { orderId, order }
+        })}
+            getRowKey={({ orderId }) => orderId}
+            columns={[
+              { id: 'order', header: 'Order', className: 'text-sm font-medium whitespace-nowrap',
+                cell: ({ orderId, order }) => (
+                  <>
+                    <Link to={`/orders/${orderId}`} className="hover:underline underline-offset-2">{order?.orderNumber || orderId.slice(0, 8)}</Link>
+                  </>
+                ) },
+              { id: 'customer', header: 'Customer', className: 'text-sm',
+                cell: ({ order }) => (
+                  <>
+                    {order?.customerName || '—'}
+                  </>
+                ) },
+              { id: 'district', header: 'District', className: 'text-sm text-muted-foreground',
+                cell: ({ order }) => (
+                  <>
+                    {order?.district || '—'}
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums text-sm whitespace-nowrap',
+                cell: ({ order }) => (
+                  <>
+                    {order?.totalAmount ? money(order.totalAmount) : '—'}
+                  </>
+                ) },
+              { id: 'delivery', header: 'Delivery',
+                cell: ({ order }) => (
+                  <>
+                    {order?.deliveryStatus && (
+                      <Badge variant={DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.variant || 'neutral'}>
+                        {DELIVERY_STATUS_CONFIG[order.deliveryStatus]?.label || order.deliveryStatus}
+                      </Badge>
+                    )}
+                  </>
+                ) },
+              { id: 'c5', header: '', width: 'w-[1%]', hidden: !(trip.status === 'PLANNED'),
+                cell: ({ orderId, order }) => (
+                  <>
+                    <Button variant="ghost" size="icon" className="size-7" aria-label={`Remove ${order?.orderNumber ?? 'order'} from trip`} onClick={() => handleRemoveOrder(orderId)}>
+                      <Minus size={14} />
+                    </Button>
+                  </>
+                ) },
+            ]}
+          />
             )}
           </div>
 
@@ -406,32 +416,44 @@ export default function TripDetail() {
           {trip.expenses.length === 0 ? (
             <p className="px-4 py-6 text-sm text-muted-foreground text-center">No expenses recorded for this trip.</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {trip.expenses.map(expense => (
-                  <TableRow key={expense.id}>
-                    <TableCell className="text-sm whitespace-nowrap">{day(expense.dateIncurred || expense.createdAt)}</TableCell>
-                    <TableCell className="text-sm">{EXPENSE_CATEGORY_LABELS[expense.category as ExpenseCategory] || expense.category}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{expense.description || '—'}</TableCell>
-                    <TableCell>
-                      <Badge variant={expense.status === 'APPROVED' ? 'success' : expense.status === 'REJECTED' ? 'error' : 'warning'}>
-                        {expense.status === 'APPROVED' ? 'Approved' : expense.status === 'REJECTED' ? 'Rejected' : 'Pending'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm font-medium whitespace-nowrap">{money(expense.amount)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+            rows={trip.expenses}
+            getRowKey={(expense) => expense.id}
+            columns={[
+              { id: 'date', header: 'Date', className: 'text-sm whitespace-nowrap',
+                cell: (expense) => (
+                  <>
+                    {day(expense.dateIncurred || expense.createdAt)}
+                  </>
+                ) },
+              { id: 'category', header: 'Category', className: 'text-sm',
+                cell: (expense) => (
+                  <>
+                    {EXPENSE_CATEGORY_LABELS[expense.category as ExpenseCategory] || expense.category}
+                  </>
+                ) },
+              { id: 'description', header: 'Description', className: 'text-sm text-muted-foreground',
+                cell: (expense) => (
+                  <>
+                    {expense.description || '—'}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (expense) => (
+                  <>
+                    <Badge variant={expense.status === 'APPROVED' ? 'success' : expense.status === 'REJECTED' ? 'error' : 'warning'}>
+                      {expense.status === 'APPROVED' ? 'Approved' : expense.status === 'REJECTED' ? 'Rejected' : 'Pending'}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums text-sm font-medium whitespace-nowrap',
+                cell: (expense) => (
+                  <>
+                    {money(expense.amount)}
+                  </>
+                ) },
+            ]}
+          />
           )}
         </div>
       </div>

@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableCell, TableHead, TableHeader } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import {
   Dialog,
   DialogContent,
@@ -27,7 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { Skeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonCard } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { messageService } from '@/services/messageService'
 import { agentService } from '@/services/agentService'
@@ -271,66 +271,64 @@ export default function Messaging() {
         ]} />
 
         <div className="flex-1 overflow-y-auto min-h-0">
-          <Card className="border-0 overflow-visible"><CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <tr>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Target</TableHead>
-                  <TableHead className="text-right">Recipients</TableHead>
-                  <TableHead>Sent</TableHead>
-                  <TableHead className="text-right w-16">Action</TableHead>
-                </tr>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {loading ? (
-                  <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={5}><SkeletonTable rows={8} /></TableCell>
-                  </tr>
-                ) : messages.length === 0 ? (
-                  <tr className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={5}>
-                      <div className="flex flex-col items-center justify-center py-8 text-center">
-                        <MessageSquare className="h-8 w-8 text-muted-foreground/40 mb-2" />
-                        <EmptyState icon={MailIcon} title="No messages sent yet" size="sm" />
-                        <Button variant="outline" size="sm" className="mt-3" onClick={openNewMessage}>
-                          Send your first message
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </tr>
-                ) : (
-                  messages.map((msg) => {
-                    const TI = targetIcons[msg.targetType]
-                    return (
-                    <tr key={msg.id} className="group cursor-pointer border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50" onClick={() => viewDetail(msg.id)}>
-                      <TableCell className="font-medium text-foreground">{msg.subject}</TableCell>
-                      <TableCell>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-                          <TI.icon className={`h-3 w-3 ${TI.text}`} />
-                          {TI.label}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant="secondary" className="tabular-nums font-medium">{msg.totalRecipients}</Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground" title={new Date(msg.sentAt).toLocaleString()}>
-                        {formatDistanceToNow(new Date(msg.sentAt), { addSuffix: true })}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); viewDetail(msg.id) }}>
-                            <ChevronRightIcon className="size-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </tr>
-                    )
-                  })
-                )}
-              </tbody>
-            </Table>
-          </CardContent></Card>
+          <DataTable
+            rows={messages.map((msg) => {
+          const TI = targetIcons[msg.targetType]
+          return { msg, TI }
+        })}
+            getRowKey={({ msg }) => msg.id}
+            onRowClick={({ msg }) => viewDetail(msg.id)}
+            loading={loading}
+            rowClassName={() => 'group has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            empty={
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <MessageSquare className="h-8 w-8 text-muted-foreground/40 mb-2" />
+                <EmptyState icon={MailIcon} title="No messages sent yet" size="sm" />
+                <Button variant="outline" size="sm" className="mt-3" onClick={openNewMessage}>
+                  Send your first message
+                </Button>
+              </div>
+            }
+            columns={[
+              { id: 'subject', header: 'Subject', className: 'font-medium text-foreground',
+                cell: ({ msg }) => (
+                  <>
+                    {msg.subject}
+                  </>
+                ) },
+              { id: 'target', header: 'Target',
+                cell: ({ TI }) => (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+                      <TI.icon className={`h-3 w-3 ${TI.text}`} />
+                      {TI.label}
+                    </span>
+                  </>
+                ) },
+              { id: 'recipients', header: 'Recipients', align: 'right',
+                cell: ({ msg }) => (
+                  <>
+                    <Badge variant="secondary" className="tabular-nums font-medium">{msg.totalRecipients}</Badge>
+                  </>
+                ) },
+              { id: 'sent', header: 'Sent', className: 'text-xs text-muted-foreground', cellProps: ({ msg }) => ({ 'title': new Date(msg.sentAt).toLocaleString() }),
+                cell: ({ msg }) => (
+                  <>
+                    {formatDistanceToNow(new Date(msg.sentAt), { addSuffix: true })}
+                  </>
+                ) },
+              { id: 'action', header: 'Action', align: 'right', width: 'w-16',
+                cell: ({ msg }) => (
+                  <>
+                    <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); viewDetail(msg.id) }}>
+                        <ChevronRightIcon className="size-3.5" />
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
         </div>
 
         {totalElements > 0 && (
@@ -635,56 +633,59 @@ export default function Messaging() {
           </div>
 
           <div className="flex-1 overflow-y-auto min-h-0">
-            <Card className="border-0 overflow-visible"><CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <tr>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Contact</TableHead>
-                    <TableHead className="text-center">SMS</TableHead>
-                    <TableHead className="text-center">Email</TableHead>
-                  </tr>
-                </TableHeader>
-                <tbody className="[&_tr:last-child]:border-0">
-                  {detail.recipients.length === 0 ? (
-                    <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell colSpan={5}><EmptyState icon={UsersIcon} title="No recipients found" size="sm" /></TableCell>
-                    </tr>
-                  ) : (
-                    detail.recipients.map((r) => (
-                      <tr key={r.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                        <TableCell className="font-medium">{r.name}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">
-                            {r.recipientType === 'AGENT' ? 'Agent' : r.recipientType === 'CUSTOMER' ? 'Customer' : 'Manual'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-0.5">
-                            {r.email && <span className="text-xs">{r.email}</span>}
-                            {r.phoneNumber && <span className="text-xs text-muted-foreground">{r.phoneNumber}</span>}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {r.sentSms ? (
-                            <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
-                          )}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {r.sentEmail ? (
-                            <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
-                          )}
-                        </TableCell>
-                    </tr>
-                  )))}
-                </tbody>
-              </Table>
-            </CardContent></Card>
+            <DataTable
+            rows={detail.recipients}
+            getRowKey={(r) => r.id}
+            rowClassName={() => 'has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            empty={
+              <EmptyState icon={UsersIcon} title="No recipients found" size="sm" />
+            }
+            columns={[
+              { id: 'name', header: 'Name', className: 'font-medium',
+                cell: (r) => (
+                  <>
+                    {r.name}
+                  </>
+                ) },
+              { id: 'type', header: 'Type',
+                cell: (r) => (
+                  <>
+                    <Badge variant="outline" className="text-xs">
+                      {r.recipientType === 'AGENT' ? 'Agent' : r.recipientType === 'CUSTOMER' ? 'Customer' : 'Manual'}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'contact', header: 'Contact',
+                cell: (r) => (
+                  <>
+                    <div className="flex flex-col gap-0.5">
+                      {r.email && <span className="text-xs">{r.email}</span>}
+                      {r.phoneNumber && <span className="text-xs text-muted-foreground">{r.phoneNumber}</span>}
+                    </div>
+                  </>
+                ) },
+              { id: 'sms', header: 'SMS', align: 'center',
+                cell: (r) => (
+                  <>
+                    {r.sentSms ? (
+                      <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
+                    )}
+                  </>
+                ) },
+              { id: 'email', header: 'Email', align: 'center',
+                cell: (r) => (
+                  <>
+                    {r.sentEmail ? (
+                      <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
+                    )}
+                  </>
+                ) },
+            ]}
+          />
           </div>
 
           {detail.totalRecipients > RECIPIENTS_PER_PAGE && (

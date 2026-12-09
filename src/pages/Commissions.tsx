@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { KpiStrip } from '@/components/ui/kpi-strip';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Table, TableHeader, TableHead, TableCell } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table'
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -336,52 +336,58 @@ export default function Commissions() {
 
         {view === 'agents' && <>
         <div data-tour="commissions-breakdown" className="flex-1 overflow-y-auto min-h-0">
-          <Card className="border-0 overflow-visible">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <tr>
-                    <TableHead>Agent Code</TableHead>
-                    {/* Name & District */}
-                    <TableHead className="text-right">Rate</TableHead>
-                    <TableHead className="text-right">Total Sales</TableHead>
-                    <TableHead className="text-right">Total Commission</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right w-16">Action</TableHead>
-                  </tr>
-                </TableHeader>
-                <tbody className="[&_tr:last-child]:border-0">
-                  {paginatedAgents.length === 0 ? (
-                    <tr className="text-center text-muted-foreground py-8 border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell colSpan={6}><EmptyState icon={UsersIcon} title="No agents found" size="sm" /></TableCell>
-                    </tr>
-                  ) : paginatedAgents.map((agent) => (
-                    <tr key={agent.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell className="font-semibold text-primary">{agent.agentCode}</TableCell>
-                      {/* Name & District */}
-                      <TableCell className="text-right tabular-nums">{(agent.effectiveCommissionRate ?? agent.commissionRate)}%</TableCell>
-                      <TableCell className="text-right tabular-nums">LKR {(agentSalesMap.get(agent.id) ?? agent.totalSales).toLocaleString()}</TableCell>
-                      <TableCell className="text-right tabular-nums font-medium">
-                        LKR {agent.totalCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={agent.isActive ? 'text-brand-green-deep border-brand-green/30' : 'text-muted-foreground border-gray-300'}>
-                          {agent.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon-sm" onClick={() => viewAgentHistory(agent)}>
-                            <ArrowRight className="size-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </CardContent>
-          </Card>
+          <DataTable
+            rows={paginatedAgents}
+            getRowKey={(agent) => agent.id}
+            rowClassName={() => 'group has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            empty={
+              <EmptyState icon={UsersIcon} title="No agents found" size="sm" />
+            }
+            columns={[
+              { id: 'agent-code', header: 'Agent Code', className: 'font-semibold text-primary',
+                cell: (agent) => (
+                  <>
+                    {agent.agentCode}
+                  </>
+                ) },
+              { id: 'rate', header: 'Rate', align: 'right', className: 'tabular-nums',
+                cell: (agent) => (
+                  <>
+                    {(agent.effectiveCommissionRate ?? agent.commissionRate)}%
+                  </>
+                ) },
+              { id: 'total-sales', header: 'Total Sales', align: 'right', className: 'tabular-nums',
+                cell: (agent) => (
+                  <>
+                    LKR {(agentSalesMap.get(agent.id) ?? agent.totalSales).toLocaleString()}
+                  </>
+                ) },
+              { id: 'total-commission', header: 'Total Commission', align: 'right', className: 'tabular-nums font-medium',
+                cell: (agent) => (
+                  <>
+                    LKR {agent.totalCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: (agent) => (
+                  <>
+                    <Badge variant="outline" className={agent.isActive ? 'text-brand-green-deep border-brand-green/30' : 'text-muted-foreground border-gray-300'}>
+                      {agent.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </>
+                ) },
+              { id: 'action', header: 'Action', align: 'right', width: 'w-16',
+                cell: (agent) => (
+                  <>
+                    <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon-sm" onClick={() => viewAgentHistory(agent)}>
+                        <ArrowRight className="size-3.5" />
+                      </Button>
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
         </div>
 
         {agentTotalPages > 1 && (
@@ -469,74 +475,81 @@ export default function Commissions() {
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0 overflow-visible">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <tr>
-                  <TableHead>Order</TableHead>
-                  <TableHead className="text-right">Order Amount</TableHead>
-                  <TableHead className="text-right">Rate</TableHead>
-                  <TableHead className="text-right">Commission</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right w-24">Action</TableHead>
-                </tr>
-              </TableHeader>
-              <tbody className="[&_tr:last-child]:border-0">
-                {commissionsLoading ? (
-                  <tr className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={7}><SkeletonTable rows={5} /></TableCell>
-                  </tr>
-                ) : paginatedCommissions.length === 0 ? (
-                  <tr className="text-center py-8 text-muted-foreground border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                    <TableCell colSpan={7}><EmptyState icon={Coins} title="No commissions found for this agent" size="sm" /></TableCell>
-                  </tr>
-                ) : paginatedCommissions.map((c) => {
-                  const badge = STATUS_BADGES[c.status];
-                  return (
-                    <tr key={c.id} className="group border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                      <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
-                      <TableCell className="text-right tabular-nums">LKR {c.orderAmount.toLocaleString()}</TableCell>
-                      <TableCell className="text-right tabular-nums">{c.commissionRate}%</TableCell>
-                      <TableCell className="text-right tabular-nums font-medium">
-                        LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={badge.variant}>{badge.label}</Badge>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {new Date(c.createdAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-0.5">
-                          {c.status === 'CALCULATED' && (
-                            <Button variant="ghost" size="sm" aria-label={`Reject commission for ${c.orderNumber}`} onClick={() => openCommissionAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                              <XCircle className="size-3.5 text-destructive" />
-                              <span className="text-xs leading-none text-destructive font-medium">Reject</span>
-                            </Button>
-                          )}
-                          {c.status === 'APPROVED' && (
-                            <Button variant="ghost" size="sm" aria-label={`Mark commission for ${c.orderNumber} as processing`} onClick={() => openCommissionAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                              <PlayIcon className="size-3.5 text-purple-600" />
-                              <span className="text-xs leading-none text-purple-600 font-medium">Process</span>
-                            </Button>
-                          )}
-                          {c.status === 'PROCESSING' && (
-                            <Button variant="ghost" size="sm" aria-label={`Pay commission for ${c.orderNumber}`} onClick={() => openCommissionAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                              <CreditCardIcon className="size-3.5 text-emerald-600" />
-                              <span className="text-xs leading-none text-emerald-600 font-medium">Pay</span>
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </CardContent>
-        </Card>
+        <DataTable
+            rows={paginatedCommissions.map((c) => {
+          const badge = STATUS_BADGES[c.status];
+          return { c, badge }
+        })}
+            getRowKey={({ c }) => c.id}
+            loading={commissionsLoading}
+            rowClassName={() => 'group has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            empty={
+              <EmptyState icon={Coins} title="No commissions found for this agent" size="sm" />
+            }
+            columns={[
+              { id: 'order', header: 'Order', className: 'tabular-nums',
+                cell: ({ c }) => (
+                  <>
+                    {c.orderNumber}
+                  </>
+                ) },
+              { id: 'order-amount', header: 'Order Amount', align: 'right', className: 'tabular-nums',
+                cell: ({ c }) => (
+                  <>
+                    LKR {c.orderAmount.toLocaleString()}
+                  </>
+                ) },
+              { id: 'rate', header: 'Rate', align: 'right', className: 'tabular-nums',
+                cell: ({ c }) => (
+                  <>
+                    {c.commissionRate}%
+                  </>
+                ) },
+              { id: 'commission', header: 'Commission', align: 'right', className: 'tabular-nums font-medium',
+                cell: ({ c }) => (
+                  <>
+                    LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: ({ badge }) => (
+                  <>
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                  </>
+                ) },
+              { id: 'date', header: 'Date', className: 'text-xs',
+                cell: ({ c }) => (
+                  <>
+                    {new Date(c.createdAt).toLocaleDateString()}
+                  </>
+                ) },
+              { id: 'action', header: 'Action', align: 'right', width: 'w-24',
+                cell: ({ c }) => (
+                  <>
+                    <div className="flex items-center justify-end gap-0.5">
+                      {c.status === 'CALCULATED' && (
+                        <Button variant="ghost" size="sm" aria-label={`Reject commission for ${c.orderNumber}`} onClick={() => openCommissionAction('reject', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                          <XCircle className="size-3.5 text-destructive" />
+                          <span className="text-xs leading-none text-destructive font-medium">Reject</span>
+                        </Button>
+                      )}
+                      {c.status === 'APPROVED' && (
+                        <Button variant="ghost" size="sm" aria-label={`Mark commission for ${c.orderNumber} as processing`} onClick={() => openCommissionAction('process', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                          <PlayIcon className="size-3.5 text-purple-600" />
+                          <span className="text-xs leading-none text-purple-600 font-medium">Process</span>
+                        </Button>
+                      )}
+                      {c.status === 'PROCESSING' && (
+                        <Button variant="ghost" size="sm" aria-label={`Pay commission for ${c.orderNumber}`} onClick={() => openCommissionAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                          <CreditCardIcon className="size-3.5 text-emerald-600" />
+                          <span className="text-xs leading-none text-emerald-600 font-medium">Pay</span>
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                ) },
+            ]}
+          />
       </div>
 
       {!commissionsLoading && commissionTotalPages > 1 && (
@@ -628,35 +641,42 @@ export default function Commissions() {
               {pendingPayment && pendingPayment.commissions.length > 0 ? (
                 <>
                   <ScrollArea className="max-h-80">
-                    <Table>
-                      <TableHeader>
-                        <tr>
-                          <TableHead className="w-10"></TableHead>
-                          <TableHead>Order</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                          <TableHead>Approved</TableHead>
-                        </tr>
-                      </TableHeader>
-                      <tbody className="[&_tr:last-child]:border-0">
-                        {pendingPayment.commissions.map((c) => (
-                          <tr key={c.id} className={(selectedPayIds.includes(c.id) ? 'bg-muted/50 ' : '') + 'border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}>
-                            <TableCell>
-                              <input
-                                type="checkbox"
-                                checked={selectedPayIds.includes(c.id)}
-                                onChange={() => togglePaySelection(c.id)}
-                                className="accent-brand-green size-4"
-                              />
-                            </TableCell>
-                            <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
-                            <TableCell className="text-right tabular-nums font-medium">
-                              LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                            </TableCell>
-                            <TableCell className="text-xs">{c.approvedAt ? new Date(c.approvedAt).toLocaleDateString() : '-'}</TableCell>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
+                    <DataTable
+            rows={pendingPayment.commissions}
+            getRowKey={(c) => c.id}
+            rowClassName={(c) => (selectedPayIds.includes(c.id) ? 'bg-muted/50 ' : '') + 'border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            columns={[
+              { id: 'c0', header: '', width: 'w-10',
+                cell: (c) => (
+                  <>
+                    <input
+                      type="checkbox"
+                      checked={selectedPayIds.includes(c.id)}
+                      onChange={() => togglePaySelection(c.id)}
+                      className="accent-brand-green size-4"
+                    />
+                  </>
+                ) },
+              { id: 'order', header: 'Order', className: 'tabular-nums',
+                cell: (c) => (
+                  <>
+                    {c.orderNumber}
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums font-medium',
+                cell: (c) => (
+                  <>
+                    LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </>
+                ) },
+              { id: 'approved', header: 'Approved', className: 'text-xs',
+                cell: (c) => (
+                  <>
+                    {c.approvedAt ? new Date(c.approvedAt).toLocaleDateString() : '-'}
+                  </>
+                ) },
+            ]}
+          />
                   </ScrollArea>
                   <div className="flex items-center justify-between pt-2 border-t border-border">
                     <p className="text-sm text-muted-foreground">
@@ -706,28 +726,31 @@ export default function Commissions() {
                     </Card>
                   </div>
                   <ScrollArea className="max-h-60">
-                    <Table>
-                      <TableHeader>
-                        <tr>
-                          <TableHead>Order</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                          <TableHead>Status</TableHead>
-                        </tr>
-                      </TableHeader>
-                      <tbody className="[&_tr:last-child]:border-0">
-                        {payResult.paidCommissions.map((c) => (
-                          <tr key={c.id} className="border-b border-hairline-soft transition-colors hover:bg-gray-50 has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50">
-                            <TableCell className="tabular-nums">{c.orderNumber}</TableCell>
-                            <TableCell className="text-right tabular-nums font-medium">
-                              LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="success">Paid</Badge>
-                            </TableCell>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
+                    <DataTable
+            rows={payResult.paidCommissions}
+            getRowKey={(c) => c.id}
+            rowClassName={() => 'has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50'}
+            columns={[
+              { id: 'order', header: 'Order', className: 'tabular-nums',
+                cell: (c) => (
+                  <>
+                    {c.orderNumber}
+                  </>
+                ) },
+              { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums font-medium',
+                cell: (c) => (
+                  <>
+                    LKR {c.commissionAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </>
+                ) },
+              { id: 'status', header: 'Status',
+                cell: () => (
+                  <>
+                    <Badge variant="success">Paid</Badge>
+                  </>
+                ) },
+            ]}
+          />
                   </ScrollArea>
                   <div className="flex justify-end pt-2 border-t border-border">
                     <Button onClick={handleClosePayDialog}>Close</Button>

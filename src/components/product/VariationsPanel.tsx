@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
 import type { ProductResponse } from '@/services/productService'
 import { variationService } from '@/services/variationService'
 
@@ -38,27 +38,40 @@ export function VariationsPanel({ product }: { product: ProductResponse }) {
           <h3 className="text-sm font-semibold text-foreground">Variations ({variations.length})</h3>
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">{total} in stock in total</span>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Variation</TableHead><TableHead>Item code</TableHead>
-              <TableHead className="text-right">Price</TableHead><TableHead className="text-right">In stock</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {variations.map(v => (
-              <TableRow key={v.id} className="cursor-pointer" onClick={() => navigate(`/products/${v.id}`)}>
-                <TableCell className="text-sm">{v.variationName}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{v.itemCode}</TableCell>
-                <TableCell className="text-right tabular-nums">{money(v.price)}</TableCell>
-                <TableCell className="text-right tabular-nums">{v.inventory?.quantity ?? 0}</TableCell>
-              </TableRow>
-            ))}
-            {variations.length === 0 && (
-              <TableRow><TableCell colSpan={4} className="text-sm text-muted-foreground">No variations yet. Add them from Edit.</TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
+        <DataTable
+            rows={variations}
+            getRowKey={(v) => v.id}
+            onRowClick={(v) => navigate(`/products/${v.id}`)}
+            empty={
+              <div className="py-8 text-center text-sm text-muted-foreground">No variations yet. Add them from Edit.</div>
+            }
+            columns={[
+              { id: 'variation', header: 'Variation', className: 'text-sm',
+                cell: (v) => (
+                  <>
+                    {v.variationName}
+                  </>
+                ) },
+              { id: 'item-code', header: 'Item code', className: 'text-sm text-muted-foreground',
+                cell: (v) => (
+                  <>
+                    {v.itemCode}
+                  </>
+                ) },
+              { id: 'price', header: 'Price', align: 'right', className: 'tabular-nums',
+                cell: (v) => (
+                  <>
+                    {money(v.price)}
+                  </>
+                ) },
+              { id: 'in-stock', header: 'In stock', align: 'right', className: 'tabular-nums',
+                cell: (v) => (
+                  <>
+                    {v.inventory?.quantity ?? 0}
+                  </>
+                ) },
+            ]}
+          />
       </CardContent>
     </Card>
   )

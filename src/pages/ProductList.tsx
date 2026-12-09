@@ -290,6 +290,7 @@ export default function ProductList() {
         </div>
 
         <SplitSummary
+          className="my-4"
           title={productStats ? `${productStats.total.toLocaleString('en-US')} products` : 'Products'}
           note={productStats ? (productStats.total - productStats.active > 0 ? `${productStats.total - productStats.active} inactive` : 'All active') : 'Could not load'}
           onTitleClick={() => handleFilterChange({ active: undefined, stock: undefined })}

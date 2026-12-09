@@ -26,7 +26,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { cn } from '@/lib/utils'
-import { Package, Image, ArrowLeft, Layers, Banknote, Warehouse, Percent, ListChecks, ChevronDown, ChevronUp, Tag, X } from 'lucide-react'
+import { Package, Image, ArrowLeft, Layers, Banknote, Warehouse, Percent, ListChecks, ChevronDown, ChevronUp, Tag, X, Plus } from 'lucide-react'
 import { UploadIcon, PlusIcon, XIcon } from '@animateicons/react/lucide'
 
 type PendingImage = { file: File; url: string }
@@ -57,7 +57,9 @@ export default function ProductForm() {
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null)
   const [activeCategories, setActiveCategories] = useState<Category[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
-  const [quickAdd, setQuickAdd] = useState<'category' | 'brand' | null>(null)
+  const [quickKind, setQuickKind] = useState<'category' | 'brand'>('category')
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [quickSubs, setQuickSubs] = useState('')
   const [quickName, setQuickName] = useState('')
   const [quickError, setQuickError] = useState('')
   const [quickSaving, setQuickSaving] = useState(false)
@@ -383,7 +385,8 @@ export default function ProductForm() {
   const marginPct = isEdit && wac > 0 && discountedPrice > 0 ? ((discountedPrice - wac) / discountedPrice) * 100 : null
   const availableSubCategories = activeCategories.find(c => c.name === formData.category)?.subCategories ?? []
   const showBlockers = showErrors && formBlockers.length > 0
-  const closeQuickAdd = () => { setQuickAdd(null); setQuickName(''); setQuickError('') }
+  const openQuickAdd = (kind: 'category' | 'brand') => { setQuickKind(kind); setQuickOpen(true) }
+  const closeQuickAdd = () => { setQuickOpen(false); setQuickName(''); setQuickSubs(''); setQuickError('') }
 
   const submitQuickAdd = async (e: FormEvent) => {
     e.preventDefault()
@@ -392,8 +395,9 @@ export default function ProductForm() {
     if (!name) { setQuickError('Enter a name.'); return }
     setQuickSaving(true)
     try {
-      if (quickAdd === 'category') {
-        const created = await categoryService.create(name)
+      if (quickKind === 'category') {
+        const subs = [...new Set(quickSubs.split(',').map(x => x.trim()).filter(Boolean))]
+        const created = await categoryService.create(name, subs.length ? subs : undefined)
         setActiveCategories(prev => [...prev.filter(c => c.id !== created.id), created])
         setFormData(prev => ({ ...prev, category: created.name }))
         setSubCategory('')
@@ -507,9 +511,9 @@ export default function ProductForm() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="category" className="text-sm text-foreground">Category *</Label><button type="button" onClick={() => setQuickAdd('category')} className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline">+ New</button></div>
+                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="category" className="text-sm text-foreground">Category *</Label><button type="button" onClick={() => openQuickAdd('category')} aria-label="Add a new category" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-3 w-3" aria-hidden="true" />New</button></div>
                       <Select value={formData.category} onValueChange={(v) => { setFormData({ ...formData, category: v ?? '' }); setSubCategory(''); touch() }}>
                         <SelectTrigger id="category" className="h-9 w-full text-sm" data-testid="product-category" aria-invalid={showErrors && !!categoryError} aria-describedby={showErrors && categoryError ? 'category-error' : undefined}><SelectValue placeholder="Select category" /></SelectTrigger>
                         <SelectContent>{activeCategories.map(cat => <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>)}</SelectContent>
@@ -525,9 +529,10 @@ export default function ProductForm() {
                           {availableSubCategories.map(sc => <SelectItem key={sc} value={sc}>{sc}</SelectItem>)}
                         </SelectContent>
                       </Select>
+                      {formData.category && availableSubCategories.length === 0 && <p className="mt-1 text-xs text-muted-foreground">This category has no sub-categories. Add them on the Categories page.</p>}
                     </div>
                     <div>
-                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="brand" className="text-sm text-foreground">Brand</Label><button type="button" onClick={() => setQuickAdd('brand')} className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline">+ New</button></div>
+                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="brand" className="text-sm text-foreground">Brand</Label><button type="button" onClick={() => openQuickAdd('brand')} aria-label="Add a new brand" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-3 w-3" aria-hidden="true" />New</button></div>
                       <Select value={brandValue || '_none'} onValueChange={(v) => { setFormData({ ...formData, brand: !v || v === '_none' ? '' : v }); touch() }}>
                         <SelectTrigger id="brand" className="h-9 w-full text-sm" data-testid="product-brand">{brandValue || <span className="text-muted-foreground">None</span>}</SelectTrigger>
                         <SelectContent>
@@ -841,10 +846,10 @@ export default function ProductForm() {
         </div>
       </div>
 
-      <Dialog open={quickAdd !== null} onOpenChange={open => { if (!open) closeQuickAdd() }}>
+      <Dialog open={quickOpen} onOpenChange={open => { if (!open) closeQuickAdd() }}>
         <DialogContent className="max-w-sm rounded-2xl">
           <DialogHeader>
-            <DialogTitle>{quickAdd === 'category' ? 'New category' : 'New brand'}</DialogTitle>
+            <DialogTitle>{quickKind === 'category' ? 'New category' : 'New brand'}</DialogTitle>
             <DialogDescription>It is added to the list and selected on this product.</DialogDescription>
           </DialogHeader>
           <form onSubmit={submitQuickAdd} noValidate className="space-y-3">
@@ -853,6 +858,12 @@ export default function ProductForm() {
               <Input id="quick-add-name" autoFocus value={quickName} onChange={e => { setQuickName(e.target.value); setQuickError('') }} maxLength={100} className="h-9 text-sm" aria-invalid={!!quickError} data-testid="quick-add-name" />
               {quickError && <p className="mt-1 text-xs text-destructive" role="alert">{quickError}</p>}
             </div>
+            {quickKind === 'category' && (
+              <div>
+                <Label htmlFor="quick-add-subs" className="text-sm text-foreground mb-1.5 block">Sub-categories <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <Input id="quick-add-subs" value={quickSubs} onChange={e => setQuickSubs(e.target.value)} placeholder="Separate with commas" className="h-9 text-sm" data-testid="quick-add-subs" />
+              </div>
+            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={closeQuickAdd}>Cancel</Button>
               <Button type="submit" disabled={quickSaving} data-testid="quick-add-save">{quickSaving ? 'Adding…' : 'Add'}</Button>

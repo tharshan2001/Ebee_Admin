@@ -761,30 +761,33 @@ export default function ProductForm() {
             </div>
           </div>
 
-          <div className="sticky bottom-0 z-10 mt-4 flex items-center justify-end gap-3 border-t border-border bg-background py-3">
+          <div className="sticky bottom-0 z-10 mt-4 flex items-center gap-4 rounded-lg border border-border bg-card px-4 py-2.5 shadow-sm">
             <p
-              className={cn('mr-auto text-xs', showBlockers ? 'text-destructive' : 'text-muted-foreground')}
+              className={cn('min-w-0 flex-1 text-xs', showBlockers ? 'text-destructive' : 'text-muted-foreground')}
               role={showBlockers ? 'alert' : 'status'}
             >
               {formBlockers[0] ?? 'Ready to save.'}
             </p>
-            <Button type="button" variant="ghost" onClick={() => requestLeave(backPath)}>Cancel</Button>
-            {!isEdit && !isVariable && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() => {
-                  submitIntentRef.current = 'save-and-stock'
-                  document.querySelector<HTMLFormElement>('#product-form')?.requestSubmit()
-                }}
-              >
-                {submitting && savingIntent === 'save-and-stock' ? 'Saving...' : 'Create & Add Stock'}
+            <div className="flex shrink-0 items-center gap-3">
+              <Button type="button" variant="ghost" className="shrink-0 whitespace-nowrap" onClick={() => requestLeave(backPath)}>Cancel</Button>
+              {!isEdit && !isVariable && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="shrink-0 whitespace-nowrap"
+                  disabled={submitting}
+                  onClick={() => {
+                    submitIntentRef.current = 'save-and-stock'
+                    document.querySelector<HTMLFormElement>('#product-form')?.requestSubmit()
+                  }}
+                >
+                  {submitting && savingIntent === 'save-and-stock' ? 'Saving...' : 'Create & Add Stock'}
+                </Button>
+              )}
+              <Button type="submit" className="shrink-0 whitespace-nowrap" disabled={submitting} data-testid="product-submit" onClick={() => { submitIntentRef.current = 'save' }}>
+                {submitting && (isEdit || savingIntent === 'save') ? 'Saving...' : isEdit ? 'Update Product' : 'Create Product'}
               </Button>
-            )}
-            <Button type="submit" disabled={submitting} data-testid="product-submit" onClick={() => { submitIntentRef.current = 'save' }}>
-              {submitting && (isEdit || savingIntent === 'save') ? 'Saving...' : isEdit ? 'Update Product' : 'Create Product'}
-            </Button>
+            </div>
           </div>
         </form>
       </div>

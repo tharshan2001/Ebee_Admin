@@ -33,6 +33,7 @@ const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'))
 const ProductStockHistory = lazy(() => import('./pages/ProductStockHistory'))
 const ProductCostLayers = lazy(() => import('./pages/ProductCostLayers'))
 const Categories = lazy(() => import('./pages/Categories'))
+const Brands = lazy(() => import('./pages/Brands'))
 const Messaging = lazy(() => import('./pages/Messaging'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
 const Drivers = lazy(() => import('./pages/Drivers'))
@@ -126,6 +127,7 @@ const pageNames: Record<string, string> = {
   '/products': 'Products',
   '/products/new': 'Create Product',
   '/categories': 'Categories',
+  '/brands': 'Brands',
   '/combos': 'Combos',
   '/combos/new': 'New Combo',
   '/units': 'Units',
@@ -181,6 +183,7 @@ const pageSubtitles: Record<string, string> = {
   '/products': 'Manage your product catalog',
   '/products/new': 'Add a product to your catalog',
   '/categories': 'Organize products by categories',
+  '/brands': 'Keep the list of brands your products use',
   '/combos': 'Manage product bundles and combo offers',
   '/combos/new': 'Bundle products into one sellable combo',
   '/units': 'Units of measure for products and stock',
@@ -309,6 +312,7 @@ function App() {
               <Route path="/products/:productId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ProductForm /></RoleGuard>} />
               <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />
               <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Categories /></RoleGuard>} />
+              <Route path="/brands" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Brands /></RoleGuard>} />
               <Route path="/combos/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />
               <Route path="/combos/:comboId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />
               <Route path="/combos/:comboId" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboDetailPage /></RoleGuard>} />

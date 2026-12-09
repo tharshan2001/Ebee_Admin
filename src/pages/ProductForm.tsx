@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { productService, type ProductResponse, type UpdateProductRequest, type ProductSpecification } from '../services/productService'
 import { categoryService, type Category } from '../services/categoryService'
+import { brandService, type Brand } from '../services/brandService'
 import { taxService, type TaxRate } from '../services/taxService'
 import {
   AlertDialog,
@@ -54,6 +55,7 @@ export default function ProductForm() {
 
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null)
   const [activeCategories, setActiveCategories] = useState<Category[]>([])
+  const [brands, setBrands] = useState<Brand[]>([])
   const [loadingProduct, setLoadingProduct] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
   const submitIntentRef = useRef<'save' | 'save-and-stock'>('save')
@@ -139,6 +141,7 @@ export default function ProductForm() {
 
   useEffect(() => {
     categoryService.getAll().then(setActiveCategories).catch(() => {})
+    brandService.getAll().then(setBrands).catch(() => {})
     taxService.listRates().then(rates => setTaxRates(rates.filter(r => r.active))).catch(() => {})
   }, [])
 
@@ -375,6 +378,10 @@ export default function ProductForm() {
   const marginPct = isEdit && wac > 0 && discountedPrice > 0 ? ((discountedPrice - wac) / discountedPrice) * 100 : null
   const availableSubCategories = activeCategories.find(c => c.name === formData.category)?.subCategories ?? []
   const showBlockers = showErrors && formBlockers.length > 0
+  // A product's brand may predate the list or have been deleted; keep it selectable so saving doesn't drop it.
+  const brandNames = brands.map(b => b.name)
+  const brandValue = brandNames.find(n => n.toLowerCase() === formData.brand.trim().toLowerCase()) ?? formData.brand.trim()
+  const brandOptions = brandValue && !brandNames.includes(brandValue) ? [...brandNames, brandValue] : brandNames
 
   const structureOptions: { value: 'SINGLE' | 'VARIABLE'; label: string; testId: string; desc: string; icon: typeof Package }[] = [
     { value: 'SINGLE', label: 'Single item', testId: 'product-type', desc: 'One SKU with one price and stock count.', icon: Package },
@@ -487,7 +494,14 @@ export default function ProductForm() {
                     </div>
                     <div>
                       <Label htmlFor="brand" className="text-sm text-foreground mb-1.5 block">Brand</Label>
-                      <Input id="brand" value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} placeholder="Optional" className="h-9 text-sm" />
+                      <Select value={brandValue || '_none'} onValueChange={(v) => { setFormData({ ...formData, brand: !v || v === '_none' ? '' : v }); touch() }}>
+                        <SelectTrigger id="brand" className="h-9 w-full text-sm" data-testid="product-brand">{brandValue || <span className="text-muted-foreground">None</span>}</SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="_none">None</SelectItem>
+                          {brandOptions.map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      {brands.length === 0 && <p className="mt-1 text-xs text-muted-foreground">No brands yet. Add them under Products, Catalog, Brands.</p>}
                     </div>
                   </div>
 

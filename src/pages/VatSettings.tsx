@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { VatPaymentDialog } from '@/components/finance/VatPaymentDialog'
 import { downloadBlob } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import { taxService, type BusinessSettings, type TaxRate, type VatReport } from '@/services/taxService'
@@ -57,6 +58,7 @@ export default function VatSettings() {
   const [reportError, setReportError] = useState<string | null>(null)
   const [reportLoadedAt, setReportLoadedAt] = useState<Date | null>(null)
   const [loading, setLoading] = useState(true)
+  const [payOpen, setPayOpen] = useState(false)
 
   const loadReport = useCallback(async (from: string, to: string, isCancelled?: () => boolean) => {
     const cancelled = () => isCancelled?.() ?? false
@@ -177,6 +179,8 @@ export default function VatSettings() {
       ['VAT on purchase returns', report.purchaseReturnsTax],
       ['Input VAT', report.inputTax],
       [report.vatPayable >= 0 ? 'VAT to pay' : 'VAT to claim back', Math.abs(report.vatPayable)],
+      ['Paid to the tax authority', report.vatPaid ?? 0],
+      ['Still due', report.balanceDue ?? report.vatPayable],
     ]
     const csv = rows.map(([label, value]) => `${csvCell(label)},${csvCell(value)}`).join('\n')
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `vat-return-${reportRange.from}-to-${reportRange.to}.csv`)
@@ -364,6 +368,13 @@ export default function VatSettings() {
                 </span>
                 <span className="text-2xl tabular-nums" data-testid="vat-payable">{money(Math.abs(report.vatPayable))}</span>
               </div>
+              <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4 text-sm print:hidden">
+                <div className="flex flex-wrap gap-x-8 gap-y-1">
+                  <span>Paid to the tax authority <strong className="ml-1 tabular-nums" data-testid="vat-paid">{money(report.vatPaid ?? 0)}</strong></span>
+                  <span>Still due <strong className="ml-1 tabular-nums" data-testid="vat-balance-due">{money(report.balanceDue ?? report.vatPayable)}</strong></span>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => setPayOpen(true)} data-testid="vat-record-payment">Record VAT payment</Button>
+              </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Output VAT (sales)</p>
                 <Line label="Sales (before VAT)" value={report.salesTaxable} muted />
@@ -386,6 +397,13 @@ export default function VatSettings() {
         </CardContent>
       </Card>
       </div>
+
+      <VatPaymentDialog
+        open={payOpen}
+        suggested={report?.balanceDue ?? report?.vatPayable ?? 0}
+        onClose={() => setPayOpen(false)}
+        onPaid={() => void loadReport(reportRange.from, reportRange.to)}
+      />
 
       <Dialog open={!!settingsAction} onOpenChange={o => { if (!o) setSettingsAction(null) }}>
         <DialogContent className="max-w-sm">

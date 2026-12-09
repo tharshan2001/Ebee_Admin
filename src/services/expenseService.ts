@@ -3,7 +3,7 @@ import type { AxiosProgressEvent } from 'axios';
 
 export type ExpenseCategory = 'PETROL' | 'MILEAGE' | 'TRAVEL' | 'OFFICE_SUPPLIES' | 'UTILITIES' | 'MAINTENANCE' | 'PARKING' | 'TOLL' | 'OTHER';
 
-export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
 export interface ExpenseResponse {
   id: string;
@@ -143,6 +143,14 @@ export const expenseService = {
   approveExpense: async (id: string, accountId?: string): Promise<ExpenseResponse> => {
     const response = await api.put<ApiResponse<ExpenseResponse>>(`/expenses/${id}/approve`, null, {
       params: { accountId },
+    });
+    return response.data.data!;
+  },
+
+  /** Take back an approved expense; the money returns to the account it left. A reason is required. */
+  cancelExpense: async (id: string, reason: string): Promise<ExpenseResponse> => {
+    const response = await api.put<ApiResponse<ExpenseResponse>>(`/expenses/${id}/cancel`, null, {
+      params: { reason },
     });
     return response.data.data!;
   },

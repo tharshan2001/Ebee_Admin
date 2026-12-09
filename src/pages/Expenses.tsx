@@ -46,6 +46,7 @@ export default function Expenses() {
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [creating, setCreating] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
+  const [cancelReason, setCancelReason] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
   const { accounts, defaultId } = useExpenseAccounts()
   const [payFrom, setPayFrom] = useState<string | null>(null)
@@ -85,6 +86,7 @@ export default function Expenses() {
   const closeModal = () => {
     updateSearchParams({ mode: undefined, id: undefined })
     setRejectReason('')
+    setCancelReason('')
     setCreateForm(emptyForm())
     setReceiptFile(null)
   }
@@ -136,6 +138,24 @@ export default function Expenses() {
       console.error('[Expenses] Failed to approve expense:', err)
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr?.response?.data?.message || 'Could not approve expense.')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleCancel = async () => {
+    if (!selectedExpense || !cancelReason.trim()) return
+    setActionLoading(true)
+    try {
+      const updated = await expenseService.cancelExpense(selectedExpense.id, cancelReason.trim())
+      setLoadedExpense(updated)
+      toast.success('Expense cancelled and the money returned')
+      changed()
+      setCancelReason('')
+    } catch (err: unknown) {
+      console.error('[Expenses] Failed to cancel expense:', err)
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr?.response?.data?.message || 'Could not cancel expense.')
     } finally {
       setActionLoading(false)
     }
@@ -389,8 +409,10 @@ export default function Expenses() {
 
               {selectedExpense.rejectionReason && (
                 <div>
-                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Rejection Reason</p>
-                  <p className="text-sm mt-1 text-red-600">{selectedExpense.rejectionReason}</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                    {selectedExpense.status === 'CANCELLED' ? 'Cancellation Reason' : 'Rejection Reason'}
+                  </p>
+                  <p className={cn('text-sm mt-1', selectedExpense.status === 'REJECTED' && 'text-red-600')}>{selectedExpense.rejectionReason}</p>
                 </div>
               )}
 
@@ -457,6 +479,35 @@ export default function Expenses() {
                         className="min-h-[60px] text-sm"
                       />
                     </div>
+                  </div>
+                </>
+              )}
+
+              {isAdmin && selectedExpense.status === 'APPROVED' && (
+                <>
+                  <Separator />
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Cancel this expense</p>
+                    <p className="text-xs text-muted-foreground">
+                      For a duplicate or a wrong amount. The money goes back to the account it was paid from, and the expense no longer counts in your reports.
+                    </p>
+                    <Textarea
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      placeholder="Why is this expense being cancelled?"
+                      aria-label="Cancellation reason"
+                      className="min-h-[60px] text-sm"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
+                      onClick={handleCancel}
+                      disabled={actionLoading || !cancelReason.trim()}
+                    >
+                      {actionLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
+                      Cancel expense
+                    </Button>
                   </div>
                 </>
               )}

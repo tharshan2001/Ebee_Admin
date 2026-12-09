@@ -18,6 +18,9 @@ export interface VatReport {
   purchaseReturnsTaxable: number; purchaseReturnsTax: number
   inputTax: number
   vatPayable: number
+  /** Paid to the tax authority in the period, and what is still due (older servers omit both). */
+  vatPaid?: number
+  balanceDue?: number
 }
 
 /** VAT rates, the business VAT settings and the VAT return (/api/tax). */

@@ -220,6 +220,8 @@ export interface ProfitLoss {
   grossMargin: number
   totalCommissions: number
   totalExpenses: number
+  /** Cost of stock lost to damage and expiry, net of recoveries (absent from older backends). */
+  stockLosses?: number
   netProfit: number
   period: PeriodRange
 }

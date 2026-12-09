@@ -48,6 +48,8 @@ const IpWhitelist = lazy(() => import('./pages/IpWhitelist'))
 const Activity = lazy(() => import('./pages/Activity'))
 const Tracking = lazy(() => import('./pages/Tracking'))
 const Combos = lazy(() => import('./pages/Combos'))
+const ComboFormPage = lazy(() => import('./pages/ComboFormPage'))
+const ComboDetailPage = lazy(() => import('./pages/ComboDetailPage'))
 const Units = lazy(() => import('./pages/Units'))
 const VariationTemplates = lazy(() => import('./pages/VariationTemplates'))
 const Trips = lazy(() => import('./pages/Trips'))
@@ -89,7 +91,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setVerifying(false); // eslint-disable-line react-hooks/set-state-in-effect
+      setVerifying(false);
       return;
     }
     if (sessionStorage.getItem('av')) {
@@ -303,6 +305,9 @@ function App() {
               <Route path="/products/:productId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ProductForm /></RoleGuard>} />
               <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />
               <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Categories /></RoleGuard>} />
+              <Route path="/combos/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />
+              <Route path="/combos/:comboId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />
+              <Route path="/combos/:comboId" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboDetailPage /></RoleGuard>} />
               <Route path="/combos" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Combos /></RoleGuard>} />
               <Route path="/units" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Units /></RoleGuard>} />
               <Route path="/variation-templates" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><VariationTemplates /></RoleGuard>} />

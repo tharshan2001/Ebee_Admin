@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, ExternalLink, BarChart3, Lock, Unlock } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -11,8 +11,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse, formatDiscount } from '../services/productService'
+import { productService, type ProductResponse, type StockMovementResponse, formatDiscount } from '../services/productService'
 import { ProductImageCarousel } from '@/components/ProductImageCarousel'
 import { ProductThumbnailStrip } from '@/components/ProductThumbnailStrip'
 import { StockBatchFields } from '@/components/stock/StockBatchFields'
@@ -44,22 +43,6 @@ const DECREMENTING_MOVEMENT_TYPES = new Set(['OUT', 'RETURN', 'DAMAGE'])
 const EMPTY_STOCK_ADJUST = { quantity: '', movementType: 'IN' as StockMovementType, notes: '' }
 const STOCK_PAGE_SIZE = 10
 
-function PaginationBar({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (p: number) => void }) {
-  if (totalPages <= 0) return null
-  return (
-    <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground px-5">
-      <p>Page {page + 1} of {totalPages}</p>
-      <div className="flex items-center gap-1">
-        <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPageChange(page - 1)} className="h-8">
-          Prev
-        </Button>
-        <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => onPageChange(page + 1)} className="h-8">
-          Next
-        </Button>
-      </div>
-    </div>
-  )
-}
 
 export default function ProductDetailPage() {
   const navigate = useNavigate()
@@ -68,15 +51,11 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<ProductResponse | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([])
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([])
-  const [layersPage, setLayersPage] = useState(0)
-  const [layersTotalPages, setLayersTotalPages] = useState(0)
-  const [historyPage, setHistoryPage] = useState(0)
-  const [historyTotalPages, setHistoryTotalPages] = useState(0)
   const [stockLoading, setStockLoading] = useState(false)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
 
+  const [searchParams, setSearchParams] = useSearchParams()
   const [showStockModal, setShowStockModal] = useState(false)
   const [stockAdjust, setStockAdjust] = useState(EMPTY_STOCK_ADJUST)
   const [stockBatch, setStockBatch] = useState(EMPTY_STOCK_BATCH)
@@ -86,6 +65,11 @@ export default function ProductDetailPage() {
     setShowStockModal(false)
     setStockAdjust(EMPTY_STOCK_ADJUST)
     setStockBatch(EMPTY_STOCK_BATCH)
+    if (searchParams.get('openStock') === '1') {
+      const next = new URLSearchParams(searchParams)
+      next.delete('openStock')
+      setSearchParams(next, { replace: true })
+    }
   }
 
   const handleStockAdjust = async () => {
@@ -112,19 +96,13 @@ export default function ProductDetailPage() {
         toast.success('Stock adjusted')
       }
 
-      const [updatedProduct, historyRes, layersRes] = await Promise.all([
+      const [updatedProduct, historyRes] = await Promise.all([
         productService.getProductById(id),
         productService.getStockHistory(id, 0, STOCK_PAGE_SIZE),
-        productService.getInventoryLayers(id, 0, STOCK_PAGE_SIZE),
       ])
 
       setProduct(updatedProduct)
       setStockHistory(historyRes.content)
-      setHistoryPage(0)
-      setHistoryTotalPages(historyRes.totalPages)
-      setStockLayers(layersRes.content)
-      setLayersPage(0)
-      setLayersTotalPages(layersRes.totalPages)
       closeStockModal()
     } catch (err) {
       toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't update stock")
@@ -146,25 +124,24 @@ export default function ProductDetailPage() {
   }, [id, navigate])
 
   useEffect(() => {
+    if (searchParams.get('openStock') === '1' && product && product.productType !== 'VARIABLE') {
+      setShowStockModal(true)
+    }
+  }, [searchParams, product])
+
+  useEffect(() => {
     if (!id || product?.inventory == null) return
 
     setStockLoading(true)
-    Promise.all([
-      productService.getStockHistory(id, historyPage, STOCK_PAGE_SIZE),
-      productService.getInventoryLayers(id, 0, STOCK_PAGE_SIZE),
-    ])
-      .then(([historyRes, layersRes]) => {
+    productService.getStockHistory(id, 0, STOCK_PAGE_SIZE)
+      .then((historyRes) => {
         setStockHistory(historyRes.content)
-        setHistoryTotalPages(historyRes.totalPages)
-        setStockLayers(layersRes.content)
-        setLayersTotalPages(layersRes.totalPages)
       })
       .catch(() => {
         setStockHistory([])
-        setStockLayers([])
       })
       .finally(() => setStockLoading(false))
-  }, [id, product?.inventory, historyPage])
+  }, [id, product?.inventory])
 
   if (loading) {
     return (
@@ -181,6 +158,9 @@ export default function ProductDetailPage() {
   if (!product) return null
 
   const inv = product.inventory
+  const stockQuantity = parseFloat(stockAdjust.quantity)
+  const stockQuantityValid = Number.isFinite(stockQuantity) && stockQuantity > 0
+  const stockAdjustValid = stockQuantityValid && !!stockAdjust.notes.trim()
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -192,15 +172,22 @@ export default function ProductDetailPage() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{product.name}</h1>
-            <p className="text-xs font-medium cursor-pointer hover:text-foreground transition-colors" onClick={() => { navigator.clipboard.writeText(product.itemCode); toast.success('Item code copied'); }}><span className="text-muted-foreground">Item Code: </span><span className="text-foreground">{product.itemCode}</span></p>
+            <button
+              type="button"
+              onClick={() => { navigator.clipboard.writeText(product.itemCode); toast.success('Item code copied'); }}
+              aria-label={`Copy item code ${product.itemCode}`}
+              className="rounded-sm text-left text-xs font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+            >
+              <span className="text-muted-foreground">Item Code: </span><span className="text-foreground">{product.itemCode}</span>
+            </button>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
+          <Button size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
             <Edit3 size={14} /> Edit
           </Button>
           {product.productType !== 'VARIABLE' && (
-            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
+            <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
               <Package size={14} /> Adjust
             </Button>
           )}
@@ -253,8 +240,8 @@ export default function ProductDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-8 flex flex-col gap-3">
-            <div className="flex gap-5 items-stretch">
-              <div className="rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-border/60 flex flex-col relative" style={{ width: '420px' }}>
+            <div className="flex flex-col items-stretch gap-5 sm:flex-row">
+              <div className="relative flex w-full max-w-full flex-col overflow-hidden rounded-xl border border-border/60 bg-muted/40 sm:w-[420px] sm:shrink-0">
                 <Badge
                   variant="outline"
                   className={cn(
@@ -265,7 +252,7 @@ export default function ProductDetailPage() {
                   <span className={cn('w-1.5 h-1.5 rounded-full', product.isActive ? 'bg-brand-green-deep' : 'bg-destructive')} />
                   {product.isActive ? 'Active' : 'Inactive'}
                 </Badge>
-                <div className="flex-1 min-h-0">
+                <div className="aspect-square min-h-0 flex-1">
                   {product.imageUrls.length > 0 ? (
                     <div className="w-full h-full">
                       <ProductImageCarousel
@@ -366,12 +353,14 @@ export default function ProductDetailPage() {
                     variant="outline"
                     className={cn(
                       'text-xs px-1.5 py-0 font-medium',
-                      inv?.isLowStock
-                        ? 'border-destructive/30 text-destructive bg-destructive/5'
-                        : 'border-brand-green/30 text-brand-green-deep bg-brand-green/10'
+                      !inv
+                        ? 'border-muted-foreground/20 bg-muted/30 text-muted-foreground'
+                        : inv.isLowStock
+                          ? 'border-destructive/30 text-destructive bg-destructive/5'
+                          : 'border-brand-green/30 text-brand-green-deep bg-brand-green/10'
                     )}
                   >
-                    {inv?.isLowStock ? 'Low' : 'OK'}
+                    {!inv ? 'No stock' : inv.isLowStock ? 'Low' : 'OK'}
                   </Badge>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden flex border border-brand-green/30">
@@ -423,12 +412,17 @@ export default function ProductDetailPage() {
                                 ? (movement.movementType === 'RESERVE' ? <Lock size={8} /> : <Unlock size={8} />)
                                 : (isIn ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />)}
                             </div>
-                            <div className="flex-1 min-w-0 flex justify-between items-center">
-                              <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
-                              <span className={cn('text-xs font-mono font-medium shrink-0 ml-2',
-                                isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600')}>
-                                {displayChange}
-                              </span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
+                                <span className={cn('text-xs font-mono font-medium shrink-0 ml-2',
+                                  isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600')}>
+                                  {displayChange}
+                                </span>
+                              </div>
+                              <p className="text-xs text-muted-foreground truncate">
+                                {movement.createdByName} · {new Date(movement.createdAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short' })}
+                              </p>
                             </div>
                           </div>
                         )
@@ -477,7 +471,10 @@ export default function ProductDetailPage() {
               </div>
               <div className="w-24 space-y-1.5">
                 <Label htmlFor="adjust-qty" className="text-sm text-foreground">Qty</Label>
-                <Input step="any" id="adjust-qty" type="number" min="0.001" placeholder="0" value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-8 text-sm" />
+                <Input step="any" id="adjust-qty" type="number" min="0.001" placeholder="0" aria-invalid={stockAdjust.quantity !== '' && !stockQuantityValid} value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-8 text-sm" />
+                {stockAdjust.quantity !== '' && !stockQuantityValid && (
+                  <p className="text-xs text-destructive">Enter a quantity greater than 0.</p>
+                )}
               </div>
             </div>
             {stockAdjust.movementType !== 'RESERVE' && stockAdjust.movementType !== 'RELEASE' && (
@@ -491,7 +488,7 @@ export default function ProductDetailPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" className="h-8" onClick={closeStockModal}>Cancel</Button>
-            <Button size="sm" className="h-8 gap-1.5" onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjust.notes.trim()}>
+            <Button size="sm" className="h-8 gap-1.5" onClick={handleStockAdjust} disabled={stockAdjusting || !stockAdjustValid}>
               {stockAdjusting ? 'Applying...' : 'Apply'}
             </Button>
           </DialogFooter>

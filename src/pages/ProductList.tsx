@@ -1,10 +1,8 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { staggerContainer } from '../lib/animation'
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTourStep } from '@/hooks/useTourStep'
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { productService, type ProductResponse, type StockMovementResponse, type InventoryLayerResponse } from '../services/productService';
+import { productService, type ProductResponse } from '../services/productService';
 import { categoryService } from '../services/categoryService';
 import { Button } from '@/components/ui/button';
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
@@ -16,28 +14,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { Pencil, Package, History, CheckCircle2, Image, AlertCircle, Lock, Unlock } from 'lucide-react'
-import { Trash2Icon, SearchIcon, TrendingUpIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, XIcon, ExternalLinkIcon } from '@animateicons/react/lucide';
+import { Pencil, Package, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Trash2Icon, SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from '@animateicons/react/lucide';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '../lib/utils';
-import { DiscountDetails } from '../components/DiscountDetails';
 import { ImportButton } from '@/components/import/ImportButton'
 import { DownloadButtons } from '@/components/DownloadButtons'
-import { StockBatchFields } from '@/components/stock/StockBatchFields';
-import { EMPTY_STOCK_BATCH, stockBatchRequest } from '@/components/stock/stockBatch';
-
-const stockAdjustTypes = {
-  IN: 'Stock In',
-  OUT: 'Stock Out',
-  ADJUSTMENT: 'Adjust',
-  RETURN: 'Return',
-  DAMAGE: 'Damaged',
-  RESERVE: 'Reserve',
-  RELEASE: 'Release',
-} as const
 
 export default function ProductList() {
   useTourStep('/products')
@@ -49,14 +31,18 @@ export default function ProductList() {
   const categoryFilter = searchParams.get('category') || 'all'
   const stockFilter = searchParams.get('stock') || 'all'
   const showActiveOnly = searchParams.get('active') === '1'
-  const mode = searchParams.get('mode')
-  const productId = searchParams.get('productId')
+  const stockMode = searchParams.get('mode')
+  const stockProductId = searchParams.get('productId')
 
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPagesState, setTotalPagesState] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [searchInput, setSearchInput] = useState(search);
+  const loadRequestId = useRef(0);
+  const searchDebouncePrimed = useRef(false);
   const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number }>({ total: 0, active: 0, lowStock: 0 });
   const [allCategories, setAllCategories] = useState<string[]>([]);
 
@@ -64,19 +50,18 @@ export default function ProductList() {
     categoryService.getAll().then(cats => setAllCategories(cats.map(c => c.name))).catch(() => {});
   }, [])
 
-  const [stockAdjust, setStockAdjust] = useState({
-    quantity: '',
-    movementType: 'IN' as keyof typeof stockAdjustTypes,
-    notes: '',
-  });
-  const [stockBatch, setStockBatch] = useState(EMPTY_STOCK_BATCH);
-  const [stockAdjusting, setStockAdjusting] = useState(false);
-  const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([]);
-  const [stockLayers, setStockLayers] = useState<InventoryLayerResponse[]>([]);
-  const [stockLoading, setStockLoading] = useState(false);
+  useEffect(() => {
+    setSearchInput(search)
+  }, [search])
+
+  useEffect(() => {
+    if (stockMode === 'stock' && stockProductId) {
+      navigate(`/products/${stockProductId}`, { replace: true })
+    }
+  }, [stockMode, stockProductId, navigate])
 
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
-  const [productConfirm, setProductConfirm] = useState<{ action: 'activate' | 'deactivate'; product: ProductResponse } | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
 
   const pageSize = 10;
@@ -96,8 +81,23 @@ export default function ProductList() {
   }, [setSearchParams])
 
   useEffect(() => {
+    if (!searchDebouncePrimed.current) {
+      searchDebouncePrimed.current = true
+      return
+    }
+    const timer = setTimeout(() => {
+      if (searchInput !== search) {
+        updateSearchParams({ search: searchInput || undefined, page: undefined })
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, search, updateSearchParams])
+
+  useEffect(() => {
+    const requestId = ++loadRequestId.current;
     const loadProducts = async () => {
       setLoading(true);
+      setLoadError(null);
       try {
         const params: Record<string, string | number | undefined> = { page: currentPage - 1, size: pageSize, search: search || undefined };
         if (categoryFilter !== 'all') params.category = categoryFilter;
@@ -107,61 +107,26 @@ export default function ProductList() {
           : showActiveOnly
             ? await productService.getActiveProductsPaginated(params)
             : await productService.getAllProductsPaginated(params);
+        if (requestId !== loadRequestId.current) return;
         setProducts(pageData.content);
         setTotalElements(pageData.totalElements);
         setTotalPagesState(pageData.totalPages);
       } catch (error) {
+        if (requestId !== loadRequestId.current) return;
         console.error('Failed to load products:', error);
+        setLoadError('Could not load products. Check your connection and try again.');
       } finally {
-        setLoading(false);
+        if (requestId === loadRequestId.current) setLoading(false);
       }
     };
     loadProducts();
-  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter]);
+  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter, reloadToken]);
 
   useEffect(() => {
     productService.getProductStats()
       .then(setProductStats)
       .catch(() => setProductStats({ total: 0, active: 0, lowStock: 0 }));
   }, [products]);
-
-  useEffect(() => {
-    if (productId && mode && mode !== 'create') {
-      let cancelled = false;
-      productService.getProductById(productId).then(prod => {
-        if (!cancelled) setSelectedProduct(prod);
-      }).catch(() => {
-        if (!cancelled) setSelectedProduct(null);
-      });
-      return () => { cancelled = true; };
-    }
-  }, [productId, mode])
-
-  useEffect(() => {
-    if (!(mode === 'stock' && selectedProduct)) return;
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) setStockLoading(true);
-    });
-    Promise.all([
-      productService.getStockHistory(selectedProduct.id),
-      productService.getInventoryLayers(selectedProduct.id)
-    ])
-      .then(([history, layers]) => {
-        if (!cancelled) {
-          setStockHistory(history.content);
-          setStockLayers(layers.content);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setStockHistory([]);
-          setStockLayers([]);
-        }
-      })
-      .finally(() => { if (!cancelled) setStockLoading(false); });
-    return () => { cancelled = true; };
-  }, [mode, selectedProduct])
 
   const categories = useMemo(() => {
     return ['all', ...allCategories];
@@ -178,16 +143,6 @@ export default function ProductList() {
 
   const totalPages = totalPagesState;
 
-  const buildListParams = () => {
-    const p = new URLSearchParams()
-    if (search) p.set('search', search)
-    if (currentPage > 1) p.set('page', String(currentPage))
-    if (categoryFilter !== 'all') p.set('category', categoryFilter)
-    if (stockFilter !== 'all') p.set('stock', stockFilter)
-    if (showActiveOnly) p.set('active', '1')
-    return p.toString()
-  }
-
   const viewProduct = (product: ProductResponse) => {
     navigate(`/products/${product.id}`)
   }
@@ -196,19 +151,8 @@ export default function ProductList() {
     navigate(`/products/new`)
   }
 
-  const openStock = () => {
-    if (!selectedProduct) return
-    setStockAdjust({ quantity: '', movementType: 'IN', notes: '' })
-    setStockBatch(EMPTY_STOCK_BATCH)
-    navigate(`/products?mode=stock&productId=${selectedProduct.id}&${buildListParams()}`)
-  }
-
-  const closeModal = () => {
-    navigate(`/products?${buildListParams()}`)
-  }
-
   const handleSearchChange = (value: string) => {
-    updateSearchParams({ search: value || undefined, page: undefined })
+    setSearchInput(value)
   }
 
   const setPage = (page: number) => {
@@ -220,6 +164,7 @@ export default function ProductList() {
   }
 
   const handleDelete = async (id: string) => {
+    setDeletingId(id)
     try {
       await productService.deleteProduct(id);
       toast.success('Product deleted');
@@ -235,75 +180,33 @@ export default function ProductList() {
     } catch (error) {
       console.error('Failed to delete product:', error);
       toast.error("Couldn't delete product");
-    }
-  };
-
-  const handleStockAdjust = async () => {
-    if (!selectedProduct || !stockAdjust.quantity || parseFloat(stockAdjust.quantity) <= 0) return;
-
-    const qty = parseFloat(stockAdjust.quantity);
-
-    setStockAdjusting(true);
-    try {
-      if (stockAdjust.movementType === 'RESERVE') {
-        await productService.reserveStock(selectedProduct.id, qty);
-        toast.success('Stock reserved');
-      } else if (stockAdjust.movementType === 'RELEASE') {
-        await productService.releaseReservedStock(selectedProduct.id, qty);
-        toast.success('Reserved stock released');
-      } else {
-        const quantityChange = ['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType) ? -qty : qty;
-        await productService.adjustStock({
-          productId: selectedProduct.id,
-          quantityChange,
-          movementType: stockAdjust.movementType as 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'DAMAGE',
-          notes: stockAdjust.notes || undefined,
-          ...stockBatchRequest(stockBatch, quantityChange > 0),
-        });
-        toast.success('Stock adjusted');
-      }
-
-      const updated = await productService.getProductById(selectedProduct.id);
-      setSelectedProduct(updated);
-      const history = await productService.getStockHistory(selectedProduct.id);
-      setStockHistory(history.content);
-      setStockAdjust({ quantity: '', movementType: 'IN', notes: '' });
-      setStockBatch(EMPTY_STOCK_BATCH);
-
-      const params = { page: currentPage - 1, size: pageSize, search: search || undefined };
-      const pageData = search
-        ? await productService.getAllProductsPaginated(params)
-        : showActiveOnly
-          ? await productService.getActiveProductsPaginated(params)
-          : await productService.getAllProductsPaginated(params);
-      setProducts(pageData.content);
-      setTotalElements(pageData.totalElements);
-      setTotalPagesState(pageData.totalPages);
-    } catch (error) {
-      console.error('Failed:', error);
-      toast.error((error as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't update stock");
     } finally {
-      setStockAdjusting(false);
+      setDeletingId(null)
     }
   };
-
-  const showStockModal = mode === 'stock' && !!selectedProduct
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
-        <div data-tour="products-search" className="flex items-center gap-3">
-          <div className="relative flex-1 max-w-xs">
+        {loadError && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+            <span>{loadError}</span>
+            <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => setReloadToken(t => t + 1)}>Retry</Button>
+          </div>
+        )}
+        <div data-tour="products-search" className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-xs sm:flex-1">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
+              aria-label="Search products"
               placeholder="Search products..."
-              value={search}
+              value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-8 h-8 text-sm"
             />
           </div>
           <Select value={categoryFilter} onValueChange={(v) => handleFilterChange({ category: v === 'all' ? undefined : (v ?? undefined) })}>
-            <SelectTrigger className="w-[130px] h-8 text-xs">
+            <SelectTrigger aria-label="Filter by category" className="w-[130px] h-8 text-xs">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
@@ -313,7 +216,7 @@ export default function ProductList() {
             </SelectContent>
           </Select>
           <Select value={stockFilter} onValueChange={(v) => handleFilterChange({ stock: v === 'all' ? undefined : (v ?? undefined) })}>
-            <SelectTrigger className="w-[120px] h-8 text-xs">
+            <SelectTrigger aria-label="Filter by stock" className="w-[120px] h-8 text-xs">
               <SelectValue placeholder="Stock" />
             </SelectTrigger>
             <SelectContent>
@@ -324,6 +227,8 @@ export default function ProductList() {
             </SelectContent>
           </Select>
           <button
+            type="button"
+            aria-pressed={showActiveOnly}
             onClick={() => handleFilterChange({ active: showActiveOnly ? undefined : '1' })}
             className={cn(
               'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border transition-colors',
@@ -362,311 +267,107 @@ export default function ProductList() {
         ]} />
       </div>
 
-      <Dialog open={showStockModal} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Package className="w-5 h-5 text-primary" />
-              {selectedProduct?.name}
-            </DialogTitle>
-            {selectedProduct && (
-              <DialogDescription>
-                Item Code: {selectedProduct.itemCode} &middot; {selectedProduct.category}
-              </DialogDescription>
-            )}
-          </DialogHeader>
-
-          {selectedProduct && (
-            <div className="flex flex-col min-h-0 max-h-[65vh]">
-              <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-4 gap-2">
-                <motion.div>
-                <Card>
-                  <CardContent className="p-2.5 text-center">
-                    <p className="text-xl font-bold text-foreground">{selectedProduct.inventory?.quantity || 0}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Total</p>
-                    {selectedProduct.inventory?.averageCost != null && selectedProduct.inventory.averageCost > 0 && (
-                      <>
-                        <p className="text-xs text-muted-foreground/70 mt-1">@ LKR {selectedProduct.inventory.averageCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                        <p className="text-xs font-medium text-muted-foreground mt-0.5">
-                          LKR {(selectedProduct.inventory.averageCost * (selectedProduct.inventory.quantity || 0)).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </p>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-                </motion.div>
-                <motion.div>
-                <Card>
-                  <CardContent className="p-2.5 text-center">
-                    <p className="text-xl font-bold text-emerald-600">{selectedProduct.inventory?.availableQuantity || 0}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Available</p>
-                  </CardContent>
-                </Card>
-                </motion.div>
-                <motion.div>
-                <Card>
-                  <CardContent className="p-2.5 text-center">
-                    <p className="text-xl font-bold text-amber-600">{selectedProduct.inventory?.reservedQuantity || 0}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Reserved</p>
-                  </CardContent>
-                </Card>
-                </motion.div>
-                <motion.div>
-                <Card>
-                  <CardContent className={`p-2.5 text-center ${selectedProduct.inventory?.isLowStock ? 'bg-destructive/5' : ''}`}>
-                    <p className={`text-xl font-bold ${selectedProduct.inventory?.isLowStock ? 'text-destructive' : 'text-muted-foreground'}`}>
-                      {selectedProduct.inventory?.isLowStock ? 'Low Stock' : 'OK'}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Status</p>
-                  </CardContent>
-                </Card>
-                </motion.div>
-              </motion.div>
-
-              <div className="border-t pt-3 mt-3">
-                <h3 className="text-sm font-semibold mb-2">Adjust Stock</h3>
-                <div className="flex gap-2 items-end">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm text-foreground">Type</Label>
-                    <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as keyof typeof stockAdjustTypes })}>
-                      <SelectTrigger className="w-32 h-8 text-sm" data-testid="stock-movement-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="IN">Stock In</SelectItem>
-                        <SelectItem value="OUT">Stock Out</SelectItem>
-                        <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
-                        <SelectItem value="RETURN">Return</SelectItem>
-                        <SelectItem value="DAMAGE">Damaged</SelectItem>
-                        <SelectItem value="RESERVE">Reserve</SelectItem>
-                        <SelectItem value="RELEASE">Release</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm text-foreground">Qty</Label>
-                    <Input
-                      type="number"
-                      min="1"
-                      placeholder="0"
-                      value={stockAdjust.quantity}
-                      onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })}
-                      onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
-                      className="w-20 h-8 text-sm"
-                      data-testid="stock-quantity"
-                    />
-                  </div>
-                  <Button onClick={handleStockAdjust} disabled={stockAdjusting} size="sm" className="h-8 gap-1.5 shrink-0" data-testid="stock-apply">
-                    {stockAdjusting ? (
-                      <span className="flex items-center gap-1"><span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" /> Apply</span>
-                    ) : (
-                      <><PlusIcon className="h-4 w-4" /> Apply</>
-                    )}
-                  </Button>
-                </div>
-                {stockAdjust.movementType !== 'RESERVE' && stockAdjust.movementType !== 'RELEASE' && (
-                  <div className="mt-2">
-                    <StockBatchFields value={stockBatch} onChange={setStockBatch} tracksExpiry={!!selectedProduct.tracksExpiry}
-                      incoming={!['OUT', 'RETURN', 'DAMAGE'].includes(stockAdjust.movementType)} />
-                  </div>
-                )}
-                <div className="mt-2 space-y-1.5">
-                  <Label className="text-sm text-foreground">Notes</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Reason for adjustment..."
-                      value={stockAdjust.notes}
-                      onChange={(e) => setStockAdjust({ ...stockAdjust, notes: e.target.value })}
-                      onKeyDown={(e) => e.key === 'Enter' && handleStockAdjust()}
-                      className="flex-1 h-8 text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t pt-3 mt-3">
-                <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
-                  <Package className="w-3.5 h-3.5 text-muted-foreground" />
-                  Cost Layers (FIFO)
-                </h3>
-                {stockLayers.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No cost layers yet</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead>
-                        <tr className="text-muted-foreground border-b">
-                          <th className="text-left py-1 px-2 font-medium">#</th>
-                          <th className="text-right py-1 px-2 font-medium">Qty</th>
-                          <th className="text-right py-1 px-2 font-medium">Remaining</th>
-                          <th className="text-right py-1 px-2 font-medium">Unit Cost</th>
-                          <th className="text-right py-1 px-2 font-medium">Total</th>
-                          <th className="text-right py-1 px-2 font-medium">Received</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {stockLayers.map((layer, i) => (
-                          <tr key={layer.id} className="border-b border-muted/50 hover:bg-muted/30">
-                            <td className="py-1.5 px-2 text-muted-foreground">{i + 1}</td>
-                            <td className="text-right py-1.5 px-2 tabular-nums">{layer.quantity}</td>
-                            <td className="text-right py-1.5 px-2 tabular-nums font-medium">{layer.remainingQuantity}</td>
-                            <td className="text-right py-1.5 px-2 tabular-nums">
-                              LKR {layer.unitCost.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </td>
-                            <td className="text-right py-1.5 px-2 tabular-nums">
-                              LKR {(layer.unitCost * layer.remainingQuantity).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </td>
-                            <td className="text-right py-1.5 px-2 tabular-nums text-muted-foreground">
-                              {new Date(layer.receivedAt).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              <div className="border-t pt-3 mt-3 flex flex-col min-h-0 flex-1">
-                <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
-                  <History className="w-3.5 h-3.5 text-muted-foreground" />
-                  Stock History
-                </h3>
-                {stockLoading ? (
-                  <div className="space-y-2">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Skeleton key={i} className="h-8 w-full" />
-                    ))}
-                  </div>
-                ) : stockHistory.length === 0 ? (
-                  <div className="text-center py-6">
-                    <Package className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
-                    <EmptyState icon={History} title="No stock history yet" size="sm" />
-                  </div>
-                ) : (
-                  <div className="space-y-1 overflow-y-auto min-h-0 pr-1">
-                    {stockHistory.map((movement) => {
-                      const isReservedMovement = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE'
-                      const displayChange = isReservedMovement && movement.reservedQuantityAfter != null && movement.reservedQuantityBefore != null
-                        ? movement.reservedQuantityAfter - movement.reservedQuantityBefore
-                        : movement.quantityChange
-                      const isIn = displayChange > 0
-                      const typeLabel = stockAdjustTypes[movement.movementType as keyof typeof stockAdjustTypes] || movement.movementType
-                      return (
-                        <div key={movement.id} className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm hover:bg-muted transition-colors">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className={`font-medium tabular-nums shrink-0 ${isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-destructive'}`}>
-                              {displayChange}
-                            </span>
-                            <Badge variant="outline" className="text-xs px-1.5 py-0 h-4.5 font-normal shrink-0">
-                              {typeLabel}
-                            </Badge>
-                            {movement.notes && (
-                              <span className="text-muted-foreground text-xs truncate">{movement.notes}</span>
-                            )}
-                          </div>
-                          <div className="text-right text-xs text-muted-foreground shrink-0 ml-3">
-                            <p>{movement.createdByName}</p>
-                            <p className="text-xs">{new Date(movement.createdAt).toLocaleString()}</p>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
       <div className="flex-1 overflow-y-auto min-h-0">
-        <Card className="border-0 overflow-visible"><CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[60px]">Image</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead>Item Code</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                <TableHead data-tour="products-actions" className="text-right w-[140px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <tbody className="[&_tr:last-child]:border-0">
-              {loading ? (
-                <TableRow className="text-center text-muted-foreground py-8">
-                  <TableCell colSpan={6}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
+        <div className="hidden md:block">
+          <Card className="border-0 overflow-visible"><CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[60px]">Image</TableHead>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Item Code</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead className="text-right">Stock</TableHead>
+                  <TableHead className="text-right">Price</TableHead>
+                  <TableHead data-tour="products-actions" className="text-right w-[140px]">Actions</TableHead>
                 </TableRow>
-              ) : filteredProducts.length === 0 ? (
-                <TableRow className="text-center text-muted-foreground py-8">
-                  <TableCell colSpan={6}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
-                </TableRow>
-              ) : filteredProducts.map((product) => (
-                <TableRow key={product.id} className="group">
-                  <TableCell>
-                    <button
-                      type="button"
-                      aria-label={`View ${product.name}`}
-                      className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-                      onClick={() => viewProduct(product)}
-                    >
-                      {product.imageUrls.length > 0 ? (
-                        <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Package className="w-4 h-4 text-muted-foreground/40" />
-                        </div>
-                      )}
-                    </button>
-                  </TableCell>
-                  <TableCell>
-                    <button
-                      type="button"
-                      className="font-medium text-foreground text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-                      onClick={() => viewProduct(product)}
-                    >
-                      {product.name}
-                    </button>
-                    {product.productType === 'VARIABLE' && <Badge variant="outline" className="ml-2">Variable</Badge>}
-                  </TableCell>
-                  <TableCell className="tabular-nums">{product.itemCode}</TableCell>
-                  <TableCell>{product.category}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-0.5">
-                      <Button variant="ghost" size="icon-sm" aria-label={`View ${product.name}`} onClick={() => viewProduct(product)}>
-                        <ExternalLinkIcon className="size-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => {
-                        navigate(`/products/${product.id}/edit`)
-                      }}>
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      {product.isActive ? (
-                        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${product.name}`} onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive">
-                          <Trash2Icon className="size-3.5" />
-                        </Button>
-                      ) : (
-                        <Button variant="ghost" size="icon-sm" aria-label={`Activate ${product.name}`} onClick={async () => {
-                          try {
-                            const updated = await productService.activateProduct(product.id);
-                            setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
-                            toast.success(`\u201C${updated.name}\u201D activated`);
-                          } catch { toast.error("Couldn't activate product"); }
-                        }} className="text-emerald-600 hover:text-emerald-700">
-                          <CheckCircle2 className="size-3.5" />
-                        </Button>
-                      )}
+              </TableHeader>
+              <tbody className="[&_tr:last-child]:border-0">
+                {loading ? (
+                  <TableRow className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={7}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
+                  </TableRow>
+                ) : filteredProducts.length === 0 ? (
+                  <TableRow className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={7}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
+                  </TableRow>
+                ) : filteredProducts.map((product) => (
+                  <TableRow key={product.id} className="group">
+                    <TableCell>
+                      <button type="button" aria-label={`View ${product.name}`} className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>
+                        {product.imageUrls.length > 0 ? (
+                          <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center"><Package className="w-4 h-4 text-muted-foreground/40" /></div>
+                        )}
+                      </button>
+                    </TableCell>
+                    <TableCell>
+                      <button type="button" className="font-medium text-foreground text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>{product.name}</button>
+                      {product.productType === 'VARIABLE' && <Badge variant="outline" className="ml-2">Variable</Badge>}
+                    </TableCell>
+                    <TableCell className="tabular-nums">{product.itemCode}</TableCell>
+                    <TableCell>{product.category}</TableCell>
+                    <TableCell className={`text-right tabular-nums ${product.inventory?.isLowStock ? 'font-medium text-destructive' : ''}`}>{product.inventory ? product.inventory.availableQuantity : <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="text-right tabular-nums">LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Button variant="ghost" size="icon-sm" aria-label={`View ${product.name}`} onClick={() => viewProduct(product)}><ExternalLinkIcon className="size-3.5" /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}><Pencil className="size-3.5" /></Button>
+                        {product.isActive ? (
+                          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${product.name}`} onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive"><Trash2Icon className="size-3.5" /></Button>
+                        ) : (
+                          <Button variant="ghost" size="icon-sm" aria-label={`Activate ${product.name}`} onClick={async () => { try { const updated = await productService.activateProduct(product.id); setProducts(prev => prev.map(p => p.id === updated.id ? updated : p)); toast.success(`“${updated.name}” activated`); } catch { toast.error("Couldn't activate product"); } }} className="text-emerald-600 hover:text-emerald-700"><CheckCircle2 className="size-3.5" /></Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </tbody>
+            </Table>
+          </CardContent></Card>
+        </div>
+
+        <div className="space-y-3 md:hidden">
+          {loading ? (
+            <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}</div>
+          ) : filteredProducts.length === 0 ? (
+            <Card><CardContent className="p-4"><EmptyState icon={Package} title="No products found" size="sm" /></CardContent></Card>
+          ) : filteredProducts.map((product) => (
+            <Card key={product.id}>
+              <CardContent className="p-3">
+                <div className="flex items-start gap-3">
+                  <button type="button" aria-label={`View ${product.name}`} className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-muted" onClick={() => viewProduct(product)}>
+                    {product.imageUrls.length > 0 ? <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="h-full w-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" /> : <div className="flex h-full w-full items-center justify-center"><Package className="h-4 w-4 text-muted-foreground/40" /></div>}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <button type="button" className="min-w-0 text-left font-medium text-foreground hover:text-primary" onClick={() => viewProduct(product)}><span className="line-clamp-2">{product.name}</span></button>
+                      <span className="shrink-0 text-sm font-medium tabular-nums">LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </tbody>
-          </Table>
-        </CardContent></Card>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <span className="tabular-nums">{product.itemCode}</span>
+                      {product.category && <span className="truncate">{product.category}</span>}
+                      {product.productType === 'VARIABLE' && <Badge variant="outline">Variable</Badge>}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className={cn('text-xs tabular-nums', product.inventory?.isLowStock ? 'font-medium text-destructive' : 'text-muted-foreground')}>Stock: {product.inventory ? product.inventory.availableQuantity : '—'}</span>
+                      <div className="flex items-center gap-0.5">
+                        <Button variant="ghost" size="icon-sm" aria-label={`View ${product.name}`} onClick={() => viewProduct(product)}><ExternalLinkIcon className="size-3.5" /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}><Pencil className="size-3.5" /></Button>
+                        {product.isActive ? (
+                          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${product.name}`} onClick={() => setDeleteConfirmProduct(product)} className="text-muted-foreground hover:text-destructive"><Trash2Icon className="size-3.5" /></Button>
+                        ) : (
+                          <Button variant="ghost" size="icon-sm" aria-label={`Activate ${product.name}`} onClick={async () => { try { const updated = await productService.activateProduct(product.id); setProducts(prev => prev.map(p => p.id === updated.id ? updated : p)); toast.success(`“${updated.name}” activated`); } catch { toast.error("Couldn't activate product"); } }} className="text-emerald-600 hover:text-emerald-700"><CheckCircle2 className="size-3.5" /></Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
 
       {!loading && totalPages > 1 && (
@@ -735,56 +436,17 @@ export default function ProductList() {
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setDeleteConfirmProduct(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={async () => {
+            <Button variant="outline" disabled={!!deletingId} onClick={() => setDeleteConfirmProduct(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={!!deletingId} onClick={async () => {
               if (deleteConfirmProduct) {
                 await handleDelete(deleteConfirmProduct.id);
                 setDeleteConfirmProduct(null);
               }
-            }}>Delete</Button>
+            }}>{deletingId ? 'Deleting...' : 'Delete'}</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!productConfirm} onOpenChange={(open) => { if (!open) setProductConfirm(null); }}>
-        {productConfirm && (
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {productConfirm.action === 'deactivate' ? 'Deactivate Product' : 'Activate Product'}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {productConfirm.action === 'deactivate'
-                  ? `Deactivate \u201C${productConfirm.product.name}\u201D?`
-                  : `Activate \u201C${productConfirm.product.name}\u201D?`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant={productConfirm.action === 'deactivate' ? 'destructive' : 'default'} onClick={async () => {
-                try {
-                  let updated: ProductResponse;
-                  if (productConfirm.action === 'deactivate') {
-                    await productService.deactivateProduct(productConfirm.product.id);
-                    updated = await productService.getProductById(productConfirm.product.id);
-                  } else {
-                    updated = await productService.activateProduct(productConfirm.product.id);
-                  }
-                  setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
-                  setSelectedProduct(updated);
-                  toast.success(`\u201C${updated.name}\u201D ${productConfirm.action === 'deactivate' ? 'deactivated' : 'activated'}`);
-                } catch {
-                  toast.error(`Couldn't ${productConfirm.action} product`);
-                } finally {
-                  setProductConfirm(null);
-                }
-              }}>
-                {productConfirm.action === 'deactivate' ? 'Deactivate' : 'Activate'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        )}
-      </AlertDialog>
     </div>
   );
 }

@@ -48,7 +48,7 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
             {PERIOD_OPTIONS.find(o => o.value === period)?.label ?? 'This Month'} at a glance
           </p>
         </div>
-        <BeeMascot className="h-16 shrink-0" />
+        <BeeMascot className="h-28 shrink-0" />
       </div>
       <div className="flex items-center gap-3">
         <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => navigate('/orders/quick')}>

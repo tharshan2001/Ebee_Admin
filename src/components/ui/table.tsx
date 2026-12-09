@@ -63,25 +63,26 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
-  function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-    return (
-      <th
-        data-slot="table-head"
-        className={cn(
-          "sticky top-0 z-10 bg-card h-8 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
-          className
-        )}
-        {...props}
-      />
-    )
-  }
+function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+  return (
+    <th
+      data-slot="table-head"
+      className={cn(
+        // Solid tint (not bg-muted/30) so rows scrolling under the sticky header don't show through.
+        "sticky top-0 z-10 h-9 bg-[color-mix(in_oklab,var(--muted)_30%,var(--card))] px-4 text-left align-middle text-xs font-medium uppercase tracking-wider whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        className
+      )}
+      {...props}
+    />
+  )
+}
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       data-slot="table-cell"
       className={cn(
-        "py-2.5 px-3 align-middle whitespace-nowrap text-sm text-foreground [&:has([role=checkbox])]:pr-0",
+        "px-4 py-3 align-middle whitespace-nowrap text-sm text-foreground [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}

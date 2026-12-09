@@ -509,7 +509,7 @@ export default function ProductForm() {
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="category" className="text-sm text-foreground">Category *</Label><button type="button" onClick={() => setQuickAdd('category')} className="text-xs font-medium text-primary hover:underline">+ New</button></div>
+                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="category" className="text-sm text-foreground">Category *</Label><button type="button" onClick={() => setQuickAdd('category')} className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline">+ New</button></div>
                       <Select value={formData.category} onValueChange={(v) => { setFormData({ ...formData, category: v ?? '' }); setSubCategory(''); touch() }}>
                         <SelectTrigger id="category" className="h-9 w-full text-sm" data-testid="product-category" aria-invalid={showErrors && !!categoryError} aria-describedby={showErrors && categoryError ? 'category-error' : undefined}><SelectValue placeholder="Select category" /></SelectTrigger>
                         <SelectContent>{activeCategories.map(cat => <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>)}</SelectContent>
@@ -527,7 +527,7 @@ export default function ProductForm() {
                       </Select>
                     </div>
                     <div>
-                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="brand" className="text-sm text-foreground">Brand</Label><button type="button" onClick={() => setQuickAdd('brand')} className="text-xs font-medium text-primary hover:underline">+ New</button></div>
+                      <div className="mb-1.5 flex items-center justify-between"><Label htmlFor="brand" className="text-sm text-foreground">Brand</Label><button type="button" onClick={() => setQuickAdd('brand')} className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline">+ New</button></div>
                       <Select value={brandValue || '_none'} onValueChange={(v) => { setFormData({ ...formData, brand: !v || v === '_none' ? '' : v }); touch() }}>
                         <SelectTrigger id="brand" className="h-9 w-full text-sm" data-testid="product-brand">{brandValue || <span className="text-muted-foreground">None</span>}</SelectTrigger>
                         <SelectContent>

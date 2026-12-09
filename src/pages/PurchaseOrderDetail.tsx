@@ -63,6 +63,12 @@ export default function PurchaseOrderDetail() {
   const [paymentAccountId, setPaymentAccountId] = useState('')
   const [recordingPayment, setRecordingPayment] = useState(false)
 
+  const [refundDialogOpen, setRefundDialogOpen] = useState(false)
+  const [refundAmount, setRefundAmount] = useState(0)
+  const [refundMethod, setRefundMethod] = useState<PurchasePaymentMethod>('CASH')
+  const [refundAccountId, setRefundAccountId] = useState('')
+  const [recordingRefund, setRecordingRefund] = useState(false)
+
   const [receiveDialogOpen, setReceiveDialogOpen] = useState(false)
   const [receiveQuantities, setReceiveQuantities] = useState<Record<string, number>>({})
   // Batch details per PO line for this receipt.
@@ -166,6 +172,33 @@ export default function PurchaseOrderDetail() {
       toast.error(axiosErr.response?.data?.message || "Couldn't record payment")
     } finally {
       setRecordingPayment(false)
+    }
+  }
+
+  const openRefundDialog = (amount: number) => {
+    setRefundAmount(amount)
+    setRefundMethod('CASH')
+    setRefundAccountId('')
+    setRefundDialogOpen(true)
+  }
+
+  const handleRecordRefund = async () => {
+    if (!order || refundAmount <= 0) return
+    setRecordingRefund(true)
+    try {
+      const updated = await purchaseOrderService.recordRefund(order.id, {
+        amount: refundAmount,
+        paymentMethod: refundMethod,
+        ...(refundAccountId ? { accountId: refundAccountId } : {}),
+      })
+      setOrder(updated)
+      setRefundDialogOpen(false)
+      toast.success('Refund recorded')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || "Couldn't record refund")
+    } finally {
+      setRecordingRefund(false)
     }
   }
 
@@ -293,7 +326,7 @@ export default function PurchaseOrderDetail() {
   const returnedUnits = order.items.reduce((s, i) => s + (i.returnedQuantity ?? 0), 0)
   const returnedAmount = order.returnedAmount ?? 0
   // The order as it stands after returns; paid and owed are measured against this.
-  const netTotal = order.totalAmount - returnedAmount
+  const netTotal = order.status === 'CANCELLED' ? 0 : order.totalAmount - returnedAmount
   // Paid more than the net total: the supplier owes the difference back.
   const refundDue = Math.max((order.paidAmount ?? 0) - netTotal, 0)
   const methodLabel = order.paymentMethod
@@ -466,6 +499,9 @@ export default function PurchaseOrderDetail() {
                 </h3>
                 {canPay && (
                   <Button size="sm" className="h-7 text-xs gap-1" onClick={openPaymentDialog}>Record payment</Button>
+                )}
+                {refundDue > 0 && (
+                  <Button size="sm" className="h-7 text-xs gap-1" onClick={() => openRefundDialog(refundDue)}>Record refund</Button>
                 )}
               </div>
               <dl className="p-4 grid grid-cols-2 gap-x-4 gap-y-4">
@@ -666,6 +702,40 @@ export default function PurchaseOrderDetail() {
             <Button onClick={handleReturnItems} disabled={returningItems}>
               {returningItems && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Return
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={refundDialogOpen} onOpenChange={setRefundDialogOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Record supplier refund</DialogTitle>
+            <DialogDescription>{order.poNumber} · {totalFormatted(refundDue)} is owed back by {order.supplierName}.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Amount received</Label>
+              <Input type="number" min="0" step="0.01" max={refundDue} value={refundAmount}
+                onChange={e => setRefundAmount(parseFloat(e.target.value) || 0)} placeholder="0.00" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Received by</Label>
+              <Select value={refundMethod} onValueChange={v => setRefundMethod(v as PurchasePaymentMethod)}>
+                <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="CASH">Cash</SelectItem>
+                  <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
+                  <SelectItem value="CARD_PAYMENT">Card payment</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <AccountSelect value={refundAccountId} onChange={setRefundAccountId} label="Received into" id="po-refund-account" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRefundDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleRecordRefund} disabled={recordingRefund || refundAmount <= 0 || refundAmount > refundDue}>
+              {recordingRefund ? 'Recording…' : 'Record refund'}
             </Button>
           </DialogFooter>
         </DialogContent>

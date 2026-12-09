@@ -73,6 +73,13 @@ export interface ReturnItemsRequest {
   reason?: string;
 }
 
+export interface RecordRefundRequest {
+  amount: number;
+  paymentMethod: PurchasePaymentMethod;
+  /** Bank/cash account the money went into; omit = default account for the method. */
+  accountId?: string;
+}
+
 export interface RecordPaymentRequest {
   amount: number;
   paymentMethod: PurchasePaymentMethod;
@@ -160,6 +167,11 @@ class PurchaseOrderService {
 
   async recordPayment(id: string, request: RecordPaymentRequest): Promise<PurchaseOrderResponse> {
     const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/payments`, request);
+    return data.data!;
+  }
+
+  async recordRefund(id: string, request: RecordRefundRequest): Promise<PurchaseOrderResponse> {
+    const { data } = await api.post<ApiResponse<PurchaseOrderResponse>>(`/purchase-orders/${id}/refunds`, request);
     return data.data!;
   }
 }

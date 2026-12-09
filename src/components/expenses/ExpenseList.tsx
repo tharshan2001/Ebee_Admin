@@ -40,6 +40,7 @@ export function ExpenseList({ mine, version, onOpen }: Props) {
           <option value="PENDING">Pending</option>
           <option value="APPROVED">Approved</option>
           <option value="REJECTED">Rejected</option>
+          <option value="CANCELLED">Cancelled</option>
         </select>
       </div>
       <div ref={ref} className="min-h-0 flex-1 overflow-auto">

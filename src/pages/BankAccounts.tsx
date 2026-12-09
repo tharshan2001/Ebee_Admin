@@ -32,7 +32,8 @@ const TXN_LABEL: Record<string, string> = {
   OPENING: 'Opening balance', CUSTOMER_RECEIPT: 'Customer payment', CUSTOMER_REFUND: 'Customer refund',
   SUPPLIER_PAYMENT: 'Supplier payment', EXPENSE: 'Expense', COMMISSION_PAYOUT: 'Commission payout',
   TRANSFER: 'Transfer', CHEQUE_DEPOSIT: 'Cheque deposit', OWNER_DEPOSIT: 'Owner deposit',
-  OWNER_WITHDRAWAL: 'Owner withdrawal', ADJUSTMENT: 'Adjustment',
+  OWNER_WITHDRAWAL: 'Owner withdrawal', ADJUSTMENT: 'Adjustment', VAT_PAYMENT: 'VAT payment',
+  SUPPLIER_REFUND: 'Supplier refund',
 }
 
 type MoveKind = 'transfer' | 'cheques' | 'ownerIn' | 'ownerOut'

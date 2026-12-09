@@ -14,7 +14,7 @@ export interface PaymentAccountRequest {
 }
 
 export type AccountTxnType = 'OPENING' | 'CUSTOMER_RECEIPT' | 'CUSTOMER_REFUND' | 'SUPPLIER_PAYMENT' | 'EXPENSE'
-  | 'COMMISSION_PAYOUT' | 'TRANSFER' | 'CHEQUE_DEPOSIT' | 'OWNER_DEPOSIT' | 'OWNER_WITHDRAWAL' | 'ADJUSTMENT'
+  | 'COMMISSION_PAYOUT' | 'VAT_PAYMENT' | 'SUPPLIER_REFUND' | 'TRANSFER' | 'CHEQUE_DEPOSIT' | 'OWNER_DEPOSIT' | 'OWNER_WITHDRAWAL' | 'ADJUSTMENT'
 export interface StatementLine {
   id: string; date: string; type: AccountTxnType; direction: 'IN' | 'OUT'; amount: number
   balanceAfter: number; referenceType: string | null; referenceId: string | null; description: string | null
@@ -23,6 +23,7 @@ export interface AccountStatement {
   accountId: string; accountName: string; from: string; to: string
   openingBalance: number; closingBalance: number; lines: StatementLine[]
 }
+export interface VatPaymentRequest { amount: number; accountId: string; reference?: string }
 export interface MoneyMoveRequest { fromAccountId: string; toAccountId?: string; amount: number; date?: string; note?: string }
 
 export interface BalanceSheet {
@@ -55,6 +56,11 @@ export const ACCOUNT_PURPOSES: { key: string; label: string }[] = [
 
 /** Bank and cash accounts, money moves between them, and the financial statements (/api/finance, ADMIN). */
 export const financeService = {
+  /** VAT paid to the tax authority from one of your accounts. It cannot exceed the VAT currently due. */
+  async recordVatPayment(r: VatPaymentRequest): Promise<{ id: string; amount: number; vatDueAfter: number }> {
+    const { data } = await api.post<ApiResponse<{ id: string; amount: number; vatDueAfter: number }>>('/finance/vat-payments', r)
+    return data.data!
+  },
   async listAccounts(asOf?: string): Promise<PaymentAccount[]> {
     const { data } = await api.get<ApiResponse<PaymentAccount[]>>('/finance/accounts', { params: asOf ? { asOf } : {} })
     return data.data ?? []

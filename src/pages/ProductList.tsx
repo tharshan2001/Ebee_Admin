@@ -13,13 +13,35 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Pencil, Package, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
+import { Pencil, Package, CheckCircle2, AlertCircle, Columns3 } from 'lucide-react'
 import { Trash2Icon, SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from '@animateicons/react/lucide';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '../lib/utils';
 import { ImportButton } from '@/components/import/ImportButton'
 import { DownloadButtons } from '@/components/DownloadButtons'
+
+type ColumnKey = 'image' | 'itemCode' | 'category' | 'brand' | 'stock' | 'price'
+const OPTIONAL_COLUMNS: { key: ColumnKey; label: string }[] = [
+  { key: 'image', label: 'Image' },
+  { key: 'itemCode', label: 'Item code' },
+  { key: 'category', label: 'Category' },
+  { key: 'brand', label: 'Brand' },
+  { key: 'stock', label: 'Stock' },
+  { key: 'price', label: 'Price' },
+]
+const COLUMNS_STORAGE_KEY = 'ebee.productList.hiddenColumns'
+
+function loadHiddenColumns(): ColumnKey[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COLUMNS_STORAGE_KEY) || '[]')
+    return Array.isArray(raw) ? raw.filter((k): k is ColumnKey => OPTIONAL_COLUMNS.some(c => c.key === k)) : []
+  } catch {
+    return []
+  }
+}
 
 export default function ProductList() {
   useTourStep('/products')
@@ -43,8 +65,15 @@ export default function ProductList() {
   const [searchInput, setSearchInput] = useState(search);
   const loadRequestId = useRef(0);
   const searchDebouncePrimed = useRef(false);
-  const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number }>({ total: 0, active: 0, lowStock: 0 });
+  const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number } | null>(null);
   const [allCategories, setAllCategories] = useState<string[]>([]);
+  const [hiddenColumns, setHiddenColumns] = useState<ColumnKey[]>(loadHiddenColumns);
+  const show = (key: ColumnKey) => !hiddenColumns.includes(key)
+  const columnCount = 2 + OPTIONAL_COLUMNS.filter(c => show(c.key)).length
+  const updateHiddenColumns = (next: ColumnKey[]) => {
+    setHiddenColumns(next)
+    try { localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(next)) } catch { /* storage unavailable */ }
+  }
 
   useEffect(() => {
     categoryService.getAll().then(cats => setAllCategories(cats.map(c => c.name))).catch(() => {});
@@ -64,7 +93,7 @@ export default function ProductList() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
 
-  const pageSize = 10;
+  const pageSize = [10, 25, 50, 100].includes(Number(searchParams.get('size'))) ? Number(searchParams.get('size')) : 10;
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -120,12 +149,12 @@ export default function ProductList() {
       }
     };
     loadProducts();
-  }, [showActiveOnly, currentPage, search, categoryFilter, stockFilter, reloadToken]);
+  }, [showActiveOnly, currentPage, pageSize, search, categoryFilter, stockFilter, reloadToken]);
 
   useEffect(() => {
     productService.getProductStats()
       .then(setProductStats)
-      .catch(() => setProductStats({ total: 0, active: 0, lowStock: 0 }));
+      .catch(() => setProductStats(null));
   }, [products]);
 
   const categories = useMemo(() => {
@@ -186,7 +215,7 @@ export default function ProductList() {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div data-fills-screen className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         {loadError && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
@@ -195,7 +224,7 @@ export default function ProductList() {
           </div>
         )}
         <div data-tour="products-search" className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-xs sm:flex-1">
+          <div className="relative w-full min-w-[130px] max-w-xs sm:flex-1">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               aria-label="Search products"
@@ -206,24 +235,24 @@ export default function ProductList() {
             />
           </div>
           <Select value={categoryFilter} onValueChange={(v) => handleFilterChange({ category: v === 'all' ? undefined : (v ?? undefined) })}>
-            <SelectTrigger aria-label="Filter by category" className="w-[130px] h-8 text-xs">
-              <SelectValue placeholder="Category" />
+            <SelectTrigger aria-label="Filter by category" className="w-[140px] h-8 text-xs">
+              {categoryFilter === 'all' ? 'All categories' : categoryFilter}
             </SelectTrigger>
             <SelectContent>
               {categories.map(cat => (
-                <SelectItem key={cat} value={cat}>{cat === 'all' ? 'All' : cat}</SelectItem>
+                <SelectItem key={cat} value={cat}>{cat === 'all' ? 'All categories' : cat}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={stockFilter} onValueChange={(v) => handleFilterChange({ stock: v === 'all' ? undefined : (v ?? undefined) })}>
-            <SelectTrigger aria-label="Filter by stock" className="w-[120px] h-8 text-xs">
-              <SelectValue placeholder="Stock" />
+            <SelectTrigger aria-label="Filter by stock" className="w-[130px] h-8 text-xs">
+              {{ all: 'All stock', in: 'In stock', low: 'Low stock', out: 'Out of stock' }[stockFilter] ?? 'All stock'}
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="in">In Stock</SelectItem>
-              <SelectItem value="low">Low Stock</SelectItem>
-              <SelectItem value="out">Out of Stock</SelectItem>
+              <SelectItem value="all">All stock</SelectItem>
+              <SelectItem value="in">In stock</SelectItem>
+              <SelectItem value="low">Low stock</SelectItem>
+              <SelectItem value="out">Out of stock</SelectItem>
             </SelectContent>
           </Select>
           <button
@@ -245,9 +274,30 @@ export default function ProductList() {
             )}>
               {showActiveOnly && <span className="text-xs">&#10003;</span>}
             </span>
-            Active
+            Active only
           </button>
           <div className="ml-auto flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger render={<Button variant="outline" size="sm" className="h-8 gap-1.5" title="Choose columns" aria-label={hiddenColumns.length ? `Choose columns, ${hiddenColumns.length} hidden` : 'Choose columns'} data-testid="product-columns" />}>
+                <Columns3 className="size-3.5" aria-hidden="true" />
+                {hiddenColumns.length > 0 && <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">{hiddenColumns.length}</span>}
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-52 p-2">
+                <p className="px-2 pb-1 text-xs text-muted-foreground">Product name and actions always show.</p>
+                {OPTIONAL_COLUMNS.map(col => (
+                  <label key={col.key} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface">
+                    <Checkbox
+                      checked={show(col.key)}
+                      onCheckedChange={(on) => updateHiddenColumns(on ? hiddenColumns.filter(k => k !== col.key) : [...hiddenColumns, col.key])}
+                    />
+                    {col.label}
+                  </label>
+                ))}
+                {hiddenColumns.length > 0 && (
+                  <button type="button" onClick={() => updateHiddenColumns([])} className="mt-1 w-full rounded-md px-2 py-1.5 text-left text-sm font-medium text-emerald-700 hover:bg-emerald-50">Show all columns</button>
+                )}
+              </PopoverContent>
+            </Popover>
             <Button variant="outline" size="sm" className="h-8" onClick={() => navigate('/combos')} data-testid="open-combos">
               Combos
             </Button>
@@ -261,55 +311,75 @@ export default function ProductList() {
         </div>
 
         <KpiStrip items={[
-          { label: 'Total Products', value: productStats.total, icon: Package, tone: 'info', hint: `${Math.max(productStats.total - productStats.active, 0)} inactive` },
-          { label: 'Active', value: productStats.active, icon: CheckCircle2, tone: 'success', hint: productStats.total ? `${Math.round((productStats.active / productStats.total) * 100)}% of all` : undefined },
-          { label: 'Low Stock', value: productStats.lowStock, icon: AlertCircle, tone: 'warning', hint: productStats.lowStock > 0 ? 'Reorder soon' : undefined, hintTone: 'warning' },
+          {
+            label: 'Total products', value: productStats ? productStats.total : '—', icon: Package, tone: 'info',
+            hint: productStats ? `${Math.max(productStats.total - productStats.active, 0)} inactive` : 'Could not load',
+            onClick: () => handleFilterChange({ active: undefined, stock: undefined }),
+            pressed: !showActiveOnly && stockFilter === 'all',
+          },
+          {
+            label: 'Active', value: productStats ? productStats.active : '—', icon: CheckCircle2, tone: 'success',
+            hint: productStats
+              ? productStats.total - productStats.active === 0 ? 'All products active' : `${productStats.total - productStats.active} not active`
+              : undefined,
+            onClick: () => handleFilterChange({ active: showActiveOnly ? undefined : '1' }),
+            pressed: showActiveOnly,
+          },
+          {
+            label: 'Low stock', value: productStats ? productStats.lowStock : '—', icon: AlertCircle, tone: 'warning',
+            hint: productStats && productStats.lowStock > 0 ? `of ${productStats.total} at or below reorder level` : undefined,
+            hintTone: 'warning',
+            onClick: () => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low' }),
+            pressed: stockFilter === 'low',
+          },
         ]} />
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className={cn('flex-1 overflow-y-auto min-h-0', pageSize === 10 && '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}>
         <div className="hidden md:block">
           <Card className="border-0 overflow-visible"><CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[60px]">Image</TableHead>
+                  {show('image') && <TableHead className="w-[52px]">Image</TableHead>}
                   <TableHead>Product</TableHead>
-                  <TableHead>Item Code</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead className="text-right">Stock</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
+                  {show('itemCode') && <TableHead>Item Code</TableHead>}
+                  {show('category') && <TableHead>Category</TableHead>}
+                  {show('brand') && <TableHead>Brand</TableHead>}
+                  {show('stock') && <TableHead className="text-right">Stock</TableHead>}
+                  {show('price') && <TableHead className="text-right">Price</TableHead>}
                   <TableHead data-tour="products-actions" className="text-right w-[140px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <tbody className="[&_tr:last-child]:border-0">
                 {loading ? (
                   <TableRow className="text-center text-muted-foreground py-8">
-                    <TableCell colSpan={7}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
+                    <TableCell colSpan={columnCount}><div className="py-8"><Skeleton className="h-8 w-full" /></div></TableCell>
                   </TableRow>
                 ) : filteredProducts.length === 0 ? (
                   <TableRow className="text-center text-muted-foreground py-8">
-                    <TableCell colSpan={7}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
+                    <TableCell colSpan={columnCount}><EmptyState icon={Package} title="No products found" size="sm" /></TableCell>
                   </TableRow>
                 ) : filteredProducts.map((product) => (
-                  <TableRow key={product.id} className="group">
-                    <TableCell>
-                      <button type="button" aria-label={`View ${product.name}`} className="w-10 h-10 rounded-md bg-muted overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>
+                  <TableRow key={product.id} className="group [&>td]:py-1">
+                    {show('image') && (<TableCell>
+                      <button type="button" aria-label={`View ${product.name}`} className="w-8 h-8 rounded-md bg-muted overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>
                         {product.imageUrls.length > 0 ? (
                           <ImageWithFallback src={product.imageUrls[0]} alt={product.name} className="w-full h-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground/40" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center"><Package className="w-4 h-4 text-muted-foreground/40" /></div>
                         )}
                       </button>
-                    </TableCell>
+                    </TableCell>)}
                     <TableCell>
                       <button type="button" className="font-medium text-foreground text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => viewProduct(product)}>{product.name}</button>
                       {product.productType === 'VARIABLE' && <Badge variant="outline" className="ml-2">Variable</Badge>}
                     </TableCell>
-                    <TableCell className="tabular-nums">{product.itemCode}</TableCell>
-                    <TableCell>{product.category}</TableCell>
-                    <TableCell className={`text-right tabular-nums ${product.inventory?.isLowStock ? 'font-medium text-destructive' : ''}`}>{product.inventory ? product.inventory.availableQuantity : <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="text-right tabular-nums">LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    {show('itemCode') && <TableCell className="tabular-nums">{product.itemCode}</TableCell>}
+                    {show('category') && <TableCell className="max-w-[200px] truncate" title={product.category}>{product.category}</TableCell>}
+                    {show('brand') && <TableCell className={cn('max-w-[160px] truncate', !product.brand && 'text-muted-foreground')}>{product.brand || '—'}</TableCell>}
+                    {show('stock') && <TableCell className={`text-right tabular-nums ${product.inventory?.isLowStock ? 'font-medium text-destructive' : ''}`}>{product.inventory ? product.inventory.availableQuantity : <span className="text-muted-foreground">—</span>}</TableCell>}
+                    {show('price') && <TableCell className="text-right tabular-nums">LKR {product.price.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>}
                     <TableCell>
                       <div className="flex items-center justify-end gap-0.5">
                         <Button variant="ghost" size="icon-sm" aria-label={`View ${product.name}`} onClick={() => viewProduct(product)}><ExternalLinkIcon className="size-3.5" /></Button>
@@ -370,11 +440,19 @@ export default function ProductList() {
         </div>
       </div>
 
-      {!loading && totalPages > 1 && (
-        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
-          <p>
-            Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, totalElements)} of {totalElements}
-          </p>
+      {!loading && (totalPages > 1 || pageSize !== 10) && (
+        <div className="shrink-0 border-t border-border py-2 pr-12 flex items-center justify-between text-sm text-muted-foreground">
+          <div className="flex items-center gap-3">
+            <p>
+              Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, totalElements)} of {totalElements}
+            </p>
+            <Select value={String(pageSize)} onValueChange={(v) => updateSearchParams({ size: v && v !== '10' ? v : undefined, page: undefined })}>
+              <SelectTrigger aria-label="Rows per page" className="h-8 w-[110px] text-xs">{pageSize} per page</SelectTrigger>
+              <SelectContent>
+                {[10, 25, 50, 100].map(n => <SelectItem key={n} value={String(n)}>{n} per page</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="flex items-center gap-1">
             <Button
               variant="outline"

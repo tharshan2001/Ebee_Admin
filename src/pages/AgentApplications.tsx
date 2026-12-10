@@ -24,6 +24,7 @@ import {
 import { agentApplicationService } from '../services'
 import type { AgentApplicationResponse } from '../types'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
+import { formatDateTime } from '@/lib/date'
 
 const ITEMS_PER_PAGE = 10
 
@@ -138,13 +139,7 @@ export default function AgentApplications() {
   }
 
   const formatDate = (iso: string) => {
-    return new Date(iso).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    })
+    return formatDateTime(iso)
   }
 
   const getPageNumbers = () => {
@@ -183,12 +178,12 @@ export default function AgentApplications() {
       {/* Header */}
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/agents')}>
+          <Button aria-label="Back" variant="ghost" size="icon" onClick={() => navigate('/agents')}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search by name, email, or phone"
               placeholder="Search by name, email, or phone..."
               className="w-full pl-8 h-8 text-sm"
               value={search}
@@ -196,7 +191,7 @@ export default function AgentApplications() {
             />
           </div>
           {search && (
-            <Button variant="ghost" size="sm" onClick={() => updateSearchParams({ search: undefined, page: '1' })}>
+            <Button aria-label="Close" variant="ghost" size="sm" onClick={() => updateSearchParams({ search: undefined, page: '1' })}>
               <XIcon className="h-4 w-4" />
             </Button>
           )}
@@ -247,10 +242,10 @@ export default function AgentApplications() {
                 cell: (app) => (
                   <>
                     <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon-sm" onClick={() => handleViewDetail(app)}>
+                      <Button aria-label="Open" variant="ghost" size="icon-sm" onClick={() => handleViewDetail(app)}>
                         <ExternalLinkIcon className="size-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(app)}>
+                      <Button aria-label="Delete" variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(app)}>
                         <Trash2Icon className="size-3.5 text-destructive" />
                       </Button>
                     </div>

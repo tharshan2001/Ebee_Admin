@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator'
 import { SkeletonStat } from '@/components/ui/skeleton'
 import { KpiStrip } from '@/components/ui/kpi-strip'
 import { commissionConfigService, type CommissionConfigResponse } from '../services'
+import { formatDate, formatDateTime } from '@/lib/date'
 
 const PRESETS = [5, 10, 15, 20]
 
@@ -180,7 +181,7 @@ export default function CommissionConfig() {
                   <p className="text-xs text-muted-foreground">Effective from</p>
                   <p className="text-sm font-medium">
                     {config?.effectiveFrom
-                      ? new Date(config.effectiveFrom).toLocaleDateString()
+                      ? formatDate(config.effectiveFrom)
                       : '—'}
                   </p>
                 </div>
@@ -198,7 +199,7 @@ export default function CommissionConfig() {
         <CardFooter className="flex items-center justify-between border-t bg-muted/50 px-6 py-4">
           <p className="text-xs text-muted-foreground">
             Last updated{' '}
-            {config?.updatedAt ? new Date(config.updatedAt).toLocaleString() : '—'}
+            {config?.updatedAt ? formatDateTime(config.updatedAt) : '—'}
           </p>
           <Button
             type="submit"

@@ -18,6 +18,7 @@ import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
 import { supplierService, type SupplierResponse, type SupplierOutstandingOrdersResponse, type SupplierDuesPage, type SupplierPaymentResponse, type SupplierLedgerEntry, type PurchasePaymentMethod, PurchasePaymentMethod as PPM } from '../services/supplierService'
+import { formatDate } from '@/lib/date'
 
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -262,7 +263,7 @@ export default function SupplierDues() {
                   <div>
                     <p className="text-sm font-medium">{order.poNumber}</p>
                     <p className="text-xs text-muted-foreground">
-                      Received: {order.receivedAt ? new Date(order.receivedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                      Received: {order.receivedAt ? formatDate(order.receivedAt) : '—'}
                     </p>
                     <p className="text-xs text-muted-foreground">{formatCurrency(order.outstandingBalance)} outstanding</p>
                   </div>
@@ -450,13 +451,13 @@ export default function SupplierDues() {
               { id: 'date', header: 'Date', className: 'whitespace-nowrap',
                 cell: (entry) => (
                   <>
-                    {new Date(entry.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {formatDate(entry.createdAt)}
                   </>
                 ) },
               { id: 'effective-date', header: 'Effective Date', className: 'whitespace-nowrap',
                 cell: (entry) => (
                   <>
-                    {entry.effectiveDate ? new Date(entry.effectiveDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                    {entry.effectiveDate ? formatDate(entry.effectiveDate) : '—'}
                   </>
                 ) },
               { id: 'type', header: 'Type',

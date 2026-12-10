@@ -13,6 +13,7 @@ import { VatPaymentDialog } from '@/components/finance/VatPaymentDialog'
 import { downloadBlob } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import { taxService, type BusinessSettings, type TaxRate, type VatReport } from '@/services/taxService'
+import { formatDateTime } from '@/lib/date'
 
 const money = (n: number) => `${n < 0 ? '−' : ''}LKR ${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const iso = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString().slice(0, 10)
@@ -167,7 +168,7 @@ export default function VatSettings() {
     if (!report) return
     const rows: [string, string | number][] = [
       ['Period', `${reportRange.from} to ${reportRange.to}`],
-      ['Loaded at', reportLoadedAt?.toLocaleString() ?? ''],
+      ['Loaded at', (reportLoadedAt ? formatDateTime(reportLoadedAt) : undefined) ?? ''],
       ['Sales (before VAT)', report.salesTaxable],
       ['VAT on sales', report.salesTax],
       ['Credit notes (before VAT)', report.creditNotesTaxable],
@@ -329,7 +330,7 @@ export default function VatSettings() {
             <p className="text-xs text-muted-foreground">VAT charged on sales minus VAT paid on purchases, for the period.</p>
             {report && (
               <p className="mt-1 text-xs text-muted-foreground tabular-nums" data-testid="vat-report-period">
-                {reportRange.from} to {reportRange.to} · Loaded {reportLoadedAt?.toLocaleString() ?? 'just now'}
+                {reportRange.from} to {reportRange.to} · Loaded {(reportLoadedAt ? formatDateTime(reportLoadedAt) : undefined) ?? 'just now'}
               </p>
             )}
           </div>

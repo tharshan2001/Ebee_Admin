@@ -103,7 +103,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
             <DialogTitle>Edit Agent</DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">{agent.fullName} &middot; {agent.agentCode}</p>
           </div>
-          <Button variant="ghost" size="icon" className="size-7" onClick={onClose}>
+          <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={onClose}>
             <XIcon className="h-4 w-4" />
           </Button>
         </div>

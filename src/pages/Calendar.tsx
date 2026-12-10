@@ -412,7 +412,7 @@ export default function Calendar() {
       {/* Header */}
       <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon-sm" onClick={() => navigate('prev')}>
+          <Button aria-label="Previous" variant="ghost" size="icon-sm" onClick={() => navigate('prev')}>
             <ChevronLeftIcon className="h-4 w-4" />
           </Button>
           <h2 className="type-section text-foreground min-w-40 text-center">
@@ -420,7 +420,7 @@ export default function Calendar() {
               ? format(currentDate, 'EEEE, MMMM d, yyyy')
               : format(currentDate, 'MMMM yyyy')}
           </h2>
-          <Button variant="ghost" size="icon-sm" onClick={() => navigate('next')}>
+          <Button aria-label="Next" variant="ghost" size="icon-sm" onClick={() => navigate('next')}>
             <ChevronRightIcon className="h-4 w-4" />
           </Button>
           <Button variant="outline" size="sm" onClick={() => updateParams({ date: todayStr() })}>
@@ -431,10 +431,10 @@ export default function Calendar() {
         <div className="flex items-center gap-2">
           {view === 'day' && (
             <div className="flex items-center gap-1 mr-2">
-              <Button variant="ghost" size="icon-xs" onClick={() => navigateDay('prev')}>
+              <Button aria-label="Previous" variant="ghost" size="icon-xs" onClick={() => navigateDay('prev')}>
                 <ChevronLeftIcon className="h-3.5 w-3.5" />
               </Button>
-              <Button variant="ghost" size="icon-xs" onClick={() => navigateDay('next')}>
+              <Button aria-label="Next" variant="ghost" size="icon-xs" onClick={() => navigateDay('next')}>
                 <ChevronRightIcon className="h-3.5 w-3.5" />
               </Button>
             </div>

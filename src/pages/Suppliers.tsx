@@ -156,7 +156,7 @@ export default function Suppliers() {
         <div className="flex items-end gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search suppliers"
               placeholder="Search suppliers..."
               className="pl-8 h-8 text-sm"
               value={search}
@@ -236,7 +236,7 @@ export default function Suppliers() {
                     <div className="flex items-center justify-end gap-0.5">
                       {supplier.isActive && (
                         <>
-                          <Button
+                          <Button aria-label="Edit"
                             variant="ghost"
                             size="icon-sm"
                             onClick={() => openEdit(supplier)}
@@ -247,6 +247,7 @@ export default function Suppliers() {
                           <Button
                             variant="ghost"
                             size="icon-sm"
+                            aria-label="Deactivate"
                             onClick={() => setDeactivateTarget(supplier)}
                             className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
                           >

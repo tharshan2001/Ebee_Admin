@@ -133,7 +133,7 @@ export default function Pricing() {
               { id: 'c3', header: '', width: 'w-[1%]',
                 cell: (g) => (
                   <>
-                    <Button size="icon" variant="ghost" className="size-7" onClick={() => { setGroupForm({ name: g.name, description: g.description ?? '', active: g.active }); setEditing(g) }}><Pencil className="h-3.5 w-3.5" /></Button>
+                    <Button aria-label="Edit" size="icon" variant="ghost" className="size-7" onClick={() => { setGroupForm({ name: g.name, description: g.description ?? '', active: g.active }); setEditing(g) }}><Pencil className="h-3.5 w-3.5" /></Button>
                   </>
                 ) },
             ]}
@@ -149,7 +149,7 @@ export default function Pricing() {
         <CardContent className="space-y-4">
           <div className="flex gap-2 max-w-md">
             <Input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') search() }} placeholder="Product name or item code" data-testid="pricing-product-search" />
-            <Button size="sm" variant="outline" onClick={search}><Search className="h-3.5 w-3.5" /></Button>
+            <Button aria-label="Search" size="sm" variant="outline" onClick={search}><Search className="h-3.5 w-3.5" /></Button>
           </div>
           {results.length > 0 && (
             <div className="border border-border rounded-md divide-y divide-border max-w-md">

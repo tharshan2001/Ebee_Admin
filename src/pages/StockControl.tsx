@@ -9,6 +9,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { stockControlService, type ExpiringBatch, type LotSale } from '@/services/stockControlService'
 import { locationService, type StockLocation } from '@/services/locationService'
+import { formatDate } from '@/lib/date'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const errorMessage = (err: unknown, fallback: string) =>
@@ -156,7 +157,7 @@ export default function StockControl() {
               { id: 'order', header: 'Order', className: 'text-xs',
                 cell: (s) => (
                   <>
-                    {s.orderNumber}<span className="block text-muted-foreground">{new Date(s.orderDate).toLocaleDateString()}</span>
+                    {s.orderNumber}<span className="block text-muted-foreground">{formatDate(s.orderDate)}</span>
                   </>
                 ) },
               { id: 'customer', header: 'Customer', className: 'text-sm',

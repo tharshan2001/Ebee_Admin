@@ -12,6 +12,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { EmptyState } from '@/components/ui/empty-state'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentStatus } from '../services/orderService'
 import { customerService, type CustomerResponse } from '../services/customerService'
+import { formatDate } from '@/lib/date'
 
 const CURRENCY_FORMATTER = new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
 const currency = (n: number) => CURRENCY_FORMATTER.format(n)
@@ -166,7 +167,7 @@ export default function CustomerOrdersPage() {
       {/* Filters */}
       <div className="flex items-center gap-3 shrink-0 mb-4">
         <div className="relative max-w-xs">
-          <Input
+          <Input aria-label="Search orders"
             type="text"
             placeholder="Search orders..."
             value={searchQuery}
@@ -238,7 +239,7 @@ export default function CustomerOrdersPage() {
               { id: 'date', header: 'Date', className: 'text-sm text-muted-foreground',
                 cell: (order) => (
                   <>
-                    {new Date(order.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {formatDate(order.createdAt)}
                   </>
                 ) },
               { id: 'status', header: 'Status',
@@ -273,7 +274,7 @@ export default function CustomerOrdersPage() {
               { id: 'action', header: 'Action', align: 'right',
                 cell: (order) => (
                   <>
-                    <Button
+                    <Button aria-label="Open"
                       variant="ghost"
                       size="icon-sm"
                       className="opacity-70 group-hover:opacity-100 transition-opacity"

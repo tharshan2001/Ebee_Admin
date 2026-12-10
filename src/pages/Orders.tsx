@@ -21,6 +21,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { DownloadButtons } from '@/components/DownloadButtons'
 import { useTourStep } from '@/hooks/useTourStep'
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
+import { statusLabel } from '@/lib/status'
+import { formatDate } from '@/lib/date'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },
@@ -225,7 +227,7 @@ export default function Orders() {
         setOrders(prev => prev.map(o =>
           o.id === orderConfirm.orderId ? { ...o, status: orderConfirm.status! } : o
         ));
-        toast.success(`Status → ${orderConfirm.status}`);
+        toast.success(`Status → ${statusLabel(orderConfirm.status!)}`);
       } else if (orderConfirm.action === 'cancel') {
         await orderService.cancelOrder(orderConfirm.orderId, cancelRefundChoice);
         setOrders(prev => prev.map(o =>
@@ -313,7 +315,7 @@ export default function Orders() {
         <div data-tour="orders-filters" className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search orders"
               type="text"
               placeholder="Search orders..."
               value={searchOrderInput}
@@ -477,7 +479,7 @@ export default function Orders() {
                   <>
                     <div className="flex items-center gap-1.5">
                                             <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
-                                              {order.paymentStatus}
+                                              {statusLabel(order.paymentStatus)}
                                             </Badge>
                                             {order.paymentStatus === 'PARTIALLY_PAID' && order.outstandingBalance > 0 && (
                                               <span className="text-xs text-muted-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString()} due</span>
@@ -514,7 +516,7 @@ export default function Orders() {
                 cell: order => (
                   <>
                     <span className="text-xs tabular-nums">
-                                            {new Date(order.createdAt).toLocaleDateString()}
+                                            {formatDate(order.createdAt)}
                                           </span>
                   </>
                 ),
@@ -645,7 +647,7 @@ export default function Orders() {
               <AlertDialogDescription>
                 {orderConfirm.action === 'cancel'
                   ? 'Cancel this order? This cannot be undone.'
-                  : `Change order status to ${orderConfirm.status}?`}
+                  : `Change order status to ${statusLabel(orderConfirm.status!)}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             {orderConfirm.action === 'cancel' && (orders.find(x => x.id === orderConfirm.orderId)?.paidAmount ?? 0) > 0 && (

@@ -137,7 +137,7 @@ export default function Drivers() {
         <div className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search drivers"
               type="text"
               placeholder="Search drivers..."
               value={search}
@@ -206,7 +206,7 @@ export default function Drivers() {
                 cell: ({ driver }) => (
                   <>
                     <div className="flex items-center justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon-sm" onClick={() => viewDriver(driver)}>
+                      <Button aria-label="Open" variant="ghost" size="icon-sm" onClick={() => viewDriver(driver)}>
                         <ExternalLinkIcon className="size-3.5" />
                       </Button>
                     </div>
@@ -260,7 +260,7 @@ export default function Drivers() {
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle>Create Driver</DialogTitle>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
+            <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>

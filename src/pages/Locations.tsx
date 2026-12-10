@@ -175,7 +175,7 @@ export default function Locations() {
           <div className="flex gap-2 max-w-md">
             <Input value={productQuery} onChange={e => setProductQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') searchProducts() }}
               placeholder="Product name or item code" data-testid="stock-product-search" />
-            <Button size="sm" variant="outline" onClick={searchProducts}><Search className="h-3.5 w-3.5" /></Button>
+            <Button aria-label="Search" size="sm" variant="outline" onClick={searchProducts}><Search className="h-3.5 w-3.5" /></Button>
           </div>
           {productResults.length > 0 && (
             <div className="border border-border rounded-md divide-y divide-border max-w-md">

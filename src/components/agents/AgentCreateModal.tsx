@@ -121,7 +121,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
             <DialogTitle>Create New Agent</DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Fill in the agent details below</p>
           </div>
-          <Button variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } }}>
+          <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } }}>
             <XIcon className="h-4 w-4" />
           </Button>
         </div>

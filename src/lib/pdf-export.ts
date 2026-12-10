@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { formatDateTime } from '@/lib/date'
 
 export interface ExportColumn {
   header: string
@@ -25,7 +26,7 @@ export function exportTableToPDF(
 
   doc.setFontSize(9)
   doc.setTextColor(100, 116, 139)
-  doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 30)
+  doc.text(`Generated: ${formatDateTime(new Date())}`, 14, 30)
 
   const tableData: string[][] = data.map((row) =>
     columns.map(col => col.formatter ? col.formatter((row as Record<string, unknown>)[col.dataKey]) : String((row as Record<string, unknown>)[col.dataKey] ?? ''))

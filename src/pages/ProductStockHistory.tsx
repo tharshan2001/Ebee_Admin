@@ -94,7 +94,7 @@ export default function ProductStockHistoryPage() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex items-center justify-between gap-3 pb-4 shrink-0">
         <div className="flex items-center gap-1.5">
-          <button onClick={() => navigate(`/products/${id}`)} className="flex items-center justify-center size-7 rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
+          <button aria-label="Open" onClick={() => navigate(`/products/${id}`)} className="flex items-center justify-center size-7 rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
             <ChevronRightIcon size={12} className="rotate-180" />
           </button>
           <div className="flex items-center gap-1 text-sm">

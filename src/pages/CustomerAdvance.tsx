@@ -20,6 +20,8 @@ import { customerService, type CustomerResponse, type CustomerBalanceResponse, t
 import { orderService, type OrderResponse } from '../services/orderService'
 import { useCustomerDuesFeed } from '../hooks/useCustomerDuesFeed'
 import { cn } from '@/lib/utils'
+import { statusLabel } from '@/lib/status'
+import { formatDateTime } from '@/lib/date'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const pageTransition = {
@@ -280,7 +282,7 @@ export default function CustomerAdvance() {
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium">{tx.description}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(tx.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      {formatDateTime(tx.createdAt)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -335,7 +337,7 @@ export default function CustomerAdvance() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={order.paymentStatus === 'UNPAID' ? 'destructive' : 'warning'}>
-                      {order.paymentStatus}
+                      {statusLabel(order.paymentStatus)}
                     </Badge>
                     <Button
                       size="sm"

@@ -383,7 +383,8 @@ export default function Delivery() {
     }
   }
 
-  const pendingCount = deliveries.filter(d => d.status === 'PENDING').length
+  // The board starts at "Assigned", so orders still waiting for a driver are listed above it.
+  const pending = deliveries.filter(d => d.status === 'PENDING')
   const inTransitCount = deliveries.filter(d => ['PICKED_UP', 'IN_TRANSIT'].includes(d.status)).length
   const deliveredToday = deliveries.filter(d => {
     if (d.status !== 'DELIVERED' || !d.deliveredAt) return false
@@ -404,14 +405,14 @@ export default function Delivery() {
           </Button>
           <div className="relative flex-1 max-w-[240px]">
             <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search orders, customers"
               placeholder="Search orders, customers..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-8 pl-7 pr-7 text-xs"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+              <button aria-label="Clear search" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                 <XIcon className="h-3.5 w-3.5" />
               </button>
             )}
@@ -449,11 +450,26 @@ export default function Delivery() {
         >
           <KpiStrip className="mx-6 mb-2" items={[
             { label: 'Total', value: deliveries.length, icon: Package, tone: 'info' },
-            { label: 'Pending', value: pendingCount, icon: Clock, tone: 'warning' },
+            { label: 'Pending', value: pending.length, icon: Clock, tone: 'warning' },
             { label: 'In Transit', value: inTransitCount, icon: Truck, tone: 'purple' },
             { label: 'Delivered Today', value: deliveredToday, icon: CheckCircle2, tone: 'success' },
           ]} />
         </HeroStatsBanner>
+
+        {pending.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Waiting for a driver, not on the board yet:</span>
+            {pending.slice(0, 5).map(d => (
+              <Button
+                key={d.orderId} variant="outline" size="sm" className="h-7 text-xs"
+                onClick={() => setSearchParams(prev => { prev.set('mode', 'view'); prev.set('deliveryId', d.orderId); return prev })}
+              >
+                {d.orderNumber}
+              </Button>
+            ))}
+            {pending.length > 5 && <span className="text-muted-foreground">and {pending.length - 5} more</span>}
+          </div>
+        )}
       </div>
 
       {/* Kanban Board */}
@@ -540,7 +556,7 @@ export default function Delivery() {
                 </Badge>
               )}
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
+            <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
@@ -692,7 +708,7 @@ export default function Delivery() {
         <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle>Add to trip</DialogTitle>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowAssignDialog(false)}>
+            <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={() => setShowAssignDialog(false)}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
@@ -735,7 +751,7 @@ export default function Delivery() {
         <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle>Fail permanently</DialogTitle>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => { setRefundTarget(null); fetchDeliveries() }}>
+            <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={() => { setRefundTarget(null); fetchDeliveries() }}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
@@ -764,7 +780,7 @@ export default function Delivery() {
         <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle>Mark as Failed</DialogTitle>
-            <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowFailureDialog(false)}>
+            <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={() => setShowFailureDialog(false)}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>

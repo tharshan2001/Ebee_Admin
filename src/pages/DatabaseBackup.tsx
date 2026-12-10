@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader, Di
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { AxiosError } from 'axios'
 import { backupService, type BackupInfo, type BackupAuditLogEntry } from '../services/backupService'
+import { formatDateTime } from '@/lib/date'
 
 const ACTION_ICON_MAP: Record<string, string> = {
   CREATE: 'create',
@@ -50,13 +51,7 @@ function timeAgo(timestamp: number): string {
 }
 
 function formatDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return formatDateTime(timestamp)
 }
 
 const ITEMS_PER_PAGE = 10

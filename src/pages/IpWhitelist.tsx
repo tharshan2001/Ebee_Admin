@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { ipWhitelistService, type IpWhitelistEntry } from '../services/ipWhitelistService'
 import { userService } from '../services'
 import type { UserResponse } from '../types'
+import { formatDate } from '@/lib/date'
 
 export default function IpWhitelist() {
   const [entries, setEntries] = useState<IpWhitelistEntry[]>([])
@@ -194,7 +195,7 @@ export default function IpWhitelist() {
       <div className="flex items-center justify-between gap-4">
         <div className="relative flex-1 max-w-xs">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+          <Input aria-label="Search by email or IP"
             placeholder="Search by email or IP..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -251,13 +252,13 @@ export default function IpWhitelist() {
               { id: 'added-at', header: 'Added At', className: 'text-sm text-muted-foreground',
                 cell: (entry) => (
                   <>
-                    {new Date(entry.createdAt).toLocaleDateString()}
+                    {formatDate(entry.createdAt)}
                   </>
                 ) },
               { id: 'actions', header: 'Actions', align: 'right',
                 cell: (entry) => (
                   <>
-                    <Button
+                    <Button aria-label="Delete"
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => setRemovingEntry(entry)}

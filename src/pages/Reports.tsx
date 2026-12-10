@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useState, useEffect } from 'react';
 import { Banknote, BarChart3, CalendarClock } from 'lucide-react'
 import { ShoppingCartIcon, TrendingUpIcon, UsersIcon, WalletIcon } from '@animateicons/react/lucide';
@@ -50,8 +51,8 @@ export default function Reports() {
   useEffect(() => {
     const end = new Date();
     const start = new Date(Date.now() - 30 * 86400000);
-    const startStr = start.toISOString().split('T')[0];
-    const endStr = end.toISOString().split('T')[0];
+    const startStr = isoDay(start);
+    const endStr = isoDay(end);
 
     Promise.all([
       salesService.getDashboard(startStr, endStr),

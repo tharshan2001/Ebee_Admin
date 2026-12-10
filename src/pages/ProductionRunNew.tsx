@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 /** A new production run: pick a recipe and batches, see what it takes and what it will cost, then save. */
 export default function ProductionRunNew() {
   const navigate = useNavigate()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = isoDay()
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [locations, setLocations] = useState<StockLocation[]>([])
   const [recipeId, setRecipeId] = useState('')

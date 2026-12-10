@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useCallback, useEffect, useState } from 'react'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useSearchParams } from 'react-router-dom'
@@ -24,7 +25,7 @@ import {
 } from '@/services/expenseService'
 import { useAuthStore } from '@/stores/authStore'
 
-const emptyForm = () => ({ category: '' as ExpenseCategory | '', amount: '', distanceKm: '', description: '', dateIncurred: new Date().toISOString().split('T')[0] })
+const emptyForm = () => ({ category: '' as ExpenseCategory | '', amount: '', distanceKm: '', description: '', dateIncurred: isoDay() })
 
 /** Expenses: admins approve what is waiting or browse everything; others see their own. */
 export default function Expenses() {

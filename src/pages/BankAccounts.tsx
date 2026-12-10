@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Landmark, Wallet, Banknote, ArrowLeftRight, Plus, Pencil, FileText, Loader2, RefreshCw } from 'lucide-react'
@@ -17,8 +18,8 @@ import {
 } from '@/services/financeService'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const today = () => new Date().toISOString().slice(0, 10)
-const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10)
+const today = () => isoDay()
+const daysAgo = (d: number) => isoDay(new Date(Date.now() - d * 86_400_000))
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
 

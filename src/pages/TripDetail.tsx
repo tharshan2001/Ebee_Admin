@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
@@ -65,7 +66,7 @@ export default function TripDetail() {
   const [addExpenseAmount, setAddExpenseAmount] = useState('')
   const [addExpenseDistance, setAddExpenseDistance] = useState('')
   const [addExpenseDescription, setAddExpenseDescription] = useState('')
-  const [addExpenseDate, setAddExpenseDate] = useState(new Date().toISOString().split('T')[0])
+  const [addExpenseDate, setAddExpenseDate] = useState(isoDay())
   const [addExpenseSubmitting, setAddExpenseSubmitting] = useState(false)
   const [confirm, setConfirm] = useState<'delete' | 'cancel' | null>(null)
   const currentUser = useAuthStore(s => s.user)

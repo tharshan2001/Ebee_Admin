@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 /** A new stock adjustment: one reason, one location, any number of increase or decrease lines. */
 export default function StockAdjustmentNew() {
   const navigate = useNavigate()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = isoDay()
   const [locations, setLocations] = useState<StockLocation[]>([])
   const [locationId, setLocationId] = useState('')
   const [date, setDate] = useState(today)

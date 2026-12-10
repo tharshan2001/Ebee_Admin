@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useState, useEffect, useCallback } from 'react'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
@@ -133,7 +134,7 @@ export function useDashboardData(): DashboardData {
       take('Activity', audit, setActivityAudit)
       take('Agent leaderboard', board, v => setLeaderboard(Array.isArray(v) ? v : []))
       take('Today’s orders', orders, v => {
-        const today = new Date().toISOString().split('T')[0]
+        const today = isoDay()
         setTodayOrders(v.filter((o: OrderResponse) => o.createdAt?.startsWith(today)).reverse().slice(0, 10))
       })
       publish()

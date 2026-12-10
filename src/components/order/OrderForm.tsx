@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { toast } from '@/lib/toast'
-import { orderService, type CreateOrderRequest, type PaymentMethod, type OrderResponse } from '@/services/orderService'
+import { orderService, type CreateOrderRequest, type PaymentMethod, type OrderPreview, type OrderItemRequest } from '@/services/orderService'
 import { agentService, type AgentResponse } from '@/services/agentService'
 import { customerService, type CustomerResponse } from '@/services/customerService'
-import { productService, computeEffectivePrice, type ProductResponse } from '@/services/productService'
+import { productService, type ProductResponse } from '@/services/productService'
 import { comboService } from '@/services/comboService'
 import { pricingService, type ProductUnit } from '@/services/pricingService'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -17,9 +17,10 @@ import { Separator } from '@/components/ui/separator'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
 import { ArrowLeft, Package, Loader2, MinusIcon, PlusIcon, XIcon, Tag, Shield, ChevronDownIcon, ChevronRightIcon, UploadIcon } from 'lucide-react'
-import { WalletIcon, UserIcon, UsersIcon, CheckIcon, ShoppingCartIcon, TrendingDownIcon, SearchIcon } from '@animateicons/react/lucide'
+import { UserIcon, UsersIcon, CheckIcon, ShoppingCartIcon, TrendingDownIcon, SearchIcon } from '@animateicons/react/lucide'
 import type { OrderLine, SearchResult, OrderFormProps } from './orderFormTypes'
 
 let lineIdCounter = 0
@@ -27,16 +28,45 @@ function nextLineId(): string {
   return `line-${++lineIdCounter}-${Date.now()}`
 }
 
-/** The pack chosen on a product line, if any. */
-function packOf(line: OrderLine): ProductUnit | undefined {
-  return line.unitId ? line.units?.find(u => u.id === line.unitId) : undefined
+const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  CASH: 'Cash',
+  COD: 'COD',
+  BANK_TRANSFER: 'Bank Transfer',
+  CREDIT: 'Credit',
+  CARD_PAYMENT: 'Card Payment',
+  CHEQUE: 'Cheque',
 }
 
-/** Money changes hands when the order is placed (so a receiving account applies). COD is paid later. */
-function moneyReceivedNow(method: PaymentMethod | '', paidAmount: string): boolean {
-  if (!method || method === 'COD') return false
-  if (method === 'CREDIT') return !!paidAmount && parseFloat(paidAmount) > 0
-  return true
+/** Methods where the money is received as the order is placed. Credit may take some now; COD is paid later. */
+function isPaidUpfront(method: PaymentMethod | ''): boolean {
+  return method === 'CASH' || method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT' || method === 'CHEQUE'
+}
+
+function toItem(line: OrderLine): OrderItemRequest {
+  if (line.type === 'combo') {
+    // One line per combo (not per component); the server expands it for stock and price.
+    return {
+      comboId: line.comboId,
+      quantity: line.quantity,
+      ...(line.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
+    }
+  }
+  return {
+    productItemCode: line.productItemCode,
+    quantity: line.quantity,
+    ...(line.unitId ? { unitId: line.unitId } : {}),
+    ...(line.applyDiscount && line.discountType && line.discountValue != null && line.discountValue > 0
+      ? { discountType: line.discountType, discountValue: line.discountValue }
+      : {}),
+  }
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  return (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback
+}
+
+function money(value: number): string {
+  return `LKR ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 export default function OrderForm({
@@ -53,7 +83,8 @@ export default function OrderForm({
     agentCode: initialAgentCode || '',
     customerPhoneNumber: initialCustomerPhone || '',
     paymentMethod: (initialPaymentMethod || '') as PaymentMethod | '',
-    paidAmount: '',
+    // null = not typed: the full total for methods paid now, nothing for credit.
+    paidAmount: null as string | null,
     chequeNumber: '',
     notes: '',
   })
@@ -68,15 +99,10 @@ export default function OrderForm({
   const proofFileInputRef = useRef<HTMLInputElement>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
-  const orderLinesRef = useRef(orderLines)
-  useEffect(() => { orderLinesRef.current = orderLines }, [orderLines])
-  const formDataRef = useRef(formData)
-  useEffect(() => { formDataRef.current = formData }, [formData])
-
   const [products, setProducts] = useState<ProductResponse[]>([])
 
   // Agent search
-  const [agentSearch, setAgentSearch] = useState(initialAgentCode ? '' : '')
+  const [agentSearch, setAgentSearch] = useState(initialAgentCode || '')
   const [showAgentDropdown, setShowAgentDropdown] = useState(false)
   const [searchingAgents, setSearchingAgents] = useState(false)
   const [searchedAgents, setSearchedAgents] = useState<AgentResponse[]>([])
@@ -84,7 +110,7 @@ export default function OrderForm({
   const agentSearchIdRef = useRef(0)
 
   // Customer search
-  const [customerSearch, setCustomerSearch] = useState(initialCustomerPhone ? '' : '')
+  const [customerSearch, setCustomerSearch] = useState(initialCustomerPhone || '')
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const [searchingCustomers, setSearchingCustomers] = useState(false)
   const [searchedCustomers, setSearchedCustomers] = useState<CustomerResponse[]>([])
@@ -115,49 +141,57 @@ export default function OrderForm({
     return map
   }, [products])
 
-  // Order summary
-  const orderSummary = useMemo(() => {
-    let originalSubtotal = 0
-    let discountedSubtotal = 0
-    for (const line of orderLines) {
-      if (line.type === 'combo') {
-        const basePrice = line.comboPrice ?? 0
-        const deduction = line.applyFreeProductAsDiscount ? (line.freeProductPrice ?? 0) : 0
-        originalSubtotal += basePrice
-        discountedSubtotal += Math.max(0, basePrice - deduction)
-      } else {
-        if (!line.productItemCode || !line.quantity) continue
-        const p = productsByCode[line.productItemCode]
-        const pack = packOf(line)
-        const perUnit = p?.price ?? line.unitPrice ?? 0
-        // A pack costs its own price, else per-unit price × pack size (as the backend prices it).
-        const rawPrice = pack ? (pack.price ?? perUnit * pack.unitsPerPack) : perUnit
-        if (!p && !line.unitPrice) continue
-        const originalLine = rawPrice * line.quantity
-        originalSubtotal += originalLine
-        // FIXED catalog discounts are per unit, so they scale with the pack size.
-        const effectiveBase = p
-          ? computeEffectivePrice(rawPrice, p.discountType,
-              p.discountType === 'FIXED' && p.discountValue != null ? p.discountValue * (pack?.unitsPerPack ?? 1) : p.discountValue)
-          : rawPrice
-        if (line.applyDiscount && line.discountType && line.discountValue) {
-          const discounted = line.discountType === 'PERCENTAGE'
-            ? effectiveBase * (1 - line.discountValue / 100)
-            : Math.max(0, effectiveBase - line.discountValue)
-          discountedSubtotal += discounted * line.quantity
-        } else {
-          discountedSubtotal += effectiveBase * line.quantity
-        }
-      }
-    }
-    return {
-      originalSubtotal,
-      discountedSubtotal,
-      totalSavings: originalSubtotal - discountedSubtotal,
-      itemCount: orderLines.filter(l => l.type === 'product' && l.productItemCode && l.quantity > 0).length
-        + orderLines.filter(l => l.type === 'combo').length,
-    }
-  }, [orderLines, productsByCode])
+  const [confirmLeave, setConfirmLeave] = useState(false)
+
+  // Prices, VAT and stock come from the server, so the form shows what will be charged.
+  const phone = formData.customerPhoneNumber.trim()
+  const previewBody = orderLines.length === 0 ? '' : JSON.stringify({
+    ...(!isDirectOrder && formData.agentCode ? { agentCode: formData.agentCode } : {}),
+    ...(/^0\d{9}$/.test(phone) ? { customerPhoneNumber: phone } : {}),
+    ...(locationId ? { locationId } : {}),
+    items: orderLines.map(toItem),
+  })
+  const [priced, setPriced] = useState<{
+    body: string
+    preview?: OrderPreview
+    byLine: Record<string, OrderPreview['lines'][number]>
+    error?: string
+  }>({ body: '', byLine: {} })
+
+  useEffect(() => {
+    if (!previewBody) return
+    let cancelled = false
+    const lineIds = orderLines.map(l => l.id)
+    const timer = setTimeout(() => {
+      orderService.previewOrder(JSON.parse(previewBody))
+        .then(preview => {
+          if (cancelled) return
+          setPriced({ body: previewBody, preview, byLine: Object.fromEntries(lineIds.map((id, i) => [id, preview.lines[i]])) })
+        })
+        .catch(err => {
+          if (!cancelled) setPriced({ body: previewBody, byLine: {}, error: errorMessage(err, 'Could not price this order') })
+        })
+    }, 250)
+    return () => { cancelled = true; clearTimeout(timer) }
+    // previewBody changes with everything that affects the price; line ids only change with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewBody])
+
+  const pricing = !!previewBody && priced.body !== previewBody
+  const preview = previewBody ? priced.preview : undefined
+  const priceError = previewBody && !pricing ? priced.error : undefined
+  const total = !pricing && preview ? preview.total : undefined
+  const shortages = (!pricing && preview?.shortages) || []
+  const savings = preview
+    ? orderLines.reduce((sum, l) => {
+        const row = priced.byLine[l.id]
+        return row ? sum + row.listUnitPrice * l.quantity - row.subtotal : sum
+      }, 0)
+    : 0
+  const method = formData.paymentMethod
+  const amountText = formData.paidAmount ?? (isPaidUpfront(method) && total != null ? total.toFixed(2) : '')
+  const amountReceived = isPaidUpfront(method) || method === 'CREDIT' ? parseFloat(amountText) || 0 : 0
+  const canSubmit = !submitting && orderLines.length > 0 && total != null && shortages.length === 0
 
   // Load products on mount
   useEffect(() => {
@@ -352,36 +386,25 @@ export default function OrderForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const currentLines = orderLinesRef.current
-    const currentFormData = formDataRef.current
-    const isDirect = isDirectOrder
+    if (!canSubmit || total == null) return
     const errors: Record<string, string> = {}
 
-    if (!isDirect && !currentFormData.agentCode) errors.agent = 'Please select an agent'
-    if (!currentFormData.paymentMethod) errors.paymentMethod = 'Please select a payment method'
-    if (currentFormData.paymentMethod === 'BANK_TRANSFER' && !proofFile) errors.paymentMethod = 'Bank transfer proof (slip/receipt) is required'
-    if (currentFormData.paymentMethod === 'CARD_PAYMENT' && !proofFile) errors.paymentMethod = 'Card payment proof (slip/receipt) is required'
-    if (!currentFormData.customerPhoneNumber.trim()) {
+    if (!isDirectOrder && !formData.agentCode) errors.agent = 'Please select an agent from the list'
+    if (!method) errors.paymentMethod = 'Please select a payment method'
+    if ((method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT') && !proofFile) {
+      errors.paymentMethod = `${method === 'BANK_TRANSFER' ? 'Bank transfer' : 'Card payment'} proof (slip/receipt) is required`
+    }
+    if (!phone) {
       errors.customerPhone = 'Please enter a customer phone number'
-    } else if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
+    } else if (!/^0\d{9}$/.test(phone)) {
       errors.customerPhone = 'Phone number must be 10 digits starting with 0'
     }
-
-    const validProductLines = currentLines.filter(l => l.type === 'product' && l.productItemCode && l.quantity > 0)
-    const validComboLines = currentLines.filter(l => l.type === 'combo')
-    if (validProductLines.length === 0 && validComboLines.length === 0) {
-      errors.products = 'Please add at least one product or combo'
+    if (isPaidUpfront(method) && amountReceived <= 0) {
+      errors.paidAmount = 'Enter the amount received, or choose Credit or COD'
+    } else if (amountReceived > total) {
+      errors.paidAmount = `Cannot be more than the total, ${money(total)}`
     }
-
-    for (const line of validProductLines) {
-      const p = productsByCode[line.productItemCode!]
-      if (!p) continue
-      const available = p.inventory?.availableQuantity ?? 0
-      if (line.quantity > available) {
-        errors.products = `Only ${available} "${p.name}" in stock`
-        break
-      }
-    }
+    if (method === 'CHEQUE' && !formData.chequeNumber.trim()) errors.chequeNumber = 'Enter the cheque number'
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
@@ -390,52 +413,30 @@ export default function OrderForm({
     }
     setFieldErrors({})
 
-    const items: CreateOrderRequest['items'] = []
-    for (const line of currentLines) {
-      if (line.type === 'product' && line.productItemCode) {
-        items.push({
-          productItemCode: line.productItemCode,
-          quantity: line.quantity,
-          ...(line.unitId ? { unitId: line.unitId } : {}),
-          ...(line.applyDiscount && line.discountType && line.discountValue != null && line.discountValue > 0
-            ? { discountType: line.discountType, discountValue: line.discountValue }
-            : {}),
-        })
-      } else if (line.type === 'combo' && line.comboId) {
-        // One line per combo (not per component); the server expands it for stock and price.
-        items.push({
-          comboId: line.comboId,
-          quantity: line.quantity,
-          ...(line.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
-        })
-      }
-    }
-
     try {
       setSubmitting(true)
       let proofFileUrl: string | undefined
-      if ((currentFormData.paymentMethod === 'BANK_TRANSFER' || currentFormData.paymentMethod === 'CARD_PAYMENT') && proofFile) {
+      if ((method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT') && proofFile) {
         proofFileUrl = await orderService.uploadPaymentProof(proofFile)
       }
       const request: CreateOrderRequest = {
-        ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
-        customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
-        paymentMethod: currentFormData.paymentMethod as PaymentMethod,
-        ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
-        ...(currentFormData.paymentMethod === 'CHEQUE' && currentFormData.chequeNumber ? { chequeNumber: currentFormData.chequeNumber } : {}),
+        ...(isDirectOrder ? {} : { agentCode: formData.agentCode }),
+        customerPhoneNumber: phone,
+        paymentMethod: method as PaymentMethod,
+        ...(amountReceived > 0 ? { paidAmount: amountReceived } : {}),
+        ...(method === 'CHEQUE' ? { chequeNumber: formData.chequeNumber.trim() } : {}),
         ...(proofFileUrl ? { proofFileUrl } : {}),
-        notes: currentFormData.notes || undefined,
-        items,
+        notes: formData.notes || undefined,
+        items: orderLines.map(toItem),
         ...(locationId ? { locationId } : {}),
-        ...(accountId && moneyReceivedNow(currentFormData.paymentMethod, currentFormData.paidAmount) ? { accountId } : {}),
+        ...(accountId && amountReceived > 0 ? { accountId } : {}),
       }
       const order = await orderService.createOrder(request)
       toast.success('Order created')
       if (onCreate) onCreate(order)
       else if (onBack) onBack()
     } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Could not create order'
-      toast.error(message)
+      toast.error(errorMessage(err, 'Could not create order'))
     } finally {
       setSubmitting(false)
     }
@@ -444,49 +445,55 @@ export default function OrderForm({
   const hasUnsavedChanges = formData.paymentMethod !== '' || formData.customerPhoneNumber !== '' || orderLines.length > 0
 
   const handleBack = () => {
-    if (hasUnsavedChanges) {
-      if (window.confirm('You have unsaved changes. Are you sure you want to leave?')) onBack?.()
-    } else {
-      onBack?.()
-    }
+    if (hasUnsavedChanges) setConfirmLeave(true)
+    else onBack?.()
   }
+
+  const directOrderSwitch = (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-muted-foreground">Direct Order</span>
+      <button
+        type="button"
+        role="switch"
+        aria-label="Direct Order"
+        aria-checked={isDirectOrder}
+        data-testid="direct-order-toggle"
+        onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData({ ...formData, agentCode: '' }); setAgentSearch('') }}
+        className={cn(
+          'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors',
+          isDirectOrder ? 'bg-brand-green' : 'bg-input'
+        )}
+      >
+        <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform', isDirectOrder ? 'translate-x-4' : 'translate-x-0')} />
+      </button>
+    </div>
+  )
+
+  const notesField = (
+    <textarea
+      aria-label="Notes"
+      value={formData.notes}
+      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+      rows={2}
+      placeholder="Optional notes..."
+      className="w-full text-sm rounded-lg border border-border bg-background px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+    />
+  )
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header — page mode only */}
+      {/* Back + order type — page mode only (the app header carries the title) */}
       {mode === 'page' && (
-        <div className="flex items-center justify-between gap-3 mb-4 shrink-0">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="size-8" onClick={handleBack}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div>
-              <h1 className="text-lg sm:text-xl font-semibold text-foreground">New Order</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">Search products, assign customer, place order</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Direct Order</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isDirectOrder}
-                onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData({ ...formData, agentCode: '' }); setAgentSearch('') }}
-                className={cn(
-                  'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors',
-                  isDirectOrder ? 'bg-brand-green' : 'bg-input'
-                )}
-              >
-                <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform', isDirectOrder ? 'translate-x-4' : 'translate-x-0')} />
-              </button>
-            </div>
-          </div>
+        <div className="flex items-center justify-between gap-3 mb-3 shrink-0">
+          <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleBack}>
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+          {directOrderSwitch}
         </div>
       )}
 
       {/* Scrollable body */}
-      <div className={cn('flex-1 overflow-y-auto min-h-0', mode === 'page' && '-mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8')}>
+      <div className="flex-1 overflow-y-auto min-h-0">
         <form id="order-form" onSubmit={handleSubmit} className={cn(mode === 'page' ? 'pb-4' : 'px-6 py-5 space-y-5')}>
           <div className={cn(mode === 'page' ? 'flex flex-col lg:flex-row gap-4' : 'space-y-5')}>
             {/* Left panel (page mode) or full form (modal mode) */}
@@ -498,23 +505,7 @@ export default function OrderForm({
                     <UserIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Details</span>
                   </div>
-                  {mode === 'modal' && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">Direct Order</span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isDirectOrder}
-                        onClick={() => { setIsDirectOrder(!isDirectOrder); setFormData({ ...formData, agentCode: '' }); setAgentSearch('') }}
-                        className={cn(
-                          'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors',
-                          isDirectOrder ? 'bg-brand-green' : 'bg-input'
-                        )}
-                      >
-                        <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform', isDirectOrder ? 'translate-x-4' : 'translate-x-0')} />
-                      </button>
-                    </div>
-                  )}
+                  {mode === 'modal' && directOrderSwitch}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -525,7 +516,9 @@ export default function OrderForm({
                       <div className="relative">
                         <Input
                           value={agentSearch}
-                          onChange={(e) => { clearFieldError('agent'); setAgentSearch(e.target.value); setShowAgentDropdown(true) }}
+                          onChange={(e) => { clearFieldError('agent'); setAgentSearch(e.target.value); setFormData(prev => ({ ...prev, agentCode: '' })); setShowAgentDropdown(true) }}
+                          aria-label="Agent"
+                          data-testid="agent-search-input"
                           onFocus={() => setShowAgentDropdown(true)}
                           placeholder="Search agent..."
                           className={cn("h-9 text-sm", fieldErrors.agent && 'border-destructive')}
@@ -581,6 +574,8 @@ export default function OrderForm({
                         }}
                         onFocus={() => setShowCustomerDropdown(true)}
                         placeholder="Search by name or phone..."
+                        aria-label="Customer"
+                        data-testid="customer-search-input"
                         className={cn("h-9 text-sm", fieldErrors.customerPhone && 'border-destructive')}
                         aria-invalid={!!fieldErrors.customerPhone}
                       />
@@ -623,18 +618,18 @@ export default function OrderForm({
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Method *</Label>
                     <Select
                       value={formData.paymentMethod}
-                      onValueChange={(v) => { clearFieldError('paymentMethod'); setFormData({ ...formData, paymentMethod: v as PaymentMethod }) }}
+                      onValueChange={(v) => {
+                        // A slip or amount belongs to the method it was entered for.
+                        setFieldErrors(prev => ({ ...prev, paymentMethod: '', paidAmount: '', chequeNumber: '' }))
+                        setProofFile(null)
+                        setFormData({ ...formData, paymentMethod: v as PaymentMethod, paidAmount: null })
+                      }}
                     >
-                      <SelectTrigger className={cn("h-9 text-sm", fieldErrors.paymentMethod && 'border-destructive')} aria-invalid={!!fieldErrors.paymentMethod}>
-                        <SelectValue placeholder="Select payment method" />
+                      <SelectTrigger aria-label="Payment Method" data-testid="payment-method-select" className={cn("h-9 text-sm", fieldErrors.paymentMethod && 'border-destructive')} aria-invalid={!!fieldErrors.paymentMethod}>
+                        <SelectValue placeholder="Select payment method">{method ? PAYMENT_LABELS[method] : null}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="CASH">Cash</SelectItem>
-                        <SelectItem value="COD">COD</SelectItem>
-                        <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-                        <SelectItem value="CREDIT">Credit</SelectItem>
-                        <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
-                        <SelectItem value="CHEQUE">Cheque</SelectItem>
+                        {Object.entries(PAYMENT_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     {fieldErrors.paymentMethod && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.paymentMethod}</p>}
@@ -653,7 +648,7 @@ export default function OrderForm({
                       </select>
                     </div>
                   )}
-                  {accounts.length > 0 && moneyReceivedNow(formData.paymentMethod, formData.paidAmount) && (
+                  {accounts.length > 0 && amountReceived > 0 && (
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1.5 block">Money goes into</Label>
                       <select data-testid="order-account-select" value={accountId} onChange={(e) => setAccountId(e.target.value)}
@@ -665,17 +660,28 @@ export default function OrderForm({
                   )}
                 </div>
 
-                {/* Credit paid amount */}
-                {formData.paymentMethod === 'CREDIT' && (
+                {(isPaidUpfront(method) || method === 'CREDIT') && (
                   <div className="mt-3 max-w-xs">
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Paid Amount (optional)</Label>
-                    <Input type="number" min="0" step="0.01" value={formData.paidAmount} onChange={(e) => setFormData({ ...formData, paidAmount: e.target.value })} placeholder="Enter upfront payment" className="h-9 text-sm" />
+                    <Label htmlFor="order-paid-amount" className="text-xs text-muted-foreground mb-1.5 block">
+                      {method === 'CREDIT' ? 'Paid now (optional)' : 'Amount received *'}
+                    </Label>
+                    <Input id="order-paid-amount" data-testid="paid-amount-input" type="number" min="0" step="0.01" value={amountText}
+                      onChange={(e) => { clearFieldError('paidAmount'); setFormData({ ...formData, paidAmount: e.target.value }) }}
+                      placeholder={method === 'CREDIT' ? 'Nothing paid yet' : 'Order total'}
+                      className={cn('h-9 text-sm', fieldErrors.paidAmount && 'border-destructive')} aria-invalid={!!fieldErrors.paidAmount} />
+                    {fieldErrors.paidAmount && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.paidAmount}</p>}
+                    {total != null && amountReceived > 0 && amountReceived < total && (
+                      <p className="text-xs text-muted-foreground mt-1">{money(total - amountReceived)} will stay owing</p>
+                    )}
                   </div>
                 )}
-                {formData.paymentMethod === 'CHEQUE' && (
+                {method === 'CHEQUE' && (
                   <div className="mt-3 max-w-xs">
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Cheque Number *</Label>
-                    <Input type="text" value={formData.chequeNumber || ''} onChange={(e) => setFormData({ ...formData, chequeNumber: e.target.value })} placeholder="Enter cheque number" className="h-9 text-sm" />
+                    <Label htmlFor="order-cheque-number" className="text-xs text-muted-foreground mb-1.5 block">Cheque Number *</Label>
+                    <Input id="order-cheque-number" type="text" value={formData.chequeNumber}
+                      onChange={(e) => { clearFieldError('chequeNumber'); setFormData({ ...formData, chequeNumber: e.target.value }) }}
+                      placeholder="Enter cheque number" className={cn('h-9 text-sm', fieldErrors.chequeNumber && 'border-destructive')} aria-invalid={!!fieldErrors.chequeNumber} />
+                    {fieldErrors.chequeNumber && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.chequeNumber}</p>}
                   </div>
                 )}
                 {(formData.paymentMethod === 'BANK_TRANSFER' || formData.paymentMethod === 'CARD_PAYMENT') && (
@@ -685,6 +691,7 @@ export default function OrderForm({
                       const file = e.target.files?.[0]
                       if (!file) return
                       setProofFile(file)
+                      e.target.value = ''
                     }} />
                     {!proofFile ? (
                       <button type="button" onClick={() => proofFileInputRef.current?.click()} className="w-full border border-dashed border-border rounded-lg p-3 flex flex-col items-center gap-1 hover:bg-muted/50 transition-colors">
@@ -697,7 +704,7 @@ export default function OrderForm({
                           <p className="text-xs font-medium truncate">{proofFile.name}</p>
                           <p className="text-xs text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
                         </div>
-                        <Button type="button" variant="ghost" size="icon" className="size-6" onClick={() => { setProofFile(null); if (proofFileInputRef.current) proofFileInputRef.current.value = '' }}>
+                        <Button type="button" variant="ghost" size="icon" className="size-6" aria-label="Remove file" onClick={() => { setProofFile(null); if (proofFileInputRef.current) proofFileInputRef.current.value = '' }}>
                           <XIcon className="h-3 w-3" />
                         </Button>
                       </div>
@@ -716,7 +723,14 @@ export default function OrderForm({
                   )}
                 </div>
 
-                {fieldErrors.products && <p className="text-xs text-destructive mb-2" role="alert">{fieldErrors.products}</p>}
+                {(priceError || shortages.length > 0) && (
+                  <div className="text-xs text-destructive mb-2 space-y-0.5" role="alert">
+                    {priceError && <p>{priceError}</p>}
+                    {shortages.map(s => (
+                      <p key={s.productName}>Not enough "{s.productName}": {s.requested} needed, {s.available} in stock</p>
+                    ))}
+                  </div>
+                )}
 
                 {/* Unified search bar */}
                 <div ref={searchRef} className="relative mb-3">
@@ -727,6 +741,7 @@ export default function OrderForm({
                       onChange={(e) => { setSearchQuery(e.target.value); setShowSearchDropdown(true) }}
                       onFocus={() => setShowSearchDropdown(true)}
                       placeholder="Search products or combos..."
+                      aria-label="Search products or combos"
                       className="h-9 text-sm pl-9 pr-8"
                     />
                     {searching && (
@@ -747,7 +762,9 @@ export default function OrderForm({
                                 <button
                                   key={r.id}
                                   type="button"
-                                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent"
+                                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent disabled:opacity-50 disabled:pointer-events-none"
+                                  // With several locations the stock shown here may not be the ship-from one.
+                                  disabled={locations.length <= 1 && (r.stock ?? 0) <= 0}
                                   onClick={() => r.product && handleAddProduct(r.product)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
@@ -757,7 +774,7 @@ export default function OrderForm({
                                     <span className="font-medium truncate block">{r.name}</span>
                                     <span className="text-xs text-muted-foreground">{r.subtitle}</span>
                                   </div>
-                                  <span className="text-muted-foreground tabular-nums shrink-0">Stock: {r.stock}</span>
+                                  <span className="text-muted-foreground tabular-nums shrink-0">{(r.stock ?? 0) > 0 ? `Stock: ${r.stock}` : 'Out of stock'}</span>
                                   <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString()}</span>
                                 </button>
                               ))}
@@ -815,6 +832,7 @@ export default function OrderForm({
                               variant="ghost" size="icon"
                               className="size-7 shrink-0"
                               onClick={() => toggleExpandCombo(line.id)}
+                              aria-label={isExpanded ? 'Hide combo items' : 'Show combo items'}
                             >
                               {isExpanded ? <ChevronDownIcon className="h-3.5 w-3.5" /> : <ChevronRightIcon className="h-3.5 w-3.5" />}
                             </Button>
@@ -844,7 +862,7 @@ export default function OrderForm({
                             )}
                             <button
                               type="button"
-                              onClick={() => handleRemoveLine(line.id)}
+                              aria-label="Remove item" onClick={() => handleRemoveLine(line.id)}
                               className="ml-auto shrink-0 text-muted-foreground hover:text-destructive"
                             >
                               <XIcon className="h-3.5 w-3.5" />
@@ -876,10 +894,7 @@ export default function OrderForm({
 
                     // Product line
                     const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
-                    const pack = packOf(line)
-                    const perUnit = p?.price ?? line.unitPrice ?? 0
-                    const unitPrice = pack ? (pack.price ?? perUnit * pack.unitsPerPack) : perUnit
-                    const lineTotal = unitPrice * line.quantity
+                    const row = priced.byLine[line.id]
                     return (
                       <div key={line.id} className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors">
                         {/* Thumbnail */}
@@ -914,13 +929,14 @@ export default function OrderForm({
                             type="button"
                             variant="ghost" size="icon"
                             className="size-7 rounded-l-md border border-r-0"
-                            onClick={() => handleQuantityChange(line.id, -1)}
+                            aria-label="Decrease quantity" onClick={() => handleQuantityChange(line.id, -1)}
                           >
                             <MinusIcon className="h-3 w-3" />
                           </Button>
                           <input
                             type="number"
                             min="1"
+                            aria-label="Quantity"
                             value={line.quantity}
                             onChange={(e) => handleQuantityInput(line.id, e.target.value)}
                             className="h-8 w-12 text-center text-xs border border-x-0 border-border bg-background tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -929,14 +945,14 @@ export default function OrderForm({
                             type="button"
                             variant="ghost" size="icon"
                             className="size-7 rounded-r-md border border-l-0"
-                            onClick={() => handleQuantityChange(line.id, 1)}
+                            aria-label="Increase quantity" onClick={() => handleQuantityChange(line.id, 1)}
                           >
                             <PlusIcon className="h-3 w-3" />
                           </Button>
                         </div>
                         {/* Price */}
                         <span className="text-xs tabular-nums text-muted-foreground shrink-0 w-20 text-right">
-                          LKR {lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {row ? money(row.subtotal) : '…'}
                         </span>
                         {/* Discount (admin only) */}
                         {showDiscounts && p && (
@@ -945,6 +961,7 @@ export default function OrderForm({
                               render={
                                 <button
                                   type="button"
+                                  aria-label="Discount"
                                   className={cn(
                                     'shrink-0 h-7 w-7 flex items-center justify-center rounded-md border transition-colors',
                                     line.applyDiscount
@@ -976,7 +993,7 @@ export default function OrderForm({
                                     }}
                                   >
                                     <SelectTrigger className="h-7 w-[90px] text-xs">
-                                      <SelectValue />
+                                      <SelectValue>{line.discountType === 'FIXED' ? 'Fixed LKR' : 'Percent'}</SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
                                       <SelectItem value="PERCENTAGE">Percent</SelectItem>
@@ -992,33 +1009,26 @@ export default function OrderForm({
                                     onChange={(e) => {
                                       const val = parseFloat(e.target.value) || 0
                                       setOrderLines(prev => prev.map(l =>
-                                        l.id === line.id ? { ...l, discountValue: val, applyDiscount: val > 0 } : l
+                                        l.id === line.id ? { ...l, discountType: l.discountType ?? 'PERCENTAGE', discountValue: val, applyDiscount: val > 0 } : l
                                       ))
                                     }}
                                     placeholder="Value"
                                     className="h-7 flex-1 text-xs"
                                   />
                                 </div>
-                                {line.discountType && line.discountValue ? (() => {
-                                  const effectiveBase = computeEffectivePrice(p.price, p.discountType, p.discountValue)
-                                  const discountedPrice = line.discountType === 'PERCENTAGE'
-                                    ? effectiveBase * (1 - line.discountValue / 100)
-                                    : Math.max(0, effectiveBase - line.discountValue)
-                                  const saving = (effectiveBase - discountedPrice) * line.quantity
-                                  return (
-                                    <div className="text-xs space-y-1">
-                                      <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Unit price</span>
-                                        <span className="tabular-nums text-emerald-700 font-medium">LKR {discountedPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                      </div>
-                                      <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Line saving</span>
-                                        <span className="tabular-nums text-emerald-600">−LKR {saving.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                      </div>
+                                {row && line.discountValue ? (
+                                  <div className="text-xs space-y-1">
+                                    <div className="flex justify-between">
+                                      <span className="text-muted-foreground">Unit price</span>
+                                      <span className="tabular-nums text-emerald-700 font-medium">{money(row.unitPrice)}</span>
                                     </div>
-                                  )
-                                })() : (
-                                  <p className="text-xs text-muted-foreground">Enter a value to preview</p>
+                                    <div className="flex justify-between">
+                                      <span className="text-muted-foreground">Line saving</span>
+                                      <span className="tabular-nums text-emerald-600">−{money(row.listUnitPrice * line.quantity - row.subtotal)}</span>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-muted-foreground">{priceError ?? 'Enter a value to preview'}</p>
                                 )}
                                 {!p.maxDiscountValue && line.applyDiscount && (
                                   <p className="text-xs text-amber-700 inline-flex items-center gap-1">
@@ -1046,7 +1056,7 @@ export default function OrderForm({
                         {/* Remove */}
                         <button
                           type="button"
-                          onClick={() => handleRemoveLine(line.id)}
+                          aria-label="Remove item" onClick={() => handleRemoveLine(line.id)}
                           className="shrink-0 text-muted-foreground hover:text-destructive"
                         >
                           <XIcon className="h-3.5 w-3.5" />
@@ -1071,15 +1081,7 @@ export default function OrderForm({
                       {!showNotes && <span className="text-xs text-muted-foreground ml-auto">+ Add note</span>}
                     </button>
                   </div>
-                  {showNotes && (
-                    <textarea
-                      value={formData.notes}
-                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                      rows={2}
-                      placeholder="Optional notes..."
-                      className="w-full text-sm rounded-lg border border-border bg-background px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-                    />
-                  )}
+                  {showNotes && notesField}
                 </section>
               )}
             </div>
@@ -1091,8 +1093,8 @@ export default function OrderForm({
                   <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
                     <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Summary</span>
-                    {orderSummary.itemCount > 0 && (
-                      <Badge className="ml-auto text-xs">{orderSummary.itemCount} item{orderSummary.itemCount !== 1 && 's'}</Badge>
+                    {orderLines.length > 0 && (
+                      <Badge className="ml-auto text-xs">{orderLines.length} item{orderLines.length !== 1 && 's'}</Badge>
                     )}
                   </div>
 
@@ -1114,9 +1116,9 @@ export default function OrderForm({
                   ) : (
                     <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2 min-h-0">
                       {orderLines.map((line) => {
+                        const row = priced.byLine[line.id]
+                        const rowTotal = row ? money(row.subtotal) : '…'
                         if (line.type === 'combo') {
-                          const comboDeduction = line.applyFreeProductAsDiscount ? (line.freeProductPrice ?? 0) : 0
-                          const comboTotal = Math.max(0, (line.comboPrice ?? 0) - comboDeduction)
                           const comboFirstProduct = line.comboItems?.length
                             ? (productsByCode[line.comboItems[0].productItemCode] || products.find(p => p.itemCode === line.comboItems![0].productItemCode))
                             : undefined
@@ -1136,23 +1138,10 @@ export default function OrderForm({
                                   <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50 shrink-0">Deducted</Badge>
                                 )}
                               </div>
-                              <span className="font-medium tabular-nums shrink-0">LKR {comboTotal.toLocaleString()}</span>
+                              <span className="font-medium tabular-nums shrink-0">{rowTotal}</span>
                             </div>
                           )
                         }
-                        const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
-                        const rawPrice = p?.price ?? line.unitPrice ?? 0
-                        if (!p && !line.unitPrice) return null
-                        const effectiveBase = p
-                          ? computeEffectivePrice(p.price, p.discountType, p.discountValue)
-                          : rawPrice
-                        let unitPrice = effectiveBase
-                        if (line.applyDiscount && line.discountType && line.discountValue) {
-                          unitPrice = line.discountType === 'PERCENTAGE'
-                            ? effectiveBase * (1 - line.discountValue / 100)
-                            : Math.max(0, effectiveBase - line.discountValue)
-                        }
-                        const lineTotal = unitPrice * line.quantity
                         return (
                           <div key={line.id} className="flex items-center justify-between text-xs py-1.5">
                             <div className="flex items-center gap-2 min-w-0">
@@ -1162,7 +1151,7 @@ export default function OrderForm({
                                 <Tag className="h-2.5 w-2.5 text-emerald-600 shrink-0" />
                               )}
                             </div>
-                            <span className="font-medium tabular-nums shrink-0">LKR {lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            <span className="font-medium tabular-nums shrink-0">{rowTotal}</span>
                           </div>
                         )
                       })}
@@ -1171,35 +1160,35 @@ export default function OrderForm({
 
                   {/* Totals */}
                   {orderLines.length > 0 && (
-                    <div className="px-5 py-4 border-t border-border space-y-2">
-                      {orderSummary.totalSavings > 0 && (
+                    <div className={cn('px-5 py-4 border-t border-border space-y-2', pricing && 'opacity-60')} aria-live="polite">
+                      {preview && savings > 0 && (
                         <>
                           <div className="flex justify-between text-xs">
                             <span className="text-muted-foreground">Subtotal</span>
-                            <span className="tabular-nums line-through text-muted-foreground">
-                              LKR {orderSummary.originalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
+                            <span className="tabular-nums line-through text-muted-foreground">{money(preview.total + savings)}</span>
                           </div>
                           <div className="flex justify-between text-xs text-emerald-700">
                             <span className="inline-flex items-center gap-1"><TrendingDownIcon className="h-3 w-3" /> Savings</span>
-                            <span className="tabular-nums font-medium">−LKR {orderSummary.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            <span className="tabular-nums font-medium">−{money(savings)}</span>
                           </div>
                           <Separator className="my-1" />
                         </>
                       )}
                       <div className="flex justify-between text-sm">
                         <span className="font-semibold">Total</span>
-                        <span className="font-bold tabular-nums">
-                          LKR {orderSummary.discountedSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
+                        <span className="font-bold tabular-nums" data-testid="order-total">{preview ? money(preview.total) : '…'}</span>
                       </div>
+                      {preview && preview.taxTotal > 0 && (
+                        <p className="text-xs text-muted-foreground text-right">includes VAT {money(preview.taxTotal)}</p>
+                      )}
                     </div>
                   )}
 
-                  {/* Submit (page mode) */}
-                  <div className="px-5 py-4 border-t border-border">
-                    <Button type="submit" form="order-form" disabled={submitting || orderLines.length === 0} className="w-full">
-                      {submitting ? 'Creating order…' : orderLines.length === 0 ? 'Add items to place order' : 'Place Order'}
+                  {/* Notes + submit (page mode) */}
+                  <div className="px-5 py-4 border-t border-border space-y-2">
+                    {notesField}
+                    <Button type="submit" form="order-form" disabled={!canSubmit} data-testid="create-order-submit" className="w-full">
+                      {submitting ? 'Creating order…' : orderLines.length === 0 ? 'Add items to place order' : pricing ? 'Checking price…' : 'Place Order'}
                     </Button>
                   </div>
                 </div>
@@ -1209,22 +1198,29 @@ export default function OrderForm({
         </form>
       </div>
 
-      {/* Footer — page mode */}
-      {mode === 'page' && (
-        <div className="flex items-center justify-end gap-3 pt-3 pb-2 border-t border-border mt-4 shrink-0">
-          <Button type="button" variant="ghost" onClick={handleBack}>Cancel</Button>
-        </div>
-      )}
-
       {/* Footer — modal mode */}
       {mode === 'modal' && (
         <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4 shrink-0">
           <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>Cancel</Button>
-          <Button type="submit" form="order-form" disabled={submitting} className="min-w-[120px]">
-            {submitting ? 'Creating…' : 'Create Order'}
+          {total != null && <span className="mr-auto text-sm font-semibold tabular-nums">Total {money(total)}</span>}
+          <Button type="submit" form="order-form" disabled={!canSubmit} data-testid="create-order-submit" className="min-w-[120px]">
+            {submitting ? 'Creating…' : pricing ? 'Checking price…' : 'Create Order'}
           </Button>
         </div>
       )}
+
+      <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Leave without placing the order?</AlertDialogTitle>
+            <AlertDialogDescription>What you have entered will be lost.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay</AlertDialogCancel>
+            <AlertDialogAction onClick={() => onBack?.()}>Leave</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -68,6 +68,24 @@ export interface CreateOrderRequest {
   locationId?: string;
 }
 
+export interface OrderPreviewRequest {
+  agentCode?: string;
+  /** Without a known customer, normal (not price group) prices are used. */
+  customerPhoneNumber?: string;
+  locationId?: string;
+  items: OrderItemRequest[];
+}
+
+/** What an unsaved order would cost, as the server will charge it. */
+export interface OrderPreview {
+  /** One per requested item, in request order. */
+  lines: Array<{ unitPrice: number; listUnitPrice: number; subtotal: number }>;
+  total: number;
+  taxTotal: number;
+  /** Quantities are in stock units. */
+  shortages: Array<{ productName: string; requested: number; available: number }>;
+}
+
 export interface OrderItemResponse {
   id: string;
   productId: string;
@@ -142,6 +160,11 @@ export interface PageResponse<T> {
 }
 
 export const orderService = {
+  previewOrder: async (data: OrderPreviewRequest): Promise<OrderPreview> => {
+    const response = await api.post<ApiResponse<OrderPreview>>('/orders/preview', data);
+    return response.data.data!;
+  },
+
   createOrder: async (data: CreateOrderRequest): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>('/orders', data);
     return response.data.data!;

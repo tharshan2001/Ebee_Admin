@@ -29,7 +29,9 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
       const originalUnit = productOriginalPrice ?? item.unitPrice
       return sum + (serverHasDiscount || computedDiscount ? originalUnit : item.unitPrice) * item.quantity
     }, 0)
-    return { totalOriginal, totalSavings: totalOriginal - order.totalAmount }
+    // Returned goods also lower the total, so they are not part of the discount.
+    const returned = order.items.reduce((sum, item) => sum + item.unitPrice * (item.returnedQuantity ?? 0), 0)
+    return { totalOriginal, returned, totalSavings: totalOriginal - order.totalAmount - returned }
   }, [order, productsById])
 
   const addr = orderCustomer?.address
@@ -142,10 +144,16 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
               <span>Subtotal</span>
               <span className="tabular-nums">LKR {stats.totalOriginal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
             </div>
-            {stats.totalSavings > 0 && (
+            {stats.totalSavings > 0.005 && (
               <div className="flex justify-between text-sm">
                 <span className="text-emerald-600 font-medium">Discount</span>
                 <span className="text-emerald-600 font-medium tabular-nums">− LKR {stats.totalSavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+              </div>
+            )}
+            {stats.returned > 0 && (
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>Returned</span>
+                <span className="tabular-nums">− LKR {stats.returned.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
             )}
             <Separator className="my-2" />

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import type { ActionPreview, AssistantReply, Choice } from '@/services/assistantService'
 import BeeMascot from './BeeMascot'
 import type { FormState } from './forms/types'
+import MissedButton from './MissedButton'
 import ReplyMessage from './ReplyMessage'
 
 export interface Turn {
@@ -86,6 +87,9 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction, 
                   made={turns.slice(0, i).flatMap(t => (t.reply?.form && t.form?.result?.made ? [{ form: t.reply.form, record: t.form.result.made }] : []))}
                   // Only the newest question can still be answered.
                   onChoose={i === turns.length - 1 && !busy ? choice => onSend(turn.said ?? turn.question, choice) : undefined} />}
+                {/* Not under tasks and forms: those were started on purpose. */}
+                {turn.reply && !turn.reply.task && turn.reply.kind !== 'TASK' && turn.reply.kind !== 'FORM'
+                  && <MissedButton question={turn.said ?? turn.question} reply={turn.reply} />}
                 {turn.error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{turn.error}</p>}
                 {!turn.reply && !turn.error && (turn.partial
                   ? (

@@ -77,7 +77,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
   const closed = order.status === 'CANCELLED' || order.status === 'RETURNED'
 
   return (
-    <article className="mx-auto min-h-full max-w-5xl rounded-md bg-card px-10 py-6 text-sm break-words shadow-sm print:min-h-0 print:max-w-none print:p-0 print:shadow-none">
+    <article className="mx-auto min-h-full max-w-5xl px-4 py-2 text-sm break-words print:min-h-0 print:max-w-none print:p-0">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
@@ -92,7 +92,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
         </div>
       </div>
 
-      <div className="my-4 grid grid-cols-2 gap-6 border-y border-border py-3">
+      <div className="my-4 grid grid-cols-2 gap-6 border-y border-border py-4">
         <Party title="Customer">
           {customer ? <Link to={`/customers/${customer.id}`} className={linkClass}>{order.customerName}</Link> : <p className="font-medium">{order.customerName || '—'}</p>}
           {phone && <p><a href={`tel:${phone}`} className="hover:underline">{phone}</a></p>}
@@ -148,7 +148,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
 
       <table className="w-full tabular-nums">
         <thead>
-          <tr className="border-b-2 border-foreground text-xs text-muted-foreground">
+          <tr className="border-b border-border text-xs text-muted-foreground">
             <th className="pb-2 text-left font-medium">Item</th>
             <th className="pb-2 text-right font-medium">Qty</th>
             <th className="pb-2 text-right font-medium">Price</th>
@@ -198,13 +198,13 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
         {returned > 0 && (
           <div className="flex justify-between text-muted-foreground"><span>Returned</span><span>− {formatLkr(returned)}</span></div>
         )}
-        <div className="flex justify-between border-t-2 border-foreground pt-2 text-lg font-bold text-foreground"><span>Total</span><span>{formatLkr(order.totalAmount)}</span></div>
+        <div className="flex justify-between border-t border-border pt-2 text-lg font-bold text-foreground"><span>Total</span><span>{formatLkr(order.totalAmount)}</span></div>
         {!closed && (
           <div className="flex justify-between font-semibold"><span>Balance due</span><span>{formatLkr(order.outstandingBalance)}</span></div>
         )}
       </div>
 
-      <div className="mt-4 border-t border-border pt-3">
+      <div className="mt-5 border-t border-border pt-4">
         <h2 className="type-card-title mb-2 text-foreground">Payments</h2>
         {payments === null ? (
           <Skeleton className="h-9 w-full rounded-md" />

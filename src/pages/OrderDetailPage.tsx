@@ -279,7 +279,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_360px] grid-rows-[minmax(0,1fr)] print:block print:h-auto" data-print-page>
-      <div className="flex min-h-0 flex-col bg-muted print:block print:bg-card">
+      <div className="flex min-h-0 flex-col bg-card print:block">
         {/* Outside the scrolling area, so these stay in reach on a long order. */}
         <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-6 py-3" data-print-hide>
           <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-card" onClick={() => navigate('/orders')} aria-label="Back to orders">

@@ -20,6 +20,7 @@ import { ImportButton } from '@/components/import/ImportButton'
 import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils'
 import { useTourStep } from '@/hooks/useTourStep'
+import { statusLabel } from '@/lib/status'
 
 const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
   PENDING: 'warning',
@@ -300,7 +301,7 @@ export default function Customers() {
         <div className="flex items-center gap-3">
           <div data-tour="customers-search" className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 w-3.5 h-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search by name, phone, code, or email"
               type="text"
               placeholder="Search by name, phone, code, or email..."
               className="w-full pl-8 h-8 text-sm"
@@ -393,7 +394,7 @@ export default function Customers() {
               { id: 'c6', header: '', cellProps: () => ({ 'data-tour': 'customers-actions' }),
                 cell: (customer) => (
                   <>
-                    <Button variant="ghost" size="icon" className="size-7" onClick={() => navigate(`/customers/${customer.id}`)}>
+                    <Button aria-label="Open" variant="ghost" size="icon" className="size-7" onClick={() => navigate(`/customers/${customer.id}`)}>
                       <ExternalLinkIcon className="size-3.5" />
                     </Button>
                   </>
@@ -454,7 +455,7 @@ export default function Customers() {
               <DialogTitle>{selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
               <p className="text-sm text-muted-foreground mt-0.5">{selectedCustomer?.phoneNumber}</p>
             </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
+            <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>
@@ -587,7 +588,7 @@ export default function Customers() {
                               {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partial' : order.paymentStatus}
                             </Badge>
                             <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-1.5 py-0 font-medium">
-                              {order.status}
+                              {statusLabel(order.status)}
                             </Badge>
                           </div>
                         </div>
@@ -599,14 +600,14 @@ export default function Customers() {
                           Showing {Math.min(ordersPage * ORDERS_PER_PAGE, customerOrders.length)} of {customerOrders.length}
                         </p>
                         <div className="flex gap-1">
-                          <Button
+                          <Button aria-label="Previous"
                             variant="outline" size="sm" className="h-6 text-xs px-2"
                             disabled={ordersPage === 1}
                             onClick={() => setOrdersPage(p => p - 1)}
                           >
                             <ChevronLeftIcon className="h-3 w-3" />
                           </Button>
-                          <Button
+                          <Button aria-label="Next"
                             variant="outline" size="sm" className="h-6 text-xs px-2"
                             disabled={ordersPage * ORDERS_PER_PAGE >= customerOrders.length}
                             onClick={() => setOrdersPage(p => p + 1)}
@@ -635,7 +636,7 @@ export default function Customers() {
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <DialogTitle>{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
+            <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>
           </div>

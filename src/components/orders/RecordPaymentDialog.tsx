@@ -235,7 +235,7 @@ export default function RecordPaymentDialog({
                     <p className="text-xs font-medium truncate">{proofFile.name}</p>
                     <p className="text-xs text-muted-foreground">{(proofFile.size / 1024).toFixed(1)} KB</p>
                   </div>
-                  <Button variant="ghost" size="icon" className="size-7" onClick={removeProof}>
+                  <Button aria-label="Remove" variant="ghost" size="icon" className="size-7" onClick={removeProof}>
                     <XIcon className="h-3.5 w-3.5" />
                   </Button>
                 </div>

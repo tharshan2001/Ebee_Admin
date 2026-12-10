@@ -10,6 +10,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { importService, IMPORT_TYPES, type ImportJob, type ImportResult, type ImportType } from '@/services/importService'
+import { formatDateTime } from '@/lib/date'
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
@@ -126,7 +127,7 @@ export default function ImportPage({ type }: { type: ImportType }) {
               { id: 'when', header: 'When', className: 'whitespace-nowrap text-xs',
                 cell: (j) => (
                   <>
-                    {new Date(j.createdAt).toLocaleString()}
+                    {formatDateTime(j.createdAt)}
                   </>
                 ) },
               { id: 'file', header: 'File', className: 'text-xs text-muted-foreground',

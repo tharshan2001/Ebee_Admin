@@ -20,6 +20,7 @@ import { STAGES } from '@/components/commissions/stages';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRight, XCircle, Clock, Coins } from 'lucide-react'
 import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlayIcon, CreditCardIcon, WalletIcon, UsersIcon, ShieldCheckIcon, CheckCheckIcon } from '@animateicons/react/lucide';
+import { formatDate } from '@/lib/date'
 
 const STATUS_BADGES: Record<string, { variant: "success" | "warning" | "error" | "info" | "neutral"; label: string }> = {
   CALCULATED: { variant: 'info', label: 'Calculated' },
@@ -313,7 +314,7 @@ export default function Commissions() {
             <div className="flex items-center gap-3">
               <div className="relative flex-1 max-w-sm">
                 <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <Input
+                <Input aria-label="Search by agent code or name"
                   value={search}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Search by agent code or name..."
@@ -380,7 +381,7 @@ export default function Commissions() {
                 cell: (agent) => (
                   <>
                     <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon-sm" onClick={() => viewAgentHistory(agent)}>
+                      <Button aria-label="Open history" variant="ghost" size="icon-sm" onClick={() => viewAgentHistory(agent)}>
                         <ArrowRight className="size-3.5" />
                       </Button>
                     </div>
@@ -520,7 +521,7 @@ export default function Commissions() {
               { id: 'date', header: 'Date', className: 'text-xs',
                 cell: ({ c }) => (
                   <>
-                    {new Date(c.createdAt).toLocaleDateString()}
+                    {formatDate(c.createdAt)}
                   </>
                 ) },
               { id: 'action', header: 'Action', align: 'right', width: 'w-24',
@@ -672,7 +673,7 @@ export default function Commissions() {
               { id: 'approved', header: 'Approved', className: 'text-xs',
                 cell: (c) => (
                   <>
-                    {c.approvedAt ? new Date(c.approvedAt).toLocaleDateString() : '-'}
+                    {c.approvedAt ? formatDate(c.approvedAt) : '-'}
                   </>
                 ) },
             ]}

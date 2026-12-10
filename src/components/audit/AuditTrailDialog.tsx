@@ -137,7 +137,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
             Page {logPage + 1} of {logTotalPages}
           </p>
           <div className="flex items-center gap-1">
-            <Button
+            <Button aria-label="Previous"
               variant="ghost"
               size="sm"
               className="h-7 text-xs"
@@ -146,7 +146,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
             >
               <ChevronLeftIcon className="h-3.5 w-3.5" />
             </Button>
-            <Button
+            <Button aria-label="Next"
               variant="ghost"
               size="sm"
               className="h-7 text-xs"

@@ -255,7 +255,7 @@ export default function PurchaseOrderNew() {
                 <Label className="mb-1.5 block text-sm">Supplier</Label>
             <div ref={supplierRef}>
               <div className="relative">
-                <Input
+                <Input aria-label="Search supplier by name, contact, phone or email"
                   value={supplierSearch}
                   onChange={(e) => {
                     setSupplierSearch(e.target.value)
@@ -357,7 +357,7 @@ export default function PurchaseOrderNew() {
                 <div key={idx} className="space-y-1.5">
                 <div className="flex gap-2 items-start">
                   <div className="flex-[3] relative">
-                    <Input
+                    <Input aria-label="Search product by name or item code"
                       value={productSearch[idx] || ''}
                       onChange={(e) => {
                         setProductSearch(prev => { const next = [...prev]; next[idx] = e.target.value; return next })
@@ -426,7 +426,7 @@ export default function PurchaseOrderNew() {
                       ? totalFormatted(item.unitPrice * item.quantity)
                       : '—'}
                   </div>
-                  <button type="button" onClick={() => handleRemoveLine(idx)} className="text-destructive hover:text-destructive/80 mt-2.5 shrink-0">
+                  <button aria-label="Remove" type="button" onClick={() => handleRemoveLine(idx)} className="text-destructive hover:text-destructive/80 mt-2.5 shrink-0">
                     <XIcon className="w-4 h-4" />
                   </button>
                 </div>

@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { userService } from '../services'
 import type { UserResponse } from '../types'
+import { statusLabel } from '@/lib/status'
 
 export default function AdminManagement() {
   const [admins, setAdmins] = useState<UserResponse[]>([])
@@ -130,7 +131,7 @@ export default function AdminManagement() {
       <div className="flex items-center justify-between gap-4">
         <div className="relative flex-1 max-w-xs">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+          <Input aria-label="Search admins"
             placeholder="Search admins..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -205,7 +206,7 @@ export default function AdminManagement() {
                       variant={admin.status === 'active' ? 'default' : 'secondary'}
                       className="text-xs uppercase tracking-wider"
                     >
-                      {admin.status}
+                      {statusLabel(admin.status)}
                     </Badge>
                   </>
                 ) },
@@ -213,7 +214,7 @@ export default function AdminManagement() {
                 cell: ({ admin }) => (
                   <>
                     <div className="flex items-center justify-end gap-1">
-                      <Button
+                      <Button aria-label="Edit"
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => openEditDialog(admin)}

@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DataTable } from '@/components/ui/data-table'
 import { cn } from '@/lib/utils'
 import { accountingService, type AgingReportResponse } from '../services'
+import { formatDate, formatDateTime } from '@/lib/date'
 
 const formatCurrency = (n: number) =>
   `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -104,7 +105,7 @@ export default function AgingReport() {
                   {report.over90Count} over 90 days
                 </Badge>
               )}
-              <span className="text-xs text-muted-foreground">Updated {new Date(report.generatedAt).toLocaleString()}</span>
+              <span className="text-xs text-muted-foreground">Updated {formatDateTime(report.generatedAt)}</span>
               <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={reload}>
                 <RefreshCw className="h-3.5 w-3.5" /> Refresh
               </Button>
@@ -120,7 +121,7 @@ export default function AgingReport() {
                 expandedRow={(bucket) => expandedRows.has(bucket.customerId) && (
                   <div className="text-xs text-muted-foreground space-y-1">
                     {bucket.oldestInvoiceDate && (
-                      <p>Oldest invoice: {new Date(bucket.oldestInvoiceDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      <p>Oldest invoice: {formatDate(bucket.oldestInvoiceDate)}</p>
                     )}
                     <p>Days outstanding: {bucket.daysOutstanding}</p>
                   </div>

@@ -56,6 +56,7 @@ const VariationTemplates = lazy(() => import('./pages/VariationTemplates'))
 const Trips = lazy(() => import('./pages/Trips'))
 const TripDetail = lazy(() => import('./pages/TripDetail'))
 const AssignOrdersPage = lazy(() => import('./pages/AssignOrdersPage'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 const Accounting = lazy(() => import('./pages/Accounting'))
 const Ledgers = lazy(() => import('./pages/Ledgers'))
 const BalanceCheck = lazy(() => import('./pages/BalanceCheck'))
@@ -366,6 +367,7 @@ function App() {
               <Route path="/activity" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Activity /></RoleGuard>} />
               <Route path="/admin/ip-whitelist" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><IpWhitelist /></RoleGuard>} />
               <Route path="/admin/commission-config" element={<RoleGuard allowedRoles={['SUPER_ADMIN']}><CommissionConfig /></RoleGuard>} />
+              <Route path="*" element={<NotFound />} />
             </Route>
            </Routes>
             </TourProvider>

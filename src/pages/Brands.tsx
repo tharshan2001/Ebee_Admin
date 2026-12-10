@@ -169,7 +169,7 @@ export default function Brands() {
         <div className="flex items-end gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search brands"
               placeholder="Search brands..."
               className="pl-8 h-8 text-sm"
               value={search}
@@ -254,7 +254,7 @@ export default function Brands() {
                               <CheckIcon className="h-3.5 w-3.5" />
                             )}
                           </Button>
-                          <Button
+                          <Button aria-label="Close"
                             type="button"
                             size="icon-sm"
                             variant="ghost"
@@ -285,7 +285,7 @@ export default function Brands() {
                     <div className="flex items-center justify-end gap-0.5">
                       {editingId !== brand.id && (
                         <>
-                          <Button
+                          <Button aria-label="Edit"
                             variant="ghost"
                             size="icon-sm"
                             onClick={() => startEditing(brand)}
@@ -293,7 +293,7 @@ export default function Brands() {
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button
+                          <Button aria-label="Delete"
                             variant="ghost"
                             size="icon-sm"
                             onClick={() => setDeleteTarget(brand)}

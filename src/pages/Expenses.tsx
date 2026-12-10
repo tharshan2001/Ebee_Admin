@@ -305,7 +305,7 @@ export default function Expenses() {
                 {receiptFile && (
                   <>
                     <span className="text-xs text-muted-foreground truncate max-w-[150px]">{receiptFile.name}</span>
-                    <button type="button" onClick={() => setReceiptFile(null)} className="text-muted-foreground hover:text-foreground">
+                    <button aria-label="Close" type="button" onClick={() => setReceiptFile(null)} className="text-muted-foreground hover:text-foreground">
                       <XIcon className="h-3.5 w-3.5" />
                     </button>
                   </>

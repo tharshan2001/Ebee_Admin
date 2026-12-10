@@ -357,7 +357,7 @@ export default function CustomerDetailPage() {
       doc.setFontSize(9)
       doc.setTextColor(100, 116, 139)
       const headerRight = `Advance: ${advanceBal > 0 ? 'LKR ' + advanceBal.toLocaleString('en-LK', { minimumFractionDigits: 2 }) : '—'}`
-      doc.text(`${customer.firstName} ${customer.lastName}  |  ${customer.phoneNumber}  |  ${headerRight}  |  Generated: ${new Date().toLocaleString()}`, 14, 22)
+      doc.text(`${customer.firstName} ${customer.lastName}  |  ${customer.phoneNumber}  |  ${headerRight}  |  Generated: ${formatDateTime(new Date())}`, 14, 22)
 
       const fmt = (n: number) => n > 0 ? n.toLocaleString('en-LK', { minimumFractionDigits: 2 }) : ''
 
@@ -1068,7 +1068,7 @@ export default function CustomerDetailPage() {
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium">{tx.description}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(tx.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      {formatDateTime(tx.createdAt)}
                     </p>
                   </div>
                   <div className="text-right">

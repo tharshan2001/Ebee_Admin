@@ -40,6 +40,7 @@ import type {
 } from '@/types/messaging'
 import type { AgentResponse } from '@/services/agentService'
 import type { CustomerResponse } from '@/services/customerService'
+import { formatDateTime } from '@/lib/date'
 
 const ITEMS_PER_PAGE = 10
 const RECIPIENTS_PER_PAGE = 10
@@ -311,7 +312,7 @@ export default function Messaging() {
                     <Badge variant="secondary" className="tabular-nums font-medium">{msg.totalRecipients}</Badge>
                   </>
                 ) },
-              { id: 'sent', header: 'Sent', className: 'text-xs text-muted-foreground', cellProps: ({ msg }) => ({ 'title': new Date(msg.sentAt).toLocaleString() }),
+              { id: 'sent', header: 'Sent', className: 'text-xs text-muted-foreground', cellProps: ({ msg }) => ({ 'title': formatDateTime(msg.sentAt) }),
                 cell: ({ msg }) => (
                   <>
                     {formatDistanceToNow(new Date(msg.sentAt), { addSuffix: true })}
@@ -321,7 +322,7 @@ export default function Messaging() {
                 cell: ({ msg }) => (
                   <>
                     <div className="flex justify-end opacity-70 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); viewDetail(msg.id) }}>
+                      <Button aria-label="Open" variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); viewDetail(msg.id) }}>
                         <ChevronRightIcon className="size-3.5" />
                       </Button>
                     </div>
@@ -394,7 +395,7 @@ export default function Messaging() {
                   </Label>
                   <div className="relative">
                     <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                    <Input
+                    <Input aria-label="Search"
                       value={recipientSearch}
                       onChange={(e) => setRecipientSearch(e.target.value)}
                       placeholder="Search..."
@@ -486,7 +487,7 @@ export default function Messaging() {
                             />
                           </div>
                         </div>
-                        <Button
+                        <Button aria-label="Delete"
                           variant="ghost"
                           size="icon-sm"
                           className="mt-1 size-7 shrink-0 text-muted-foreground hover:text-destructive"
@@ -622,7 +623,7 @@ export default function Messaging() {
             </motion.div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Clock className="h-3.5 w-3.5" />
-              <span title={new Date(detail.sentAt).toLocaleString()}>
+              <span title={formatDateTime(detail.sentAt)}>
                 Sent {formatDistanceToNow(new Date(detail.sentAt), { addSuffix: true })}
               </span>
             </div>

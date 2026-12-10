@@ -147,7 +147,7 @@ function ProductImageCarousel({ images, productName, onIndexChange, selectedInde
 
       {images.length > 1 && !onIndexChange && (
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
-          <Button
+          <Button aria-label="Previous"
             variant="ghost"
             size="icon"
             onClick={onPrev}
@@ -178,7 +178,7 @@ function ProductImageCarousel({ images, productName, onIndexChange, selectedInde
             ))}
           </div>
 
-          <Button
+          <Button aria-label="Next"
             variant="ghost"
             size="icon"
             onClick={onNext}

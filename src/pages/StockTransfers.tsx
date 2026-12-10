@@ -11,9 +11,10 @@ import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { locationService, type StockLocation, type StockTransfer, type TransferStatus } from '@/services/locationService'
 import { productService, type ProductResponse } from '@/services/productService'
+import { formatDateTime } from '@/lib/date'
 
 const money = (n: number | null) => n == null ? '—' : `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const when = (s: string | null) => s ? new Date(s).toLocaleString() : '—'
+const when = (s: string | null) => s ? formatDateTime(s) : '—'
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
 const selectClass = 'h-9 w-full rounded-md border border-border bg-background px-2 text-sm'
@@ -272,8 +273,8 @@ export default function StockTransfers() {
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Products</Label>
               <div className="flex gap-2">
-                <Input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); search() } }} placeholder="Search by name or item code" />
-                <Button size="sm" variant="outline" type="button" onClick={search}><Search className="h-3.5 w-3.5" /></Button>
+                <Input aria-label="Search by name or item code" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); search() } }} placeholder="Search by name or item code" />
+                <Button aria-label="Search" size="sm" variant="outline" type="button" onClick={search}><Search className="h-3.5 w-3.5" /></Button>
               </div>
               {results.length > 0 && (
                 <div className="border border-border rounded-md divide-y divide-border mt-1 max-h-40 overflow-y-auto">
@@ -290,7 +291,7 @@ export default function StockTransfers() {
                     <span className="flex-1 text-sm truncate">{l.product.name}</span>
                     <Input step="any" type="number" min={1} className="w-20 h-8 text-right" value={l.quantity}
                       onChange={e => setLines(prev => prev.map(x => x.product.id === l.product.id ? { ...x, quantity: Math.max(0, parseFloat(e.target.value) || 0) } : x))} />
-                    <Button size="icon" variant="ghost" className="size-7" onClick={() => setLines(prev => prev.filter(x => x.product.id !== l.product.id))}><X className="h-3.5 w-3.5" /></Button>
+                    <Button aria-label="Remove" size="icon" variant="ghost" className="size-7" onClick={() => setLines(prev => prev.filter(x => x.product.id !== l.product.id))}><X className="h-3.5 w-3.5" /></Button>
                   </div>
                 ))}
               </div>

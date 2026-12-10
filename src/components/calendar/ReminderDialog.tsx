@@ -152,7 +152,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
               {isEdit ? 'Update or complete this reminder' : 'Add a new reminder'}
             </p>
           </div>
-          <Button variant="ghost" size="icon" className="size-7" onClick={() => onOpenChange(false)}>
+          <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={() => onOpenChange(false)}>
             <XIcon className="h-4 w-4" />
           </Button>
         </div>

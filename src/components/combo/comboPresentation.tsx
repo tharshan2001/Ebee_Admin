@@ -13,9 +13,7 @@ export function money(value: number): string {
   return `LKR ${value.toLocaleString('en-LK', { maximumFractionDigits: 2 })}`
 }
 
-export function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' })
-}
+export { formatDate } from '@/lib/date'
 
 export function stockLabel(stock: number | null): string {
   if (stock == null) return 'Stock unavailable'

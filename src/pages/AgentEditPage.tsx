@@ -128,7 +128,7 @@ export default function AgentEditPage() {
     <div className="h-full flex flex-col">
       {/* Fixed header */}
       <div className="flex items-center gap-3 mb-4 shrink-0">
-        <Button variant="ghost" size="icon" className="size-8" onClick={() => navigate(-1)}>
+        <Button aria-label="Back" variant="ghost" size="icon" className="size-8" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

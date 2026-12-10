@@ -10,7 +10,7 @@ export default function QuickOrder() {
 
   return (
     <div className="h-full flex flex-col">
-      <OrderForm mode="page" onBack={() => navigate(-1)} showDiscounts={role === 'ADMIN' || role === 'SUPER_ADMIN'} />
+      <OrderForm onBack={() => navigate(-1)} showDiscounts={role === 'ADMIN' || role === 'SUPER_ADMIN'} />
     </div>
   )
 }

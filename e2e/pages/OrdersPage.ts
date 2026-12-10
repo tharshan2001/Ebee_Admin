@@ -15,8 +15,7 @@ export class OrdersPage extends BasePage {
     await this.expectHeading(/orders/i)
     await this.clickByTestId('create-order-button')
 
-    const dialog = this.page.getByRole('dialog', { name: /create order/i })
-    await expect(dialog).toBeVisible()
+    await expect(this.page).toHaveURL(/\/orders\/quick/)
 
     // Enable direct order toggle
     await this.clickByTestId('direct-order-toggle')
@@ -54,7 +53,7 @@ export class OrdersPage extends BasePage {
 
     // Submit
     await this.clickByTestId('create-order-submit')
-    await expect(dialog).not.toBeVisible({ timeout: 10_000 })
+    await expect(this.page).toHaveURL(/\/orders(\?|$)/, { timeout: 10_000 })
   }
 
   async createAgentOrder(data: {
@@ -70,8 +69,7 @@ export class OrdersPage extends BasePage {
     await this.expectHeading(/orders/i)
     await this.clickByTestId('create-order-button')
 
-    const dialog = this.page.getByRole('dialog', { name: /create order/i })
-    await expect(dialog).toBeVisible()
+    await expect(this.page).toHaveURL(/\/orders\/quick/)
 
     // Agent mode is default (toggle off). Search and select agent.
     await this.fillByTestId('agent-search-input', data.agentCode)
@@ -102,7 +100,7 @@ export class OrdersPage extends BasePage {
 
     // Submit
     await this.clickByTestId('create-order-submit')
-    await expect(dialog).not.toBeVisible({ timeout: 10_000 })
+    await expect(this.page).toHaveURL(/\/orders(\?|$)/, { timeout: 10_000 })
   }
 
   async advanceOrderToShipped(customerPhone: string) {

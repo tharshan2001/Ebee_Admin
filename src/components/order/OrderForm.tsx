@@ -70,10 +70,7 @@ function money(value: number): string {
 }
 
 export default function OrderForm({
-  mode,
   onBack,
-  onClose,
-  onCreate,
   initialAgentCode,
   initialCustomerPhone,
   initialPaymentMethod,
@@ -133,7 +130,6 @@ export default function OrderForm({
   const [discountPopoverLineId, setDiscountPopoverLineId] = useState<string | null>(null)
 
   // Notes
-  const [showNotes, setShowNotes] = useState(false)
 
   const productsByCode = useMemo(() => {
     const map: Record<string, ProductResponse> = {}
@@ -431,10 +427,9 @@ export default function OrderForm({
         ...(locationId ? { locationId } : {}),
         ...(accountId && amountReceived > 0 ? { accountId } : {}),
       }
-      const order = await orderService.createOrder(request)
+      await orderService.createOrder(request)
       toast.success('Order created')
-      if (onCreate) onCreate(order)
-      else if (onBack) onBack()
+      onBack?.()
     } catch (err: unknown) {
       toast.error(errorMessage(err, 'Could not create order'))
     } finally {
@@ -482,30 +477,27 @@ export default function OrderForm({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Back + order type — page mode only (the app header carries the title) */}
-      {mode === 'page' && (
-        <div className="flex items-center justify-between gap-3 mb-3 shrink-0">
-          <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleBack}>
-            <ArrowLeft className="h-4 w-4" /> Back
-          </Button>
-          {directOrderSwitch}
-        </div>
-      )}
+      {/* Back + order type (the app header carries the title) */}
+      <div className="flex items-center justify-between gap-3 mb-3 shrink-0">
+        <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleBack}>
+          <ArrowLeft className="h-4 w-4" /> Back
+        </Button>
+        {directOrderSwitch}
+      </div>
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <form id="order-form" onSubmit={handleSubmit} className={cn(mode === 'page' ? 'pb-4' : 'px-6 py-5 space-y-5')}>
-          <div className={cn(mode === 'page' ? 'flex flex-col lg:flex-row gap-4' : 'space-y-5')}>
-            {/* Left panel (page mode) or full form (modal mode) */}
-            <div className={cn(mode === 'page' ? 'flex-1 space-y-4' : 'space-y-5')}>
+        <form id="order-form" onSubmit={handleSubmit} className={"pb-4"}>
+          <div className={"flex flex-col lg:flex-row gap-4"}>
+            {/* Left panel */}
+            <div className={"flex-1 space-y-4"}>
               {/* Order info — agent + customer + payment */}
-              <section className={cn(mode === 'page' ? 'bg-card border border-border rounded-lg p-5' : '')}>
+              <section className={"bg-card border border-border rounded-lg p-5"}>
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-border/50">
                   <div className="flex items-center gap-2">
                     <UserIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Order Details</span>
                   </div>
-                  {mode === 'modal' && directOrderSwitch}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -714,7 +706,7 @@ export default function OrderForm({
               </section>
 
               {/* Items */}
-              <section className={cn(mode === 'page' ? 'bg-card border border-border rounded-lg p-5' : '')}>
+              <section className={"bg-card border border-border rounded-lg p-5"}>
                 <div className="flex items-center gap-2 pb-3 mb-3 border-b border-border/50">
                   <Package className="h-4 w-4 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Items</span>
@@ -1070,24 +1062,9 @@ export default function OrderForm({
                 </div>
               </section>
 
-              {/* Notes (modal mode) */}
-              {mode === 'modal' && (
-                <section className="space-y-1.5">
-                  <div className="flex items-center gap-2 pb-3 mb-0 border-b border-border/50">
-                    <button type="button" onClick={() => setShowNotes(!showNotes)} className="flex items-center gap-2 w-full text-left">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</span>
-                      </div>
-                      {!showNotes && <span className="text-xs text-muted-foreground ml-auto">+ Add note</span>}
-                    </button>
-                  </div>
-                  {showNotes && notesField}
-                </section>
-              )}
             </div>
 
-            {/* Right panel — page mode only */}
-            {mode === 'page' && (
+            {/* Right panel */}
               <div className="w-full lg:w-80 shrink-0">
                 <div className="bg-card border border-border rounded-lg h-full flex flex-col">
                   <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
@@ -1184,7 +1161,7 @@ export default function OrderForm({
                     </div>
                   )}
 
-                  {/* Notes + submit (page mode) */}
+                  {/* Notes + submit */}
                   <div className="px-5 py-4 border-t border-border space-y-2">
                     {notesField}
                     <Button type="submit" form="order-form" disabled={!canSubmit} data-testid="create-order-submit" className="w-full">
@@ -1193,21 +1170,9 @@ export default function OrderForm({
                   </div>
                 </div>
               </div>
-            )}
           </div>
         </form>
       </div>
-
-      {/* Footer — modal mode */}
-      {mode === 'modal' && (
-        <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4 shrink-0">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>Cancel</Button>
-          {total != null && <span className="mr-auto text-sm font-semibold tabular-nums">Total {money(total)}</span>}
-          <Button type="submit" form="order-form" disabled={!canSubmit} data-testid="create-order-submit" className="min-w-[120px]">
-            {submitting ? 'Creating…' : pricing ? 'Checking price…' : 'Create Order'}
-          </Button>
-        </div>
-      )}
 
       <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
         <AlertDialogContent>

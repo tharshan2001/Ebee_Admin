@@ -1,7 +1,7 @@
 import type { ProductResponse } from '@/services/productService'
 import type { ComboResponse } from '@/types/combo'
 import type { ProductUnit } from '@/services/pricingService'
-import type { OrderResponse, PaymentMethod } from '@/services/orderService'
+import type { PaymentMethod } from '@/services/orderService'
 
 export interface OrderLine {
   id: string
@@ -40,13 +40,9 @@ export interface SearchResult {
 }
 
 export interface OrderFormProps {
-  mode: 'page' | 'modal'
   onBack?: () => void
-  onClose?: () => void
-  onCreate?: (order: OrderResponse) => void
   initialAgentCode?: string
   initialCustomerPhone?: string
   initialPaymentMethod?: PaymentMethod
   showDiscounts?: boolean
-  showNotes?: boolean
 }

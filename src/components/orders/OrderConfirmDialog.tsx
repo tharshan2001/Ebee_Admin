@@ -41,7 +41,7 @@ function CancelForm({ paidAmount, onConfirm }: { paidAmount: number; onConfirm: 
   )
 }
 
-function ReturnForm({ items, onConfirm, onCancel }: { items: OrderItemResponse[]; onConfirm: (choice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => void; onCancel: () => void }) {
+function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderItemResponse[]; paidAmount: number; onConfirm: (choice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => void; onCancel: () => void }) {
   const [refundChoice, setRefundChoice] = useState<RefundChoice>('REFUND')
   const [notes, setNotes] = useState('')
   const [selectedItems, setSelectedItems] = useState<Record<string, { selected: boolean; quantity: number }>>({})
@@ -101,7 +101,7 @@ function ReturnForm({ items, onConfirm, onCancel }: { items: OrderItemResponse[]
       <AlertDialogHeader>
         <AlertDialogTitle>Return Order</AlertDialogTitle>
         <AlertDialogDescription>
-          Select items to return and choose how to handle the refund.
+          {paidAmount > 0 ? 'Select items to return and choose how to handle the refund.' : 'Select items to return.'}
         </AlertDialogDescription>
       </AlertDialogHeader>
 
@@ -148,9 +148,11 @@ function ReturnForm({ items, onConfirm, onCancel }: { items: OrderItemResponse[]
           <p className="text-sm text-muted-foreground text-center py-4">No items available for return.</p>
         )}
 
-        <div className="pt-2 border-t">
-          <RefundChoiceField value={refundChoice} onChange={setRefundChoice} />
-        </div>
+        {paidAmount > 0 && (
+          <div className="pt-2 border-t">
+            <RefundChoiceField value={refundChoice} onChange={setRefundChoice} />
+          </div>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="returnNotes">Notes (optional)</Label>
           <Input
@@ -189,7 +191,7 @@ export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, ite
   if (state.action === 'return' && items) {
     return (
       <AlertDialog open={true} onOpenChange={onOpenChange}>
-        <ReturnForm items={items} onConfirm={handleReturnConfirm} onCancel={() => onOpenChange(false)} />
+        <ReturnForm items={items} paidAmount={paidAmount} onConfirm={handleReturnConfirm} onCancel={() => onOpenChange(false)} />
       </AlertDialog>
     )
   }
@@ -206,8 +208,8 @@ export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, ite
     <AlertDialog open={true} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Change Status</AlertDialogTitle>
-          <AlertDialogDescription>{`Change order status to ${state.status}?`}</AlertDialogDescription>
+          <AlertDialogTitle>Change status</AlertDialogTitle>
+          <AlertDialogDescription>{`Mark this order as ${state.status?.toLowerCase()}?`}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

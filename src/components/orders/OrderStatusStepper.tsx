@@ -47,7 +47,7 @@ export default function OrderStatusStepper({ currentStatus, className }: Props) 
 
         return (
           <div key={step.status} className="flex items-center">
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex flex-col items-center gap-1" aria-current={isCurrent ? 'step' : undefined}>
               <div
                 className={cn(
                   'flex size-7 items-center justify-center rounded-full border-2 transition-colors',
@@ -60,7 +60,7 @@ export default function OrderStatusStepper({ currentStatus, className }: Props) 
               <span
                 className={cn(
                   'text-xs font-medium leading-none',
-                  isCurrent && 'text-brand-green font-semibold',
+                  isCurrent && 'text-foreground font-semibold',
                   isCompleted && 'text-foreground',
                   isFuture && 'text-muted-foreground'
                 )}

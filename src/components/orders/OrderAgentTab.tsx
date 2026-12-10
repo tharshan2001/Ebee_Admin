@@ -14,8 +14,8 @@ export default function OrderAgentTab({ order, orderAgent, navigate }: OrderAgen
     return (
       <div className="flex-1 overflow-y-auto pb-4">
         <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-          <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-            <UserCheck className="h-3 w-3" /> AGENT INFO
+          <dt className="text-sm font-semibold text-foreground col-span-2 pb-1 flex items-center gap-2">
+            <UserCheck className="h-3 w-3" /> Agent
           </dt>
           <dt className="text-sm font-medium text-muted-foreground self-center">Assigned</dt>
           <dd className="text-sm text-muted-foreground/40 font-normal">This is a direct order — no agent assigned.</dd>
@@ -27,8 +27,8 @@ export default function OrderAgentTab({ order, orderAgent, navigate }: OrderAgen
   return (
     <div className="flex-1 overflow-y-auto pb-4">
       <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <UserCheck className="h-3 w-3" /> AGENT INFO
+        <dt className="text-sm font-semibold text-foreground col-span-2 pb-1 flex items-center gap-2">
+          <UserCheck className="h-3 w-3" /> Agent
           <button
             onClick={() => orderAgent?.id && navigate(`/agents/${orderAgent.id}`)}
             className="ml-auto flex items-center gap-1 text-sm font-medium text-foreground hover:text-primary transition-colors"

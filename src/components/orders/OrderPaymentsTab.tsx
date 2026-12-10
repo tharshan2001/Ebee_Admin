@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Wallet, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,13 +13,6 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CREDIT: 'Credit (Advance)',
   CARD_PAYMENT: 'Card Payment',
   CHEQUE: 'Cheque',
-}
-
-const PAYMENT_STATUS_STYLES: Record<string, string> = {
-  PAID: 'border-emerald-500/30 text-emerald-600',
-  PARTIALLY_PAID: 'border-amber-500/30 text-amber-600',
-  UNPAID: 'border-destructive/30 text-destructive',
-  REFUNDED: 'border-gray-500/30 text-gray-600',
 }
 
 interface OrderPaymentsTabProps {
@@ -60,14 +53,7 @@ export default function OrderPaymentsTab({ order, customerAdvanceBalance = 0, on
   return (
     <div className="flex-1 overflow-y-auto pb-4">
       <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <Wallet className="h-3 w-3" /> PAYMENT INFO
-          <div className="ml-auto">
-            <Badge variant="outline" className={cn('text-xs px-2 py-0.5 font-medium', PAYMENT_STATUS_STYLES[order.paymentStatus])}>
-              {order.paymentStatus === 'PAID' ? 'Paid' : order.paymentStatus === 'PARTIALLY_PAID' ? 'Partially Paid' : order.paymentStatus === 'UNPAID' ? 'Unpaid' : 'Refunded'}
-            </Badge>
-          </div>
-        </dt>
+        <dt className="text-sm font-semibold text-foreground col-span-2 pb-1">Payment details</dt>
         <dt className="text-sm font-medium text-muted-foreground self-center">Invoice No</dt>
         <dd className="text-sm text-foreground font-medium">INV-{order.orderNumber}</dd>
         <dt className="text-sm font-medium text-muted-foreground self-center">Amount</dt>
@@ -77,9 +63,7 @@ export default function OrderPaymentsTab({ order, customerAdvanceBalance = 0, on
       <hr className="border-border mx-5" />
 
       <div className="px-5 py-4">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-          <Wallet className="h-3 w-3" /> Payment History
-        </p>
+        <h2 className="text-sm font-semibold text-foreground mb-3">Payment history</h2>
 
         {loadingPayments ? (
           <div className="space-y-2">
@@ -131,7 +115,7 @@ export default function OrderPaymentsTab({ order, customerAdvanceBalance = 0, on
       <hr className="border-border mx-5" />
 
       <div className="px-5 py-4 space-y-3">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Summary</p>
+        <h2 className="text-sm font-semibold text-foreground">Summary</h2>
         <div className="space-y-2">
           <div className="flex justify-between text-sm text-muted-foreground">
             <span>Total Paid</span>

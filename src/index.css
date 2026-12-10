@@ -309,3 +309,11 @@
     scroll-behavior: auto !important;
   }
 }
+/* Printing a detail page: drop the app chrome and let the whole page flow onto paper. */
+@media print {
+  body:has([data-print-page]) :is(aside, nav, header, [data-print-hide]) { display: none !important; }
+  body:has([data-print-page]) * { overflow: visible !important; }
+  body:has([data-print-page]) :is(.h-screen, .h-full) { height: auto !important; }
+  body:has([data-print-page]) .min-h-0 { min-height: auto !important; }
+  body:has([data-print-page]) [class*='ml-20'] { margin-left: 0 !important; }
+}

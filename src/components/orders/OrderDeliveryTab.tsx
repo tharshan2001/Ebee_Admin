@@ -25,7 +25,7 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
     : null
 
   const hasDeliveryProof = order.deliveredAt || order.deliveryPhotoUrl || order.deliverySignatureUrl || order.driverNotes
-  const hasDeliveryInfo = order.deliveryAssignedToName || order.deliveryScheduledDate || addressFields || order.deliveryNotes
+  const hasDeliveryInfo = order.deliveryAssignedToName || order.deliveryScheduledDate || addressFields || order.deliveryNotes || order.failedDeliveryAttempts
 
   if (!hasDeliveryInfo && !orderDriver && !hasDeliveryProof) {
     return (
@@ -42,13 +42,19 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
     <div className="flex-1 overflow-y-auto pb-4">
       {/* Delivery Details section */}
       <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <Truck className="h-3 w-3" /> Delivery Details
+        <dt className="text-sm font-semibold text-foreground col-span-2 pb-1 flex items-center gap-2">
+          <Truck className="h-3 w-3" /> Delivery details
         </dt>
         {order.deliveryAssignedToName && (
           <>
             <dt className="text-sm font-medium text-muted-foreground self-center">Courier</dt>
             <dd className="text-sm text-foreground font-medium">{order.deliveryAssignedToName}</dd>
+          </>
+        )}
+        {!!order.failedDeliveryAttempts && (
+          <>
+            <dt className="text-sm font-medium text-muted-foreground self-center">Failed attempts</dt>
+            <dd className="text-sm text-destructive font-medium">{order.failedDeliveryAttempts}</dd>
           </>
         )}
         {order.deliveryScheduledDate && (
@@ -90,7 +96,7 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
 
       {/* Driver section */}
       <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
+        <dt className="text-sm font-semibold text-foreground col-span-2 pb-1 flex items-center gap-2">
           <UserCheck className="h-3 w-3" /> Driver
         </dt>
         {orderDriver ? (
@@ -140,8 +146,8 @@ export default function OrderDeliveryTab({ order, orderCustomer, orderDriver }: 
           <hr className="border-border mx-5" />
 
           <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-4">
-            <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-              <Truck className="h-3 w-3" /> Delivery Proof
+            <dt className="text-sm font-semibold text-foreground col-span-2 pb-1 flex items-center gap-2">
+              <Truck className="h-3 w-3" /> Delivery proof
             </dt>
             {order.deliveredAt && (
               <>

@@ -81,6 +81,11 @@ export const assistantService = {
     return reply
   },
 
+  /** Saves a question whose answer was not what was meant, to improve what Mr. Buzz finds. */
+  reportMiss: async (question: string, kind: string, shown: string | null): Promise<void> => {
+    await api.post('/assistant/misses', { question, kind, shown })
+  },
+
   approve: async (id: string): Promise<ActionPreview> => {
     const response = await api.post(`/assistant/actions/${id}/approve`)
     return response.data.data

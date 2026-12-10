@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { orderService, type CreateOrderRequest, type PaymentMethod, type OrderPreview, type OrderItemRequest } from '@/services/orderService'
 import { agentService, type AgentResponse } from '@/services/agentService'
 import { customerService, type CustomerResponse } from '@/services/customerService'
 import { productService, type ProductResponse } from '@/services/productService'
 import { comboService } from '@/services/comboService'
-import { pricingService, type ProductUnit } from '@/services/pricingService'
+import { pricingService } from '@/services/pricingService'
 import { locationService, type StockLocation } from '@/services/locationService'
 import { financeService, type PaymentAccount } from '@/services/financeService'
 import type { ComboResponse } from '@/types/combo'
@@ -19,9 +19,12 @@ import { Badge } from '@/components/ui/badge'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
-import { ArrowLeft, Package, Loader2, MinusIcon, PlusIcon, XIcon, Tag, Shield, ChevronDownIcon, ChevronRightIcon, UploadIcon } from 'lucide-react'
+import { ArrowLeft, Package, Loader2, XIcon, Tag, Shield, ChevronDownIcon, ChevronRightIcon, UploadIcon } from 'lucide-react'
 import { UserIcon, UsersIcon, CheckIcon, ShoppingCartIcon, TrendingDownIcon, SearchIcon } from '@animateicons/react/lucide'
 import type { OrderLine, SearchResult, OrderFormProps } from './orderFormTypes'
+import { useSearch } from './useSearch'
+import { useListKeys } from './useListKeys'
+import QuantityStepper from './QuantityStepper'
 
 let lineIdCounter = 0
 function nextLineId(): string {
@@ -69,6 +72,41 @@ function money(value: number): string {
   return `LKR ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+const findAgents = (q: string) => agentService.searchAgents(q)
+const findCustomers = (q: string) => customerService.searchCustomers(q)
+
+/** Products and combos matching the text, products first. */
+async function findItems(q: string): Promise<SearchResult[]> {
+  const [products, combos] = await Promise.all([
+    productService.searchProductsAdvanced(q, true),
+    comboService.getActiveCombos(0, 50).then(page => page.content),
+  ])
+  const text = q.toLowerCase()
+  return [
+    ...products.map((p): SearchResult => ({
+      type: 'product',
+      id: p.id,
+      name: p.name,
+      subtitle: p.itemCode,
+      price: p.price,
+      stock: p.inventory?.availableQuantity ?? 0,
+      imageUrl: p.imageUrls?.[0],
+      product: p,
+    })),
+    ...combos
+      .filter(c => c.name.toLowerCase().includes(text) || c.items.some(i => i.productName.toLowerCase().includes(text)))
+      .map((c): SearchResult => ({
+        type: 'combo',
+        id: c.id,
+        name: c.name,
+        subtitle: `${c.items.length} items`,
+        price: c.comboPrice,
+        imageUrl: products.find(p => p.itemCode === c.items[0]?.productItemCode)?.imageUrls?.[0],
+        combo: c,
+      })),
+  ]
+}
+
 export default function OrderForm({
   onBack,
   initialAgentCode,
@@ -101,27 +139,21 @@ export default function OrderForm({
   // Agent search
   const [agentSearch, setAgentSearch] = useState(initialAgentCode || '')
   const [showAgentDropdown, setShowAgentDropdown] = useState(false)
-  const [searchingAgents, setSearchingAgents] = useState(false)
-  const [searchedAgents, setSearchedAgents] = useState<AgentResponse[]>([])
   const agentRef = useRef<HTMLDivElement>(null)
-  const agentSearchIdRef = useRef(0)
+  const agents = useSearch(agentSearch, findAgents)
 
   // Customer search
   const [customerSearch, setCustomerSearch] = useState(initialCustomerPhone || '')
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
-  const [searchingCustomers, setSearchingCustomers] = useState(false)
-  const [searchedCustomers, setSearchedCustomers] = useState<CustomerResponse[]>([])
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
   const customerRef = useRef<HTMLDivElement>(null)
-  const customerSearchIdRef = useRef(0)
+  const customers = useSearch(customerSearch, findCustomers)
 
   // Unified search
   const [searchQuery, setSearchQuery] = useState('')
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
-  const [searching, setSearching] = useState(false)
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([])
   const searchRef = useRef<HTMLDivElement>(null)
-  const searchIdRef = useRef(0)
+  const items = useSearch(searchQuery, findItems)
 
   // Expanded combos
   const [expandedCombos, setExpandedCombos] = useState<Set<string>>(new Set())
@@ -194,96 +226,6 @@ export default function OrderForm({
     productService.getActiveProducts().then(setProducts).catch(() => {})
   }, [])
 
-  // Debounced agent search
-  useEffect(() => {
-    const searchId = ++agentSearchIdRef.current
-    const timer = setTimeout(() => {
-      if (agentSearch.trim()) {
-        setSearchingAgents(true)
-        agentService.searchAgents(agentSearch.trim())
-          .then(results => { if (searchId === agentSearchIdRef.current) setSearchedAgents(results) })
-          .catch(() => { if (searchId === agentSearchIdRef.current) setSearchedAgents([]) })
-          .finally(() => { if (searchId === agentSearchIdRef.current) setSearchingAgents(false) })
-      } else {
-        setSearchedAgents([])
-      }
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [agentSearch])
-
-  // Debounced customer search
-  useEffect(() => {
-    const searchId = ++customerSearchIdRef.current
-    const timer = setTimeout(() => {
-      if (customerSearch.trim()) {
-        setSearchingCustomers(true)
-        customerService.searchCustomers(customerSearch.trim())
-          .then(results => { if (searchId === customerSearchIdRef.current) setSearchedCustomers(results) })
-          .catch(() => { if (searchId === customerSearchIdRef.current) setSearchedCustomers([]) })
-          .finally(() => { if (searchId === customerSearchIdRef.current) setSearchingCustomers(false) })
-      } else {
-        setSearchedCustomers([])
-      }
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [customerSearch])
-
-  // Debounced unified search (products + combos)
-  useEffect(() => {
-    const searchId = ++searchIdRef.current
-    const timer = setTimeout(() => {
-      if (!searchQuery.trim()) {
-        setSearchResults([])
-        return
-      }
-      setSearching(true)
-      const q = searchQuery.trim().toLowerCase()
-
-      Promise.all([
-        productService.searchProductsAdvanced(searchQuery.trim(), true).catch(() => [] as ProductResponse[]),
-        comboService.getActiveCombos(0, 50).then(d => d.content).catch(() => [] as ComboResponse[]),
-      ]).then(([prods, combos]) => {
-        if (searchId !== searchIdRef.current) return
-        const results: SearchResult[] = []
-
-        for (const p of prods) {
-          results.push({
-            type: 'product',
-            id: p.id,
-            name: p.name,
-            subtitle: p.itemCode,
-            price: p.price,
-            stock: p.inventory?.availableQuantity ?? 0,
-            imageUrl: p.imageUrls?.[0],
-            product: p,
-          })
-        }
-
-        for (const c of combos) {
-          if (c.name.toLowerCase().includes(q) || c.items.some(ci => ci.productName.toLowerCase().includes(q))) {
-            const firstProduct = c.items.length > 0
-              ? (productsByCode[c.items[0].productItemCode] || prods.find(p => p.itemCode === c.items[0].productItemCode))
-              : undefined
-            results.push({
-              type: 'combo',
-              id: c.id,
-              name: c.name,
-              subtitle: `${c.items.length} items`,
-              price: c.comboPrice,
-              imageUrl: firstProduct?.imageUrls?.[0],
-              combo: c,
-            })
-          }
-        }
-
-        setSearchResults(results)
-      }).finally(() => {
-        if (searchId === searchIdRef.current) setSearching(false)
-      })
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchQuery])
-
   // Outside clicks
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -302,7 +244,21 @@ export default function OrderForm({
 
   const clearFieldError = (field: string) => setFieldErrors(prev => ({ ...prev, [field]: '' }))
 
-  const handleAddProduct = useCallback((product: ProductResponse) => {
+  const addOne = (line: OrderLine, name: string) => {
+    setOrderLines(prev => prev.map(l => l.id === line.id ? { ...l, quantity: l.quantity + 1 } : l))
+    toast.success(`${name}: quantity is now ${line.quantity + 1}`)
+  }
+
+  const closeItemSearch = () => {
+    setSearchQuery('')
+    setShowSearchDropdown(false)
+  }
+
+  const handleAddProduct = (product: ProductResponse) => {
+    closeItemSearch()
+    // A line sold by the pack counts packs, so a single unit goes on its own line.
+    const same = orderLines.find(l => l.type === 'product' && l.productItemCode === product.itemCode && !l.unitId)
+    if (same) return addOne(same, product.name)
     const lineId = nextLineId()
     setOrderLines(prev => [...prev, {
       id: lineId,
@@ -320,12 +276,13 @@ export default function OrderForm({
         if (active.length) setOrderLines(prev => prev.map(l => l.id === lineId ? { ...l, units: active } : l))
       })
       .catch(() => {})
-    setSearchQuery('')
-    setShowSearchDropdown(false)
     toast.success(`${product.name} added`)
-  }, [])
+  }
 
-  const handleAddCombo = useCallback((combo: ComboResponse, imageUrl?: string) => {
+  const handleAddCombo = (combo: ComboResponse, imageUrl?: string) => {
+    closeItemSearch()
+    const same = orderLines.find(l => l.type === 'combo' && l.comboId === combo.id)
+    if (same) return addOne(same, combo.name)
     const hasFreeRule = combo.rule?.ruleType === 'FREE_PRODUCT'
     setOrderLines(prev => [...prev, {
       id: nextLineId(),
@@ -343,42 +300,76 @@ export default function OrderForm({
       hasFreeProductRule: hasFreeRule,
       freeProductPrice: hasFreeRule ? (combo.rule?.freeProductPrice ?? 0) : undefined,
     }])
-    setSearchQuery('')
-    setShowSearchDropdown(false)
     toast.success(`${combo.name} added`)
-  }, [])
+  }
 
-  const handleRemoveLine = useCallback((id: string) => {
+  const handleRemoveLine = (id: string) => {
     setOrderLines(prev => prev.filter(l => l.id !== id))
-  }, [])
+  }
 
-  const handleQuantityChange = useCallback((id: string, delta: number) => {
-    setOrderLines(prev => prev.map(l =>
-      l.id === id ? { ...l, quantity: Math.max(1, l.quantity + delta) } : l
-    ))
-  }, [])
+  const setQuantity = (id: string, quantity: number) => {
+    setOrderLines(prev => prev.map(l => l.id === id ? { ...l, quantity } : l))
+  }
 
-  const handleQuantityInput = useCallback((id: string, value: string) => {
-    const qty = parseFloat(value)
-    if (!isNaN(qty) && qty > 0) {
-      setOrderLines(prev => prev.map(l => l.id === id ? { ...l, quantity: qty } : l))
-    }
-  }, [])
-
-  const handleToggleFreeProductDiscount = useCallback((id: string) => {
+  const handleToggleFreeProductDiscount = (id: string) => {
     setOrderLines(prev => prev.map(l =>
       l.id === id ? { ...l, applyFreeProductAsDiscount: !l.applyFreeProductAsDiscount } : l
     ))
-  }, [])
+  }
 
-  const toggleExpandCombo = useCallback((id: string) => {
+  const toggleExpandCombo = (id: string) => {
     setExpandedCombos(prev => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
-  }, [])
+  }
+
+  const pickAgent = (a: AgentResponse) => {
+    setFormData(prev => ({ ...prev, agentCode: a.agentCode }))
+    setAgentSearch(`${a.agentCode} - ${a.fullName}`)
+    setShowAgentDropdown(false)
+  }
+
+  const pickCustomer = (c: CustomerResponse) => {
+    clearFieldError('customerPhone')
+    setFormData(prev => ({ ...prev, customerPhoneNumber: c.phoneNumber }))
+    setCustomerSearch(`${c.firstName} ${c.lastName} (${c.phoneNumber})`)
+    setSelectedCustomerId(c.id)
+    setShowCustomerDropdown(false)
+  }
+
+  const pickItem = (r: SearchResult) => {
+    if (r.product) handleAddProduct(r.product)
+    else if (r.combo) handleAddCombo(r.combo, r.imageUrl)
+  }
+
+  // With several locations the stock shown may not be the ship-from one.
+  const outOfStock = (r: SearchResult) => r.type === 'product' && locations.length <= 1 && (r.stock ?? 0) <= 0
+
+  const agentKeys = useListKeys({
+    open: showAgentDropdown,
+    setOpen: setShowAgentDropdown,
+    ids: agents.results.map(a => a.id),
+    onPick: i => pickAgent(agents.results[i]),
+  })
+  const customerKeys = useListKeys({
+    open: showCustomerDropdown,
+    setOpen: setShowCustomerDropdown,
+    // A customer already chosen is not picked again by Enter.
+    ids: selectedCustomerId ? [] : customers.results.map(c => c.id),
+    onPick: i => pickCustomer(customers.results[i]),
+  })
+  const itemKeys = useListKeys({
+    open: showSearchDropdown,
+    setOpen: setShowSearchDropdown,
+    ids: items.results.map(r => r.id),
+    disabled: i => outOfStock(items.results[i]),
+    onPick: i => pickItem(items.results[i]),
+  })
+  const productResults = items.results.filter(r => r.type === 'product')
+  const comboResults = items.results.filter(r => r.type === 'combo')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -487,7 +478,13 @@ export default function OrderForm({
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <form id="order-form" onSubmit={handleSubmit} className={"pb-4"}>
+        <form
+          id="order-form"
+          onSubmit={handleSubmit}
+          // Only the button places the order: Enter in a field must not.
+          onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault() }}
+          className="pb-4"
+        >
           <div className={"flex flex-col lg:flex-row gap-4"}>
             {/* Left panel */}
             <div className={"flex-1 space-y-4"}>
@@ -511,6 +508,7 @@ export default function OrderForm({
                           onChange={(e) => { clearFieldError('agent'); setAgentSearch(e.target.value); setFormData(prev => ({ ...prev, agentCode: '' })); setShowAgentDropdown(true) }}
                           aria-label="Agent"
                           data-testid="agent-search-input"
+                          {...agentKeys.inputProps}
                           onFocus={() => setShowAgentDropdown(true)}
                           placeholder="Search agent..."
                           className={cn("h-9 text-sm", fieldErrors.agent && 'border-destructive')}
@@ -518,19 +516,22 @@ export default function OrderForm({
                         />
                         {fieldErrors.agent && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.agent}</p>}
                         {showAgentDropdown && (
-                          <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
-                            {searchingAgents ? (
+                          <div {...agentKeys.listProps} className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                            {agents.loading ? (
                               <div className="p-4 flex items-center justify-center"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
-                            ) : searchedAgents.length === 0 && agentSearch.trim() ? (
-                              <EmptyState icon={UsersIcon} title="No agents found" size="sm" />
-                            ) : searchedAgents.length === 0 && !agentSearch.trim() ? (
+                            ) : agents.failed ? (
+                              <p className="p-4 text-center text-xs text-destructive" role="alert">Agent search failed. Try again.</p>
+                            ) : !agentSearch.trim() ? (
                               <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search agents...</p>
-                            ) : searchedAgents.map(a => (
+                            ) : agents.results.length === 0 ? (
+                              <EmptyState icon={UsersIcon} title="No agents found" size="sm" />
+                            ) : agents.results.map((a, i) => (
                               <button
                                 key={a.id}
                                 type="button"
-                                className="w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent"
-                                onClick={() => { setFormData({ ...formData, agentCode: a.agentCode }); setAgentSearch(`${a.agentCode} - ${a.fullName}`); setShowAgentDropdown(false) }}
+                                {...agentKeys.optionProps(i)}
+                                className={cn('w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left', agentKeys.activeIndex === i && 'bg-accent')}
+                                onClick={() => pickAgent(a)}
                               >
                                 <span className="font-medium">{a.agentCode}</span>
                                 <span className="text-muted-foreground">- {a.fullName}</span>
@@ -568,32 +569,32 @@ export default function OrderForm({
                         placeholder="Search by name or phone..."
                         aria-label="Customer"
                         data-testid="customer-search-input"
+                        {...customerKeys.inputProps}
                         className={cn("h-9 text-sm", fieldErrors.customerPhone && 'border-destructive')}
                         aria-invalid={!!fieldErrors.customerPhone}
                       />
                       {fieldErrors.customerPhone && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.customerPhone}</p>}
                       {showCustomerDropdown && (
-                        <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
-                          {searchingCustomers ? (
+                        <div {...customerKeys.listProps} className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-48 overflow-y-auto">
+                          {customers.loading ? (
                             <div className="p-4 flex items-center justify-center"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
-                          ) : searchedCustomers.length === 0 && customerSearch.trim() ? (
-                            <EmptyState icon={UserIcon} title="No customers found" size="sm" />
-                          ) : searchedCustomers.length === 0 && !customerSearch.trim() ? (
+                          ) : customers.failed ? (
+                            <p className="p-4 text-center text-xs text-destructive" role="alert">Customer search failed. Try again.</p>
+                          ) : !customerSearch.trim() ? (
                             <p className="p-4 text-center text-xs text-muted-foreground">Start typing to search customers...</p>
-                          ) : searchedCustomers.map(c => (
+                          ) : customers.results.length === 0 ? (
+                            // The box then holds "Name (phone)", which matches nothing.
+                            !selectedCustomerId && <EmptyState icon={UserIcon} title="No customers found" size="sm" />
+                          ) : customers.results.map((c, i) => (
                             <button
                               key={c.id}
                               type="button"
+                              {...customerKeys.optionProps(i)}
                               className={cn(
-                                'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left hover:bg-accent',
-                                selectedCustomerId === c.id && 'bg-accent'
+                                'w-full flex items-center gap-2 px-2.5 py-2 text-xs text-left',
+                                (customerKeys.activeIndex === i || selectedCustomerId === c.id) && 'bg-accent'
                               )}
-                              onClick={() => {
-                                setFormData({ ...formData, customerPhoneNumber: c.phoneNumber })
-                                setCustomerSearch(`${c.firstName} ${c.lastName} (${c.phoneNumber})`)
-                                setSelectedCustomerId(c.id)
-                                setShowCustomerDropdown(false)
-                              }}
+                              onClick={() => pickCustomer(c)}
                             >
                               <span className="font-medium">{c.firstName} {c.lastName}</span>
                               <span className="text-muted-foreground">- {c.phoneNumber}</span>
@@ -734,30 +735,33 @@ export default function OrderForm({
                       onFocus={() => setShowSearchDropdown(true)}
                       placeholder="Search products or combos..."
                       aria-label="Search products or combos"
+                      {...itemKeys.inputProps}
                       className="h-9 text-sm pl-9 pr-8"
                     />
-                    {searching && (
+                    {items.loading && (
                       <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
                     )}
                   </div>
                   {showSearchDropdown && searchQuery.trim() && (
-                    <div className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-64 overflow-y-auto">
-                      {searchResults.length === 0 && !searching ? (
+                    <div {...itemKeys.listProps} className="absolute z-50 top-full mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-64 overflow-y-auto">
+                      {items.failed ? (
+                        <p className="p-4 text-center text-xs text-destructive" role="alert">Search failed. Try again.</p>
+                      ) : items.results.length === 0 && !items.loading ? (
                         <EmptyState icon={Package} title="No results found" size="sm" />
                       ) : (
                         <>
                           {/* Products section */}
-                          {searchResults.some(r => r.type === 'product') && (
+                          {productResults.length > 0 && (
                             <>
                               <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">Products</div>
-                              {searchResults.filter(r => r.type === 'product').map(r => (
+                              {productResults.map((r, i) => (
                                 <button
                                   key={r.id}
                                   type="button"
-                                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent disabled:opacity-50 disabled:pointer-events-none"
-                                  // With several locations the stock shown here may not be the ship-from one.
-                                  disabled={locations.length <= 1 && (r.stock ?? 0) <= 0}
-                                  onClick={() => r.product && handleAddProduct(r.product)}
+                                  {...itemKeys.optionProps(i)}
+                                  className={cn('w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left disabled:opacity-50 disabled:pointer-events-none', itemKeys.activeIndex === i && 'bg-accent')}
+                                  disabled={outOfStock(r)}
+                                  onClick={() => pickItem(r)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
                                     {r.imageUrl ? <img src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" /> : <Package className="w-3.5 h-3.5 text-muted-foreground/40" />}
@@ -773,15 +777,16 @@ export default function OrderForm({
                             </>
                           )}
                           {/* Combos section */}
-                          {searchResults.some(r => r.type === 'combo') && (
+                          {comboResults.length > 0 && (
                             <>
                               <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">Combos</div>
-                              {searchResults.filter(r => r.type === 'combo').map(r => (
+                              {comboResults.map((r, i) => (
                                 <button
                                   key={r.id}
                                   type="button"
-                                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left hover:bg-accent"
-                                  onClick={() => r.combo && handleAddCombo(r.combo, r.imageUrl)}
+                                  {...itemKeys.optionProps(productResults.length + i)}
+                                  className={cn('w-full flex items-center gap-3 px-3 py-2.5 text-xs text-left', itemKeys.activeIndex === productResults.length + i && 'bg-accent')}
+                                  onClick={() => pickItem(r)}
                                 >
                                   <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-blue-50 flex items-center justify-center">
                                     {r.imageUrl ? (
@@ -838,6 +843,12 @@ export default function OrderForm({
                             <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
                             <span className="text-xs text-muted-foreground shrink-0">{line.comboItems?.length} items</span>
                             <span className="text-xs font-semibold tabular-nums shrink-0">LKR {(line.comboPrice ?? 0).toLocaleString()}</span>
+                            <div className="ml-auto flex items-center gap-3 shrink-0">
+                              <QuantityStepper whole quantity={line.quantity} onChange={q => setQuantity(line.id, q)} />
+                              <span className="text-xs tabular-nums text-muted-foreground w-20 text-right">
+                                {priced.byLine[line.id] ? money(priced.byLine[line.id].subtotal) : '…'}
+                              </span>
+                            </div>
                             {line.hasFreeProductRule && (
                               <button
                                 type="button"
@@ -855,7 +866,7 @@ export default function OrderForm({
                             <button
                               type="button"
                               aria-label="Remove item" onClick={() => handleRemoveLine(line.id)}
-                              className="ml-auto shrink-0 text-muted-foreground hover:text-destructive"
+                              className="shrink-0 text-muted-foreground hover:text-destructive"
                             >
                               <XIcon className="h-3.5 w-3.5" />
                             </button>
@@ -915,33 +926,7 @@ export default function OrderForm({
                             {line.units.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
                           </select>
                         )}
-                        {/* Quantity stepper */}
-                        <div className="flex items-center gap-0 shrink-0">
-                          <Button
-                            type="button"
-                            variant="ghost" size="icon"
-                            className="size-7 rounded-l-md border border-r-0"
-                            aria-label="Decrease quantity" onClick={() => handleQuantityChange(line.id, -1)}
-                          >
-                            <MinusIcon className="h-3 w-3" />
-                          </Button>
-                          <input
-                            type="number"
-                            min="1"
-                            aria-label="Quantity"
-                            value={line.quantity}
-                            onChange={(e) => handleQuantityInput(line.id, e.target.value)}
-                            className="h-8 w-12 text-center text-xs border border-x-0 border-border bg-background tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost" size="icon"
-                            className="size-7 rounded-r-md border border-l-0"
-                            aria-label="Increase quantity" onClick={() => handleQuantityChange(line.id, 1)}
-                          >
-                            <PlusIcon className="h-3 w-3" />
-                          </Button>
-                        </div>
+                        <QuantityStepper quantity={line.quantity} onChange={q => setQuantity(line.id, q)} />
                         {/* Price */}
                         <span className="text-xs tabular-nums text-muted-foreground shrink-0 w-20 text-right">
                           {row ? money(row.subtotal) : '…'}
@@ -1110,7 +1095,7 @@ export default function OrderForm({
                                   )}
                                 </div>
                                 <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
-                                <span className="text-muted-foreground truncate">{line.comboItems?.length} items</span>
+                                <span className="text-muted-foreground shrink-0">&times;{line.quantity}</span>
                                 {line.applyFreeProductAsDiscount && (
                                   <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50 shrink-0">Deducted</Badge>
                                 )}

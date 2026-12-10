@@ -1,13 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronRightIcon, XCircle, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
+import { ChevronRightIcon, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice, type ReturnItemRequest } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse } from '../services/customerService'
 import { driverService, type DriverResponse } from '../services/driverService'
-import { productService, type ProductResponse } from '../services/productService'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -19,14 +17,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useAuthStore } from '@/stores/authStore'
 import { downloadBlob } from '@/lib/download'
-import { cn } from '@/lib/utils'
 
-import OrderProgressCard from '@/components/orders/OrderProgressCard'
-import OrderItemsCard from '@/components/orders/OrderItemsCard'
-import OrderPaymentsCard from '@/components/orders/OrderPaymentsCard'
-import OrderMoneyCard from '@/components/orders/OrderMoneyCard'
-import OrderPeopleCard from '@/components/orders/OrderPeopleCard'
-import { formatDate, formatLkr } from '@/components/orders/format'
+import OrderSheet from '@/components/orders/OrderSheet'
+import OrderActionPanel from '@/components/orders/OrderActionPanel'
+import { formatLkr } from '@/components/orders/format'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/OrderConfirmDialog'
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
@@ -57,7 +51,6 @@ export default function OrderDetailPage() {
   const [orderAgent, setOrderAgent] = useState<AgentResponse | null>(null)
   const [orderCustomer, setOrderCustomer] = useState<CustomerResponse | null>(null)
   const [orderDriver, setOrderDriver] = useState<DriverResponse | null>(null)
-  const [productsById, setProductsById] = useState<Record<string, ProductResponse>>({})
   const [orderConfirm, setOrderConfirm] = useState<OrderConfirmState | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
@@ -83,15 +76,8 @@ export default function OrderDetailPage() {
   useEffect(() => {
     if (!id) return
     setLoading(true)
-    Promise.all([
-      orderService.getOrderById(id),
-      productService.getAllProducts().catch(() => [] as ProductResponse[]),
-    ]).then(([orderData, allProducts]) => {
+    orderService.getOrderById(id).then(orderData => {
       setOrder(orderData)
-      const byId: Record<string, ProductResponse> = {}
-      allProducts.forEach(p => { byId[p.id] = p })
-      setProductsById(byId)
-
       if (orderData.agentId) {
         agentService.getAgentById(orderData.agentId).then(setOrderAgent).catch(() => {})
       }
@@ -267,10 +253,9 @@ export default function OrderDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-3.5">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-20 w-full rounded-xl" />
-        <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-3.5"><Skeleton className="h-64 rounded-xl" /><Skeleton className="h-64 rounded-xl" /></div>
+      <div className="mx-auto w-full max-w-3xl space-y-3.5">
+        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-96 w-full rounded-md" />
       </div>
     )
   }
@@ -293,38 +278,23 @@ export default function OrderDetailPage() {
   const primaryActionLabel = !primaryAction ? null : canConfirm ? 'Confirm order' : canProcess ? 'Start processing' : 'Mark shipped'
 
   return (
-    <div className="h-full overflow-y-auto" data-print-page>
-      <div className="mx-auto max-w-7xl space-y-3.5 pb-4">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/orders')} className="flex items-center justify-center size-9 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0" aria-label="Back to orders" data-print-hide>
-            <ChevronRightIcon size={16} className="rotate-180" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold text-foreground truncate">{order.orderNumber}</h1>
-            <p className="text-xs text-muted-foreground">Placed {formatDate(order.createdAt)} · {order.agentId ? 'Agent order' : 'Direct order'}</p>
-          </div>
-          <Badge variant="outline" className={cn('text-xs font-semibold', statusMeta.color)}>{statusMeta.label}</Badge>
-          <div className="ml-auto flex items-center gap-2" data-print-hide>
-            <Button size="sm" variant="outline" className="h-9 gap-1.5" onClick={() => window.print()}>
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_360px] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl border border-border print:block print:h-auto print:border-0" data-print-page>
+      <div className="min-h-0 overflow-y-auto bg-muted px-6 py-5 print:bg-card print:p-0">
+        <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2" data-print-hide>
+          <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-card" onClick={() => navigate('/orders')} aria-label="Back to orders">
+            <ChevronRightIcon size={16} className="rotate-180" /> Orders
+          </Button>
+          <div className="ml-auto flex items-center gap-2">
+            <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-card" onClick={() => window.print()}>
               <Printer size={14} /> Print
             </Button>
-            <Button size="sm" variant="outline" className="h-9 gap-1.5" onClick={handleDownloadInvoice}>
+            <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-card" onClick={handleDownloadInvoice}>
               <DownloadIcon size={14} /> Invoice
             </Button>
-            {canReturn && (
-              <Button size="sm" variant="outline" className="h-9 gap-1.5" onClick={() => setOrderConfirm({ action: 'return' })}>
-                <Undo2 size={14} /> Return items
-              </Button>
-            )}
-            {canCancel && (
-              <Button size="sm" variant="outline" className="h-9 gap-1.5 text-destructive hover:text-destructive" onClick={() => setOrderConfirm({ action: 'cancel' })}>
-                <XCircle size={14} /> Cancel order
-              </Button>
-            )}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button size="sm" variant="ghost" className="h-9 w-9 p-0" aria-label="More options">
+                  <Button size="sm" variant="outline" className="h-9 w-9 p-0 bg-card" aria-label="More options">
                     <MoreVertical size={14} />
                   </Button>
                 }
@@ -357,56 +327,23 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
-        {returnExchange?.orderId === order.id && (
-          <div
-            className={cn('flex items-center justify-between gap-4 rounded-xl border px-4 py-3', returnPending ? 'border-amber-500/40 bg-amber-500/10' : 'border-border bg-muted/50')}
-            data-testid="return-request"
-          >
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground tabular-nums">
-                {returnPending ? 'Return request waiting' : `Return request ${returnExchange.status.toLowerCase()}`}: {formatLkr(returnExchange.requestedAmount)}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {returnExchange.items.map(i => `${i.quantity} × ${i.productName}`).join(', ')} · “{returnExchange.reason}”
-              </p>
-            </div>
-            {returnPending && isAdmin && (
-              <div className="flex gap-2 shrink-0" data-print-hide>
-                <Button size="sm" variant="outline" className="h-9 text-destructive hover:text-destructive" onClick={() => setReviewMode('reject')}>
-                  Reject
-                </Button>
-                <Button size="sm" className="h-9" onClick={() => { setReviewResolution('ADVANCE'); setReviewMode('approve') }}>
-                  Approve return
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <OrderProgressCard
-          order={order}
-          actionLabel={primaryActionLabel}
-          onAction={() => primaryAction && setOrderConfirm({ action: 'status', status: primaryAction })}
-          busy={!!actionLoading}
-        />
-
-        <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-3.5">
-          <div className="space-y-3.5">
-            <OrderItemsCard order={order} productsById={productsById} />
-            <OrderPaymentsCard order={order} />
-          </div>
-          <div className="space-y-3.5">
-            <OrderMoneyCard
-              order={order}
-              advanceBalance={customerBalance?.advanceBalance ?? 0}
-              onUseAdvance={isAdmin ? handleUseAdvance : undefined}
-              onRecordPayment={canRecordPayment ? () => setRecordPaymentOpen(true) : undefined}
-              primary={!primaryAction && !returnPending}
-            />
-            <OrderPeopleCard order={order} customer={orderCustomer} agent={orderAgent} driver={orderDriver} />
-          </div>
-        </div>
+        <OrderSheet order={order} status={statusMeta} customer={orderCustomer} agent={orderAgent} driver={orderDriver} />
       </div>
+
+      <OrderActionPanel
+        order={order}
+        returnRequest={returnExchange?.orderId === order.id ? returnExchange : null}
+        actionLabel={primaryActionLabel}
+        busy={!!actionLoading}
+        onAction={() => primaryAction && setOrderConfirm({ action: 'status', status: primaryAction })}
+        onCancel={canCancel ? () => setOrderConfirm({ action: 'cancel' }) : undefined}
+        onReturn={canReturn ? () => setOrderConfirm({ action: 'return' }) : undefined}
+        onApproveReturn={isAdmin ? () => { setReviewResolution('ADVANCE'); setReviewMode('approve') } : undefined}
+        onRejectReturn={isAdmin ? () => setReviewMode('reject') : undefined}
+        advanceBalance={customerBalance?.advanceBalance ?? 0}
+        onUseAdvance={isAdmin ? handleUseAdvance : undefined}
+        onRecordPayment={canRecordPayment ? () => setRecordPaymentOpen(true) : undefined}
+      />
 
       {/* Record Payment Dialog */}
       {order && (

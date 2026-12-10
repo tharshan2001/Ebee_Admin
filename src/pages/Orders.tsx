@@ -1,20 +1,13 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { orderService, type OrderResponse, type OrderStatus, type CreateOrderRequest, type PaymentMethod, type PaymentStatus, type RefundChoice } from '../services/orderService';
-import { agentService, type AgentResponse } from '../services/agentService';
-import { customerService, type CustomerResponse } from '../services/customerService';
+import { orderService, type OrderResponse, type OrderStatus, type PaymentStatus, type RefundChoice } from '../services/orderService';
 import { reportService, type OrderSummary } from '../services/reportService';
-import { productService, computeEffectivePrice, type ProductResponse } from '../services/productService';
-import { comboService } from '@/services/comboService';
-import type { ComboResponse } from '@/types/combo';
-import OrderForm from '@/components/order/OrderForm';
 import RefundChoiceField from '@/components/orders/RefundChoiceField';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -87,7 +80,11 @@ export default function Orders() {
   useTourStep('/orders')
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams();
-  const mode = searchParams.get('mode');
+
+  // Old links opened a create pop-up here; creating now happens on its own page.
+  useEffect(() => {
+    if (searchParams.get('mode') === 'create') navigate('/orders/quick', { replace: true });
+  }, [searchParams, navigate]);
 
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,8 +97,6 @@ export default function Orders() {
   const [searchOrder, setSearchOrder] = useState('');
   
   const [aggregateStats, setAggregateStats] = useState<OrderSummary | null>(null);
-  const [products, setProducts] = useState<ProductResponse[]>([]);
-  const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
   const [orderConfirming, setOrderConfirming] = useState(false);
   const [cancelRefundChoice, setCancelRefundChoice] = useState<RefundChoice>('REFUND');
@@ -114,109 +109,10 @@ export default function Orders() {
     animatedTimersRef.current.clear();
   }, []);
 
-  const [formData, setFormData] = useState({
-    agentCode: '',
-    customerPhoneNumber: '',
-    paymentMethod: '' as PaymentMethod | '',
-    paidAmount: '',
-    chequeNumber: '',
-    notes: '',
-  });
-  const [isDirectOrder, setIsDirectOrder] = useState(false);
-  const [orderItems, setOrderItems] = useState<Array<{ productItemCode: string; quantity: number; discountType?: 'PERCENTAGE' | 'FIXED'; discountValue?: number; applyDiscount?: boolean; comboId?: string; comboName?: string; hasFreeProductRule?: boolean; freeProductPrice?: number; comboPrice?: number; applyFreeProductAsDiscount?: boolean }>>([]);
-  const orderItemsRef = useRef(orderItems);
-  useEffect(() => { orderItemsRef.current = orderItems; }, [orderItems]);
-  const formDataRef = useRef(formData);
-  useEffect(() => { formDataRef.current = formData; }, [formData]);
-  const [submitting, setSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [showNotes, setShowNotes] = useState(!!formData.notes);
   const currentUser = useAuthStore(s => s.user);
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
-  const [agentSearch, setAgentSearch] = useState('');
-  const [showAgentDropdown, setShowAgentDropdown] = useState(false);
-  const [searchingAgents, setSearchingAgents] = useState(false);
-  const [searchedAgents, setSearchedAgents] = useState<AgentResponse[]>([]);
-  const agentRef = useRef<HTMLDivElement>(null);
-
-  const [customers] = useState<CustomerResponse[]>([]);
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
-  const [searchingCustomers, setSearchingCustomers] = useState(false);
-  const [searchedCustomers, setSearchedCustomers] = useState<CustomerResponse[]>([]);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
-  const customerRef = useRef<HTMLDivElement>(null);
-
-  const [productSearch, setProductSearch] = useState<string[]>([]);
-  const [activeProductIndex, setActiveProductIndex] = useState<number | null>(null);
-  const [searchingProducts, setSearchingProducts] = useState<Record<number, boolean>>({});
-  const [searchedProducts, setSearchedProducts] = useState<Record<number, ProductResponse[]>>({});
-  const productsRef = useRef<HTMLDivElement>(null);
-
-  // Combo search
-  const [itemMode, setItemMode] = useState<'product' | 'combo'>('product');
-  const [comboSearch, setComboSearch] = useState('');
-  const [searchingCombos, setSearchingCombos] = useState(false);
-  const [searchedCombos, setSearchedCombos] = useState<ComboResponse[]>([]);
-  const [showComboDropdown, setShowComboDropdown] = useState(false);
-  const comboSearchIdRef = useRef(0);
-  const comboRef = useRef<HTMLDivElement>(null);
-
   const fetchOrdersIdRef = useRef(0);
-  const agentSearchIdRef = useRef(0);
-  const customerSearchIdRef = useRef(0);
-  const productSearchIdRef = useRef(0);
-  const hasUnsavedCreateChanges = useMemo(() => {
-    return !!(agentSearch || customerSearch || formData.paymentMethod || formData.notes || orderItems.some(i => i.productItemCode));
-  }, [agentSearch, customerSearch, formData.paymentMethod, formData.notes, orderItems]);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (agentRef.current && !agentRef.current.contains(e.target as Node)) {
-        setShowAgentDropdown(false);
-      }
-      if (productsRef.current && !productsRef.current.contains(e.target as Node)) {
-        setActiveProductIndex(null);
-      }
-      if (customerRef.current && !customerRef.current.contains(e.target as Node)) {
-        setShowCustomerDropdown(false);
-      }
-      if (comboRef.current && !comboRef.current.contains(e.target as Node)) {
-        setShowComboDropdown(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Debounced search for agents
-  useEffect(() => {
-    const searchId = ++agentSearchIdRef.current;
-    const timer = setTimeout(() => {
-      if (agentSearch.trim()) {
-        setSearchingAgents(true);
-        agentService.searchAgents(agentSearch.trim())
-          .then(results => {
-            if (searchId !== agentSearchIdRef.current) return;
-            setSearchedAgents(results);
-          })
-          .catch(() => {
-            if (searchId === agentSearchIdRef.current) {
-              setSearchedAgents([]);
-              toast.error("Couldn't search agents");
-            }
-          })
-          .finally(() => {
-            if (searchId === agentSearchIdRef.current) setSearchingAgents(false);
-          });
-      } else {
-        setSearchedAgents([]);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [agentSearch]);
-
   // Debounced search order filter
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -224,105 +120,6 @@ export default function Orders() {
     }, 300);
     return () => clearTimeout(timer);
   }, [searchOrderInput]);
-
-  // Debounced search for customers
-  useEffect(() => {
-    const searchId = ++customerSearchIdRef.current;
-    const timer = setTimeout(() => {
-      if (customerSearch.trim()) {
-        setSearchingCustomers(true);
-        customerService.searchCustomers(customerSearch.trim())
-          .then(results => {
-            if (searchId !== customerSearchIdRef.current) return;
-            setSearchedCustomers(results);
-          })
-          .catch(() => {
-            if (searchId === customerSearchIdRef.current) {
-              setSearchedCustomers([]);
-              toast.error("Couldn't search customers");
-            }
-          })
-          .finally(() => {
-            if (searchId === customerSearchIdRef.current) setSearchingCustomers(false);
-          });
-      } else {
-        setSearchedCustomers([]);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-    }, [customerSearch]);
-
-  // Debounced search for products (per row)
-  useEffect(() => {
-    const batchId = ++productSearchIdRef.current;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    productSearch.forEach((search, idx) => {
-      const timer = setTimeout(() => {
-        if (search.trim()) {
-          setSearchingProducts(prev => ({ ...prev, [idx]: true }));
-          productService.searchProductsAdvanced(search.trim(), true)
-            .then(results => {
-              if (batchId !== productSearchIdRef.current) return;
-              setSearchedProducts(prev => ({ ...prev, [idx]: results }));
-            })
-            .catch(() => {
-              if (batchId === productSearchIdRef.current) {
-                setSearchedProducts(prev => ({ ...prev, [idx]: [] }));
-                toast.error("Couldn't search products");
-              }
-            })
-            .finally(() => {
-              if (batchId === productSearchIdRef.current) {
-                setSearchingProducts(prev => ({ ...prev, [idx]: false }));
-              }
-            });
-        } else {
-          setSearchedProducts(prev => ({ ...prev, [idx]: [] }));
-        }
-      }, 300);
-      timers.push(timer);
-    });
-    return () => timers.forEach(clearTimeout);
-  }, [productSearch]);
-
-  // Debounced search for combos
-  useEffect(() => {
-    const searchId = ++comboSearchIdRef.current;
-    const timer = setTimeout(() => {
-      if (comboSearch.trim()) {
-        setSearchingCombos(true);
-        comboService.getActiveCombos(0, 20)
-          .then(data => {
-            if (searchId !== comboSearchIdRef.current) return;
-            const q = comboSearch.trim().toLowerCase();
-            setSearchedCombos(data.content.filter(c => c.name.toLowerCase().includes(q)));
-          })
-          .catch(() => { if (searchId === comboSearchIdRef.current) setSearchedCombos([]); })
-          .finally(() => { if (searchId === comboSearchIdRef.current) setSearchingCombos(false); });
-      } else {
-        setSearchedCombos([]);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [comboSearch]);
-
-  const handleAddCombo = (combo: ComboResponse) => {
-    const hasFreeRule = combo.rule?.ruleType === 'FREE_PRODUCT';
-    const newItems = combo.items.map(ci => ({
-      productItemCode: ci.productItemCode,
-      quantity: ci.quantity,
-      comboId: combo.id,
-      comboName: combo.name,
-      hasFreeProductRule: hasFreeRule,
-      freeProductPrice: hasFreeRule ? (combo.rule?.freeProductPrice ?? 0) : undefined,
-      comboPrice: combo.comboPrice,
-    }));
-    setOrderItems(prev => [...prev, ...newItems]);
-    setProductSearch(prev => [...prev, ...newItems.map(() => '')]);
-    setComboSearch('');
-    setShowComboDropdown(false);
-    toast.success(`${combo.name} added (${newItems.length} items)`);
-  };
 
   const pageParam = searchParams.get('page') || '1';
   const statusParam = searchParams.get('status') || '';
@@ -409,210 +206,6 @@ export default function Orders() {
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [statusParam]);
-
-  const closeModal = () => {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev)
-      next.delete('mode')
-      return next
-    }, { replace: true })
-  }
-
-  const openCreateModal = async () => {
-    setFormData({ agentCode: '', customerPhoneNumber: '', paymentMethod: '', paidAmount: '', chequeNumber: '', notes: '' });
-    setAgentSearch('');
-    setCustomerSearch('');
-    setSearchedAgents([]);
-    setSearchedCustomers([]);
-    setSelectedCustomerId(null);
-    setIsDirectOrder(false);
-    setOrderItems([]);
-    setFieldErrors({});
-    setShowNotes(false);
-    setProductSearch([]);
-    setActiveProductIndex(null);
-    setSearchedProducts({});
-    try {
-      const productsData = await productService.getActiveProducts();
-      setProducts(productsData.filter(p => (p.inventory?.availableQuantity || 0) > 0));
-      setOutOfStockCount(productsData.filter(p => (p.inventory?.availableQuantity || 0) === 0).length);
-    } catch (err) {
-      console.error('Failed to load order form data:', err);
-      toast.error("Couldn't load order form");
-    }
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev)
-      next.set('mode', 'create')
-      return next
-    }, { replace: true })
-  };
-
-  const handleAddItem = () => {
-    setOrderItems(prev => [...prev, { productItemCode: '', quantity: 1, applyDiscount: false }]);
-    setProductSearch(prev => [...prev, '']);
-  };
-
-  const handleRemoveItem = (index: number) => {
-    setOrderItems(prev => prev.filter((_, i) => i !== index));
-    setProductSearch(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const handleItemChange = (index: number, field: 'productItemCode' | 'quantity' | 'discountType' | 'discountValue' | 'applyDiscount', value: string | number | boolean | undefined) => {
-    setOrderItems(prev => {
-      const newItems = [...prev];
-      newItems[index] = { ...newItems[index], [field]: value };
-      return newItems;
-    });
-  };
-
-  const productsByCode = useMemo(() => {
-    const map: Record<string, ProductResponse> = {};
-    for (const p of products) map[p.itemCode] = p;
-    return map;
-  }, [products]);
-
-  // Compute order summary (subtotal, discount, total) for the form preview.
-  // Mirrors the backend logic in Product.getPriceWithDiscount():
-  // the product's own (catalog) discount is applied first via
-  // computeEffectivePrice, then any per-order admin discount layers on top.
-  const orderSummary = useMemo(() => {
-    let originalSubtotal = 0;
-    let discountedSubtotal = 0;
-    const countedCombos = new Set<string>();
-    for (const item of orderItems) {
-      if (!item.productItemCode || !item.quantity) continue;
-      if (item.comboId) {
-        if (countedCombos.has(item.comboId)) continue;
-        countedCombos.add(item.comboId);
-        const basePrice = item.comboPrice ?? 0;
-        const deduction = item.applyFreeProductAsDiscount ? (item.freeProductPrice ?? 0) : 0;
-        originalSubtotal += basePrice;
-        discountedSubtotal += Math.max(0, basePrice - deduction);
-      } else {
-        const p = productsByCode[item.productItemCode];
-        if (!p) continue;
-        const originalLine = p.price * item.quantity;
-        originalSubtotal += originalLine;
-        const effectiveBase = computeEffectivePrice(p.price, p.discountType, p.discountValue);
-        if (item.applyDiscount && item.discountType && item.discountValue) {
-          const discounted = item.discountType === 'PERCENTAGE'
-            ? effectiveBase * (1 - item.discountValue / 100)
-            : Math.max(0, effectiveBase - item.discountValue);
-          discountedSubtotal += discounted * item.quantity;
-        } else {
-          discountedSubtotal += effectiveBase * item.quantity;
-        }
-      }
-    }
-    return {
-      originalSubtotal,
-      discountedSubtotal,
-      totalSavings: originalSubtotal - discountedSubtotal,
-    };
-  }, [orderItems, productsByCode]);
-
-  const clearFieldError = (field: string) => {
-    setFieldErrors(prev => ({ ...prev, [field]: '' }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const currentItems = orderItemsRef.current;
-    const currentFormData = formDataRef.current;
-    const isDirect = isDirectOrder;
-    const errors: Record<string, string> = {};
-
-    if (!isDirect && !currentFormData.agentCode) {
-      errors.agent = 'Please select an agent';
-    }
-    if (!currentFormData.paymentMethod) {
-      errors.paymentMethod = 'Please select a payment method';
-    }
-    if (!currentFormData.customerPhoneNumber.trim()) {
-      errors.customerPhone = 'Please enter a customer phone number';
-    } else if (!/^0\d{9}$/.test(currentFormData.customerPhoneNumber.trim())) {
-      errors.customerPhone = 'Phone number must be 10 digits starting with 0';
-    }
-    if (currentItems.length === 0) {
-      errors.products = 'Please add at least one product';
-    }
-    const validItems = currentItems.filter(i => i.productItemCode && i.quantity > 0);
-    if (validItems.length === 0 && !errors.products) {
-      errors.products = 'Please add at least one valid product';
-    }
-
-    // Client-side stock validation
-    for (const item of validItems) {
-        if (item.comboId) continue;
-        let product: ProductResponse | undefined = productsByCode[item.productItemCode];
-      if (!product) {
-        for (const results of Object.values(searchedProducts)) {
-          product = results.find(p => p.itemCode === item.productItemCode);
-          if (product) break;
-        }
-      }
-      if (!product) continue;
-      const available = product.inventory?.availableQuantity ?? 0;
-      if (item.quantity > available) {
-        errors.products = `Only ${available} &ldquo;${product.name}&rdquo; in stock`;
-        break;
-      }
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      toast.error('Fix errors highlighted below');
-      return;
-    }
-    setFieldErrors({});
-
-    // Build request items with optional discount fields
-    // Build request items with optional discount fields and comboId
-    // A combo is shown as one row per component here; send it once, as one combo.
-    const seenCombos = new Set<string>();
-    const requestItems: CreateOrderRequest['items'] = [];
-    for (const i of validItems) {
-      if (i.comboId) {
-        if (seenCombos.has(i.comboId)) continue;
-        seenCombos.add(i.comboId);
-        requestItems.push({
-          comboId: i.comboId,
-          quantity: 1,
-          ...(i.applyFreeProductAsDiscount ? { applyFreeProductAsDiscount: true } : {}),
-        });
-        continue;
-      }
-      requestItems.push({
-        productItemCode: i.productItemCode,
-        quantity: i.quantity,
-        ...(i.applyDiscount && i.discountType && i.discountValue != null && i.discountValue > 0
-          ? { discountType: i.discountType, discountValue: i.discountValue }
-          : {}),
-      });
-    }
-
-    try {
-      setSubmitting(true);
-      const request: CreateOrderRequest = {
-        ...(isDirect ? {} : { agentCode: currentFormData.agentCode }),
-        customerPhoneNumber: currentFormData.customerPhoneNumber.trim(),
-        paymentMethod: currentFormData.paymentMethod as PaymentMethod,
-        ...(currentFormData.paymentMethod === 'CREDIT' && currentFormData.paidAmount ? { paidAmount: parseFloat(currentFormData.paidAmount) } : {}),
-        ...(currentFormData.paymentMethod === 'CHEQUE' && currentFormData.chequeNumber ? { chequeNumber: currentFormData.chequeNumber } : {}),
-        notes: currentFormData.notes || undefined,
-        items: requestItems,
-      };
-      await orderService.createOrder(request);
-      closeModal();
-      await fetchOrders(currentPage, searchParams.get('status') || '', sortOrder);
-      toast.success('Order created');
-    } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to create order';
-      toast.error(message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleStatusChange = (orderId: string, status: OrderStatus) => {
     setOrderConfirm({ action: 'status', orderId, status });
@@ -793,7 +386,7 @@ export default function Orders() {
             <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
           ) : null}
           {isAdmin && <DownloadButtons path="orders" params={{ status: statusParam }} className="ml-auto" />}
-          <Button onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('mode', 'create'); return next })} size="sm" className={`gap-1.5 h-8 ${isAdmin ? 'ml-2' : 'ml-auto'}`} data-testid="create-order-button">
+          <Button onClick={() => navigate('/orders/quick')} size="sm" className={`gap-1.5 h-8 ${isAdmin ? 'ml-2' : 'ml-auto'}`} data-testid="create-order-button">
             <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>
@@ -1041,27 +634,6 @@ export default function Orders() {
           </div>
         </div>
       )}
-
-      {/* Create Order Dialog */}
-      <Dialog open={mode === 'create'} onOpenChange={(open) => { if (!open) closeModal() }}>
-        <DialogContent className="sm:max-w-[900px] max-h-[85vh] p-0 gap-0 overflow-hidden" showCloseButton={false}>
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <div>
-              <DialogTitle className="text-base">Create Order</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">Select an agent, customer, and products</p>
-            </div>
-            <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
-              <XIcon className="h-4 w-4" />
-            </Button>
-          </div>
-          <OrderForm
-            mode="modal"
-            onClose={closeModal}
-            onCreate={async () => { closeModal(); await fetchOrders(currentPage, searchParams.get('status') || '', sortOrder); }}
-            showDiscounts={isAdmin}
-          />
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog open={!!orderConfirm} onOpenChange={(open) => { if (!open && !orderConfirming) setOrderConfirm(null); }}>
         {orderConfirm && (

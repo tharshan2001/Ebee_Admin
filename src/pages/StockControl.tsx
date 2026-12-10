@@ -56,7 +56,7 @@ export default function StockControl() {
     <div className="space-y-5">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Expiring stock</CardTitle>
+          <CardTitle>Expiring stock</CardTitle>
           <p className="text-xs text-muted-foreground">Batches of products that track expiry. Expired stock is never sold.</p>
         </CardHeader>
         <CardContent className="space-y-3">

@@ -505,7 +505,7 @@ export default function CustomerDetailPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{customer.firstName} {customer.lastName}</h1>
+            <h1 className="type-page-title text-foreground truncate">{customer.firstName} {customer.lastName}</h1>
             <p className="text-xs font-medium cursor-pointer hover:text-foreground transition-colors"><span className="text-muted-foreground">Code: </span><span className="text-foreground">{customer.customerCode}</span></p>
           </div>
         </div>
@@ -597,7 +597,7 @@ export default function CustomerDetailPage() {
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
+                  <h3 className="type-card-title text-foreground truncate">{customer.firstName} {customer.lastName}</h3>
                   <p className="text-xs text-muted-foreground">
                     {customer.phoneNumber}{customer.phoneNumber2 ? ` · ${customer.phoneNumber2}` : ''}
                   </p>
@@ -651,7 +651,7 @@ export default function CustomerDetailPage() {
             {/* Recent Orders */}
             <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col flex-1">
               <div className="px-4 py-3 border-b border-border flex justify-between items-center shrink-0">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                   <ShoppingBag size={14} className="text-muted-foreground" />
                   Recent Orders
                 </h3>
@@ -719,7 +719,7 @@ export default function CustomerDetailPage() {
               )}
             </div>
             <div className="bg-card border border-border rounded-xl p-4">
-              <h3 className="-mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <h3 className="type-card-title -mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-foreground flex items-center gap-1.5">
                 <PiggyBank size={14} className="text-muted-foreground" />
                 Account Status
               </h3>
@@ -755,7 +755,7 @@ export default function CustomerDetailPage() {
           {/* Right Column - Customer Journey */}
           <div className="lg:col-span-3 self-stretch flex flex-col gap-5">
             <div className="bg-card border border-border rounded-xl p-4 flex flex-col flex-1">
-              <h3 className="-mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-sm font-semibold text-foreground flex items-center gap-1.5 shrink-0">
+              <h3 className="type-card-title -mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-foreground flex items-center gap-1.5 shrink-0">
                 <History size={14} className="text-muted-foreground" />
                 Customer Journey
               </h3>

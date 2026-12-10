@@ -415,7 +415,7 @@ export default function Calendar() {
           <Button variant="ghost" size="icon-sm" onClick={() => navigate('prev')}>
             <ChevronLeftIcon className="h-4 w-4" />
           </Button>
-          <h2 className="text-lg font-semibold text-foreground min-w-40 text-center font-display">
+          <h2 className="type-section text-foreground min-w-40 text-center">
             {view === 'day'
               ? format(currentDate, 'EEEE, MMMM d, yyyy')
               : format(currentDate, 'MMMM yyyy')}

@@ -117,7 +117,7 @@ export default function FormCard({ name, title, state, made, onChange, onOpen }:
 
   return (
     <section aria-label={title ?? 'Form'} className="space-y-3 rounded-xl border border-border p-3 text-sm">
-      <h4 className="flex items-center gap-2 font-semibold">
+      <h4 className="type-section flex items-center gap-2">
         {step === 'done' && <BeeMascot head mood="happy" className="h-8" />}
         {step === 'pick' || step === 'fill' ? title : step === 'done' ? 'Done' : step === 'cancelled' ? 'Cancelled. Nothing was saved.' : `${title}: check before ${definition.confirm ? 'confirming' : 'saving'}`}
       </h4>

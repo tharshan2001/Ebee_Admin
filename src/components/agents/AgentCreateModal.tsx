@@ -118,7 +118,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
       <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
-            <DialogTitle className="text-base">Create New Agent</DialogTitle>
+            <DialogTitle>Create New Agent</DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Fill in the agent details below</p>
           </div>
           <Button variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } }}>

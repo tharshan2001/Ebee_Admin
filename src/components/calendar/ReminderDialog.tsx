@@ -145,7 +145,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
       <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
         <div className="flex items-center justify-between px-10 py-6 border-b border-border">
           <div>
-            <DialogTitle className="text-base">
+            <DialogTitle>
               {isEdit ? 'Edit Reminder' : 'New Reminder'}
             </DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">

@@ -56,8 +56,8 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="period" tickFormatter={fmtDate} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                    <YAxis tickFormatter={chartView === 'orders' ? (String as never) : (fmtCompact as never)} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="period" tickFormatter={fmtDate} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                    <YAxis tickFormatter={chartView === 'orders' ? (String as never) : (fmtCompact as never)} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
                     <Tooltip
                        
                       formatter={((value: number) => {
@@ -134,9 +134,9 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
               <ResponsiveContainer width="100%" height={224}>
                 <BarChart data={salesByStatus} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="status" tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
                   {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                  <YAxis tickFormatter={((v: number) => `LKR ${fmt(v)}`) as any} tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={((v: number) => `LKR ${fmt(v)}`) as any} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
                   {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                   <Tooltip formatter={((value: number) => [`LKR ${fmt(value)}`, 'Revenue']) as any} contentStyle={{ fontSize: 12, borderRadius: 8 }} />
                   <Bar dataKey="totalRevenue" radius={[4, 4, 0, 0]}>

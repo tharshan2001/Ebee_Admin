@@ -76,14 +76,14 @@ export default function OrderActionPanel({
     <aside className="min-h-0 overflow-y-auto border-l border-border bg-card" aria-label="Order actions" data-print-hide>
       {pending ? (
         <div className="border-b border-border bg-amber-500/15 px-5 py-5" data-testid="return-request">
-          <h2 className="text-xl font-bold text-foreground">{onApproveReturn ? 'Review a return' : 'Return waiting for review'}</h2>
+          <h2 className="type-page-title text-foreground">{onApproveReturn ? 'Review a return' : 'Return waiting for review'}</h2>
           <div className="mt-1">{requestSummary}</div>
           {onApproveReturn && <Button className="mt-3.5 h-11 w-full text-base" onClick={onApproveReturn}>Approve return</Button>}
           {onRejectReturn && <button type="button" className={cn(quietLink, 'mt-3 block')} onClick={onRejectReturn}>Reject request</button>}
         </div>
       ) : (
         <div className={cn('border-b border-border px-5 py-5', step ? 'bg-brand-green/10' : 'bg-muted')}>
-          <h2 className="text-xl font-bold text-foreground">{step ? step.heading : OFF_PATH[order.status]}</h2>
+          <h2 className="type-page-title text-foreground">{step ? step.heading : OFF_PATH[order.status]}</h2>
           {step && <p className="text-sm text-muted-foreground">{step.hint}</p>}
           {actionLabel && <Button className="mt-3.5 h-11 w-full text-base" onClick={onAction} disabled={busy}>{actionLabel}</Button>}
           {onReturn && <Button variant="outline" className="mt-3.5 h-11 w-full text-base" onClick={onReturn}>Return items</Button>}
@@ -93,14 +93,14 @@ export default function OrderActionPanel({
 
       {returnRequest && !pending && (
         <div className="border-b border-border px-5 py-4" data-testid="return-request">
-          <h2 className="mb-1 text-sm font-semibold text-foreground">Return request {returnRequest.status.toLowerCase()}</h2>
+          <h2 className="type-card-title mb-1 text-foreground">Return request {returnRequest.status.toLowerCase()}</h2>
           {requestSummary}
         </div>
       )}
 
       <div className="border-b border-border px-5 py-4" data-testid="order-payment-summary">
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-foreground">Money</h2>
+          <h2 className="type-card-title text-foreground">Money</h2>
           {!(closed && order.paymentStatus === 'UNPAID') && (
             <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">{PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}</span>
           )}
@@ -124,7 +124,7 @@ export default function OrderActionPanel({
 
       {step && (
         <div className="px-5 py-4">
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Progress</h2>
+          <h2 className="type-card-title mb-3 text-foreground">Progress</h2>
           <ol className="text-sm">
             {STEPS.map((s, i) => {
               const reached = i <= current

@@ -451,7 +451,7 @@ export default function Customers() {
         <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div>
-              <DialogTitle className="text-lg font-semibold">{selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
+              <DialogTitle>{selectedCustomer?.firstName} {selectedCustomer?.lastName}</DialogTitle>
               <p className="text-sm text-muted-foreground mt-0.5">{selectedCustomer?.phoneNumber}</p>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
@@ -634,7 +634,7 @@ export default function Customers() {
       <Dialog open={mode === 'create' || mode === 'edit'} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-lg font-semibold">{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
+            <DialogTitle>{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>

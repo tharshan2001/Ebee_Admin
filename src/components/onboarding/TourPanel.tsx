@@ -64,7 +64,7 @@ export function TourPanel({
               </button>
             </div>
             <div className="px-5 pb-4">
-              <h3 className="font-heading text-lg font-semibold text-foreground mb-1.5">
+              <h3 className="type-section text-foreground mb-1.5">
                 {step.title}
               </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">

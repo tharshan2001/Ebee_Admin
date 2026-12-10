@@ -132,7 +132,7 @@ export default function AgentEditPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Edit Agent</h1>
+          <h1 className="type-page-title text-foreground">Edit Agent</h1>
           <p className="text-xs text-muted-foreground mt-0.5">{agent.fullName} &middot; {agent.agentCode}</p>
         </div>
       </div>

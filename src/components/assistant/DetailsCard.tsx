@@ -36,7 +36,7 @@ export default function DetailsCard({ name, query, state, onChange, onOpen }: Pr
     <section aria-label={shown?.title ?? `Find a ${view.noun}`} className="space-y-3 rounded-xl border border-border p-3 text-sm">
       {shown ? (
         <>
-          <h4 className="font-semibold">{shown.title}</h4>
+          <h4 className="type-section">{shown.title}</h4>
           <dl className="divide-y divide-border">
             {shown.rows.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3 py-1">

@@ -40,7 +40,7 @@ function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ 
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div className="px-4 py-3 border-b border-border">
-        <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Icon size={14} className="text-muted-foreground" /> {title}</h3>
+        <h3 className="type-card-title text-foreground flex items-center gap-1.5"><Icon size={14} className="text-muted-foreground" /> {title}</h3>
       </div>
       <dl className="p-4 grid grid-cols-2 gap-x-6 gap-y-4">{children}</dl>
     </div>
@@ -143,7 +143,7 @@ export default function DriverDetailPage() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{name}</h1>
+              <h1 className="type-page-title text-foreground truncate">{name}</h1>
               <Badge variant={av.variant} className="gap-1.5"><span className={`h-1.5 w-1.5 rounded-full ${av.dot}`} />{av.label}</Badge>
               {!driver.isActive && <Badge variant="error">Inactive</Badge>}
             </div>
@@ -203,7 +203,7 @@ export default function DriverDetailPage() {
 
         <div className="bg-card border border-border rounded-xl overflow-hidden">
           <div className="px-4 py-3 border-b border-border">
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><RouteIcon size={14} className="text-muted-foreground" /> Recent trips</h3>
+            <h3 className="type-card-title text-foreground flex items-center gap-1.5"><RouteIcon size={14} className="text-muted-foreground" /> Recent trips</h3>
           </div>
           {trips.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">No trips yet.</p>

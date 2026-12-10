@@ -533,7 +533,7 @@ export default function Delivery() {
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
             <div className="flex items-center gap-3">
-              <DialogTitle className="text-base">{selectedDelivery?.orderNumber}</DialogTitle>
+              <DialogTitle>{selectedDelivery?.orderNumber}</DialogTitle>
               {selectedDelivery && (
                 <Badge variant={STATUS_CONFIG[selectedDelivery.status]?.variant} className="text-xs px-1.5 py-0">
                   {STATUS_CONFIG[selectedDelivery.status]?.label}
@@ -691,7 +691,7 @@ export default function Delivery() {
       <Dialog open={showAssignDialog} onOpenChange={(open) => { if (!open) setShowAssignDialog(false) }}>
         <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-sm font-semibold">Add to trip</DialogTitle>
+            <DialogTitle>Add to trip</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowAssignDialog(false)}>
               <XIcon className="h-4 w-4" />
             </Button>
@@ -734,7 +734,7 @@ export default function Delivery() {
       <Dialog open={!!refundTarget} onOpenChange={(open) => { if (!open) { setRefundTarget(null); fetchDeliveries() } }}>
         <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-sm font-semibold">Fail permanently</DialogTitle>
+            <DialogTitle>Fail permanently</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => { setRefundTarget(null); fetchDeliveries() }}>
               <XIcon className="h-4 w-4" />
             </Button>
@@ -763,7 +763,7 @@ export default function Delivery() {
       <Dialog open={showFailureDialog} onOpenChange={(open) => { if (!open) setShowFailureDialog(false) }}>
         <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-sm font-semibold">Mark as Failed</DialogTitle>
+            <DialogTitle>Mark as Failed</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={() => setShowFailureDialog(false)}>
               <XIcon className="h-4 w-4" />
             </Button>

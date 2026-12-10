@@ -259,7 +259,7 @@ export default function Drivers() {
       <Dialog open={showCreateModal} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>
           <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-            <DialogTitle className="text-base">Create Driver</DialogTitle>
+            <DialogTitle>Create Driver</DialogTitle>
             <Button variant="ghost" size="icon" className="size-7" onClick={closeModal}>
               <XIcon className="h-4 w-4" />
             </Button>

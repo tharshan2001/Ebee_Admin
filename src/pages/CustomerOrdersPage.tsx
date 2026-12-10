@@ -149,7 +149,7 @@ export default function CustomerOrdersPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">
+            <h1 className="type-page-title text-foreground truncate">
               {customer.firstName} {customer.lastName} - Orders
             </h1>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

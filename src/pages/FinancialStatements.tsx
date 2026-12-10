@@ -88,7 +88,7 @@ export default function FinancialStatements() {
         {loading.sheet || !sheet ? <Skeleton className="h-72 w-full" /> : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="balance-sheet">
             <Card>
-              <CardHeader className="pb-1"><CardTitle className="text-sm">What the business has and is owed</CardTitle></CardHeader>
+              <CardHeader className="pb-1"><CardTitle>What the business has and is owed</CardTitle></CardHeader>
               <CardContent>
                 {sheet.cashAndBank.map(l => <Row key={l.name} label={l.name} value={l.amount} indent />)}
                 <Row label="Cash and bank" value={sheet.totalCashAndBank} />
@@ -101,7 +101,7 @@ export default function FinancialStatements() {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-1"><CardTitle className="text-sm">What the business owes</CardTitle></CardHeader>
+              <CardHeader className="pb-1"><CardTitle>What the business owes</CardTitle></CardHeader>
               <CardContent>
                 <Row label="Suppliers" value={sheet.supplierPayables} />
                 <Row label="Agent commission" value={sheet.commissionPayable} />

@@ -228,7 +228,7 @@ export default function BankAccounts() {
 
       {/* Accounts */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm">Accounts</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle>Accounts</CardTitle></CardHeader>
         <CardContent className="p-0">
           {loading ? (
             <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-9 w-full" />)}</div>
@@ -289,7 +289,7 @@ export default function BankAccounts() {
       {/* Default accounts */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Default accounts</CardTitle>
+          <CardTitle>Default accounts</CardTitle>
           <p className="text-xs text-muted-foreground">Where money goes when a payment doesn't name an account.</p>
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

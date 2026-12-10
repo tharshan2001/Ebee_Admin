@@ -249,7 +249,7 @@ function AppLayout() {
       <div className="h-full flex flex-col min-h-0 lg:ml-20">
         <header className="h-14 shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm flex items-center px-6 sm:px-8 lg:pl-10">
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-semibold text-foreground leading-tight">{currentPage}</h1>
+            <h1 className="type-page-title text-foreground">{currentPage}</h1>
             {currentSubtitle && (
               <p className="text-xs text-muted-foreground leading-tight mt-0.5">{currentSubtitle}</p>
             )}

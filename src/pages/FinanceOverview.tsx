@@ -118,7 +118,7 @@ export default function FinanceOverview() {
       {/* Needs attention */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">Needs attention</h3>
+          <h3 className="type-card-title text-foreground">Needs attention</h3>
           {data && <span className="text-xs text-muted-foreground">{open.length ? `${open.length} of ${tasks.length}` : 'All clear'}</span>}
         </div>
         {!data ? (

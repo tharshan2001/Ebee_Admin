@@ -37,7 +37,7 @@ const MAX_IMAGES = 10
 
 const sectionClass = 'bg-card border border-border rounded-lg'
 const sectionHeader = 'flex items-center justify-between gap-3 px-4 py-3 border-b border-border'
-const sectionTitle = 'flex items-center gap-2 text-sm font-semibold text-foreground'
+const sectionTitle = 'type-card-title flex items-center gap-2 text-foreground'
 
 /** Error text for a discount type + value pair, or '' when it is fine (or not set). */
 function discountProblem(type: string, value: string, price: number): string {

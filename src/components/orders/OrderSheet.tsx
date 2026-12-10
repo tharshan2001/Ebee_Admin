@@ -81,7 +81,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground">{order.orderNumber}</h1>
+            <h1 className="type-title text-foreground">{order.orderNumber}</h1>
             <Badge variant="outline" className={cn('text-xs font-semibold', status.color)}>{status.label}</Badge>
           </div>
           <p className="text-xs text-muted-foreground">Placed {formatDate(order.createdAt)} · {order.agentId ? 'Agent order' : 'Direct order'}</p>
@@ -205,7 +205,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
       </div>
 
       <div className="mt-4 border-t border-border pt-3">
-        <h2 className="mb-2 text-sm font-semibold text-foreground">Payments</h2>
+        <h2 className="type-card-title mb-2 text-foreground">Payments</h2>
         {payments === null ? (
           <Skeleton className="h-9 w-full rounded-md" />
         ) : payments.length === 0 ? (

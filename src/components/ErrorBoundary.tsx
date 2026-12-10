@@ -39,7 +39,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <div className="mx-auto h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center">
               <span className="text-destructive text-xl font-bold">!</span>
             </div>
-            <h1 className="text-lg font-semibold text-foreground">Something went wrong</h1>
+            <h1 className="type-page-title text-foreground">Something went wrong</h1>
             <p className="text-sm text-muted-foreground">
               An unexpected error occurred. Please try refreshing the page.
             </p>

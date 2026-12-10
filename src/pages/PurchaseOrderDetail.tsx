@@ -346,7 +346,7 @@ export default function PurchaseOrderDetail() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{order.poNumber}</h1>
+              <h1 className="type-page-title text-foreground truncate">{order.poNumber}</h1>
               <Badge variant={STATUS_VARIANTS[order.status]}>{STATUS_LABELS[order.status]}</Badge>
             </div>
             <p className="text-xs"><span className="text-muted-foreground">Supplier: </span><span className="text-foreground font-medium">{order.supplierName}</span></p>
@@ -415,7 +415,7 @@ export default function PurchaseOrderDetail() {
           {/* Items */}
           <div className="col-span-8 bg-card border border-border rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                 <BoxIcon size={14} className="text-muted-foreground" /> Items <span className="text-xs font-normal text-muted-foreground">· {order.items.length}</span>
               </h3>
             </div>
@@ -494,7 +494,7 @@ export default function PurchaseOrderDetail() {
             {/* Payment */}
             <div className="bg-card border border-border rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                   <DollarSignIcon size={14} className="text-muted-foreground" /> Payment
                 </h3>
                 {canPay && (
@@ -523,7 +523,7 @@ export default function PurchaseOrderDetail() {
             {/* Notes */}
             <div className="bg-card border border-border rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border">
-                <h3 className="text-sm font-semibold text-foreground">Notes</h3>
+                <h3 className="type-card-title text-foreground">Notes</h3>
               </div>
               <p className="p-4 text-sm text-foreground whitespace-pre-line">{order.notes?.trim() || <span className="text-muted-foreground">—</span>}</p>
             </div>
@@ -531,7 +531,7 @@ export default function PurchaseOrderDetail() {
             {/* Attachments */}
             <div className="bg-card border border-border rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground">Attachments <span className="text-xs font-normal text-muted-foreground">· {order.attachments.length}</span></h3>
+                <h3 className="type-card-title text-foreground">Attachments <span className="text-xs font-normal text-muted-foreground">· {order.attachments.length}</span></h3>
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1 relative" disabled={uploadingFile}>
                   <input type="file" className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Upload attachment" onChange={handleUploadAttachment} disabled={uploadingFile} />
                   {uploadingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadIcon size={14} />}

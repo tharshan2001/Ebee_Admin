@@ -171,7 +171,7 @@ export default function ProductDetailPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{product.name}</h1>
+            <h1 className="type-page-title text-foreground truncate">{product.name}</h1>
             <button
               type="button"
               onClick={() => { navigator.clipboard.writeText(product.itemCode); toast.success('Item code copied'); }}
@@ -283,7 +283,7 @@ export default function ProductDetailPage() {
               <Card className="flex-1 border border-border overflow-hidden">
                 <CardContent className="p-0 h-full flex flex-col">
                   <div className="px-4 py-3 border-b border-border shrink-0">
-                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                    <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                       <Package size={14} className="text-muted-foreground" />
                       Details
                     </h3>
@@ -345,7 +345,7 @@ export default function ProductDetailPage() {
             <Card className="border border-border">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-5">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                     <BarChart3 size={14} className="text-muted-foreground" />
                     Stock Dashboard
                   </h3>

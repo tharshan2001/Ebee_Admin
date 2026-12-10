@@ -61,7 +61,7 @@ export default function CommissionConfig() {
         <div className="flex items-center gap-3">
           <Percent className="h-6 w-6 text-muted-foreground" />
           <div>
-            <h2 className="text-lg font-semibold font-display">Default Commission Config</h2>
+            <h2 className="type-section">Default Commission Config</h2>
             <p className="text-sm text-muted-foreground">Loading configuration…</p>
           </div>
         </div>
@@ -80,7 +80,7 @@ export default function CommissionConfig() {
             <Percent className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold font-display">Default Commission Config</h2>
+            <h2 className="type-section">Default Commission Config</h2>
             <p className="text-sm text-muted-foreground">
               Global commission rate applied to all agents by default.
             </p>
@@ -99,7 +99,7 @@ export default function CommissionConfig() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Commission Rate</CardTitle>
+          <CardTitle>Commission Rate</CardTitle>
           <CardDescription>
             Set the percentage commission agents earn on each eligible order.
           </CardDescription>
@@ -158,7 +158,7 @@ export default function CommissionConfig() {
           <Separator />
 
           <div className="space-y-3">
-            <h4 className="text-sm font-medium text-muted-foreground">Configuration details</h4>
+            <h4 className="type-card-title text-muted-foreground">Configuration details</h4>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex items-start gap-3 rounded-lg border p-3">
                 <FileText className="mt-0.5 h-4 w-4 text-muted-foreground" />

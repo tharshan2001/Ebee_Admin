@@ -192,7 +192,7 @@ export default function Accounting() {
       {/* Selected month */}
           <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+              <h3 className="type-section text-foreground flex items-center gap-2">
                 {MONTHS[month - 1]} {year} {period && <Badge variant={STATUS[period.status].variant}>{STATUS[period.status].label}</Badge>}
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -215,7 +215,7 @@ export default function Accounting() {
           {period?.status === 'OPEN' && (
             <div className="shrink-0 rounded-xl border border-border bg-card" data-testid="close-checks">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground">Before you close</h3>
+                <h3 className="type-card-title text-foreground">Before you close</h3>
                 {checks && <span className="text-xs text-muted-foreground">{open.length ? `${open.length} to look at` : 'All clear'}</span>}
               </div>
               {!checks ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-10" />)}</div> : (
@@ -237,7 +237,7 @@ export default function Accounting() {
 
           {s && s.history.length > 0 && (
             <div className="shrink-0 rounded-xl border border-border bg-card">
-              <div className="px-4 py-3 border-b border-border"><h3 className="text-sm font-semibold text-foreground">History</h3></div>
+              <div className="px-4 py-3 border-b border-border"><h3 className="type-card-title text-foreground">History</h3></div>
               <ul className="divide-y divide-border">
                 {s.history.map((h, i) => (
                   <li key={i} className="px-4 py-2.5 text-sm flex items-baseline justify-between gap-4">
@@ -256,7 +256,7 @@ export default function Accounting() {
           {period && (
             <div className="min-h-0 overflow-y-auto rounded-xl border border-border bg-card" data-testid="period-postings">
               <div className="px-4 py-3 border-b border-border">
-                <h3 className="text-sm font-semibold text-foreground">
+                <h3 className="type-card-title text-foreground">
                   What was recorded {s && <span className="text-xs font-normal text-muted-foreground">· {s.postingCount} posting{s.postingCount === 1 ? '' : 's'}</span>}
                 </h3>
               </div>

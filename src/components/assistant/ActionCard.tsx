@@ -35,7 +35,7 @@ export default function ActionCard({ action, onChange, onOpen }: Props) {
 
   return (
     <div className="space-y-2 rounded-xl border border-border bg-card p-3" data-testid="assistant-action">
-      <h3 className="text-sm font-semibold text-foreground">{action.title}</h3>
+      <h3 className="type-card-title text-foreground">{action.title}</h3>
       <dl className="divide-y divide-border">
         {action.lines.map(line => (
           <div key={line.label} className="flex justify-between gap-3 py-1.5 text-sm">

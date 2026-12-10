@@ -68,15 +68,19 @@ Standard page header:
 
 ## 4. Typography
 
-| Role | Classes |
-|------|---------|
-| Display / hero (greeting) | `font-display text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight` |
-| Page title | `text-3xl font-medium` |
-| Subtitle / description | `text-lg font-normal text-muted-foreground` |
-| Section title | `text-base font-medium` |
-| Description / helper | `text-sm text-muted-foreground` |
-| Table text | `text-sm` |
-| Micro text | `text-xs text-muted-foreground` |
+Fonts and sizes are set in one place, `src/styles/typography.css`. Change them there.
+
+| Role | Class | Size |
+|------|-------|------|
+| Main thing on a page (an order number) | `type-title` | 24px semibold |
+| Page title, record name | `type-page-title` | 20px semibold |
+| Section, dialog and card titles | `type-section` | 16px semibold |
+| Titles inside a card | `type-card-title` | 14px semibold |
+| Body, table and form text | `text-sm` | 14px |
+| Captions and labels | `text-xs` | 12px |
+
+`DialogTitle`, `SheetTitle` and `CardTitle` already have their size; don't override it.
+The Login heading and the Dashboard greeting are the only display headings.
 
 ### Fonts
 - **Body:** `Outfit` (variable sans-serif, weights 100–900) — clean modern sans, inspired by animate-ui.

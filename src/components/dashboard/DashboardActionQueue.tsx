@@ -34,7 +34,7 @@ export default function DashboardActionQueue({ pendingOrders, failedDeliveries, 
   return (
     <section className="rounded-xl border border-border bg-card" aria-labelledby="needs-attention-title" data-testid="needs-attention">
       <div className="flex items-center gap-2 px-4 py-3">
-        <h2 id="needs-attention-title" className="text-base font-medium">Needs attention</h2>
+        <h2 id="needs-attention-title" className="type-section">Needs attention</h2>
         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
           {items.length} {items.length === 1 ? 'thing' : 'things'}
         </span>

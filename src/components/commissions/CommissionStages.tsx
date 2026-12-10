@@ -70,7 +70,7 @@ export function CommissionStage({ stage, onChanged }: { stage: Stage; onChanged:
     <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid={`stage-${stage.key}`}>
       <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="type-card-title text-foreground">
             {stage.label} <span className="text-xs font-normal text-muted-foreground">· {rows?.length ?? '…'} · {money(total)}</span>
           </h3>
           <p className="text-xs text-muted-foreground">{stage.hint}</p>
@@ -238,7 +238,7 @@ export function PayoutsPanel() {
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="payouts">
       <div className="px-4 py-3 border-b border-border">
-        <h3 className="text-sm font-semibold text-foreground">Payout statements <span className="text-xs font-normal text-muted-foreground">· {rows?.length ?? '…'}</span></h3>
+        <h3 className="type-card-title text-foreground">Payout statements <span className="text-xs font-normal text-muted-foreground">· {rows?.length ?? '…'}</span></h3>
         <p className="text-xs text-muted-foreground">Make them from the Paid tab. Download the PDF, send it to the agent, then mark it sent.</p>
       </div>
       {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (

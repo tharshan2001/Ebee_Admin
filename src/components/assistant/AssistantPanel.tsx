@@ -67,7 +67,7 @@ export default function AssistantPanel({ turns, busy, onSend, onOpen, onAction, 
         {turns.length === 0 ? (
           <div className="flex min-h-full flex-col items-center justify-center py-4 text-center">
             <BeeMascot className="h-40" />
-            <h3 className="mt-3 text-base font-semibold text-foreground">Hi, I am Mr. Buzz</h3>
+            <h3 className="type-section mt-3 text-foreground">Hi, I am Mr. Buzz</h3>
             <p className="mt-1 text-sm text-muted-foreground">Chat with me about anything, or tell me what you want to do.</p>
             <div role="group" aria-label="Things to try" className="mt-4 flex max-w-sm flex-wrap justify-center gap-2">
               {STARTERS.map(starter => (

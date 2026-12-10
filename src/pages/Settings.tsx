@@ -169,7 +169,7 @@ export default function Settings() {
                   )}
                 </div>
 
-                <h3 className="text-lg font-semibold text-foreground">
+                <h3 className="type-section text-foreground">
                   {profile?.firstName} {profile?.lastName}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">{profile?.email}</p>

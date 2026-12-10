@@ -138,7 +138,7 @@ export default function StockTransfers() {
       <Card>
         <CardHeader className="pb-2 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">Stock transfers</CardTitle>
+            <CardTitle>Stock transfers</CardTitle>
             <p className="text-xs text-muted-foreground">Move stock between locations. Cost travels with the stock.</p>
           </div>
           <Button size="sm" onClick={openCreate} disabled={activeLocations.length < 2} data-testid="new-transfer"

@@ -252,7 +252,7 @@ export default function TripDetail() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{trip.name}</h1>
+              <h1 className="type-page-title text-foreground truncate">{trip.name}</h1>
               <StatusBadge status={trip.status} />
             </div>
             <p className="text-xs">
@@ -304,7 +304,7 @@ export default function TripDetail() {
           {/* Orders */}
           <div className="col-span-8 bg-card border border-border rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                 <Truck size={14} className="text-muted-foreground" /> Orders on this trip
                 <span className="text-xs font-normal text-muted-foreground">· {trip.orderCount}</span>
               </h3>
@@ -376,7 +376,7 @@ export default function TripDetail() {
           {/* Details */}
           <div className="col-span-4 bg-card border border-border rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                 <StickyNote size={14} className="text-muted-foreground" /> Details
               </h3>
             </div>
@@ -403,7 +403,7 @@ export default function TripDetail() {
         {/* Expenses */}
         <div className="bg-card border border-border rounded-xl overflow-hidden">
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+            <h3 className="type-card-title text-foreground flex items-center gap-1.5">
               <Receipt size={14} className="text-muted-foreground" /> Expenses
               <span className="text-xs font-normal text-muted-foreground">· {trip.expenses.length} · {money(trip.totalExpenses)}</span>
             </h3>

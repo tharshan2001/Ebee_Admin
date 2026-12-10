@@ -38,7 +38,7 @@ export default function BalanceCheck() {
       </div>
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+          <h3 className="type-card-title text-foreground flex items-center gap-1.5">
             <ShieldCheck size={14} className="text-muted-foreground" /> Customers
             {rows && <span className="text-xs font-normal text-muted-foreground">· {rows.length} {mismatchesOnly ? 'not agreeing' : 'checked'}</span>}
           </h3>

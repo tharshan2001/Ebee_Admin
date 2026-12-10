@@ -106,7 +106,7 @@ export default function Locations() {
       <Card>
         <CardHeader className="pb-2 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">Locations</CardTitle>
+            <CardTitle>Locations</CardTitle>
             <p className="text-xs text-muted-foreground">Where stock is kept. Orders ship from the agent's location, else the default.</p>
           </div>
           <Button size="sm" onClick={() => openEdit('new')} data-testid="new-location"><Plus className="h-3.5 w-3.5 mr-1" /> New location</Button>
@@ -168,7 +168,7 @@ export default function Locations() {
       {/* Stock per location */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Stock by location</CardTitle>
+          <CardTitle>Stock by location</CardTitle>
           <p className="text-xs text-muted-foreground">Find a product to see how much is at each location.</p>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -233,7 +233,7 @@ export default function Locations() {
       {/* Agents' home locations */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Agents' locations</CardTitle>
+          <CardTitle>Agents' locations</CardTitle>
           <p className="text-xs text-muted-foreground">An agent's orders ship from their location unless the order picks another.</p>
         </CardHeader>
         <CardContent className="p-0">

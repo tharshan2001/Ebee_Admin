@@ -35,7 +35,7 @@ export function VariationsPanel({ product }: { product: ProductResponse }) {
     <Card className="border border-border">
       <CardContent className="p-0">
         <div className="px-4 py-3 border-b border-border flex items-center">
-          <h3 className="text-sm font-semibold text-foreground">Variations ({variations.length})</h3>
+          <h3 className="type-card-title text-foreground">Variations ({variations.length})</h3>
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">{total} in stock in total</span>
         </div>
         <DataTable

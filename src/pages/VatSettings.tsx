@@ -216,7 +216,7 @@ export default function VatSettings() {
       <div className="space-y-4">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2">
             VAT registration
             {settings && (settings.vatRegistered
               ? <Badge variant="success" data-testid="vat-status">VAT on</Badge>
@@ -270,7 +270,7 @@ export default function VatSettings() {
       <Card>
         <CardHeader className="pb-2 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">VAT rates</CardTitle>
+            <CardTitle>VAT rates</CardTitle>
             <p className="text-xs text-muted-foreground">Chosen per product on the product form.</p>
           </div>
           <Button size="sm" onClick={() => openRate('new')} data-testid="new-rate"><Plus className="h-3.5 w-3.5 mr-1" /> New rate</Button>
@@ -325,7 +325,7 @@ export default function VatSettings() {
       <Card>
         <CardHeader className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <CardTitle className="text-sm">VAT return</CardTitle>
+            <CardTitle>VAT return</CardTitle>
             <p className="text-xs text-muted-foreground">VAT charged on sales minus VAT paid on purchases, for the period.</p>
             {report && (
               <p className="mt-1 text-xs text-muted-foreground tabular-nums" data-testid="vat-report-period">

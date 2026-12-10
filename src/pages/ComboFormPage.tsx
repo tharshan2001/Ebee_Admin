@@ -448,7 +448,7 @@ export default function ComboFormPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-xl font-semibold text-foreground">Edit Combo</h1>
+            <h1 className="type-page-title text-foreground">Edit Combo</h1>
             <p className="text-xs text-muted-foreground mt-0.5">The combo could not be loaded.</p>
           </div>
         </div>
@@ -463,7 +463,7 @@ export default function ComboFormPage() {
 
   const sectionClass = 'bg-card border border-border rounded-lg'
   const sectionHeader = 'flex items-center justify-between gap-3 px-4 py-3 border-b border-border'
-  const sectionTitle = 'flex items-center gap-2 text-sm font-semibold text-foreground'
+  const sectionTitle = 'type-card-title flex items-center gap-2 text-foreground'
 
   return (
     <div className="flex h-full flex-col overflow-x-hidden">

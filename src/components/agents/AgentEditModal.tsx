@@ -100,7 +100,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
       <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
-            <DialogTitle className="text-base">Edit Agent</DialogTitle>
+            <DialogTitle>Edit Agent</DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">{agent.fullName} &middot; {agent.agentCode}</p>
           </div>
           <Button variant="ghost" size="icon" className="size-7" onClick={onClose}>

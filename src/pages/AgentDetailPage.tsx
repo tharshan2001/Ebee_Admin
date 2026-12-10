@@ -28,7 +28,7 @@ function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ 
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div className="px-4 py-3 border-b border-border">
-        <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Icon size={14} className="text-muted-foreground" /> {title}</h3>
+        <h3 className="type-card-title text-foreground flex items-center gap-1.5"><Icon size={14} className="text-muted-foreground" /> {title}</h3>
       </div>
       <dl className="p-4 grid grid-cols-2 gap-x-6 gap-y-4">{children}</dl>
     </div>
@@ -106,7 +106,7 @@ export default function AgentDetailPage() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-xl font-semibold text-foreground tracking-tight truncate">{agent.fullName}</h1>
+              <h1 className="type-page-title text-foreground truncate">{agent.fullName}</h1>
               <Badge variant={agent.isActive ? 'success' : 'error'}>{agent.isActive ? 'Active' : 'Suspended'}</Badge>
             </div>
             <p className="text-xs font-medium cursor-pointer hover:text-foreground transition-colors" onClick={() => { navigator.clipboard.writeText(agent.agentCode); toast.success('Agent code copied') }}>

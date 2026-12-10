@@ -77,7 +77,7 @@ export default function ComboDetailPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-lg font-semibold text-foreground">Combo</h1>
+            <h1 className="type-page-title text-foreground">Combo</h1>
             <p className="text-sm text-muted-foreground">The combo could not be loaded.</p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function ComboDetailPage() {
           </button>
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-lg font-semibold text-foreground">{combo.name}</h1>
+              <h1 className="type-page-title truncate text-foreground">{combo.name}</h1>
               <ActiveBadge active={combo.isActive} />
             </div>
             <p className="truncate text-sm text-muted-foreground">
@@ -150,7 +150,7 @@ export default function ComboDetailPage() {
             <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <Package className="h-4 w-4 text-muted-foreground" />
-                <h2 className="text-sm font-semibold text-foreground">Products</h2>
+                <h2 className="type-card-title text-foreground">Products</h2>
               </div>
               <span className="text-xs tabular-nums text-muted-foreground">{combo.items.length}</span>
             </div>
@@ -192,7 +192,7 @@ export default function ComboDetailPage() {
 
           <section className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-foreground">Offer</h2>
+              <h2 className="type-card-title text-foreground">Offer</h2>
               <RuleBadge combo={combo} />
             </div>
             <div className="mt-3 rounded-lg border border-border/60 bg-muted/20 px-3.5 py-3">

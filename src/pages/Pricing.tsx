@@ -97,7 +97,7 @@ export default function Pricing() {
       <Card>
         <CardHeader className="pb-2 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">Price groups</CardTitle>
+            <CardTitle>Price groups</CardTitle>
             <p className="text-xs text-muted-foreground">e.g. Wholesale. Customers in a group get its prices; set a customer's group on their page.</p>
           </div>
           <Button size="sm" onClick={() => { setGroupForm({ name: '', description: '', active: true }); setEditing('new') }} data-testid="new-group"><Plus className="h-3.5 w-3.5 mr-1" /> New group</Button>
@@ -143,7 +143,7 @@ export default function Pricing() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Product prices and packs</CardTitle>
+          <CardTitle>Product prices and packs</CardTitle>
           <p className="text-xs text-muted-foreground">Pick a product to set its group prices (per unit) and the packs it is sold in.</p>
         </CardHeader>
         <CardContent className="space-y-4">

@@ -96,7 +96,7 @@ export default function AgingReport() {
       {report && (
         <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 className="text-sm font-semibold">By customer</h2>
+            <h2 className="type-card-title">By customer</h2>
             <div className="flex items-center gap-2">
               {(report.over90Count ?? 0) > 0 && (
                 <Badge variant="error" className="gap-1">

@@ -56,7 +56,7 @@ export default function VerifyOtp() {
     <div className="flex min-h-screen items-center justify-center bg-surface">
       <Card className="mx-auto max-w-sm w-full">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-semibold">Ebee</CardTitle>
+          <CardTitle className="type-title">Ebee</CardTitle>
           <CardDescription className="text-sm text-muted-foreground">
             Enter the 6-digit code sent to<br />{email}
           </CardDescription>

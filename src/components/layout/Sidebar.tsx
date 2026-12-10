@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useGuardedNavigate } from '@/lib/leaveGuard'
 import { motion, AnimatePresence } from 'motion/react'
 import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -241,7 +242,7 @@ const SECTION_LABELS: Record<string, string> = { Main: 'Home' }
 export default function Sidebar() {
   const { user, logout } = useAuth()
   const location = useLocation()
-  const navigate = useNavigate()
+  const navigate = useGuardedNavigate()
   const sections = useFilteredSections()
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
   const [seenPath, setSeenPath] = useState(location.pathname)

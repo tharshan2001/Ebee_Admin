@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 import { orderService, type CreateOrderRequest, type PaymentMethod, type OrderPreview, type OrderItemRequest } from '@/services/orderService'
 import { agentService, type AgentResponse } from '@/services/agentService'
 import { customerService, type CustomerResponse } from '@/services/customerService'
@@ -169,7 +171,9 @@ export default function OrderForm({
     return map
   }, [products])
 
-  const [confirmLeave, setConfirmLeave] = useState(false)
+  // Where to go if the user confirms leaving; null = not asking.
+  const [leaveTo, setLeaveTo] = useState<(() => void) | null>(null)
+  const navigate = useNavigate()
 
   // Prices, VAT and stock come from the server, so the form shows what will be charged.
   const phone = formData.customerPhoneNumber.trim()
@@ -418,8 +422,11 @@ export default function OrderForm({
         ...(locationId ? { locationId } : {}),
         ...(accountId && amountReceived > 0 ? { accountId } : {}),
       }
-      await orderService.createOrder(request)
-      toast.success('Order created')
+      const order = await orderService.createOrder(request)
+      toast.success(`Order ${order.orderNumber} created`, {
+        duration: 8000,
+        action: { label: 'View', onClick: () => navigate(`/orders/${order.id}`) },
+      })
       onBack?.()
     } catch (err: unknown) {
       toast.error(errorMessage(err, 'Could not create order'))
@@ -428,12 +435,37 @@ export default function OrderForm({
     }
   }
 
-  const hasUnsavedChanges = formData.paymentMethod !== '' || formData.customerPhoneNumber !== '' || orderLines.length > 0
+  // What the form opened with is not unsaved work.
+  const hasUnsavedChanges = orderLines.length > 0
+    || formData.agentCode !== (initialAgentCode || '')
+    || formData.customerPhoneNumber !== (initialCustomerPhone || '')
+    || formData.paymentMethod !== (initialPaymentMethod || '')
+    || formData.notes !== ''
+  const askToLeave = (proceed: () => void) => setLeaveTo(() => proceed)
+  useLeaveGuard(hasUnsavedChanges, askToLeave)
 
   const handleBack = () => {
-    if (hasUnsavedChanges) setConfirmLeave(true)
+    if (hasUnsavedChanges) askToLeave(() => onBack?.())
     else onBack?.()
   }
+
+  // Only what has been chosen or typed in full, not a half-typed search.
+  const customerLabel = selectedCustomerId ? customerSearch : /^0\d{9}$/.test(phone) ? phone : ''
+  const missing = [
+    !isDirectOrder && !formData.agentCode && 'agent',
+    !/^0\d{9}$/.test(phone) && 'customer',
+    !method && 'payment method',
+  ].filter(Boolean)
+
+  // A shortage is shown on the lines that use that product; any left over stay above the list.
+  const productNamesOf = (line: OrderLine) =>
+    line.type === 'combo' ? (line.comboItems ?? []).map(i => i.productName) : [line.productName]
+  const shortagesFor = (line: OrderLine) => shortages.filter(s => productNamesOf(line).includes(s.productName))
+  const unplacedShortages = shortages.filter(s => !orderLines.some(l => productNamesOf(l).includes(s.productName)))
+  const shortageText = (s: (typeof shortages)[number]) => `Not enough "${s.productName}": ${s.requested} needed, ${s.available} in stock`
+  const lineShortage = (line: OrderLine) => shortagesFor(line).map(s => (
+    <p key={s.productName} className="mt-1 text-xs text-destructive" role="alert">{shortageText(s)}</p>
+  ))
 
   const directOrderSwitch = (
     <div className="flex items-center gap-2">
@@ -716,12 +748,10 @@ export default function OrderForm({
                   )}
                 </div>
 
-                {(priceError || shortages.length > 0) && (
+                {(priceError || unplacedShortages.length > 0) && (
                   <div className="text-xs text-destructive mb-2 space-y-0.5" role="alert">
                     {priceError && <p>{priceError}</p>}
-                    {shortages.map(s => (
-                      <p key={s.productName}>Not enough "{s.productName}": {s.requested} needed, {s.available} in stock</p>
-                    ))}
+                    {unplacedShortages.map(s => <p key={s.productName}>{shortageText(s)}</p>)}
                   </div>
                 )}
 
@@ -822,7 +852,8 @@ export default function OrderForm({
                       const isExpanded = expandedCombos.has(line.id)
                       const firstProduct = line.comboItems?.length ? productsByCode[line.comboItems[0].productItemCode] : undefined
                       return (
-                        <div key={line.id} className="rounded-lg border border-blue-200 bg-blue-50/30">
+                        <div key={line.id}>
+                        <div className={cn('rounded-lg border border-blue-200 bg-blue-50/30', shortagesFor(line).length > 0 && 'border-destructive')}>
                           <div className="flex items-center gap-3 px-4 py-2.5">
                             <Button
                               type="button"
@@ -892,6 +923,8 @@ export default function OrderForm({
                             </div>
                           )}
                         </div>
+                        {lineShortage(line)}
+                        </div>
                       )
                     }
 
@@ -899,7 +932,8 @@ export default function OrderForm({
                     const p = line.productItemCode ? productsByCode[line.productItemCode] : undefined
                     const row = priced.byLine[line.id]
                     return (
-                      <div key={line.id} className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors">
+                      <div key={line.id}>
+                      <div className={cn('flex items-center gap-3 px-4 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors', shortagesFor(line).length > 0 && 'border-destructive')}>
                         {/* Thumbnail */}
                         <div className="w-7 h-7 rounded overflow-hidden shrink-0 bg-muted flex items-center justify-center">
                           {(p?.imageUrls?.[0] || line.imageUrl) ? (
@@ -1039,6 +1073,8 @@ export default function OrderForm({
                           <XIcon className="h-3.5 w-3.5" />
                         </button>
                       </div>
+                      {lineShortage(line)}
+                      </div>
                     )
                   })}
                   {orderLines.length === 0 && (
@@ -1061,10 +1097,10 @@ export default function OrderForm({
                   </div>
 
                   {/* Customer info */}
-                  {(customerSearch || formData.customerPhoneNumber) && (
+                  {customerLabel && (
                     <div className="px-5 py-3 border-b border-border bg-muted/20">
                       <p className="text-xs text-muted-foreground uppercase tracking-wider">Customer</p>
-                      <p className="text-sm font-medium mt-0.5">{customerSearch || formData.customerPhoneNumber}</p>
+                      <p className="text-sm font-medium mt-0.5">{customerLabel}</p>
                     </div>
                   )}
 
@@ -1149,7 +1185,13 @@ export default function OrderForm({
                   {/* Notes + submit */}
                   <div className="px-5 py-4 border-t border-border space-y-2">
                     {notesField}
-                    <Button type="submit" form="order-form" disabled={!canSubmit} data-testid="create-order-submit" className="w-full">
+                    {orderLines.length > 0 && (shortages.length > 0 ? (
+                      <p className="text-xs text-destructive">Not enough stock for the marked items.</p>
+                    ) : missing.length > 0 && (
+                      <p className="text-xs text-muted-foreground">Still needed: {missing.join(', ')}.</p>
+                    ))}
+                    {/* Still clickable while something is missing, so the fields can be marked. */}
+                    <Button type="submit" form="order-form" variant={missing.length > 0 ? 'outline' : 'default'} disabled={!canSubmit} data-testid="create-order-submit" className="w-full">
                       {submitting ? 'Creating order…' : orderLines.length === 0 ? 'Add items to place order' : pricing ? 'Checking price…' : 'Place Order'}
                     </Button>
                   </div>
@@ -1159,7 +1201,7 @@ export default function OrderForm({
         </form>
       </div>
 
-      <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+      <AlertDialog open={leaveTo !== null} onOpenChange={open => { if (!open) setLeaveTo(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Leave without placing the order?</AlertDialogTitle>
@@ -1167,7 +1209,7 @@ export default function OrderForm({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Stay</AlertDialogCancel>
-            <AlertDialogAction onClick={() => onBack?.()}>Leave</AlertDialogAction>
+            <AlertDialogAction onClick={() => { leaveTo?.(); setLeaveTo(null) }}>Leave</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -1,63 +1,33 @@
-import { useMemo, useState } from 'react'
-import type { NavigateFunction } from 'react-router-dom'
-import { Clipboard, Package, Phone, Mail, User, ChevronDown, ChevronUp } from 'lucide-react'
+import { useMemo } from 'react'
+import { Package } from 'lucide-react'
 import type { OrderResponse } from '../../services/orderService'
 import type { ProductResponse } from '../../services/productService'
-import type { CustomerResponse } from '../../services/customerService'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
-import { DiscountDetails } from '@/components/DiscountDetails'
 
 interface OrderGeneralTabProps {
   order: OrderResponse
   productsById: Record<string, ProductResponse>
-  orderCustomer: CustomerResponse | null
-  navigate: NavigateFunction
 }
 
-export default function OrderGeneralTab({ order, productsById, orderCustomer, navigate }: OrderGeneralTabProps) {
-  const [showAllItems, setShowAllItems] = useState(false)
-  const shouldCollapse = order.items.length > 2
-  const visibleItems = shouldCollapse && !showAllItems ? order.items.slice(0, 2) : order.items
+export default function OrderGeneralTab({ order, productsById }: OrderGeneralTabProps) {
+  // Only the prices saved on the order: today's product price says nothing about what was sold.
   const stats = useMemo(() => {
-    const totalOriginal = order.items.reduce((sum, item) => {
-      const viewProduct = productsById[item.productId]
-      const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0
-      const productOriginalPrice = viewProduct?.price
-      const computedDiscount = !serverHasDiscount && productOriginalPrice != null && item.unitPrice < productOriginalPrice
-      const originalUnit = productOriginalPrice ?? item.unitPrice
-      return sum + (serverHasDiscount || computedDiscount ? originalUnit : item.unitPrice) * item.quantity
-    }, 0)
+    const totalOriginal = order.items.reduce((sum, item) => sum + (item.originalUnitPrice ?? item.unitPrice) * item.quantity, 0)
     // Returned goods also lower the total, so they are not part of the discount.
     const returned = order.items.reduce((sum, item) => sum + item.unitPrice * (item.returnedQuantity ?? 0), 0)
     return { totalOriginal, returned, totalSavings: totalOriginal - order.totalAmount - returned }
-  }, [order, productsById])
-
-  const addr = orderCustomer?.address
-  const addressFields = addr
-    ? [
-        { label: 'Street', value: addr.street },
-        { label: 'Line 2', value: addr.addressLine2 },
-        { label: 'City', value: addr.city },
-        { label: 'District', value: addr.district },
-        { label: 'Postal Code', value: addr.postalCode },
-        { label: 'Country', value: addr.country },
-      ].filter(f => f.value)
-    : null
-
-  const customerName = order.customerName || (orderCustomer ? `${orderCustomer.firstName || ''} ${orderCustomer.lastName || ''}`.trim() : null) || '—'
-  const customerPhone = order.customerPhone || orderCustomer?.phoneNumber
-  const customerEmail = orderCustomer?.email
+  }, [order])
 
   return (
     <div className="flex-1 overflow-y-auto pb-4">
-      {/* ORDER INFO section */}
-      <dl className="grid grid-cols-[180px_1fr] gap-x-6 gap-y-4 px-5 py-5">
-        <dt className="text-xs font-semibold text-muted-foreground uppercase tracking-wider col-span-2 pb-1 flex items-center gap-2">
-          <Clipboard className="h-3 w-3" /> ORDER INFO
-        </dt>
-      </dl>
+      {order.notes && (
+        <div className="mx-5 mb-4 rounded-lg border border-border bg-muted/50 px-3 py-2" data-testid="order-note">
+          <p className="text-xs font-medium text-muted-foreground">Order note</p>
+          <p className="text-sm text-foreground whitespace-pre-wrap">{order.notes}</p>
+        </div>
+      )}
 
       {/* Items as cards */}
       {order.items.length === 0 ? (
@@ -67,12 +37,12 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
         </div>
       ) : (
         <div className="px-5 pb-4 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground mb-3">Items ({order.items.length})</p>
-          {visibleItems.map((item) => {
+          <h2 className="text-sm font-semibold text-foreground mb-3">Items ({order.items.length})</h2>
+          {order.items.map((item) => {
             const viewProduct = productsById[item.productId]
-            const serverHasDiscount = item.discountType != null && item.discountValue != null && item.discountValue > 0
-            const hasDiscount = serverHasDiscount || (viewProduct?.price != null && item.unitPrice < viewProduct.price)
-            const originalUnit = viewProduct?.price ?? item.unitPrice
+            const originalTotal = (item.originalUnitPrice ?? item.unitPrice) * item.quantity
+            const savings = originalTotal - item.subtotal
+            const hasDiscount = savings > 0.005
             return (
               <div key={item.id} className="border border-border rounded-lg p-3 flex items-center gap-4">
                 <div className="size-12 rounded-md overflow-hidden shrink-0 bg-muted flex items-center justify-center">
@@ -105,40 +75,23 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
                     )}
                   </p>
                 </div>
-                <div className="text-right shrink-0">
-                  {hasDiscount ? (
-                    <DiscountDetails
-                      compact
-                      price={originalUnit * item.quantity}
-                      discountType={item.discountType ?? 'PERCENTAGE'}
-                      discountValue={serverHasDiscount ? (item.discountType === 'FIXED' ? item.discountValue! * item.quantity : item.discountValue) : (viewProduct?.price ? Math.round((1 - item.unitPrice / viewProduct.price) * 10000) / 100 : 0)}
-                      className="justify-end"
-                    />
-                  ) : (
-                    <span className="text-sm font-semibold text-foreground tabular-nums">LKR {item.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <div className="flex items-baseline gap-2 shrink-0 tabular-nums">
+                  {hasDiscount && (
+                    <span className="text-xs text-muted-foreground line-through">{formatLkr(originalTotal)}</span>
+                  )}
+                  <span className="text-sm font-semibold text-foreground">{formatLkr(item.subtotal)}</span>
+                  {hasDiscount && (
+                    <span className="text-xs font-medium text-emerald-700">{Math.round((savings / originalTotal) * 100)}% off</span>
                   )}
                 </div>
               </div>
             )
           })}
-          {shouldCollapse && (
-            <button
-              onClick={() => setShowAllItems(!showAllItems)}
-              className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {showAllItems ? (
-                <>Show less <ChevronUp className="h-3.5 w-3.5" /></>
-              ) : (
-                <>Show all {order.items.length} items <ChevronDown className="h-3.5 w-3.5" /></>
-              )}
-            </button>
-          )}
         </div>
       )}
 
       {/* Total summary */}
-      {stats && (
-        <div className="flex justify-end px-5 pb-4">
+      <div className="flex justify-end px-5 pb-4">
           <div className="w-72 space-y-1.5">
             <div className="flex justify-between text-sm text-muted-foreground">
               <span>Subtotal</span>
@@ -163,7 +116,8 @@ export default function OrderGeneralTab({ order, productsById, orderCustomer, na
             </div>
           </div>
         </div>
-      )}
     </div>
   )
 }
+
+const formatLkr = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

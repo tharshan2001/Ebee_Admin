@@ -177,7 +177,7 @@ export default function RecordPaymentDialog({
             <Label htmlFor="payment-method" className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
             <Select value={method} onValueChange={(v) => { setMethod(v as PaymentMethod); removeProof() }}>
               <SelectTrigger id="payment-method" className="h-9 text-sm">
-                <SelectValue />
+                <SelectValue>{METHOD_LABELS[method]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="CASH">Cash</SelectItem>

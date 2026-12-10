@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useState, useEffect } from 'react'
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const today = () => new Date().toISOString().split('T')[0]
+  const today = () => isoDay()
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')

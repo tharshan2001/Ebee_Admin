@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { DownloadIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
@@ -15,7 +16,7 @@ interface DashboardDataSectionsProps {
 
 function handleExport<T>(data: T[], columns: ExportColumn[], title: string, filename: string) {
   if (!data.length) return
-  const dateStr = new Date().toISOString().split('T')[0]
+  const dateStr = isoDay()
   exportTableToPDF(data, columns, title, `${filename}-${dateStr}.pdf`)
 }
 

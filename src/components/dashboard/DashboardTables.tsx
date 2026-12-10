@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { Trophy, BarChart3 } from 'lucide-react'
 import { UsersIcon, ActivityIcon, DownloadIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,7 +22,7 @@ function buildExportConfig(data: unknown[], columns: ExportColumn[], title: stri
 
 function handleExport(config: ReturnType<typeof buildExportConfig>) {
   if (!config.data?.length) return
-  const dateStr = new Date().toISOString().split('T')[0]
+  const dateStr = isoDay()
   exportTableToPDF(config.data, config.columns, config.title, `${config.filename}-${dateStr}.pdf`)
 }
 

@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/date'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { financeService, type BalanceSheet, type CashFlow, type CashFlowLine } from '@/services/financeService'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => isoDay()
 const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1, 12).toISOString().slice(0, 10) }
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback

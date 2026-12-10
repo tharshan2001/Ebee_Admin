@@ -19,7 +19,7 @@ const day = (s?: string | null) => s ? new Intl.DateTimeFormat('en-US', { day: '
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
 /** One stage's commissions across every agent, with what can be done at that stage. */
-export function CommissionStage({ stage, onChanged }: { stage: Stage; onChanged: () => void }) {
+export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live: number; onChanged: () => void }) {
   const [rows, setRows] = useState<CommissionResponse[] | null>(null)
   const [payouts, setPayouts] = useState<Payout[]>([])
   const [selected, setSelected] = useState<string[]>([])
@@ -45,6 +45,13 @@ export function CommissionStage({ stage, onChanged }: { stage: Stage; onChanged:
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Someone else's change: fetch again, keeping what is ticked.
+  useEffect(() => {
+    if (!live) return
+    fetchStage().then(([list, p]) => { setRows(list); setPayouts(p) }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live])
 
   const onStatement = useMemo(() => new Set(payouts.flatMap(p => p.commissionIds)), [payouts])
   const [now] = useState(() => Date.now())

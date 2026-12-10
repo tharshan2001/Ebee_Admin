@@ -1,3 +1,4 @@
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -61,6 +62,10 @@ export default function Drivers() {
     }
     load()
   }, [])
+
+  useLiveSignal('/topic/drivers', () => {
+    driverService.getAllDrivers().then(setDrivers).catch(() => {})
+  })
 
   const buildListParams = () => {
     const p = new URLSearchParams()

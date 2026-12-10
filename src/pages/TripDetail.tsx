@@ -129,6 +129,7 @@ export default function TripDetail() {
 
   // The driver starts, delivers and finishes from the road: keep up without a refresh.
   useLiveSignal<{ tripId: string }>('/topic/trips', event => { if (event.tripId === id) loadOrders() })
+  useLiveSignal('/topic/expenses', () => { loadTrip() })
   useLiveSignal<{ orderId: string }>('/topic/deliveries', event => {
     if (trip?.orderIds.includes(event.orderId)) loadOrders()
   })

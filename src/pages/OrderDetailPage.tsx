@@ -1,3 +1,4 @@
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronRightIcon, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
@@ -65,6 +66,15 @@ export default function OrderDetailPage() {
   const [reviewResolution, setReviewResolution] = useState<ReturnExchangeResolution>('ADVANCE')
   const [reviewNotes, setReviewNotes] = useState('')
   const [reviewing, setReviewing] = useState(false)
+
+  // Payments and delivery details change too, not only the status.
+  useLiveSignal<{ ids: string[] }>('/topic/order-changes', event => {
+    if (!id || !event.ids.includes(id)) return
+    orderService.getOrderById(id).then(updated => {
+      setOrder(updated)
+      if (updated.customerId) customerService.getCustomerBalance(updated.customerId).then(setCustomerBalance).catch(() => {})
+    }).catch(() => {})
+  })
 
   useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
     setOrder(prev => {

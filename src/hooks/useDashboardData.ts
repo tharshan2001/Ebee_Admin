@@ -1,3 +1,4 @@
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { isoDay } from '@/lib/date'
 import { useState, useEffect, useCallback } from 'react'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
@@ -45,6 +46,11 @@ export interface DashboardData {
   todayOrders: OrderResponse[]
   leaderboard: AgentLeaderboardEntry[]
   trendData: SalesTrend[]
+}
+
+function todays(orders: OrderResponse[]) {
+  const today = isoDay()
+  return orders.filter(o => o.createdAt?.startsWith(today)).reverse().slice(0, 10)
 }
 
 export function useDashboardData(): DashboardData {
@@ -134,8 +140,7 @@ export function useDashboardData(): DashboardData {
       take('Activity', audit, setActivityAudit)
       take('Agent leaderboard', board, v => setLeaderboard(Array.isArray(v) ? v : []))
       take('Today’s orders', orders, v => {
-        const today = isoDay()
-        setTodayOrders(v.filter((o: OrderResponse) => o.createdAt?.startsWith(today)).reverse().slice(0, 10))
+        setTodayOrders(todays(v))
       })
       publish()
     }).finally(() => { if (!cancelled) setDetailLoading(false) })
@@ -144,6 +149,29 @@ export function useDashboardData(): DashboardData {
   }, [period, reloadToken])
 
   const reload = useCallback(() => setReloadToken(n => n + 1), [])
+
+  // Orders, expenses and commissions move the figures: refresh the ones at the top and today's
+  // orders, without blanking the page.
+  const [live, setLive] = useState(0)
+  const bump = () => setLive(n => n + 1)
+  useLiveSignal('/topic/order-changes', bump)
+  useLiveSignal('/topic/expenses', bump)
+  useLiveSignal('/topic/commissions', bump)
+
+  useEffect(() => {
+    if (!live) return
+    let cancelled = false
+    const apply = <T,>(set: (value: T) => void) => (value: T) => { if (!cancelled) set(value) }
+    // Wait for a burst of changes to settle.
+    const wait = setTimeout(() => {
+      reportService.getSalesSummary(period).then(apply(setSalesSummary)).catch(() => {})
+      reportService.getDeliverySummary(period).then(apply(setDeliverySummary)).catch(() => {})
+      reportService.getProfitLoss(period).then(apply(setProfitLoss)).catch(() => {})
+      reportService.getCommissionLiability().then(apply(setCommissionLiability)).catch(() => {})
+      orderService.getAllOrders().then(apply(v => setTodayOrders(todays(v)))).catch(() => {})
+    }, 2000)
+    return () => { cancelled = true; clearTimeout(wait) }
+  }, [live, period])
 
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
   const trendData = salesTrend.filter(d => (trendKey === 'totalOrders' ? d.totalOrders : d.totalRevenue) > 0)

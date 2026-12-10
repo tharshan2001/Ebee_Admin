@@ -237,6 +237,8 @@ const pageSubtitles: Record<string, string> = {
 
 function AppLayout() {
   const location = useLocation()
+  // The order details panes run to the edges of the window.
+  const fullBleed = /^\/orders\/(?!quick$)[^/]+$/.test(location.pathname)
   const currentPage = pageNames[location.pathname] || pageNames[Object.keys(pageNames).find(k => location.pathname.startsWith(k + '/')) as string] || ''
   const currentSubtitle = pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
 
@@ -255,7 +257,7 @@ function AppLayout() {
           <MrBuzz />
           <NotificationBell />
         </header>
-        <main id="main-content" className="flex-1 flex flex-col min-h-0 lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8" role="main" aria-label="Page content">
+        <main id="main-content" className={`flex-1 flex flex-col min-h-0 ${fullBleed ? '' : 'lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8'}`} role="main" aria-label="Page content">
           <div aria-live="polite" aria-atomic="true" className="sr-only" />
           <Suspense fallback={
             <div className="flex-1 flex items-center justify-center" role="status" aria-label="Loading page">

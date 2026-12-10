@@ -77,7 +77,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
   const closed = order.status === 'CANCELLED' || order.status === 'RETURNED'
 
   return (
-    <article className="mx-auto max-w-3xl rounded-md bg-card px-10 py-8 text-sm break-words shadow-sm print:max-w-none print:p-0 print:shadow-none">
+    <article className="mx-auto min-h-full max-w-5xl rounded-md bg-card px-10 py-6 text-sm break-words shadow-sm print:min-h-0 print:max-w-none print:p-0 print:shadow-none">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
@@ -92,7 +92,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
         </div>
       </div>
 
-      <div className="my-5 grid grid-cols-2 gap-6 border-y border-border py-4">
+      <div className="my-4 grid grid-cols-2 gap-6 border-y border-border py-3">
         <Party title="Customer">
           {customer ? <Link to={`/customers/${customer.id}`} className={linkClass}>{order.customerName}</Link> : <p className="font-medium">{order.customerName || '—'}</p>}
           {phone && <p><a href={`tel:${phone}`} className="hover:underline">{phone}</a></p>}
@@ -128,9 +128,10 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
               <>
                 {agent ? <Link to={`/agents/${agent.id}`} className={linkClass}>{agent.fullName}</Link> : <p>{order.agentName}</p>}
                 {agent && (
-                  <p className="text-xs text-muted-foreground">
-                    {[agent.agentCode, `${agent.effectiveCommissionRate ?? agent.commissionRate}% commission`, agent.district, agent.phoneNumber, agent.email].filter(Boolean).join(' · ')}
-                  </p>
+                  <div className="text-xs text-muted-foreground">
+                    <p>{[agent.agentCode, `${agent.effectiveCommissionRate ?? agent.commissionRate}% commission`, agent.district].filter(Boolean).join(' · ')}</p>
+                    <p>{[agent.phoneNumber, agent.email].filter(Boolean).join(' · ')}</p>
+                  </div>
                 )}
               </>
             )}
@@ -139,7 +140,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
       </div>
 
       {order.notes && (
-        <div className="mb-5 rounded-lg bg-amber-500/10 px-3 py-2" data-testid="order-note">
+        <div className="mb-4 rounded-lg bg-amber-500/10 px-3 py-2" data-testid="order-note">
           <span className="font-semibold">Note: </span>
           <span className="whitespace-pre-wrap">{order.notes}</span>
         </div>
@@ -160,7 +161,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
             const savings = lineOriginal - item.subtotal
             return (
               <tr key={item.id} className="border-b border-border">
-                <td className="py-2.5 pr-3">
+                <td className="py-2 pr-3">
                   <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
                     {item.productName}
                     {item.comboName && <Badge variant="outline" className="text-xs font-normal">{item.comboName}</Badge>}
@@ -171,9 +172,9 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
                     {item.returnedQuantity > 0 && <span className="font-medium text-amber-700"> · {item.returnedQuantity} returned</span>}
                   </p>
                 </td>
-                <td className="py-2.5 text-right">{item.quantity}</td>
-                <td className="py-2.5 text-right">{formatLkr(item.unitPrice)}</td>
-                <td className="py-2.5 text-right">
+                <td className="py-2 text-right">{item.quantity}</td>
+                <td className="py-2 text-right">{formatLkr(item.unitPrice)}</td>
+                <td className="py-2 text-right">
                   {formatLkr(item.subtotal)}
                   {savings > 0.005 && (
                     <span className="block text-xs text-emerald-700">
@@ -203,7 +204,7 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
         )}
       </div>
 
-      <div className="mt-6 border-t border-border pt-4">
+      <div className="mt-4 border-t border-border pt-3">
         <h2 className="mb-2 text-sm font-semibold text-foreground">Payments</h2>
         {payments === null ? (
           <Skeleton className="h-9 w-full rounded-md" />

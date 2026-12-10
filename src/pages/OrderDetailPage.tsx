@@ -307,7 +307,9 @@ export default function OrderDetailPage() {
   const canConfirm = order.status === 'PENDING'
   const canProcess = order.status === 'CONFIRMED'
   const canShip = order.status === 'PROCESSING'
+  // A shipped order can be cancelled once a failed delivery has been released for retry.
   const canCancel = order.status === 'PENDING'
+    || (isAdmin && order.status === 'SHIPPED' && order.deliveryStatus === 'PENDING' && (order.failedDeliveryAttempts ?? 0) > 0)
   const canReturn = order.status !== 'CANCELLED' && order.status !== 'RETURNED' && order.status !== 'RETURN_EXCHANGE' && isAdmin
   const canRequestReturnExchange = order.status === 'DELIVERED' && (isAdmin || currentUser?.role === 'AGENT')
   const canReviewReturnExchange = order.status === 'RETURN_EXCHANGE' && isAdmin && returnExchange?.status === 'PENDING_REVIEW'

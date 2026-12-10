@@ -128,6 +128,7 @@ export interface OrderResponse {
   updatedAt: string;
   district: string | null;
   deliveryStatus: string | null;
+  failedDeliveryAttempts?: number;
   deliveryAssignedToId: string | null;
   deliveryAssignedToName: string | null;
   deliveryScheduledDate: string | null;

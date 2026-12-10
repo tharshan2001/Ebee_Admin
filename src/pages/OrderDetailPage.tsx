@@ -253,7 +253,7 @@ export default function OrderDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-3.5">
+      <div className="mx-auto w-full max-w-5xl space-y-3.5 p-6">
         <Skeleton className="h-9 w-40" />
         <Skeleton className="h-96 w-full rounded-md" />
       </div>
@@ -278,9 +278,10 @@ export default function OrderDetailPage() {
   const primaryActionLabel = !primaryAction ? null : canConfirm ? 'Confirm order' : canProcess ? 'Start processing' : 'Mark shipped'
 
   return (
-    <div className="grid h-full grid-cols-[minmax(0,1fr)_360px] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl border border-border print:block print:h-auto print:border-0" data-print-page>
-      <div className="min-h-0 overflow-y-auto bg-muted px-6 py-5 print:bg-card print:p-0">
-        <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2" data-print-hide>
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_360px] grid-rows-[minmax(0,1fr)] print:block print:h-auto" data-print-page>
+      <div className="flex min-h-0 flex-col bg-muted print:block print:bg-card">
+        {/* Outside the scrolling area, so these stay in reach on a long order. */}
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-6 py-3" data-print-hide>
           <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-card" onClick={() => navigate('/orders')} aria-label="Back to orders">
             <ChevronRightIcon size={16} className="rotate-180" /> Orders
           </Button>
@@ -327,7 +328,9 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
-        <OrderSheet order={order} status={statusMeta} customer={orderCustomer} agent={orderAgent} driver={orderDriver} />
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 print:p-0">
+          <OrderSheet order={order} status={statusMeta} customer={orderCustomer} agent={orderAgent} driver={orderDriver} />
+        </div>
       </div>
 
       <OrderActionPanel

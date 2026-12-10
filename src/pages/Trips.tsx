@@ -15,6 +15,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useServerPage } from '@/hooks/useServerPage'
+import { today } from '@/lib/date'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { tripService, type CreateTripRequest, type TripStatus } from '../services/tripService'
@@ -38,8 +39,8 @@ const CARDS: { label: string; status?: TripStatus; icon: typeof Truck; color: st
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const day = (s: string) => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s))
 const emptyTrip = (): CreateTripRequest => {
-  const today = new Date().toISOString().split('T')[0]
-  return { name: '', driverId: '', startDate: today, endDate: today, notes: '' }
+  const date = today()
+  return { name: '', driverId: '', startDate: date, endDate: date, notes: '' }
 }
 
 /** Delivery trips: filter by status or driver, see how far each has got, open one. */

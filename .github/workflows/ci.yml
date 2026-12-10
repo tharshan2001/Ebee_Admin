@@ -28,8 +28,8 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_API_URL: https://ebee.lk/api
-          VITE_WS_URL: https://ebee.lk/ws
+          VITE_API_URL: /api
+          VITE_WS_URL: /ws
 
       - name: Upload build
         uses: actions/upload-artifact@v4
@@ -74,6 +74,6 @@ jobs:
             tar -xf /tmp/ebee-admin-dist.tar -C /opt/ebee-core/frontend/dist
             rm -f /tmp/ebee-admin-dist.tar
             test -s /opt/ebee-core/frontend/dist/index.html
-            curl -fsS -o /dev/null --max-time 10 https://ebee.lk/
+            curl -fsS -o /dev/null --max-time 10 https://admin.ebee.lk/
             echo "Frontend deploy complete"
           '

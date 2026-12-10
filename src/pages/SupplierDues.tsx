@@ -1,3 +1,4 @@
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { WalletIcon, Loader2, MoreHorizontal } from 'lucide-react'
@@ -52,6 +53,7 @@ export default function SupplierDues() {
   const [ledgerEntries, setLedgerEntries] = useState<SupplierLedgerEntry[]>([])
   const [ledgerLoading, setLedgerLoading] = useState(false)
 
+  useLiveSignal('/topic/supplier-dues', reload)
   const loadSuppliers = reload
   const totalOutstanding = result?.totalOutstanding ?? 0
   const count = result?.count ?? 0

@@ -1,3 +1,4 @@
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useEffect, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -58,6 +59,10 @@ export default function DriverDetailPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [form, setForm] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '' })
   const [saving, setSaving] = useState(false)
+  // Goes up when this driver or a trip changes, so both are fetched again.
+  const [live, setLive] = useState(0)
+  useLiveSignal('/topic/drivers', () => setLive(n => n + 1))
+  useLiveSignal('/topic/trips', () => setLive(n => n + 1))
 
   useEffect(() => {
     if (!id) return
@@ -80,7 +85,7 @@ export default function DriverDetailPage() {
       setCounts({ all: recent.totalElements, completed: completed.totalElements, active: active.content[0] ?? null })
     }).catch(() => { if (!cancelled) toast.error("Couldn't load this driver's trips") })
     return () => { cancelled = true }
-  }, [id, navigate])
+  }, [id, navigate, live])
 
   const setAvailability = async (availability: DriverResponse['availability']) => {
     if (!driver) return

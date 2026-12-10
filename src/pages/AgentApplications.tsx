@@ -1,3 +1,4 @@
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -83,6 +84,10 @@ export default function AgentApplications() {
   useEffect(() => {
     fetchApplications() // eslint-disable-line react-hooks/set-state-in-effect
   }, [fetchApplications])
+
+  useLiveSignal('/topic/agent-applications', () => {
+    agentApplicationService.getAll().then(setApplications).catch(() => {})
+  })
 
   const filtered = applications.filter(app => {
     if (!search) return true

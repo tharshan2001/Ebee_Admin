@@ -1,3 +1,4 @@
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react';
 import { useTourStep } from '@/hooks/useTourStep'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
@@ -74,6 +75,17 @@ export default function Commissions() {
   const [selectedPayIds, setSelectedPayIds] = useState<string[]>([]);
   const [payResult, setPayResult] = useState<PayBatchResponse | null>(null);
   const [batchPaying, setBatchPaying] = useState(false);
+
+  const [live, setLive] = useState(0);
+  useLiveSignal('/topic/commissions', () => {
+    setLive(n => n + 1);
+    if (!agentIdParam) loadStageCounts();
+    commissionService.getAllCommissions().then(setAllCommissions).catch(() => {});
+    if (agentIdParam) {
+      commissionService.getCommissionsByAgent(agentIdParam).then(setAgentCommissions).catch(() => {});
+      commissionService.getPendingPayment(agentIdParam).then(setPendingPayment).catch(() => {});
+    }
+  });
 
   const loadAgentHistory = async (agentId: string) => {
     setCommissionsLoading(true);
@@ -330,7 +342,7 @@ export default function Commissions() {
           <div className="flex-1 overflow-y-auto min-h-0">
             {view === 'payouts' ? <PayoutsPanel /> : (() => {
               const st = STAGES.find(x => x.key === view);
-              return st ? <CommissionStage key={st.key} stage={st} onChanged={loadStageCounts} /> : null;
+              return st ? <CommissionStage live={live} key={st.key} stage={st} onChanged={loadStageCounts} /> : null;
             })()}
           </div>
         )}

@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/stores/authStore';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 
@@ -100,7 +101,19 @@ export function connect(): Promise<void> {
   });
 }
 
+// Mirrors the server's TopicAuthorizationRegistry. A refused subscription closes the whole
+// connection, taking every other feed with it, so it must not be asked for.
+function allowed(topic: string): boolean {
+  if (!topic.startsWith('/topic/')) return true;
+  const role = useAuthStore.getState().user?.role;
+  if (role === 'ADMIN' || role === 'SUPER_ADMIN') return true;
+  if (topic === '/topic/deliveries') return role === 'AGENT' || role === 'DRIVER';
+  if (topic === '/topic/trips' || topic.startsWith('/topic/trip-orders/')) return role === 'DRIVER';
+  return false;
+}
+
 export function subscribe(topic: string, callback: MessageCallback): () => void {
+  if (!allowed(topic)) return () => {};
   const entry: TopicSubscription = { topic, callback, subscription: null };
   subscriptions.push(entry);
 

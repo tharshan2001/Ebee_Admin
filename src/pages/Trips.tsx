@@ -182,7 +182,7 @@ export default function Trips() {
               { id: 'trip', header: 'Trip',
                 cell: ({ trip }) => (
                   <>
-                    <button type="button" className="block max-w-64 truncate text-left text-sm font-medium hover:underline">{trip.name}</button>
+                    <button type="button" onClick={() => navigate(`/trips/${trip.id}`)} className="block max-w-64 truncate text-left text-sm font-medium hover:underline">{trip.name}</button>
                     <span className="text-xs tabular-nums text-muted-foreground">
                       {day(trip.startDate)}{trip.endDate !== trip.startDate ? ` – ${day(trip.endDate)}` : ''}
                     </span>

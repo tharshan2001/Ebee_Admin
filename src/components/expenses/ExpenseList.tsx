@@ -63,7 +63,7 @@ export function ExpenseList({ mine, version, onOpen }: Props) {
               { id: 'expense', header: 'Expense',
                 cell: (e) => (
                   <>
-                    <button type="button" className="block max-w-md truncate text-left text-sm font-medium hover:underline">{e.description}</button>
+                    <button type="button" onClick={() => onOpen(e.id)} className="block max-w-md truncate text-left text-sm font-medium hover:underline">{e.description}</button>
                     <span className="text-xs text-muted-foreground">{e.driverName || e.createdByName}</span>
                   </>
                 ) },

@@ -13,6 +13,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useServerPage } from '@/hooks/useServerPage'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -63,7 +64,7 @@ export default function Trips() {
   const [formData, setFormData] = useState<CreateTripRequest>(emptyTrip)
   const [submitting, setSubmitting] = useState(false)
 
-  const { ref, result, loading, pager } = useServerPage(
+  const { ref, result, loading, pager, reload } = useServerPage(
     async (page, size) => {
       const found = await tripService.getTripsPaginated({
         page, size, sort: 'createdAt,desc', status, driverId: driverId || undefined, search: query || undefined,
@@ -72,14 +73,22 @@ export default function Trips() {
     },
     `${status ?? ''}|${driverId}|${query}`, "Couldn't load trips")
   const trips = result?.page.content ?? []
+  // Goes up when a trip changes anywhere, so the counts are fetched again too.
+  const [live, setLive] = useState(0)
+  useLiveSignal('/topic/trips', () => { reload(); setLive(n => n + 1) })
   const filtering = !!(status || driverId || query)
 
   useEffect(() => {
     let cancelled = false
     driverService.getAllDrivers().then(d => { if (!cancelled) setDrivers(d) }).catch(() => {})
-    tripService.getStatusCounts().then(c => { if (!cancelled) setCounts(c) }).catch(() => {})
     return () => { cancelled = true }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    tripService.getStatusCounts().then(c => { if (!cancelled) setCounts(c) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [live])
 
   const driverName = (id: string | null, fallback?: string | null) => {
     if (fallback) return fallback

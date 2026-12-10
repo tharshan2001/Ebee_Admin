@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle2, FileText } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
@@ -28,10 +28,11 @@ export function PayFromSelect({ accounts, value, onChange, defaultId }: { accoun
 }
 
 /** Pending expenses, oldest first, a server page at a time; approve from one chosen account or reject with a reason. */
-export function ApprovalQueue({ version, onChanged, onOpen }: { version: number; onChanged: () => void; onOpen: (id: string) => void }) {
-  const { ref, result, loading, pager } = useServerPage(
+export function ApprovalQueue({ version, live, onChanged, onOpen }: { version: number; live: number; onChanged: () => void; onOpen: (id: string) => void }) {
+  const { ref, result, loading, pager, reload: refetch } = useServerPage(
     async (page, size) => ({ page: await expenseService.search({ page, size, status: 'PENDING', oldestFirst: true }, false) }),
     `${version}`, "Couldn't load expenses to approve")
+  useEffect(() => { if (live) refetch() }, [live, refetch])
   const rows = result?.page.content ?? []
   // Kept as whole expenses so a selection survives turning the page.
   const [selected, setSelected] = useState<Map<string, ExpenseResponse>>(new Map())

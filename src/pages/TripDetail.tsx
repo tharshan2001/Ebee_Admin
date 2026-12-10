@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { toast } from '@/lib/toast'
 import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, Receipt, StickyNote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -124,6 +125,12 @@ export default function TripDetail() {
   useEffect(() => {
     loadData()
   }, [loadData])
+
+  // The driver starts, delivers and finishes from the road: keep up without a refresh.
+  useLiveSignal<{ tripId: string }>('/topic/trips', event => { if (event.tripId === id) loadOrders() })
+  useLiveSignal<{ orderId: string }>('/topic/deliveries', event => {
+    if (trip?.orderIds.includes(event.orderId)) loadOrders()
+  })
 
   const handleStartTrip = async () => {
     if (!trip) return

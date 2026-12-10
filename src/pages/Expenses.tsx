@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { PlusIcon, ExternalLinkIcon, UploadIcon, XIcon } from '@animateicons/react/lucide'
@@ -38,6 +39,9 @@ export default function Expenses() {
   // Bumped whenever an expense changes, so the lists and totals fetch again.
   const [version, setVersion] = useState(0)
   const changed = useCallback(() => setVersion(v => v + 1), [])
+  // Goes up when someone else adds or decides an expense. Lists reload in place, keeping their page.
+  const [live, setLive] = useState(0)
+  useLiveSignal('/topic/expenses', () => setLive(n => n + 1))
   const [loadedExpense, setLoadedExpense] = useState<ExpenseResponse | null>(null)
   const selectedExpense = loadedExpense && loadedExpense.id === expenseId ? loadedExpense : null
   const detailLoading = mode === 'view' && !selectedExpense
@@ -67,7 +71,7 @@ export default function Expenses() {
     let cancelled = false
     expenseService.getSummary().then(s => { if (!cancelled) setSummary(s) }).catch(() => {})
     return () => { cancelled = true }
-  }, [isAdmin, version])
+  }, [isAdmin, version, live])
 
   useEffect(() => {
     if (mode !== 'view' || !expenseId) return
@@ -80,7 +84,7 @@ export default function Expenses() {
         updateSearchParams({ mode: undefined, id: undefined })
       })
     return () => { cancelled = true }
-  }, [mode, expenseId, updateSearchParams, version])
+  }, [mode, expenseId, updateSearchParams, version, live])
 
   const open = (id: string) => updateSearchParams({ mode: 'view', id })
   const closeModal = () => {
@@ -211,8 +215,8 @@ export default function Expenses() {
       </div>
 
       {view === 'approve'
-        ? <ApprovalQueue version={version} onChanged={changed} onOpen={open} />
-        : <ExpenseList mine={!isAdmin} version={version} onOpen={open} />}
+        ? <ApprovalQueue live={live} version={version} onChanged={changed} onOpen={open} />
+        : <ExpenseList mine={!isAdmin} live={live} version={version} onOpen={open} />}
 
       {/* Create Expense Dialog */}
       <Dialog open={mode === 'create'} onOpenChange={(open) => !open && closeModal()}>

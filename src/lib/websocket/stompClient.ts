@@ -60,6 +60,10 @@ function ensureClient(): Client {
     },
     onWebSocketClose: (evt) => {
       console.log('[stomp] WebSocket closed:', evt?.code, evt?.reason, '- scheduling reconnect');
+      // Subscriptions die with the socket; forget them so they are made again on reconnect.
+      for (const sub of subscriptions) {
+        sub.subscription = null;
+      }
       const c = client;
       if (c) {
         setTimeout(() => {

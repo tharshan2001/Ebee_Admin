@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { alertService, type Alert } from '@/services/alertService'
 import { cn } from '@/lib/utils'
 
@@ -71,6 +72,12 @@ export default function NotificationBell() {
   useEffect(() => {
     if (open) fetchAlerts() // eslint-disable-line react-hooks/set-state-in-effect
   }, [open, fetchAlerts])
+
+  // A new alert shows at once; the half-minute check above covers a dropped connection.
+  useLiveSignal('/user/queue/alerts', () => {
+    fetchUnreadCount()
+    if (open) fetchAlerts()
+  })
 
   const markAsRead = async (id: string) => {
     try {

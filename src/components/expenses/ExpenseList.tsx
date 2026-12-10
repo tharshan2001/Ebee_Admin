@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FileText, Receipt } from 'lucide-react'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { TablePager } from '@/components/finance/TablePager'
@@ -13,17 +13,18 @@ import { day, money, statusVariant } from './expenseFormat'
 
 const SELECT = 'h-8 rounded-md border border-border bg-background px-2 text-sm'
 
-interface Props { mine: boolean; version: number; onOpen: (id: string) => void }
+interface Props { mine: boolean; version: number; live: number; onOpen: (id: string) => void }
 
 /** Every expense (or your own), searched, filtered and paged by the server. */
-export function ExpenseList({ mine, version, onOpen }: Props) {
+export function ExpenseList({ mine, version, live, onOpen }: Props) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<ExpenseCategory | ''>('')
   const [status, setStatus] = useState<ExpenseStatus | ''>('')
   const query = useDebounced(search.trim())
-  const { ref, result, loading, pager } = useServerPage(
+  const { ref, result, loading, pager, reload } = useServerPage(
     async (page, size) => ({ page: await expenseService.search({ page, size, search: query || undefined, category: category || undefined, status: status || undefined }, mine) }),
     `${query}|${category}|${status}|${version}`, "Couldn't load expenses")
+  useEffect(() => { if (live) reload() }, [live, reload])
   const rows = result?.page.content ?? []
   const filtering = !!(query || category || status)
 

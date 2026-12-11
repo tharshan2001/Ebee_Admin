@@ -1,14 +1,17 @@
 import { searchCities, getCityCoordinates } from 'sri-lanka-postal-locations';
 
-const GEOCODE_CACHE_KEY = 'geocode_cache_v2';
+const GEOCODE_CACHE_KEY = 'geocode_cache_v3';
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-interface CacheEntry {
+export interface Pin {
   coords: [number, number];
-  timestamp: number;
+  /** Found the house or street. Otherwise only the area or town. */
+  exact: boolean;
 }
 
-const FALLBACK_COORDS: [number, number] = [79.8612, 6.9271];
+interface CacheEntry extends Pin {
+  timestamp: number;
+}
 
 function readCache(): Record<string, CacheEntry> {
   try {
@@ -39,8 +42,8 @@ function cacheKey(address: string): string {
   return address.trim().toLowerCase();
 }
 
-function saveToCache(address: string, coords: [number, number]): void {
-  const entry: CacheEntry = { coords, timestamp: Date.now() };
+function saveToCache(address: string, pin: Pin): void {
+  const entry: CacheEntry = { ...pin, timestamp: Date.now() };
   const updatedCache = readCache();
   updatedCache[cacheKey(address)] = entry;
   writeCache(updatedCache);
@@ -59,7 +62,7 @@ function extractSriLankaCity(address: string): string | null {
   return null;
 }
 
-async function photonGeocode(address: string): Promise<[number, number] | null> {
+async function photonGeocode(address: string): Promise<Pin | null> {
   const query = encodeURIComponent(address);
   const url = `https://photon.komoot.io/api/0.1/search?q=${query}&limit=1&lang=en`;
 
@@ -70,15 +73,17 @@ async function photonGeocode(address: string): Promise<[number, number] | null> 
     if (!response.ok) return null;
     const data = await response.json();
     if (!data?.features || data.features.length === 0) return null;
-    const [lon, lat] = data.features[0].geometry.coordinates;
-    if (isNaN(lat) || isNaN(lon)) return null;
-    return [lon, lat];
+    const { geometry, properties } = data.features[0];
+    const [lon, lat] = geometry.coordinates;
+    // A namesake abroad is worse than the town fallback.
+    if (isNaN(lat) || isNaN(lon) || properties?.countrycode !== 'LK') return null;
+    return { coords: [lon, lat], exact: ['house', 'street'].includes(properties.type) };
   } catch {
     return null;
   }
 }
 
-async function postalGeocode(address: string): Promise<[number, number] | null> {
+async function postalGeocode(address: string): Promise<Pin | null> {
   const cityName = extractSriLankaCity(address);
   if (!cityName) return null;
 
@@ -88,43 +93,19 @@ async function postalGeocode(address: string): Promise<[number, number] | null> 
   const coords = getCityCoordinates(results[0]);
   if (!coords) return null;
 
-  return [coords.longitude, coords.latitude];
+  return { coords: [coords.longitude, coords.latitude], exact: false };
 }
 
-export async function geocodeAddress(address: string): Promise<[number, number] | null> {
+/** Null when the address cannot be placed at all; there is then no pin to show. */
+export async function geocodeAddress(address: string): Promise<Pin | null> {
   if (!address || address.trim().length === 0) return null;
 
-  const cache = readCache();
-  const key = cacheKey(address);
-  if (cache[key]) {
-    return cache[key].coords;
-  }
+  const cached = readCache()[cacheKey(address)];
+  if (cached) return cached;
 
-  let coords: [number, number] | null = null;
-
-  // Try Photon (OSM-based, free) first
-  coords = await photonGeocode(address);
-
-  // Fall back to Sri Lanka postal database (city-level accuracy)
-  if (!coords) {
-    coords = await postalGeocode(address);
-  }
-
-  if (coords) {
-    saveToCache(address, coords);
-    return coords;
-  }
-
-  console.warn('[geocoding] Failed to geocode address:', address);
-  return null;
+  // Photon (OSM) first, then the Sri Lanka postal database, which is town-level
+  const pin = (await photonGeocode(address)) ?? (await postalGeocode(address));
+  if (pin) saveToCache(address, pin);
+  else console.warn('[geocoding] Failed to geocode address:', address);
+  return pin;
 }
-
-export function geocodeAddressSync(address: string): [number, number] | null {
-  if (!address || address.trim().length === 0) return null;
-  const cache = readCache();
-  const key = cacheKey(address);
-  if (cache[key]) return cache[key].coords;
-  return null;
-}
-
-export { FALLBACK_COORDS };

@@ -2,13 +2,12 @@
 // com.ebee.delivery.service.DeliveryStateMachine (backend) accepts via
 // updateDeliveryStatus.
 //
-// NOTE: Frontend validation is disabled — the backend enforces the state
-// machine and returns error messages. This file is kept for reference only.
+// The delivery board uses this to refuse a drop the backend would reject; the
+// backend still enforces it.
 //
 // Current flow:
 //   Transition          Driver  Admin  How
 //   PENDING → ASSIGNED   No     Yes    Trip start (TripService.startTrip)
-//   PENDING → PICKED_UP  Yes    Yes    Driver app or admin
 //   PENDING → FAILED     No     Yes    DeliveryService.updateDeliveryStatus
 //   ASSIGNED → PICKED_UP Yes    Yes    Driver app or admin
 //   ASSIGNED → FAILED    Yes    Yes    Driver app or admin
@@ -24,7 +23,7 @@
 import type { DeliveryStatus } from '../services/deliveryService'
 
 const VALID_TRANSITIONS: Record<DeliveryStatus, readonly DeliveryStatus[]> = {
-  PENDING: ['ASSIGNED', 'PICKED_UP', 'FAILED'],
+  PENDING: ['ASSIGNED', 'FAILED'],
   ASSIGNED: ['PICKED_UP', 'FAILED'],
   PICKED_UP: ['IN_TRANSIT', 'FAILED'],
   IN_TRANSIT: ['DELIVERED', 'FAILED'],

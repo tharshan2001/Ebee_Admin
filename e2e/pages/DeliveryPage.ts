@@ -23,13 +23,16 @@ export class DeliveryPage extends BasePage {
 
   async markPickedUp() {
     await this.clickByTestId('mark-picked-up-button')
+    await this.clickByTestId('confirm-delivery-action')
   }
 
   async markInTransit() {
     await this.clickByTestId('mark-in-transit-button')
+    await this.clickByTestId('confirm-delivery-action')
   }
 
   async markDelivered() {
     await this.clickByTestId('mark-delivered-button')
+    await this.clickByTestId('confirm-delivery-action')
   }
 }

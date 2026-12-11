@@ -1,0 +1,7 @@
+{
+  "apiPort": 8095,
+  "appPort": 5175,
+  "dbPort": 55432,
+  "redisPort": 56379,
+  "admin": { "email": "e2e-admin@ebee.test", "password": "E2e-Only!Pass123", "phone": "0770000001" }
+}

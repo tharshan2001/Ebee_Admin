@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { subscribe, connect, send } from '@/lib/websocket/stompClient';
+import { useState, useEffect, useMemo } from 'react';
+import { subscribe, connect, send, onConnectionChange } from '@/lib/websocket/stompClient';
 import type { DriverLocationUpdate } from '../../types';
 
 export type { DriverLocationUpdate };
@@ -8,46 +8,48 @@ const STOMP_TOPIC = '/topic/driver-locations';
 const STOMP_SNAPSHOT_TOPIC = '/user/queue/driver-locations-snapshot';
 const STOMP_SNAPSHOT_REQUEST = '/app/driver-locations/snapshot';
 
-const THROTTLE_MS = 0;
-const ACTIVE_THRESHOLD_MS = 30000;
+/** Silent for this long: shown greyed, with when they were last heard from. */
+const STALE_MS = 30_000;
+/** Silent for this long: taken off the map. The server forgets them at the same point. */
+const GONE_MS = 5 * 60_000;
+const TICK_MS = 5_000;
+
+export interface TrackedDriver extends DriverLocationUpdate {
+  /** When this position was true, by this computer's clock. */
+  seenAt: number;
+  /** How long the map takes to move to it: the gap since the one before. */
+  moveMs: number;
+  /** The last direction of travel; a stopped truck keeps facing it. */
+  heading: number;
+  stale: boolean;
+}
+
+type Known = Omit<TrackedDriver, 'stale'>;
+
+function merge(known: Known | undefined, loc: DriverLocationUpdate): Known {
+  // The server says how old the position is, so a wrong clock on this computer does not matter.
+  const seenAt = Date.now() - (loc.ageSeconds ?? 0) * 1000;
+  const moving = loc.bearing !== null && (loc.speed ?? 0) > 0.5;
+  return {
+    ...loc,
+    seenAt,
+    moveMs: known ? Math.min(Math.max(seenAt - known.seenAt, 300), 2000) : 0,
+    heading: moving ? loc.bearing! : known?.heading ?? loc.bearing ?? 0,
+  };
+}
 
 export function useDriverTracking() {
-  const [locations, setLocations] = useState<DriverLocationUpdate[]>([]);
+  const [known, setKnown] = useState<Map<string, Known>>(new Map());
   const [connected, setConnected] = useState(false);
-  const lastSeqRef = useRef<Map<string, number>>(new Map());
-  const lastUpdateTimeRef = useRef<Map<string, number>>(new Map());
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    let cancelled = false;
-
     const unsubSnapshot = subscribe(STOMP_SNAPSHOT_TOPIC, (message) => {
       try {
         const batch: DriverLocationUpdate[] = JSON.parse(message.body);
-        console.log('[useDriverTracking] Snapshot received:', batch.length, 'drivers');
-        if (!cancelled && Array.isArray(batch)) {
-          const filtered = batch.filter(loc => {
-            const age = Date.now() - new Date(loc.recordedAt).getTime();
-            return age <= ACTIVE_THRESHOLD_MS;
-          });
-          const mapped = filtered
-            .map(loc => ({
-              driverId: loc.driverId,
-              driverName: loc.driverName,
-              photoUrl: loc.photoUrl,
-              latitude: loc.latitude,
-              longitude: loc.longitude,
-              bearing: loc.bearing,
-              speed: loc.speed,
-              accuracy: loc.accuracy,
-              recordedAt: loc.recordedAt,
-              seq: loc.seq,
-            }));
-          setLocations(mapped);
-          mapped.forEach(loc => {
-            lastSeqRef.current.set(loc.driverId, loc.seq);
-            lastUpdateTimeRef.current.set(loc.driverId, Date.now());
-          });
-        }
+        setNow(Date.now());
+        // The snapshot is everyone the server still knows of, so anyone missing from it goes.
+        setKnown(prev => new Map(batch.map(loc => [loc.driverId, merge(prev.get(loc.driverId), loc)])));
       } catch (e) {
         console.error('[useDriverTracking] Snapshot parse error:', e);
       }
@@ -56,77 +58,33 @@ export function useDriverTracking() {
     const unsubLive = subscribe(STOMP_TOPIC, (message) => {
       try {
         const loc: DriverLocationUpdate = JSON.parse(message.body);
-        if (cancelled) return;
-
-        const age = Date.now() - new Date(loc.recordedAt).getTime();
-        if (age > ACTIVE_THRESHOLD_MS) {
-          return;
-        }
-
-        const lastSeq = lastSeqRef.current.get(loc.driverId) ?? 0;
-        if (loc.seq <= lastSeq) {
-          return;
-        }
-
-        const lastTime = lastUpdateTimeRef.current.get(loc.driverId) ?? 0;
-        if (Date.now() - lastTime < THROTTLE_MS) {
-          return;
-        }
-
-        lastSeqRef.current.set(loc.driverId, loc.seq);
-        lastUpdateTimeRef.current.set(loc.driverId, Date.now());
-
-        setLocations(prev => {
-          const existing = prev.findIndex(l => l.driverId === loc.driverId);
-          if (existing >= 0) {
-            const next = [...prev];
-            next[existing] = {
-              driverId: loc.driverId,
-              driverName: loc.driverName,
-              photoUrl: loc.photoUrl,
-              latitude: loc.latitude,
-              longitude: loc.longitude,
-              bearing: loc.bearing,
-              speed: loc.speed,
-              accuracy: loc.accuracy,
-              recordedAt: loc.recordedAt,
-              seq: loc.seq,
-            };
-            return next;
-          }
-          return [...prev, {
-            driverId: loc.driverId,
-            driverName: loc.driverName,
-            photoUrl: loc.photoUrl,
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            bearing: loc.bearing,
-            speed: loc.speed,
-            accuracy: loc.accuracy,
-            recordedAt: loc.recordedAt,
-            seq: loc.seq,
-          }];
-        });
+        setNow(Date.now());
+        setKnown(prev => new Map(prev).set(loc.driverId, merge(prev.get(loc.driverId), loc)));
       } catch (e) {
         console.error('[useDriverTracking] Live parse error:', e);
       }
     });
 
-    connect().then(() => {
-      if (cancelled) return;
-      setConnected(true);
-      send(STOMP_SNAPSHOT_REQUEST);
-    }).catch((err) => {
-      console.error('[useDriverTracking] Connect failed:', err);
+    // Ask for everyone's position on every connection: updates sent while it was down are lost.
+    const unwatch = onConnectionChange((isConnected) => {
+      setConnected(isConnected);
+      if (isConnected) send(STOMP_SNAPSHOT_REQUEST);
     });
 
+    connect().catch((err) => console.error('[useDriverTracking] Connect failed:', err));
+    const tick = setInterval(() => setNow(Date.now()), TICK_MS);
+
     return () => {
-      cancelled = true;
+      clearInterval(tick);
+      unwatch();
       unsubSnapshot();
       unsubLive();
-      setConnected(false);
     };
   }, []);
 
-  return { locations, connected };
+  const drivers = useMemo((): TrackedDriver[] => [...known.values()]
+    .filter(d => now - d.seenAt < GONE_MS)
+    .map(d => ({ ...d, stale: now - d.seenAt >= STALE_MS })), [known, now]);
+
+  return { drivers, connected, now };
 }

@@ -16,6 +16,14 @@ let client: Client | null = null;
 let subscriptions: TopicSubscription[] = [];
 let connectResolvers: Array<() => void> = [];
 let connectRejecters: Array<(err: Error) => void> = [];
+const connectionListeners = new Set<(connected: boolean) => void>();
+
+/** Calls back with the current state, then every time the connection comes or goes. */
+export function onConnectionChange(listener: (connected: boolean) => void): () => void {
+  connectionListeners.add(listener);
+  listener(!!client?.connected);
+  return () => { connectionListeners.delete(listener); };
+}
 
 function getToken(): string | null {
   return (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ as string | null;
@@ -49,6 +57,7 @@ function ensureClient(): Client {
       connectResolvers = [];
       connectRejecters = [];
       resolvers.forEach((r) => r());
+      connectionListeners.forEach((listener) => listener(true));
     },
     onDisconnect: () => {
       console.log('[stomp] Disconnected');
@@ -61,6 +70,7 @@ function ensureClient(): Client {
     },
     onWebSocketClose: (evt) => {
       console.log('[stomp] WebSocket closed:', evt?.code, evt?.reason, '- scheduling reconnect');
+      connectionListeners.forEach((listener) => listener(false));
       // Subscriptions die with the socket; forget them so they are made again on reconnect.
       for (const sub of subscriptions) {
         sub.subscription = null;

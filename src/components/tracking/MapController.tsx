@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useMap } from "@/components/ui/map";
 import { Button } from "@/components/ui/button";
 import { Mountain, Navigation } from "lucide-react";
@@ -11,22 +11,24 @@ type ViewMode = "chase" | "top";
 interface MapControllerProps {
   className?: string;
   onViewChange?: (view: ViewMode) => void;
-  currentView?: ViewMode;
+  currentView: ViewMode;
   driverLat?: number | null;
   driverLng?: number | null;
   driverHeading?: number | null;
+  /** How long the truck takes to reach this position, so the camera arrives with it. */
+  moveMs?: number;
 }
 
 export function MapController({
   className,
   onViewChange,
-  currentView,
+  currentView: view,
   driverLat,
   driverLng,
   driverHeading,
+  moveMs = 0,
 }: MapControllerProps) {
   const { map, isLoaded } = useMap();
-  const [view, setView] = useState<ViewMode>(currentView ?? "chase");
   const lastTargetRef = useRef<{ lat: number; lng: number } | null>(null);
   const lastBearingRef = useRef<number | null>(null);
 
@@ -82,17 +84,12 @@ export function MapController({
       map.easeTo({
         center: [driverLng, driverLat],
         bearing: view === "chase" ? newBearing : 0,
-        duration: 4000,
+        duration: moveMs,
         easing: (t) => t,
         essential: false,
       });
     }
-  }, [map, isLoaded, view, driverLat, driverLng, driverHeading]);
-
-  const handleViewChange = (newView: ViewMode) => {
-    setView(newView);
-    onViewChange?.(newView);
-  };
+  }, [map, isLoaded, view, driverLat, driverLng, driverHeading, moveMs]);
 
   if (!isLoaded) return null;
 
@@ -102,7 +99,7 @@ export function MapController({
         <Button
           size="sm"
           variant={view === "chase" ? "default" : "outline"}
-          onClick={() => handleViewChange("chase")}
+          onClick={() => onViewChange?.("chase")}
         >
           <Navigation className="mr-1.5 size-4" />
           Chase
@@ -110,7 +107,7 @@ export function MapController({
         <Button
           size="sm"
           variant={view === "top" ? "default" : "outline"}
-          onClick={() => handleViewChange("top")}
+          onClick={() => onViewChange?.("top")}
         >
           <Mountain className="mr-1.5 size-4" />
           Top

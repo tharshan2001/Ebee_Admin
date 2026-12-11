@@ -1,16 +1,13 @@
 import { test, expect } from '@playwright/test'
-import { CategoriesPage } from './pages/CategoriesPage'
-import { ProductsPage } from './pages/ProductsPage'
 import { CustomersPage } from './pages/CustomersPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { uniqueName } from './utils'
+import { seedProduct } from './fixtures/api'
 
 test.describe('order discount workflow', () => {
   test.use({ storageState: 'e2e/.auth/admin.json' })
 
-  test('percentage discount is applied to order total', async ({ page }) => {
-    const categoriesPage = new CategoriesPage(page)
-    const productsPage = new ProductsPage(page)
+  test('percentage discount is applied to order total', async ({ page, request }) => {
     const customersPage = new CustomersPage(page)
     const ordersPage = new OrdersPage(page)
 
@@ -19,16 +16,13 @@ test.describe('order discount workflow', () => {
     const itemCode = `E2E-PCT-${Date.now()}`
     const customerPhone = `07${Math.floor(10000000 + Math.random() * 89999999)}`
 
-    await categoriesPage.createCategory(categoryName)
-    await productsPage.createProduct({
+    await seedProduct(request, {
       name: productName,
       itemCode,
       category: categoryName,
-      price: '1000',
-      costPrice: '700',
-      maxDiscount: { type: 'PERCENTAGE', value: '20' },
+      price: 1000,
+      maxDiscount: { type: 'PERCENTAGE', value: 20 },
     })
-    await productsPage.adjustStock(productName, '100')
 
     await customersPage.createCustomer({
       firstName: uniqueName('E2E Customer'),
@@ -44,7 +38,6 @@ test.describe('order discount workflow', () => {
     await ordersPage.createDirectOrder({
       customerPhone,
       productName,
-      itemCode,
       quantity: '1',
       discount: { type: 'PERCENTAGE', value: '10' },
     })
@@ -56,9 +49,7 @@ test.describe('order discount workflow', () => {
     await expect(percentageRow.getByText(/LKR\s*900(\.00)?/)).toBeVisible()
   })
 
-  test('fixed discount is applied to order total', async ({ page }) => {
-    const categoriesPage = new CategoriesPage(page)
-    const productsPage = new ProductsPage(page)
+  test('fixed discount is applied to order total', async ({ page, request }) => {
     const customersPage = new CustomersPage(page)
     const ordersPage = new OrdersPage(page)
 
@@ -67,16 +58,13 @@ test.describe('order discount workflow', () => {
     const itemCode = `E2E-FIX-${Date.now()}`
     const customerPhone = `07${Math.floor(10000000 + Math.random() * 89999999)}`
 
-    await categoriesPage.createCategory(categoryName)
-    await productsPage.createProduct({
+    await seedProduct(request, {
       name: productName,
       itemCode,
       category: categoryName,
-      price: '1000',
-      costPrice: '700',
-      maxDiscount: { type: 'FIXED', value: '200' },
+      price: 1000,
+      maxDiscount: { type: 'FIXED', value: 200 },
     })
-    await productsPage.adjustStock(productName, '100')
 
     await customersPage.createCustomer({
       firstName: uniqueName('E2E Customer'),
@@ -92,7 +80,6 @@ test.describe('order discount workflow', () => {
     await ordersPage.createDirectOrder({
       customerPhone,
       productName,
-      itemCode,
       quantity: '1',
       discount: { type: 'FIXED', value: '150' },
     })

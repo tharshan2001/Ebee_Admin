@@ -64,7 +64,8 @@ export function DeliveryDetailDialog({ delivery: d, isAdmin, onClose, onAddToTri
         <DeliveryProof photoUrl={d.deliveryPhotoUrl} signatureUrl={d.deliverySignatureUrl} delivered={d.status === 'DELIVERED'} />
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          {d.status === 'PENDING' && isAdmin && (
+          {d.status === 'PENDING' && d.tripId && <p className="text-muted-foreground">Assigned when the trip starts.</p>}
+          {d.status === 'PENDING' && !d.tripId && isAdmin && (
             <Button size="sm" onClick={() => onAddToTrip(d)} data-testid="assign-driver-button">Add to trip</Button>
           )}
           {d.status === 'ASSIGNED' && button('PICKED_UP', 'Mark picked up', 'mark-picked-up-button')}

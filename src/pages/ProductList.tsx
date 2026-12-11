@@ -23,6 +23,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '../lib/utils';
 import { ImportButton } from '@/components/import/ImportButton'
 import { DownloadButtons } from '@/components/DownloadButtons'
+import { useAuth } from '@/contexts/AuthContext';
 
 type ColumnKey = 'brand' | 'stock' | 'price'
 const OPTIONAL_COLUMNS: { key: ColumnKey; label: string }[] = [
@@ -67,6 +68,9 @@ export default function ProductList() {
   const searchDebouncePrimed = useRef(false);
   const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number } | null>(null);
   const [allCategories, setAllCategories] = useState<string[]>([]);
+  // The API sends stock counts to admins only.
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   const [hiddenColumns, setHiddenColumns] = useState<ColumnKey[]>(loadHiddenColumns);
   const show = (key: ColumnKey) => !hiddenColumns.includes(key)
   const updateHiddenColumns = (next: ColumnKey[]) => {
@@ -151,10 +155,11 @@ export default function ProductList() {
   }, [showActiveOnly, currentPage, pageSize, search, categoryFilter, stockFilter, reloadToken]);
 
   useEffect(() => {
+    if (!isAdmin) return;
     productService.getProductStats()
       .then(setProductStats)
       .catch(() => setProductStats(null));
-  }, [products]);
+  }, [products, isAdmin]);
 
   const categories = useMemo(() => {
     return ['all', ...allCategories];
@@ -289,28 +294,30 @@ export default function ProductList() {
           </div>
         </div>
 
-        <SplitSummary
-          title={productStats ? `${productStats.total.toLocaleString('en-US')} products` : 'Products'}
-          note={productStats ? (productStats.total - productStats.active > 0 ? `${productStats.total - productStats.active} inactive` : 'All active') : 'Could not load'}
-          onTitleClick={() => handleFilterChange({ active: undefined, stock: undefined })}
-          stats={[
-            {
-              label: 'Healthy stock', value: productStats ? Math.max(productStats.total - productStats.lowStock, 0) : null, tone: 'success', inBar: true,
-              onClick: () => handleFilterChange({ stock: stockFilter === 'in' ? undefined : 'in' }),
-              pressed: stockFilter === 'in',
-            },
-            {
-              label: 'Low stock', value: productStats ? productStats.lowStock : null, tone: 'warning', inBar: true,
-              onClick: () => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low' }),
-              pressed: stockFilter === 'low',
-            },
-            {
-              label: 'Active', value: productStats ? productStats.active : null, tone: 'info',
-              onClick: () => handleFilterChange({ active: showActiveOnly ? undefined : '1' }),
-              pressed: showActiveOnly,
-            },
-          ]}
-        />
+        {isAdmin && (
+          <SplitSummary
+            title={productStats ? `${productStats.total.toLocaleString('en-US')} products` : 'Products'}
+            note={productStats ? (productStats.total - productStats.active > 0 ? `${productStats.total - productStats.active} inactive` : 'All active') : 'Could not load'}
+            onTitleClick={() => handleFilterChange({ active: undefined, stock: undefined })}
+            stats={[
+              {
+                label: 'Healthy stock', value: productStats ? Math.max(productStats.total - productStats.lowStock, 0) : null, tone: 'success', inBar: true,
+                onClick: () => handleFilterChange({ stock: stockFilter === 'in' ? undefined : 'in' }),
+                pressed: stockFilter === 'in',
+              },
+              {
+                label: 'Low stock', value: productStats ? productStats.lowStock : null, tone: 'warning', inBar: true,
+                onClick: () => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low' }),
+                pressed: stockFilter === 'low',
+              },
+              {
+                label: 'Active', value: productStats ? productStats.active : null, tone: 'info',
+                onClick: () => handleFilterChange({ active: showActiveOnly ? undefined : '1' }),
+                pressed: showActiveOnly,
+              },
+            ]}
+          />
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">

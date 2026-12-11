@@ -105,8 +105,13 @@ export const tripService = {
   },
 
   /** How many trips are in each status. */
-  getStatusCounts: async (): Promise<Record<TripStatus, number>> => {
-    const response = await api.get<ApiResponse<Record<TripStatus, number>>>('/trips/status-counts');
+  getStatusCounts: async (params?: {
+    search?: string;
+    driverId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<Record<TripStatus, number>> => {
+    const response = await api.get<ApiResponse<Record<TripStatus, number>>>('/trips/status-counts', { params });
     return response.data.data!;
   },
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, ClipboardList, Plus, Route, Truck } from 'lucide-react'
+import { Plus, Truck } from 'lucide-react'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { TablePager } from '@/components/finance/TablePager'
 import { Badge } from '@/components/ui/badge'
@@ -18,23 +18,11 @@ import { useServerPage } from '@/hooks/useServerPage'
 import { isoDay } from '@/lib/date'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { TRIP_STATUS } from '@/lib/tripStatus'
 import { tripService, type CreateTripRequest, type TripStatus } from '../services/tripService'
 import { driverService, type DriverResponse } from '../services/driverService'
 
-const STATUS_CONFIG: Record<TripStatus, { label: string; variant: 'success' | 'warning' | 'error' | 'info' }> = {
-  PLANNED: { label: 'Planning', variant: 'info' },
-  IN_PROGRESS: { label: 'In progress', variant: 'warning' },
-  COMPLETED: { label: 'Completed', variant: 'success' },
-  CANCELLED: { label: 'Cancelled', variant: 'error' },
-}
-const STATUSES = Object.keys(STATUS_CONFIG) as TripStatus[]
-
-const CARDS: { label: string; status?: TripStatus; icon: typeof Truck; color: string }[] = [
-  { label: 'Total trips', icon: Route, color: 'bg-sky-100 text-sky-700' },
-  { label: 'On the road', status: 'IN_PROGRESS', icon: Truck, color: 'bg-amber-100 text-amber-700' },
-  { label: 'Planning', status: 'PLANNED', icon: ClipboardList, color: 'bg-violet-100 text-violet-700' },
-  { label: 'Completed', status: 'COMPLETED', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700' },
-]
+const STATUSES = Object.keys(TRIP_STATUS) as TripStatus[]
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const day = (s: string) => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s))
@@ -51,6 +39,9 @@ export default function Trips() {
   const driverId = searchParams.get('driverId') || ''
   const search = searchParams.get('search') || ''
   const query = useDebounced(search.trim())
+  const dateFrom = searchParams.get('from') || ''
+  const dateTo = searchParams.get('to') || ''
+  const filters = { driverId: driverId || undefined, search: query || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined }
 
   const setParam = (key: string, value: string) => setSearchParams(prev => {
     const next = new URLSearchParams(prev)
@@ -68,16 +59,16 @@ export default function Trips() {
   const { ref, result, loading, pager, reload } = useServerPage(
     async (page, size) => {
       const found = await tripService.getTripsPaginated({
-        page, size, sort: 'createdAt,desc', status, driverId: driverId || undefined, search: query || undefined,
+        page, size, sort: 'createdAt,desc', status, ...filters,
       })
       return { page: found }
     },
-    `${status ?? ''}|${driverId}|${query}`, "Couldn't load trips")
+    `${status ?? ''}|${driverId}|${query}|${dateFrom}|${dateTo}`, "Couldn't load trips")
   const trips = result?.page.content ?? []
   // Goes up when a trip changes anywhere, so the counts are fetched again too.
   const [live, setLive] = useState(0)
   useLiveSignal('/topic/trips', () => { reload(); setLive(n => n + 1) })
-  const filtering = !!(status || driverId || query)
+  const filtering = !!(status || driverId || query || dateFrom || dateTo)
 
   useEffect(() => {
     let cancelled = false
@@ -87,9 +78,10 @@ export default function Trips() {
 
   useEffect(() => {
     let cancelled = false
-    tripService.getStatusCounts().then(c => { if (!cancelled) setCounts(c) }).catch(() => {})
+    tripService.getStatusCounts({ driverId: driverId || undefined, search: query || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined })
+      .then(c => { if (!cancelled) setCounts(c) }).catch(() => {})
     return () => { cancelled = true }
-  }, [live])
+  }, [live, driverId, query, dateFrom, dateTo])
 
   const driverName = (id: string | null, fallback?: string | null) => {
     if (fallback) return fallback
@@ -125,25 +117,11 @@ export default function Trips() {
   const total = counts ? STATUSES.reduce((sum, s) => sum + counts[s], 0) : null
   const tabs = [
     { key: '', label: 'All trips', count: total },
-    ...STATUSES.map(s => ({ key: s as string, label: STATUS_CONFIG[s].label, count: counts?.[s] ?? null })),
+    ...STATUSES.map(s => ({ key: s as string, label: TRIP_STATUS[s].label, count: counts?.[s] ?? null })),
   ]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <dl className="grid grid-cols-4 gap-4">
-        {CARDS.map(({ label, status: of, icon: Icon, color }) => (
-          <div key={label} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
-            <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', color)}>
-              <Icon className="h-4 w-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <dt className="truncate text-xs text-muted-foreground">{label}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{(of ? counts?.[of] : total) ?? '–'}</dd>
-            </div>
-          </div>
-        ))}
-      </dl>
-
       <div className="flex items-center justify-between gap-3">
         <div role="tablist" aria-label="Trip status" className="inline-flex gap-1 rounded-lg bg-muted p-1">
           {tabs.map(t => (
@@ -169,6 +147,14 @@ export default function Trips() {
             <option value="">All drivers</option>
             {drivers.map(d => <option key={d.id} value={d.id}>{d.firstName} {d.lastName}</option>)}
           </select>
+          <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            From
+            <Input type="date" className="h-8 w-36 text-sm" value={dateFrom} max={dateTo || undefined} onChange={e => setParam('from', e.target.value)} />
+          </label>
+          <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            To
+            <Input type="date" className="h-8 w-36 text-sm" value={dateTo} min={dateFrom || undefined} onChange={e => setParam('to', e.target.value)} />
+          </label>
         </div>
 
         <div ref={ref} className="min-h-0 flex-1 overflow-auto">
@@ -176,7 +162,7 @@ export default function Trips() {
             <div className="p-4"><SkeletonTable rows={5} /></div>
           ) : trips.length === 0 ? (
             <EmptyState icon={Truck} title={filtering ? 'No matching trips' : 'No trips yet'}
-              description={filtering ? 'Try another status, driver or search' : 'Create a trip to start organizing deliveries'} />
+              description={filtering ? 'Try another status, driver, date or search' : 'Create a trip to start organizing deliveries'} />
           ) : (
             <DataTable
             rows={trips.map((trip) => {
@@ -235,7 +221,7 @@ export default function Trips() {
               { id: 'status', header: 'Status',
                 cell: ({ trip }) => (
                   <>
-                    <Badge variant={STATUS_CONFIG[trip.status].variant}>{STATUS_CONFIG[trip.status].label}</Badge>
+                    <Badge variant={TRIP_STATUS[trip.status].variant}>{TRIP_STATUS[trip.status].label}</Badge>
                   </>
                 ) },
             ]}

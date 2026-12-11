@@ -304,7 +304,7 @@ function App() {
               <Route path="/customers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Customers /></RoleGuard>} />
               <Route path="/delivery" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Delivery /></RoleGuard>} />
               <Route path="/trips/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DRIVER']}><TripDetail /></RoleGuard>} />
-              <Route path="/trips/:id/assign-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DRIVER']}><AssignOrdersPage /></RoleGuard>} />
+              <Route path="/trips/:id/assign-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AssignOrdersPage /></RoleGuard>} />
               <Route path="/trips" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Trips /></RoleGuard>} />
               <Route path="/tracking" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Tracking /></RoleGuard>} />
               <Route path="/commissions/:agentId" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Commissions /></RoleGuard>} />

@@ -12,6 +12,8 @@ End-to-end tests for the Ebee admin web app using [Playwright](https://playwrigh
 - **Customers** – create customer with district and search
 - **Orders** – direct and agent orders, discounts, payment methods and later payments
 - **Delivery** – order to delivered through a trip
+- **Order lifecycle** – status changes, cancelling, returns and return requests, PDFs, list filters
+- **Customer records** – add, edit, validation, balances and payments, advances
 - **VAT** – settings and return (against a mocked API)
 
 ## Running Tests

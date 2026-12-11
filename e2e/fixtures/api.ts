@@ -141,7 +141,7 @@ export async function seedProduct(request: APIRequestContext, data: {
   await post(request, '/inventory/adjust', {
     data: { productId: product.id, quantityChange: data.stock ?? 100, movementType: 'IN', unitCost: data.price * 0.7, notes: 'E2E opening stock' },
   })
-  return product as { id: string; name: string }
+  return product as { id: string; name: string; itemCode: string }
 }
 
 export async function seedCustomer(request: APIRequestContext, data: { firstName: string; phone: string }) {

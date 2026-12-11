@@ -46,7 +46,7 @@ interface ApiResponse<T> {
 }
 
 export const deliveryService = {
-  getDeliveries: async (params?: { status?: string; district?: string; tripId?: string; page?: number; size?: number; sort?: string }): Promise<PageResponse<DeliveryResponse>> => {
+  getDeliveries: async (params?: { status?: string; district?: string; tripId?: string; closedWithinDays?: number; page?: number; size?: number; sort?: string }): Promise<PageResponse<DeliveryResponse>> => {
     const response = await api.get<ApiResponse<PageResponse<DeliveryResponse>>>('/deliveries', { params });
     return toPageResponse(response.data.data);
   },
@@ -55,7 +55,7 @@ export const deliveryService = {
    * Every delivery matching the filters. The board used to call getDeliveries() with no size, so it
    * only ever showed the newest 20. Pages through at the backend's maximum page size (200).
    */
-  getAllDeliveries: async (params?: { status?: string; district?: string; tripId?: string }): Promise<DeliveryResponse[]> => {
+  getAllDeliveries: async (params?: { closedWithinDays?: number }): Promise<DeliveryResponse[]> => {
     const all: DeliveryResponse[] = [];
     for (let page = 0; ; page++) {
       const res = await deliveryService.getDeliveries({ ...params, page, size: 200 });
@@ -64,9 +64,15 @@ export const deliveryService = {
     }
   },
 
-  getMyDeliveries: async (params?: { includeCompleted?: boolean; page?: number; size?: number; sort?: string }): Promise<PageResponse<DeliveryResponse>> => {
-    const response = await api.get<ApiResponse<PageResponse<DeliveryResponse>>>('/deliveries/mine', { params });
-    return toPageResponse(response.data.data);
+  /** A driver's own open deliveries: the backend only lets admins list everyone's. */
+  getAllMyDeliveries: async (): Promise<DeliveryResponse[]> => {
+    const all: DeliveryResponse[] = [];
+    for (let page = 0; ; page++) {
+      const response = await api.get<ApiResponse<PageResponse<DeliveryResponse>>>('/deliveries/mine', { params: { page, size: 200 } });
+      const res = toPageResponse(response.data.data);
+      all.push(...res.content);
+      if (res.last || res.content.length === 0 || page + 1 >= res.totalPages) return all;
+    }
   },
 
   getDeliveryDetail: async (orderId: string): Promise<DeliveryResponse> => {

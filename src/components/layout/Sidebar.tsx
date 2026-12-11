@@ -58,7 +58,7 @@ function useFilteredSections() {
           ],
         },
       ],
-      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'DRIVER'],
     },
     {
       name: 'Products',

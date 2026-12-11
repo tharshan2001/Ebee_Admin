@@ -33,7 +33,7 @@ export function DriverCard({ driver, tripName, stops, now }: Props) {
       <div className="border-b border-border p-4">
         <p className="text-base font-semibold">{driver.driverName}</p>
         {tripName && <p className="text-sm text-muted-foreground">{tripName}</p>}
-        {stops && (
+        {total > 0 && (
           <>
             <p className="mt-3 flex items-baseline gap-1.5">
               <span className="text-2xl font-semibold tabular-nums">{left.length}</span>
@@ -55,7 +55,11 @@ export function DriverCard({ driver, tripName, stops, now }: Props) {
 
       <ol className="min-h-0 flex-1 overflow-y-auto">
         {!stops && <li className="px-4 py-3 text-sm text-muted-foreground">Loading stops…</li>}
-        {stops && left.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">Nothing left to deliver</li>}
+        {stops && left.length === 0 && (
+          <li className="px-4 py-3 text-sm text-muted-foreground">
+            {total > 0 ? 'Nothing left to deliver' : tripName ? 'No orders on this trip' : 'No trip running'}
+          </li>
+        )}
         {left.map((stop, i) => {
           const note = placeNote(stop);
           return (

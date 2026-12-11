@@ -15,6 +15,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { tripService, type TripResponse, type TripStatus, type AddOrdersToTripRequest } from '../services/tripService'
 import type { TripOrderMarker } from '../types'
+import { CardPager } from '@/components/trips/CardPager'
 import { EditTripDialog } from '@/components/trips/EditTripDialog'
 import { TRIP_STATUS } from '@/lib/tripStatus'
 import { expenseService, EXPENSE_CATEGORY_LABELS, EXPENSE_CATEGORIES, type ExpenseCategory } from '../services/expenseService'
@@ -41,6 +42,9 @@ const EXPENSE_STATUS_CONFIG: Record<string, { label: string; variant: "success" 
   CANCELLED: { label: 'Cancelled', variant: 'neutral' },
 }
 
+const ORDERS_PER_PAGE = 6
+const EXPENSES_PER_PAGE = 3
+
 function StatusBadge({ status }: { status: TripStatus }) {
   const config = TRIP_STATUS[status]
   const isLive = status === 'IN_PROGRESS'
@@ -64,6 +68,8 @@ export default function TripDetail() {
   const [trip, setTrip] = useState<TripResponse | null>(null)
   const [orders, setOrders] = useState<TripOrderMarker[]>([])
   const [editOpen, setEditOpen] = useState(false)
+  const [orderPage, setOrderPage] = useState(0)
+  const [expensePage, setExpensePage] = useState(0)
   const [addExpenseOpen, setAddExpenseOpen] = useState(false)
   const [addExpenseCategory, setAddExpenseCategory] = useState<ExpenseCategory>('PETROL')
   const [addExpenseAmount, setAddExpenseAmount] = useState('')
@@ -184,6 +190,7 @@ export default function TripDetail() {
         distanceKm: isMileage ? Number(addExpenseDistance) : undefined,
       })
       toast.success('Expense added')
+      setExpensePage(0)
       setAddExpenseOpen(false)
       setAddExpenseAmount('')
       setAddExpenseDistance('')
@@ -214,7 +221,7 @@ export default function TripDetail() {
   const canDelete = trip.status === 'PLANNED' && trip.orderCount === 0 && trip.expenses.length === 0
   const pendingExpenses = trip.expenses.filter(e => e.status === 'PENDING')
   const pendingNote = pendingExpenses.length > 0
-    ? `${money(pendingExpenses.reduce((sum, e) => sum + e.amount, 0))} awaiting approval`
+    ? `${money(pendingExpenses.reduce((sum, e) => sum + e.amount, 0))} pending`
     : undefined
 
   const confirmCopy = {
@@ -234,6 +241,12 @@ export default function TripDetail() {
   }
   const asking = confirm ? confirmCopy[confirm] : null
 
+  // Clamped, so removing the last row of the last page steps back to the page before.
+  const shownOrderPage = Math.min(orderPage, Math.max(0, Math.ceil(trip.orderIds.length / ORDERS_PER_PAGE) - 1))
+  const shownExpensePage = Math.min(expensePage, Math.max(0, Math.ceil(trip.expenses.length / EXPENSES_PER_PAGE) - 1))
+
+  const expenses = [...trip.expenses].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
   const collectionRate = trip.expectedAmount > 0 ? Math.round((trip.collectedAmount / trip.expectedAmount) * 100) : 0
 
   const summary: { label: string; value: string; note?: string; tone?: string }[] = [
@@ -248,7 +261,7 @@ export default function TripDetail() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Top bar */}
-      <div className="flex items-center justify-between shrink-0 mb-4">
+      <div className="flex items-center justify-between shrink-0 mb-3">
         <div className="flex items-start gap-3 min-w-0">
           <button onClick={() => navigate('/trips')} className="flex items-center justify-center size-9 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shrink-0 mt-0.5" aria-label="Back to trips">
             <ArrowLeft size={16} />
@@ -293,9 +306,9 @@ export default function TripDetail() {
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pb-6 *:shrink-0">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 *:shrink-0">
         {/* Summary strip */}
-        <div className="grid grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4" data-testid="trip-summary">
+        <div className="grid grid-cols-6 gap-3 bg-card border border-border rounded-xl px-4 py-3" data-testid="trip-summary">
           {summary.map((m, i) => (
             <div key={m.label} className={cn('flex flex-col', i < summary.length - 1 && 'border-r border-border pr-2', i > 0 && 'pl-2')}>
               <span className="text-xs text-muted-foreground uppercase tracking-wider">{m.label}</span>
@@ -305,14 +318,15 @@ export default function TripDetail() {
           ))}
         </div>
 
-        <div className="grid grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-12 gap-3 items-start">
           {/* Orders */}
           <div className="col-span-8 bg-card border border-border rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+            <div className="min-h-11 px-4 py-2 border-b border-border flex items-center justify-between gap-3">
               <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                 <Truck size={14} className="text-muted-foreground" /> Orders on this trip
                 <span className="text-xs font-normal text-muted-foreground">· {trip.orderCount}</span>
               </h3>
+              <CardPager label="orders" page={shownOrderPage} size={ORDERS_PER_PAGE} total={trip.orderIds.length} onPage={setOrderPage} />
             </div>
             {trip.orderIds.length === 0 ? (
               <div className="p-4">
@@ -325,7 +339,8 @@ export default function TripDetail() {
               </div>
             ) : (
               <DataTable
-            rows={trip.orderIds.map((orderId) => {
+            tableClassName="[&_td]:py-1"
+            rows={trip.orderIds.slice(shownOrderPage * ORDERS_PER_PAGE, (shownOrderPage + 1) * ORDERS_PER_PAGE).map((orderId) => {
           const order = orders.find(o => o.orderId === orderId)
           return { orderId, order }
         })}
@@ -340,7 +355,7 @@ export default function TripDetail() {
               { id: 'customer', header: 'Customer', className: 'text-sm',
                 cell: ({ order }) => (
                   <>
-                    {order?.customerName || '—'}
+                    <span className="block max-w-48 truncate" title={order?.customerName}>{order?.customerName || '—'}</span>
                   </>
                 ) },
               { id: 'district', header: 'District', className: 'text-sm text-muted-foreground',
@@ -380,12 +395,12 @@ export default function TripDetail() {
 
           {/* Details */}
           <div className="col-span-4 bg-card border border-border rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-border">
+            <div className="min-h-11 px-4 py-2 border-b border-border flex items-center">
               <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                 <StickyNote size={14} className="text-muted-foreground" /> Details
               </h3>
             </div>
-            <dl className="p-4 space-y-4">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 p-4">
               {[
                 ['Driver', trip.driverName || 'Not assigned'],
                 ['Dates', `${day(trip.startDate)} – ${day(trip.endDate)}`],
@@ -397,9 +412,9 @@ export default function TripDetail() {
                   <dd className="text-sm text-foreground">{v}</dd>
                 </div>
               ))}
-              <div>
+              <div className="col-span-2">
                 <dt className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Notes</dt>
-                <dd className="text-sm text-foreground whitespace-pre-line">{trip.notes?.trim() || <span className="text-muted-foreground">—</span>}</dd>
+                <dd className="text-sm text-foreground whitespace-pre-line line-clamp-3" title={trip.notes ?? undefined}>{trip.notes?.trim() || <span className="text-muted-foreground">—</span>}</dd>
               </div>
             </dl>
           </div>
@@ -407,22 +422,26 @@ export default function TripDetail() {
 
         {/* Expenses */}
         <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+          <div className="min-h-11 px-4 py-2 border-b border-border flex items-center justify-between gap-3">
             <h3 className="type-card-title text-foreground flex items-center gap-1.5">
               <Receipt size={14} className="text-muted-foreground" /> Expenses
               <span className="text-xs font-normal text-muted-foreground">· {trip.expenses.length} · {money(trip.totalExpenses)} approved{pendingNote ? ` · ${pendingNote}` : ''}</span>
             </h3>
-            {trip.status === 'IN_PROGRESS' && isAdmin && (
-              <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => setAddExpenseOpen(true)}>
-                <Plus size={14} /> Add expense
-              </Button>
-            )}
+            <div className="flex items-center gap-3">
+              <CardPager label="expenses" page={shownExpensePage} size={EXPENSES_PER_PAGE} total={trip.expenses.length} onPage={setExpensePage} />
+              {trip.status === 'IN_PROGRESS' && isAdmin && (
+                <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => setAddExpenseOpen(true)}>
+                  <Plus size={14} /> Add expense
+                </Button>
+              )}
+            </div>
           </div>
           {trip.expenses.length === 0 ? (
             <p className="px-4 py-6 text-sm text-muted-foreground text-center">No expenses recorded for this trip.</p>
           ) : (
             <DataTable
-            rows={trip.expenses}
+            tableClassName="[&_td]:py-1"
+            rows={expenses.slice(shownExpensePage * EXPENSES_PER_PAGE, (shownExpensePage + 1) * EXPENSES_PER_PAGE)}
             getRowKey={(expense) => expense.id}
             columns={[
               { id: 'date', header: 'Date', className: 'text-sm whitespace-nowrap',
@@ -440,7 +459,7 @@ export default function TripDetail() {
               { id: 'description', header: 'Description', className: 'text-sm text-muted-foreground',
                 cell: (expense) => (
                   <>
-                    {expense.description || '—'}
+                    <span className="block max-w-80 truncate" title={expense.description ?? undefined}>{expense.description || '—'}</span>
                   </>
                 ) },
               { id: 'status', header: 'Status',

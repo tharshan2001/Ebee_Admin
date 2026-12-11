@@ -9,8 +9,9 @@ test.describe('smoke', () => {
 
     await loginPage.login(email, password)
     await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible()
+    await loginPage.skipTour()
 
-    for (const path of ['/products', '/orders', '/customers', '/products/categories']) {
+    for (const path of ['/products', '/orders', '/customers', '/categories']) {
       await page.goto(path)
       await expect(page).toHaveURL(new RegExp(`${path.replace('/', '\\/')}$`))
     }

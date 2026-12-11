@@ -8,4 +8,13 @@ export class LoginPage extends BasePage {
     await this.page.getByRole('button', { name: 'Sign in' }).click()
     await this.page.waitForURL('/', { timeout: 10_000 })
   }
+
+  /** The first-login welcome tour moves the page around; tests that aren't about it switch it off. */
+  async skipTour() {
+    await this.page.evaluate(() => {
+      const auth = Object.values(localStorage).find(v => v.includes('"user"'))
+      const id = auth && JSON.parse(auth).state?.user?.id
+      if (id) localStorage.setItem(`ebee-tour-completed:${id}`, 'true')
+    })
+  }
 }

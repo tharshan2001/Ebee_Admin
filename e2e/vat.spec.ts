@@ -34,6 +34,8 @@ const ok = (data: unknown) => ({
 })
 
 async function mockApi(page: Page) {
+  // The page opens on last month, so the date is fixed to match the mocked October return.
+  await page.clock.setFixedTime(new Date('2026-11-15T09:00:00'))
   await page.addInitScript(() => {
     localStorage.setItem('auth-storage', JSON.stringify({
       state: {

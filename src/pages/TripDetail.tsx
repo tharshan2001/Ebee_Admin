@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { toast } from '@/lib/toast'
-import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, Receipt, StickyNote } from 'lucide-react'
+import { ArrowLeft, Truck, Plus, Minus, Trash2, Play, CheckCircle, Receipt, StickyNote, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -14,20 +14,15 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { tripService, type TripResponse, type TripStatus, type AddOrdersToTripRequest } from '../services/tripService'
-import { orderService, type OrderResponse } from '../services/orderService'
+import type { TripOrderMarker } from '../types'
+import { EditTripDialog } from '@/components/trips/EditTripDialog'
+import { TRIP_STATUS } from '@/lib/tripStatus'
 import { expenseService, EXPENSE_CATEGORY_LABELS, EXPENSE_CATEGORIES, type ExpenseCategory } from '../services/expenseService'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/authStore'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const day = (s: string | null | undefined) => s ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)) : '—'
-
-const STATUS_CONFIG: Record<TripStatus, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
-  PLANNED: { label: 'Planning', variant: 'info' },
-  IN_PROGRESS: { label: 'In Progress', variant: 'warning' },
-  COMPLETED: { label: 'Completed', variant: 'success' },
-  CANCELLED: { label: 'Cancelled', variant: 'error' },
-}
 
 const DELIVERY_STATUS_CONFIG: Record<string, { label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }> = {
   PENDING: { label: 'Pending', variant: 'warning' },
@@ -36,10 +31,18 @@ const DELIVERY_STATUS_CONFIG: Record<string, { label: string; variant: "success"
   IN_TRANSIT: { label: 'In Transit', variant: 'warning' },
   DELIVERED: { label: 'Delivered', variant: 'success' },
   FAILED: { label: 'Failed', variant: 'error' },
+  FAILED_PERMANENT: { label: 'Failed for good', variant: 'error' },
+}
+
+const EXPENSE_STATUS_CONFIG: Record<string, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
+  PENDING: { label: 'Pending', variant: 'warning' },
+  APPROVED: { label: 'Approved', variant: 'success' },
+  REJECTED: { label: 'Rejected', variant: 'error' },
+  CANCELLED: { label: 'Cancelled', variant: 'neutral' },
 }
 
 function StatusBadge({ status }: { status: TripStatus }) {
-  const config = STATUS_CONFIG[status]
+  const config = TRIP_STATUS[status]
   const isLive = status === 'IN_PROGRESS'
   return (
     <Badge variant={config.variant}>
@@ -59,8 +62,8 @@ export default function TripDetail() {
   const navigate = useNavigate()
 
   const [trip, setTrip] = useState<TripResponse | null>(null)
-  const [orders, setOrders] = useState<OrderResponse[]>([])
-  const [loading, setLoading] = useState(true)
+  const [orders, setOrders] = useState<TripOrderMarker[]>([])
+  const [editOpen, setEditOpen] = useState(false)
   const [addExpenseOpen, setAddExpenseOpen] = useState(false)
   const [addExpenseCategory, setAddExpenseCategory] = useState<ExpenseCategory>('PETROL')
   const [addExpenseAmount, setAddExpenseAmount] = useState('')
@@ -68,70 +71,36 @@ export default function TripDetail() {
   const [addExpenseDescription, setAddExpenseDescription] = useState('')
   const [addExpenseDate, setAddExpenseDate] = useState(isoDay())
   const [addExpenseSubmitting, setAddExpenseSubmitting] = useState(false)
-  const [confirm, setConfirm] = useState<'delete' | 'cancel' | null>(null)
+  const [confirm, setConfirm] = useState<'delete' | 'cancel' | 'complete' | null>(null)
   const currentUser = useAuthStore(s => s.user)
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN'
 
+  // The markers carry each order's number, customer, district, amount and delivery state in one request.
   const loadTrip = useCallback(async () => {
     if (!id) return
     try {
-      const data = await tripService.getTripById(id)
+      const [data, markers] = await Promise.all([tripService.getTripById(id), tripService.getTripOrderMarkers(id)])
       setTrip(data)
+      setOrders(markers)
     } catch {
       toast.error("Couldn't load trip")
-      navigate('/trips')
+      // A failed refresh keeps what is on screen; only a trip that never loaded sends you back.
+      setTrip(current => {
+        if (current?.id !== id) navigate('/trips')
+        return current
+      })
     }
   }, [id, navigate])
 
-  const loadOrders = useCallback(async () => {
-    if (!id) return
-    try {
-      const tripData = await tripService.getTripById(id)
-      setTrip(tripData)
-      if (tripData.orderIds.length === 0) {
-        setOrders([])
-        return
-      }
-      const allOrders = await orderService.getAllOrders({ size: 100, sort: 'createdAt,desc' })
-      const ordersById = new Map(allOrders.map(order => [order.id, order]))
-      const missingIds = tripData.orderIds.filter(orderId => !ordersById.has(orderId))
-      if (missingIds.length > 0) {
-        const results = await Promise.allSettled(
-          missingIds.map(orderId => orderService.getOrderById(orderId)),
-        )
-        results.forEach(result => {
-          if (result.status === 'fulfilled') ordersById.set(result.value.id, result.value)
-        })
-      }
-      setOrders(
-        tripData.orderIds
-          .map(orderId => ordersById.get(orderId))
-          .filter((order): order is OrderResponse => Boolean(order)),
-      )
-    } catch {
-      toast.error("Couldn't load orders")
-    }
-  }, [id])
-
-  const loadData = useCallback(async () => {
-    if (!id) return
-    setLoading(true)
-    try {
-      await Promise.all([loadTrip(), loadOrders()])
-    } finally {
-      setLoading(false)
-    }
-  }, [id, loadTrip, loadOrders])
-
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    loadTrip()
+  }, [loadTrip])
 
   // The driver starts, delivers and finishes from the road: keep up without a refresh.
-  useLiveSignal<{ tripId: string }>('/topic/trips', event => { if (event.tripId === id) loadOrders() })
+  useLiveSignal<{ tripId: string }>('/topic/trips', event => { if (event.tripId === id) loadTrip() })
   useLiveSignal('/topic/expenses', () => { loadTrip() })
   useLiveSignal<{ orderId: string }>('/topic/deliveries', event => {
-    if (trip?.orderIds.includes(event.orderId)) loadOrders()
+    if (trip?.orderIds.includes(event.orderId)) loadTrip()
   })
 
   const handleStartTrip = async () => {
@@ -193,7 +162,7 @@ export default function TripDetail() {
       const updated = await tripService.addOrdersToTrip(trip.id, data)
       setTrip(updated)
       toast.success('Order removed')
-      loadOrders()
+      loadTrip()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || 'Could not remove order')
@@ -228,7 +197,7 @@ export default function TripDetail() {
     }
   }
 
-  if (loading || !trip) {
+  if (!trip || trip.id !== id) {
     return (
       <div className="h-full flex flex-col">
         <div className="flex items-center gap-2 pb-2 shrink-0">
@@ -240,6 +209,31 @@ export default function TripDetail() {
     )
   }
 
+  const isOpen = trip.status === 'PLANNED' || trip.status === 'IN_PROGRESS'
+  // The server refuses to delete a trip that has orders or expenses; cancelling is the way out of those.
+  const canDelete = trip.status === 'PLANNED' && trip.orderCount === 0 && trip.expenses.length === 0
+  const pendingExpenses = trip.expenses.filter(e => e.status === 'PENDING')
+  const pendingNote = pendingExpenses.length > 0
+    ? `${money(pendingExpenses.reduce((sum, e) => sum + e.amount, 0))} awaiting approval`
+    : undefined
+
+  const confirmCopy = {
+    delete: { title: 'Delete this trip?', body: `${trip.name} is removed.`, action: 'Delete trip', run: handleDeleteTrip },
+    cancel: {
+      title: 'Cancel this trip?',
+      body: trip.status === 'PLANNED'
+        ? `${trip.name} won't run. Its orders go back to unassigned.`
+        : `${trip.name} stops here. Orders not yet delivered go back to unassigned; delivered orders stay on the trip.`,
+      action: 'Cancel trip', run: handleCancelTrip,
+    },
+    complete: {
+      title: 'Complete this trip?',
+      body: "Failed orders that can be retried go back to unassigned. A completed trip can't be reopened.",
+      action: 'Complete trip', run: handleCompleteTrip,
+    },
+  }
+  const asking = confirm ? confirmCopy[confirm] : null
+
   const collectionRate = trip.expectedAmount > 0 ? Math.round((trip.collectedAmount / trip.expectedAmount) * 100) : 0
 
   const summary: { label: string; value: string; note?: string; tone?: string }[] = [
@@ -247,7 +241,7 @@ export default function TripDetail() {
     { label: 'Expected', value: money(trip.expectedAmount) },
     { label: 'Collected', value: money(trip.collectedAmount), note: trip.expectedAmount > 0 ? `${collectionRate}% of expected` : undefined },
     { label: 'Outstanding', value: money(trip.outstandingAmount), tone: trip.outstandingAmount > 0 ? 'text-amber-700' : undefined },
-    { label: 'Expenses', value: money(trip.totalExpenses) },
+    { label: 'Expenses', value: money(trip.totalExpenses), note: pendingNote },
     { label: 'Net', value: money(trip.netAmount), note: 'Collected minus expenses' },
   ]
 
@@ -270,34 +264,36 @@ export default function TripDetail() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {trip.status === 'PLANNED' && (
-            <>
+        {isAdmin && isOpen && (
+          <div className="flex items-center gap-2 shrink-0">
+            {trip.status === 'PLANNED' ? (
               <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={handleStartTrip}>
                 <Play size={14} /> Start trip
               </Button>
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/trips/${trip.id}/assign-orders`)}>
-                <Plus size={14} /> Assign orders
+            ) : (
+              <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setConfirm('complete')}>
+                <CheckCircle size={14} /> Complete trip
               </Button>
+            )}
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/trips/${trip.id}/assign-orders`)}>
+              <Plus size={14} /> Assign orders
+            </Button>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setEditOpen(true)}>
+              <Pencil size={14} /> Edit
+            </Button>
+            <Button variant="outline" size="sm" className="h-8 rounded-md text-destructive hover:text-destructive" onClick={() => setConfirm('cancel')}>
+              Cancel trip
+            </Button>
+            {canDelete && (
               <Button variant="outline" size="icon" className="size-8 rounded-md text-destructive hover:text-destructive" aria-label="Delete trip" onClick={() => setConfirm('delete')}>
                 <Trash2 size={14} />
               </Button>
-            </>
-          )}
-          {trip.status === 'IN_PROGRESS' && (
-            <>
-              <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={handleCompleteTrip}>
-                <CheckCircle size={14} /> Complete trip
-              </Button>
-              <Button variant="outline" size="sm" className="h-8 rounded-md text-destructive hover:text-destructive" onClick={() => setConfirm('cancel')}>
-                Cancel trip
-              </Button>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pb-6">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 pb-6 *:shrink-0">
         {/* Summary strip */}
         <div className="grid grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4" data-testid="trip-summary">
           {summary.map((m, i) => (
@@ -324,13 +320,13 @@ export default function TripDetail() {
                   size="sm"
                   icon={Truck}
                   title="No orders on this trip yet"
-                  description={trip.status === 'PLANNED' ? 'Use "Assign orders" to plan the route' : 'No orders were assigned to this trip'}
+                  description={isOpen ? 'Use "Assign orders" to plan the route' : 'No orders were assigned to this trip'}
                 />
               </div>
             ) : (
               <DataTable
             rows={trip.orderIds.map((orderId) => {
-          const order = orders.find(o => o.id === orderId)
+          const order = orders.find(o => o.orderId === orderId)
           return { orderId, order }
         })}
             getRowKey={({ orderId }) => orderId}
@@ -356,7 +352,7 @@ export default function TripDetail() {
               { id: 'amount', header: 'Amount', align: 'right', className: 'tabular-nums text-sm whitespace-nowrap',
                 cell: ({ order }) => (
                   <>
-                    {order?.totalAmount ? money(order.totalAmount) : '—'}
+                    {order?.totalAmount != null ? money(order.totalAmount) : '—'}
                   </>
                 ) },
               { id: 'delivery', header: 'Delivery',
@@ -369,7 +365,7 @@ export default function TripDetail() {
                     )}
                   </>
                 ) },
-              { id: 'c5', header: '', width: 'w-[1%]', hidden: !(trip.status === 'PLANNED'),
+              { id: 'c5', header: '', width: 'w-[1%]', hidden: !(isAdmin && trip.status === 'PLANNED'),
                 cell: ({ orderId, order }) => (
                   <>
                     <Button variant="ghost" size="icon" className="size-7" aria-label={`Remove ${order?.orderNumber ?? 'order'} from trip`} onClick={() => handleRemoveOrder(orderId)}>
@@ -414,7 +410,7 @@ export default function TripDetail() {
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
             <h3 className="type-card-title text-foreground flex items-center gap-1.5">
               <Receipt size={14} className="text-muted-foreground" /> Expenses
-              <span className="text-xs font-normal text-muted-foreground">· {trip.expenses.length} · {money(trip.totalExpenses)}</span>
+              <span className="text-xs font-normal text-muted-foreground">· {trip.expenses.length} · {money(trip.totalExpenses)} approved{pendingNote ? ` · ${pendingNote}` : ''}</span>
             </h3>
             {trip.status === 'IN_PROGRESS' && isAdmin && (
               <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => setAddExpenseOpen(true)}>
@@ -450,8 +446,8 @@ export default function TripDetail() {
               { id: 'status', header: 'Status',
                 cell: (expense) => (
                   <>
-                    <Badge variant={expense.status === 'APPROVED' ? 'success' : expense.status === 'REJECTED' ? 'error' : 'warning'}>
-                      {expense.status === 'APPROVED' ? 'Approved' : expense.status === 'REJECTED' ? 'Rejected' : 'Pending'}
+                    <Badge variant={EXPENSE_STATUS_CONFIG[expense.status]?.variant ?? 'neutral'}>
+                      {EXPENSE_STATUS_CONFIG[expense.status]?.label ?? expense.status}
                     </Badge>
                   </>
                 ) },
@@ -467,24 +463,24 @@ export default function TripDetail() {
         </div>
       </div>
 
-      <Dialog open={!!confirm} onOpenChange={o => { if (!o) setConfirm(null) }}>
+      <Dialog open={!!asking} onOpenChange={o => { if (!o) setConfirm(null) }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>{confirm === 'delete' ? 'Delete this trip?' : 'Cancel this trip?'}</DialogTitle>
-            <DialogDescription>
-              {confirm === 'delete'
-                ? `${trip.name} is removed. Its orders go back to unassigned.`
-                : `${trip.name} stops here. Orders not yet delivered go back to unassigned; delivered orders stay on the trip.`}
-            </DialogDescription>
+            <DialogTitle>{asking?.title}</DialogTitle>
+            <DialogDescription>{asking?.body}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(null)}>Keep trip</Button>
-            <Button variant="destructive" onClick={async () => { const c = confirm; setConfirm(null); if (c === 'delete') await handleDeleteTrip(); else await handleCancelTrip() }}>
-              {confirm === 'delete' ? 'Delete trip' : 'Cancel trip'}
+            <Button variant="outline" onClick={() => setConfirm(null)}>{confirm === 'complete' ? 'Not yet' : 'Keep trip'}</Button>
+            <Button variant={confirm === 'complete' ? 'default' : 'destructive'} onClick={async () => { setConfirm(null); await asking?.run() }}>
+              {asking?.action}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {editOpen && (
+        <EditTripDialog trip={trip} onClose={() => setEditOpen(false)} onSaved={updated => { setTrip(updated); setEditOpen(false) }} />
+      )}
 
       <Dialog open={addExpenseOpen} onOpenChange={setAddExpenseOpen}>
         <DialogContent>

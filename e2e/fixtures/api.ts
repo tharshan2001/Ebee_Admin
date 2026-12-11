@@ -167,3 +167,20 @@ export async function startTrip(request: APIRequestContext, tripId: string) {
     throw new Error(`Failed to start trip: ${response.status()} ${await response.text()}`)
   }
 }
+
+export async function apiPost(request: APIRequestContext, path: string, data: unknown) {
+  return post(request, path, { data })
+}
+
+export async function apiGet(request: APIRequestContext, path: string) {
+  const token = await loginAsAdmin(request)
+  const response = await request.get(`${baseURL}/api${path}`, { headers: authHeaders(token) })
+  if (!response.ok()) {
+    throw new Error(`GET ${path} failed: ${response.status()} ${await response.text()}`)
+  }
+  return (await response.json()).data
+}
+
+export async function stockOf(request: APIRequestContext, productId: string): Promise<number> {
+  return Number((await apiGet(request, `/products/${productId}`)).inventory?.quantity ?? 0)
+}

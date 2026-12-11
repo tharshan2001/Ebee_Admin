@@ -7,7 +7,8 @@ End-to-end tests for the Ebee admin web app using [Playwright](https://playwrigh
 - **Smoke** – login and authenticated navigation
 - **Access** – every route for super admin, admin, agent and driver; old addresses; the API behind admin pages
 - **Session** – sign in and out, admin address allow list, expired sessions, forgotten password
-- **Catalog** – create category, create product, adjust stock
+- **Catalog** – categories, brands, units, variation templates, products and variations, price groups, packs, combos
+- **Stock** – stock list, adjustments, expiry write-off, locations, transfers, production, file imports
 - **Customers** – create customer with district and search
 - **Orders** – direct and agent orders, discounts, payment methods and later payments
 - **Delivery** – order to delivered through a trip

@@ -1,17 +1,13 @@
 import { test } from '@playwright/test'
-import { CategoriesPage } from './pages/CategoriesPage'
-import { ProductsPage } from './pages/ProductsPage'
 import { CustomersPage } from './pages/CustomersPage'
 import { OrdersPage } from './pages/OrdersPage'
-import { loginAsAdmin, createAgent } from './fixtures/api'
+import { loginAsAdmin, createAgent, seedProduct } from './fixtures/api'
 import { uniqueName } from './utils'
 
 test.describe('order workflow', () => {
   test.use({ storageState: 'e2e/.auth/admin.json' })
 
-  test('admin can create customer and place a direct order', async ({ page }) => {
-    const categoriesPage = new CategoriesPage(page)
-    const productsPage = new ProductsPage(page)
+  test('admin can create customer and place a direct order', async ({ page, request }) => {
     const customersPage = new CustomersPage(page)
     const ordersPage = new OrdersPage(page)
 
@@ -21,15 +17,12 @@ test.describe('order workflow', () => {
     const customerPhone = `07${Math.floor(10000000 + Math.random() * 89999999)}`
     const customerName = uniqueName('E2E Customer')
 
-    await categoriesPage.createCategory(categoryName)
-    await productsPage.createProduct({
+    await seedProduct(request, {
       name: productName,
       itemCode,
       category: categoryName,
-      price: '1000',
-      costPrice: '700',
+      price: 1000,
     })
-    await productsPage.adjustStock(productName, '100')
 
     await customersPage.createCustomer({
       firstName: customerName,
@@ -45,14 +38,11 @@ test.describe('order workflow', () => {
     await ordersPage.createDirectOrder({
       customerPhone,
       productName,
-      itemCode,
       quantity: '2',
     })
   })
 
   test('admin can place an agent order', async ({ page, request }) => {
-    const categoriesPage = new CategoriesPage(page)
-    const productsPage = new ProductsPage(page)
     const customersPage = new CustomersPage(page)
     const ordersPage = new OrdersPage(page)
 
@@ -74,15 +64,12 @@ test.describe('order workflow', () => {
       district: 'Jaffna',
     })
 
-    await categoriesPage.createCategory(categoryName)
-    await productsPage.createProduct({
+    await seedProduct(request, {
       name: productName,
       itemCode,
       category: categoryName,
-      price: '2000',
-      costPrice: '1500',
+      price: 2000,
     })
-    await productsPage.adjustStock(productName, '100')
 
     await customersPage.createCustomer({
       firstName: customerName,
@@ -99,7 +86,6 @@ test.describe('order workflow', () => {
       agentCode: agent.agentCode,
       customerPhone,
       productName,
-      itemCode,
       quantity: '1',
     })
   })

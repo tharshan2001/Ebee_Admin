@@ -5,90 +5,70 @@ End-to-end tests for the Ebee admin web app using [Playwright](https://playwrigh
 ## What Is Covered
 
 - **Smoke** – login and authenticated navigation
+- **Access** – every route for super admin, admin, agent and driver; old addresses; the API behind admin pages
+- **Session** – sign in and out, admin address allow list, expired sessions, forgotten password
 - **Catalog** – create category, create product, adjust stock
 - **Customers** – create customer with district and search
-- **Orders** – create customer and place a direct order
-- **Delivery** – full order-to-delivery lifecycle (assign driver, picked up, in transit, delivered)
-- **Discounts** – percentage and fixed discounts applied at order line level
-
-## Prerequisites
-
-1. Start the backend on `http://localhost:8085`.
-2. Start the frontend dev server on `http://localhost:5173`.
-3. Ensure a `SUPER_ADMIN` user exists.
-
-Default credentials used by the test suite:
-
-- Email: `super@ebee.lk`
-- Password: `Super@dmin123!`
-
-Override them via environment variables:
-
-```bash
-E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD=Secret123 npm run test:e2e
-```
+- **Orders** – direct and agent orders, discounts, payment methods and later payments
+- **Delivery** – order to delivered through a trip
+- **VAT** – settings and return (against a mocked API)
 
 ## Running Tests
 
-```bash
-# Headless (parallel, fast)
-npm run test:e2e
-
-# Visible single Chrome tab with slowMo for demos
-npm run test:e2e:visible
-
-# Playwright UI mode
-npm run test:e2e:ui
-
-# Debug
-npm run test:e2e:debug
-```
-
-The visible config uses one worker and a 1440×900 viewport with 500ms `slowMo`. Set `E2E_SLOW_MO_MS` to override the delay:
+Needs Docker, Java 21, Node, and a checkout of `Ebee_Core` next to this repo
+(or set `EBEE_CORE_DIR`).
 
 ```bash
-E2E_SLOW_MO_MS=200 npm run test:e2e:visible
+npm run test:e2e           # headless
+npm run test:e2e:visible   # one visible Chrome window, slowed down (E2E_SLOW_MO_MS)
+npm run test:e2e:ui        # Playwright UI mode
 ```
+
+Each run starts its own throwaway stack and removes it afterwards:
+
+| Part | Port |
+|---|---|
+| Admin (Vite) | 5175 |
+| Backend | 8095 |
+| Postgres (empty, in memory) | 55432 |
+| Redis | 56379 |
+
+It never uses a server that is already running, so your local database is not touched.
+Mail, SMS, WhatsApp, push and the assistant are switched off. The ports and the test admin
+login are in `stack/stack.json`.
+
+There is no file storage yet: payment slip uploads are answered by the test itself, and tests
+for product images or receipts need storage added to `stack/docker-compose.yml`.
 
 ## Project Structure
 
 ```
 e2e/
-├── auth.setup.ts          # Authenticates once and saves storage state
-├── fixtures/
-│   ├── api.ts             # Backend API helpers for seeding/cleanup
-│   ├── files.ts           # File paths for upload tests
-│   └── users.ts           # Test user credentials
-├── pages/
-│   ├── BasePage.ts
-│   ├── CategoriesPage.ts
-│   ├── CustomersPage.ts
-│   ├── DeliveryPage.ts
-│   ├── LoginPage.ts
-│   ├── OrdersPage.ts
-│   └── ProductsPage.ts    # Page Object Models
+├── stack/             # The throwaway database and backend
+├── auth.setup.ts      # Signs in once and saves the session
+├── fixtures/          # API seeding helpers, test users and files
+├── pages/             # Page objects
 ├── assets/
-│   ├── test-product.png
-│   └── test-receipt.pdf
-├── *.spec.ts              # Test files
-└── README.md              # This file
+└── *.spec.ts
 ```
 
 ## Test Data
 
-Tests create real data against the running backend. They generate unique names using timestamps to avoid collisions. There is no automatic global cleanup yet, so the local database will accumulate test records.
+Every run starts from an empty database. Create what a test needs with the helpers in
+`fixtures/api.ts`, and use unique names: tests in one run share the database.
+
+A new route in `App.tsx` also goes in `fixtures/routes.ts`. A test marked `test.fail` records a
+known bug; remove the mark when the bug is fixed.
 
 ## Adding a New Test
 
-1. Add `data-testid` attributes to the UI if a selector is missing.
-2. Create or extend the relevant Page Object in `e2e/pages/`.
-3. Add the `.spec.ts` file in `e2e/`.
-4. Use `test.use({ storageState: 'e2e/.auth/user.json' })` for authenticated tests.
-5. Run the new test with `npx playwright test --config playwright.visible.config.ts e2e/my-new.spec.ts`.
+1. Prefer labels and roles; add a `data-testid` where there is no good one.
+2. Seed through the API unless the screen that creates the data is what you are testing.
+3. Sign in with `test.use({ storageState: 'e2e/.auth/admin.json' })`.
 
 ## Troubleshooting
 
-- **Timeouts in visible mode** – slowMo and animations can exceed the default timeout; the visible config uses 120s per test.
-- **Auth state stale** – delete `e2e/.auth/user.json` to force re-authentication.
-- **Backend not reachable** – verify both backend and Vite dev server are running.
-- **Flaky selectors** – prefer `data-testid` over text selectors.
+- **Port already in use** – an earlier run is still alive; stop it and run again.
+- **Backend fails to start** – its log is hidden by default; add `stdout: 'pipe'` to the backend
+  entry in `playwright.config.ts`.
+- **Sign-in state stale** – delete `e2e/.auth/` to sign in again.

@@ -1,175 +1,123 @@
-import { expect, type Locator } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { BasePage } from './BasePage'
+import { testFiles } from '../fixtures/files'
+
+type Method = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT'
+
+const METHOD_LABELS: Record<Method, string> = {
+  CASH: 'Cash', COD: 'COD', BANK_TRANSFER: 'Bank Transfer', CREDIT: 'Credit', CARD_PAYMENT: 'Card Payment',
+}
+
+interface OrderData {
+  customerPhone: string
+  productName: string
+  quantity: string
+  discount?: { type: 'PERCENTAGE' | 'FIXED'; value: string }
+  paymentMethod?: Method
+  paidAmount?: string
+}
+
+/** The test stack has no file storage, so the slip upload is answered here; the order itself is real. */
+async function fakeProofUpload(page: Page) {
+  await page.route('**/api/uploads/payment-proof', route => route.fulfill({
+    json: { success: true, message: 'ok', data: { url: 'https://storage.invalid/e2e-slip.pdf' } },
+  }))
+}
 
 export class OrdersPage extends BasePage {
-  async createDirectOrder(data: {
-    customerPhone: string
-    productName: string
-    itemCode: string
-    quantity: string
-    discount?: { type: 'PERCENTAGE' | 'FIXED'; value: string }
-    paymentMethod?: string
-    paidAmount?: string
-  }) {
-    await this.goto('/orders')
-    await this.expectHeading(/orders/i)
-    await this.clickByTestId('create-order-button')
-
-    await expect(this.page).toHaveURL(/\/orders\/quick/)
-
-    // Enable direct order toggle
+  async createDirectOrder(data: OrderData) {
+    await this.openOrderForm()
     await this.clickByTestId('direct-order-toggle')
+    await this.fillOrder(data)
+  }
 
-    // Select customer
+  async createAgentOrder(data: OrderData & { agentCode: string }) {
+    await this.openOrderForm()
+    // Agent mode is the default.
+    await this.fillByTestId('agent-search-input', data.agentCode)
+    await this.page.getByRole('option', { name: new RegExp(data.agentCode) }).click()
+    await this.fillOrder(data)
+  }
+
+  private async openOrderForm() {
+    await this.goto('/orders')
+    await this.clickByTestId('create-order-button')
+    await expect(this.page).toHaveURL(/\/orders\/quick/)
+  }
+
+  private async fillOrder(data: OrderData) {
     await this.fillByTestId('customer-search-input', data.customerPhone)
-    await this.page.getByRole('button', { name: new RegExp(data.customerPhone) }).click()
+    await this.page.getByRole('option', { name: new RegExp(data.customerPhone) }).click()
 
-    // Select payment method
-    const pmLabel = data.paymentMethod === 'COD' ? 'COD' :
-      data.paymentMethod === 'BANK_TRANSFER' ? 'Bank Transfer' :
-      data.paymentMethod === 'CREDIT' ? 'Credit' :
-      data.paymentMethod === 'CARD_PAYMENT' ? 'Card Payment' : 'Cash'
+    const method = data.paymentMethod ?? 'CASH'
     await this.clickByTestId('payment-method-select')
-    await this.page.getByRole('option', { name: pmLabel }).click()
-
-    // Fill paid amount for Credit
-    if (data.paymentMethod === 'CREDIT' && data.paidAmount !== undefined) {
-      await this.fillByTestId('paid-amount-input', data.paidAmount)
+    await this.page.getByRole('option', { name: METHOD_LABELS[method], exact: true }).click()
+    if (method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT') {
+      await fakeProofUpload(this.page)
+      await this.page.locator('input[type="file"]').setInputFiles(testFiles.receipt)
     }
+    if (data.paidAmount !== undefined) await this.fillByTestId('paid-amount-input', data.paidAmount)
 
-    // Add product
-    await this.clickByTestId('add-product-button')
-    await this.fillByTestId('product-search-0', data.productName)
-    await this.page.getByRole('button', { name: new RegExp(data.itemCode) }).click()
-    await this.fillByTestId('product-quantity-0', data.quantity)
+    await this.page.getByLabel('Search products or combos').fill(data.productName)
+    await this.page.getByRole('option', { name: new RegExp(data.productName) }).click()
+    await this.page.getByLabel('Quantity', { exact: true }).fill(data.quantity)
 
-    // Apply optional per-order discount
     if (data.discount) {
-      await this.page.getByTestId('apply-discount-0').check()
-      await this.page.getByTestId('discount-type-0').click()
-      await this.page.getByRole('option', { name: data.discount.type === 'PERCENTAGE' ? 'Percent' : 'Fixed LKR' }).click()
-      await this.page.getByTestId('discount-value-0').fill(data.discount.value)
+      await this.page.getByRole('button', { name: 'Discount', exact: true }).click()
+      const popover = this.page.getByRole('dialog')
+      if (data.discount.type === 'FIXED') {
+        await popover.getByRole('combobox').click()
+        await this.page.getByRole('option', { name: 'Fixed LKR' }).click()
+      }
+      await popover.getByPlaceholder('Value').fill(data.discount.value)
+      await this.page.keyboard.press('Escape')
     }
 
-    // Submit
     await this.clickByTestId('create-order-submit')
     await expect(this.page).toHaveURL(/\/orders(\?|$)/, { timeout: 10_000 })
   }
 
-  async createAgentOrder(data: {
-    agentCode: string
-    customerPhone: string
-    productName: string
-    itemCode: string
-    quantity: string
-    paymentMethod?: string
-    paidAmount?: string
-  }) {
-    await this.goto('/orders')
-    await this.expectHeading(/orders/i)
-    await this.clickByTestId('create-order-button')
-
-    await expect(this.page).toHaveURL(/\/orders\/quick/)
-
-    // Agent mode is default (toggle off). Search and select agent.
-    await this.fillByTestId('agent-search-input', data.agentCode)
-    await this.page.getByRole('button', { name: new RegExp(data.agentCode) }).click()
-
-    // Select customer
-    await this.fillByTestId('customer-search-input', data.customerPhone)
-    await this.page.getByRole('button', { name: new RegExp(data.customerPhone) }).click()
-
-    // Select payment method
-    const pmLabel = data.paymentMethod === 'COD' ? 'COD' :
-      data.paymentMethod === 'BANK_TRANSFER' ? 'Bank Transfer' :
-      data.paymentMethod === 'CREDIT' ? 'Credit' :
-      data.paymentMethod === 'CARD_PAYMENT' ? 'Card Payment' : 'Cash'
-    await this.clickByTestId('payment-method-select')
-    await this.page.getByRole('option', { name: pmLabel }).click()
-
-    // Fill paid amount for Credit
-    if (data.paymentMethod === 'CREDIT' && data.paidAmount !== undefined) {
-      await this.fillByTestId('paid-amount-input', data.paidAmount)
-    }
-
-    // Add product
-    await this.clickByTestId('add-product-button')
-    await this.fillByTestId('product-search-0', data.productName)
-    await this.page.getByRole('button', { name: new RegExp(data.itemCode) }).click()
-    await this.fillByTestId('product-quantity-0', data.quantity)
-
-    // Submit
-    await this.clickByTestId('create-order-submit')
-    await expect(this.page).toHaveURL(/\/orders(\?|$)/, { timeout: 10_000 })
+  row(customerPhone: string) {
+    return this.page.getByRole('row', { name: new RegExp(customerPhone) })
   }
 
   async advanceOrderToShipped(customerPhone: string) {
     await this.goto('/orders')
-    await this.page
-      .getByRole('row', { name: new RegExp(customerPhone, 'i') })
-      .getByTestId('view-order-button')
-      .click()
-
-    const dialog = this.page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-
-    // PENDING → CONFIRMED
-    await this.clickByTestId('order-confirm-button')
-    await this.clickByTestId('order-confirm-status')
-
-    // CONFIRMED → PROCESSING
-    await this.clickByTestId('order-processing-button')
-    await this.clickByTestId('order-confirm-status')
-
-    // PROCESSING → SHIPPED
-    await this.clickByTestId('order-ship-button')
-    await this.clickByTestId('order-confirm-status')
-
-    await this.page.keyboard.press('Escape')
+    for (const step of ['row-confirm-button', 'row-process-button', 'row-ship-button']) {
+      await this.row(customerPhone).getByTestId(step).click()
+      await this.clickByTestId('order-confirm-status')
+      await expect(this.page.getByTestId('order-confirm-status')).toHaveCount(0)
+    }
   }
 
+  async orderNumberFor(customerPhone: string) {
+    await this.goto('/orders')
+    const label = await this.row(customerPhone).getByTestId('view-order-button').getAttribute('aria-label')
+    return label!.replace('View order ', '')
+  }
+
+  /** Opens the order's page and returns its id. */
   async openOrderDetail(customerPhone: string) {
     await this.goto('/orders')
-    await this.page
-      .getByRole('row', { name: new RegExp(customerPhone, 'i') })
-      .getByTestId('view-order-button')
-      .click()
+    await this.row(customerPhone).getByTestId('view-order-button').click()
+    await expect(this.page).toHaveURL(/\/orders\/[0-9a-f-]{36}/)
+    await expect(this.page.getByTestId('order-payment-summary')).toBeVisible()
+    return this.page.url().match(/orders\/([0-9a-f-]{36})/)![1]
+  }
+
+  /** The "Money" panel of the open order. */
+  async expectMoney(expected: { status: string; paid: string; owes?: string }) {
+    const money = this.page.getByTestId('order-payment-summary')
+    await expect(money.getByText(expected.status, { exact: true })).toBeVisible()
+    await expect(money).toContainText(`Paid LKR ${expected.paid} of`)
+    if (expected.owes) await expect(money.getByText(`LKR ${expected.owes}`, { exact: true })).toBeVisible()
+    else await expect(money.getByText('Nothing owed')).toBeVisible()
+  }
+
+  async recordPayment(amount: string) {
+    await this.clickByTestId('header-record-payment')
     const dialog = this.page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    return dialog
-  }
-
-  async expectPaymentInfo(dialog: Locator, expected: {
-    method: string
-    status: string
-    paidAmount: string
-    outstanding?: string
-  }) {
-    await expect(dialog.getByTestId('payment-method-value')).toHaveText(expected.method)
-    await expect(dialog.getByTestId('payment-status-value')).toHaveText(expected.status)
-    await expect(dialog.getByTestId('paid-amount-value')).toHaveText(`LKR ${expected.paidAmount}`)
-    if (expected.outstanding !== undefined) {
-      await expect(dialog.getByTestId('outstanding-balance-value')).toHaveText(`LKR ${expected.outstanding}`)
-    }
-  }
-
-  async recordPayment(data: { amount: string; method?: string }) {
-    await this.clickByTestId('record-payment-button')
-    const recordDialog = this.page.getByRole('dialog', { name: /record payment/i })
-    await expect(recordDialog).toBeVisible()
-
-    if (data.method) {
-      const pmLabel = data.method === 'COD' ? 'COD' :
-        data.method === 'BANK_TRANSFER' ? 'Bank Transfer' :
-        data.method === 'CREDIT' ? 'Credit' :
-        data.method === 'CARD_PAYMENT' ? 'Card Payment' : 'Cash'
-      await this.clickByTestId('record-payment-method-select')
-      await this.page.getByRole('option', { name: pmLabel }).click()
-    }
-
-    const input = this.page.getByTestId('record-payment-amount-input')
-    await input.fill(data.amount)
-    await expect(input).toHaveValue(data.amount)
-    await this.clickByTestId('record-payment-submit')
+    await dialog.getByLabel(/^Amount/).fill(amount)
+    await dialog.getByRole('button', { name: 'Record Payment' }).click()
   }
 }

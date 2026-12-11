@@ -1,35 +1,23 @@
 import { APIRequestContext } from '@playwright/test'
+import { ADMIN, APP_URL } from '../stack/config'
 
-const baseURL = process.env.E2E_BASE_URL || 'http://localhost:5173'
+const baseURL = APP_URL
 let cachedToken: string | null = null
 
 export async function loginAsAdmin(request: APIRequestContext) {
-  const email = process.env.E2E_ADMIN_EMAIL
-  const password = process.env.E2E_ADMIN_PASSWORD
-
-  if (!email || !password) {
-    throw new Error('E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD must be set')
-  }
-
-  if (cachedToken) {
-    return cachedToken
-  }
+  if (cachedToken) return cachedToken
 
   const response = await request.post(`${baseURL}/api/auth/login`, {
-    data: { email, password },
+    data: { email: ADMIN.email, password: ADMIN.password },
   })
-
   if (!response.ok()) {
     throw new Error(`Admin login failed: ${response.status()}`)
   }
 
-  const body = await response.json()
-  cachedToken = body.data?.token
-
+  cachedToken = (await response.json()).data?.token
   if (!cachedToken) {
     throw new Error('Login response did not include access token')
   }
-
   return cachedToken
 }
 
@@ -58,6 +46,19 @@ export async function createDriver(request: APIRequestContext, data: {
   return (await response.json()).data
 }
 
+/** Agents can't be created until a default commission exists, and a new database has none. */
+export async function ensureDefaultCommission(request: APIRequestContext) {
+  const token = await loginAsAdmin(request)
+  const response = await request.put(`${baseURL}/api/commission-configs/default`, {
+    // name and appliesTo are needed the first time: without them an empty database can't save it.
+    data: { name: 'Default', commissionRate: 5, appliesTo: 'ALL' },
+    headers: authHeaders(token),
+  })
+  if (!response.ok()) {
+    throw new Error(`Failed to set default commission: ${response.status()} ${await response.text()}`)
+  }
+}
+
 export async function createAgent(request: APIRequestContext, data: {
   email: string
   firstName: string
@@ -70,6 +71,7 @@ export async function createAgent(request: APIRequestContext, data: {
   country?: string
   phoneNumber?: string
 }) {
+  await ensureDefaultCommission(request)
   const token = await loginAsAdmin(request)
   const formData = new FormData()
   formData.append('email', data.email)
@@ -105,79 +107,63 @@ export async function getAvailableDrivers(request: APIRequestContext) {
   return (await response.json()).data || []
 }
 
-export async function cleanupTestData(request: APIRequestContext) {
+async function post(request: APIRequestContext, path: string, body: { data?: unknown; multipart?: Record<string, string> }) {
   const token = await loginAsAdmin(request)
-
-  // Delete categories that match E2E prefix
-  const categoriesRes = await request.get(`${baseURL}/api/categories`)
-  if (categoriesRes.ok()) {
-    const categories = (await categoriesRes.json()).data || []
-    for (const category of categories) {
-      if (category.name?.startsWith('E2E')) {
-        await request.delete(`${baseURL}/api/categories/${category.id}`, {
-          headers: authHeaders(token),
-        })
-      }
-    }
+  const response = await request.post(`${baseURL}/api${path}`, { ...body, headers: authHeaders(token) })
+  if (!response.ok()) {
+    throw new Error(`POST ${path} failed: ${response.status()} ${await response.text()}`)
   }
+  return (await response.json()).data
+}
 
-  // Delete customers that match E2E prefix
-  const customersRes = await request.get(`${baseURL}/api/customers`, {
-    headers: authHeaders(token),
+/** A category and a product in it, with stock: what an order test needs before it starts. */
+export async function seedProduct(request: APIRequestContext, data: {
+  name: string
+  itemCode: string
+  category: string
+  price: number
+  stock?: number
+  maxDiscount?: { type: 'PERCENTAGE' | 'FIXED'; value: number }
+}) {
+  await post(request, '/categories', { data: { name: data.category } })
+  const product = await post(request, '/products', {
+    multipart: {
+      name: data.name,
+      itemCode: data.itemCode,
+      category: data.category,
+      price: String(data.price),
+      ...(data.maxDiscount && {
+        maxDiscountType: data.maxDiscount.type,
+        maxDiscountValue: String(data.maxDiscount.value),
+      }),
+    },
   })
-  if (customersRes.ok()) {
-    const customers = (await customersRes.json()).data?.content || []
-    for (const customer of customers) {
-      if (customer.firstName?.startsWith('E2E')) {
-        await request.delete(`${baseURL}/api/customers/${customer.id}`, {
-          headers: authHeaders(token),
-        })
-      }
-    }
-  }
+  await post(request, '/inventory/adjust', {
+    data: { productId: product.id, quantityChange: data.stock ?? 100, movementType: 'IN', unitCost: data.price * 0.7, notes: 'E2E opening stock' },
+  })
+  return product as { id: string; name: string }
+}
 
-  // Delete products that match E2E prefix
-  const productsRes = await request.get(`${baseURL}/api/products`, {
-    headers: authHeaders(token),
-  })
-  if (productsRes.ok()) {
-    const products = (await productsRes.json()).data?.content || []
-    for (const product of products) {
-      if (product.name?.startsWith('E2E')) {
-        await request.delete(`${baseURL}/api/products/${product.id}`, {
-          headers: authHeaders(token),
-        })
-      }
-    }
-  }
+export async function seedCustomer(request: APIRequestContext, data: { firstName: string; phone: string }) {
+  return post(request, '/customers', {
+    data: {
+      firstName: data.firstName,
+      lastName: 'Test',
+      phoneNumber: data.phone,
+      address: { street: '123 Main St', city: 'Jaffna City', district: 'Jaffna', postalCode: '40000', country: 'Sri Lanka' },
+    },
+  }) as Promise<{ id: string }>
+}
 
-  // Delete drivers that match E2E prefix
-  const driversRes = await request.get(`${baseURL}/api/drivers`, {
-    headers: authHeaders(token),
-  })
-  if (driversRes.ok()) {
-    const drivers = (await driversRes.json()).data || []
-    for (const driver of drivers) {
-      if (driver.firstName?.startsWith('E2E')) {
-        await request.delete(`${baseURL}/api/drivers/${driver.id}`, {
-          headers: authHeaders(token),
-        })
-      }
-    }
-  }
+export async function createTrip(request: APIRequestContext, name: string, driverId: string) {
+  const today = new Date().toISOString().slice(0, 10)
+  return post(request, '/trips', { data: { name, driverId, startDate: today, endDate: today } })
+}
 
-  // Delete agents that match E2E prefix
-  const agentsRes = await request.get(`${baseURL}/api/agents?size=100`, {
-    headers: authHeaders(token),
-  })
-  if (agentsRes.ok()) {
-    const agents = (await agentsRes.json()).data?.content || []
-    for (const agent of agents) {
-      if (agent.firstName?.startsWith('E2E')) {
-        await request.delete(`${baseURL}/api/agents/${agent.id}`, {
-          headers: authHeaders(token),
-        })
-      }
-    }
+export async function startTrip(request: APIRequestContext, tripId: string) {
+  const token = await loginAsAdmin(request)
+  const response = await request.patch(`${baseURL}/api/trips/${tripId}/start`, { headers: authHeaders(token) })
+  if (!response.ok()) {
+    throw new Error(`Failed to start trip: ${response.status()} ${await response.text()}`)
   }
 }

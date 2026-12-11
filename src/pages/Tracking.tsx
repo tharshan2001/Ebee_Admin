@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { useDriverTracking } from '@/hooks/tracking/useDriverTracking';
+import { escapeHtml } from '@/lib/escapeHtml';
+import { useDriverTracking, type TrackedDriver } from '@/hooks/tracking/useDriverTracking';
 import { useTripOrderMarkers } from '@/hooks/tracking/useTripOrderMarkers';
 import { cn } from '@/lib/utils';
 import {
@@ -23,11 +24,6 @@ const TILE_STYLES = {
 
 type ViewMode = 'chase3d' | 'top';
 
-const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; description: string }[] = [
-  { value: 'chase3d', label: 'Chase (3D)', description: 'OpenFreeMap 3D — follows behind the selected driver with bearing lock' },
-  { value: 'top', label: 'Top (2D)', description: 'OpenFreeMap — bird\'s eye view, north-up' },
-];
-
 const SRI_LANKA_CENTER: [number, number] = [80.5, 8.5];
 const DEFAULT_ZOOM = 7;
 
@@ -43,21 +39,9 @@ function getInitials(name: string): string {
   return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
-type CameraMode = 'top' | 'chase';
-
-const TOP_VIEW_CONFIG = { pitch: 0, bearing: 0, zoom: 14 };
-const CHASE_VIEW_CONFIG = { pitch: 65, zoom: 17, followBearing: false };
-
-interface DriverWithPosition {
-  driverId: string;
-  driverName: string;
-  photoUrl?: string;
-  lat: number;
-  lng: number;
-  heading: number;
-  seq: number;
-  speed: number | null;
-  accuracy: number | null;
+function lastSeen(seenAt: number, now: number): string {
+  const seconds = Math.max(0, Math.round((now - seenAt) / 1000));
+  return seconds < 60 ? `Last seen ${seconds} s ago` : `Last seen ${Math.floor(seconds / 60)} min ago`;
 }
 
 interface MarkerData {
@@ -69,14 +53,6 @@ interface MarkerData {
   duration: number;
   element: HTMLDivElement;
   img: HTMLImageElement;
-}
-
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-function easeOutQuad(t: number): number {
-  return 1 - (1 - t) * (1 - t);
 }
 
 function shortestAngleDiff(from: number, to: number): number {
@@ -91,7 +67,7 @@ function DriverMarkers({
   viewMode,
   onDriverClick,
 }: {
-  drivers: DriverWithPosition[];
+  drivers: TrackedDriver[];
   viewMode: ViewMode;
   onDriverClick: (driverId: string) => void;
 }) {
@@ -116,18 +92,21 @@ function DriverMarkers({
       const existing = markers.get(driver.driverId);
 
       if (existing) {
+        existing.element.style.filter = driver.stale ? 'grayscale(1)' : '';
+        existing.element.style.opacity = driver.stale ? '0.55' : '1';
+        const { curr } = existing;
+        if (curr.lat === driver.latitude && curr.lng === driver.longitude && curr.heading === driver.heading) return;
         existing.prev = { ...existing.display };
-        existing.curr = { lat: driver.lat, lng: driver.lng, heading: driver.heading };
+        existing.curr = { lat: driver.latitude, lng: driver.longitude, heading: driver.heading };
         existing.animationStartTime = now;
-        existing.duration = 3200;
+        existing.duration = driver.moveMs;
       } else {
         const wrapper = document.createElement('div');
-        wrapper.style.position = 'relative';
         wrapper.style.width = '128px';
         wrapper.style.height = '128px';
-        wrapper.style.marginLeft = '-64px';
-        wrapper.style.marginTop = '-64px';
         wrapper.style.cursor = 'pointer';
+        wrapper.style.filter = driver.stale ? 'grayscale(1)' : '';
+        wrapper.style.opacity = driver.stale ? '0.55' : '1';
 
         const img = document.createElement('img');
         img.src = renderTruckToDataUrl(128, viewMode === 'chase3d' ? 'back' : 'top');
@@ -144,16 +123,16 @@ function DriverMarkers({
         });
 
         const marker = new maplibregl.Marker({ element: wrapper, anchor: 'center' })
-          .setLngLat([driver.lng, driver.lat])
+          .setLngLat([driver.longitude, driver.latitude])
           .addTo(map);
 
         markers.set(driver.driverId, {
           marker,
-          display: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
-          prev: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
-          curr: { lat: driver.lat, lng: driver.lng, heading: driver.heading },
+          display: { lat: driver.latitude, lng: driver.longitude, heading: driver.heading },
+          prev: { lat: driver.latitude, lng: driver.longitude, heading: driver.heading },
+          curr: { lat: driver.latitude, lng: driver.longitude, heading: driver.heading },
           animationStartTime: now,
-          duration: 3200,
+          duration: 0,
           element: wrapper,
           img,
         });
@@ -171,10 +150,9 @@ function DriverMarkers({
         const markers = markersRef.current;
         const now = performance.now();
 
-        markers.forEach((data, driverId) => {
+        markers.forEach(data => {
           const elapsed = now - data.animationStartTime;
-          const t = Math.min(elapsed / data.duration, 1);
-          const eased = t;
+          const eased = data.duration ? Math.min(elapsed / data.duration, 1) : 1;
 
           data.display.lat = data.prev.lat + (data.curr.lat - data.prev.lat) * eased;
           data.display.lng = data.prev.lng + (data.curr.lng - data.prev.lng) * eased;
@@ -279,13 +257,14 @@ function OrderMarkers({
 
     const geojson = {
       type: 'FeatureCollection' as const,
-      features: geocodedMarkers.map((g) => ({
+      features: geocodedMarkers.map((g, idx) => ({
         type: 'Feature' as const,
         geometry: {
           type: 'Point' as const,
           coordinates: g.coords,
         },
         properties: {
+          seq: String(idx + 1),
           status: g.marker.deliveryStatus ?? 'PENDING',
           geocoded: g.geocoded ? '1' : '0',
         },
@@ -344,7 +323,7 @@ function OrderMarkers({
       if (!marker) return;
       popupRef.current
         ?.setLngLat(e.lngLat)
-        .setHTML(buildOrderPopupHTML(marker, idx + 1))
+        .setHTML(buildOrderPopupHTML(marker))
         .addTo(map);
     };
 
@@ -354,7 +333,8 @@ function OrderMarkers({
 
     return () => {
       const m = mapRef.current;
-      if (!m) return;
+      // Leaving the page removes the map first; its layers went with it.
+      if (!m?.style) return;
       if (m.getLayer('order-labels-layer')) m.removeLayer('order-labels-layer');
       if (m.getLayer('order-markers-layer')) m.removeLayer('order-markers-layer');
       if (m.getSource('order-markers')) m.removeSource('order-markers');
@@ -366,41 +346,7 @@ function OrderMarkers({
   return null;
 }
 
-function createImageData(dataUrl: string): Promise<HTMLCanvasElement> {
-  return new Promise((resolve) => {
-    const canvas = document.createElement('canvas');
-    const size = ORDER_ICON_SIZE * 2;
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d')!;
-    const img = new Image();
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0, size, size);
-      resolve(canvas);
-    };
-    img.src = dataUrl;
-  });
-}
-
-function geojsonFromMarkers(geocodedMarkers: Array<{ marker: TripOrderMarker; coords: [number, number]; geocoded: boolean }>) {
-  return {
-    type: 'FeatureCollection' as const,
-    features: geocodedMarkers.map((g, idx) => ({
-      type: 'Feature' as const,
-      geometry: {
-        type: 'Point' as const,
-        coordinates: g.coords,
-      },
-      properties: {
-        seq: String(idx + 1),
-        status: g.marker.deliveryStatus ?? 'PENDING',
-        geocoded: g.geocoded,
-      },
-    })),
-  };
-}
-
-function buildOrderPopupHTML(order: TripOrderMarker, _index: number): string {
+function buildOrderPopupHTML(order: TripOrderMarker): string {
   const statusColor = order.deliveryStatus === 'DELIVERED' ? '#16a34a'
     : order.deliveryStatus === 'FAILED' ? '#dc2626'
     : order.deliveryStatus === 'IN_TRANSIT' ? '#f59e0b'
@@ -408,17 +354,17 @@ function buildOrderPopupHTML(order: TripOrderMarker, _index: number): string {
   return `
     <div style="font-family: system-ui, sans-serif; padding: 4px; min-width: 200px;">
       <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px; color: #111;">
-        ${order.orderNumber}
+        ${escapeHtml(order.orderNumber)}
       </div>
       <div style="font-size: 12px; color: #374151; margin-bottom: 2px;">
-        <strong>${order.customerName}</strong>
+        <strong>${escapeHtml(order.customerName)}</strong>
       </div>
       <div style="font-size: 11px; color: #6b7280; margin-bottom: 6px;">
-        ${order.formattedAddress}
+        ${escapeHtml(order.formattedAddress)}
       </div>
       <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
         <span style="color: ${statusColor}; font-weight: 600;">
-          ${order.deliveryStatus ?? order.orderStatus}
+          ${escapeHtml(order.deliveryStatus ?? order.orderStatus)}
         </span>
         <span style="font-weight: 700; color: #111;">
           ${typeof order.totalAmount === 'number' ? order.totalAmount.toLocaleString('en-LK', { style: 'currency', currency: 'LKR' }) : order.totalAmount}
@@ -429,62 +375,22 @@ function buildOrderPopupHTML(order: TripOrderMarker, _index: number): string {
 }
 
 export default function Tracking() {
-  const { locations, connected } = useDriverTracking();
+  const { drivers, connected, now } = useDriverTracking();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>('chase3d');
-  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
-  const [flyTarget, setFlyTarget] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  // The one picked, while they are still on the map; otherwise the first who is moving about.
+  const selectedDriver = drivers.find(d => d.driverId === pickedId)
+    ?? drivers.find(d => !d.stale) ?? drivers[0] ?? null;
+  const selectedDriverId = selectedDriver?.driverId ?? null;
   const { geocodedMarkers, loading: ordersLoading, totalCount, geocodedCount } = useTripOrderMarkers(selectedDriverId);
 
-  const cameraMode: CameraMode = viewMode === 'chase3d' ? 'chase' : 'top';
   const selectedStyle = TILE_STYLES[viewMode === 'chase3d' ? 'openstreetmap3d' : 'openstreetmap'];
 
-  const driversWithPosition = useMemo((): DriverWithPosition[] => {
-    return locations.map(loc => ({
-      driverId: loc.driverId,
-      driverName: loc.driverName,
-      photoUrl: loc.photoUrl,
-      lat: loc.latitude,
-      lng: loc.longitude,
-      heading: loc.bearing ?? 0,
-      seq: loc.seq,
-      speed: loc.speed,
-      accuracy: loc.accuracy,
-    }));
-  }, [locations]);
-
-  const selectedDriver = useMemo(
-    () => driversWithPosition.find(d => d.driverId === selectedDriverId) || null,
-    [driversWithPosition, selectedDriverId]
-  );
-
-  useEffect(() => {
-    if (!selectedDriverId && driversWithPosition.length > 0) {
-      const firstDriver = driversWithPosition[0];
-      setFlyTarget({ latitude: firstDriver.lat, longitude: firstDriver.lng });
-      setSelectedDriverId(firstDriver.driverId);
-    }
-  }, [driversWithPosition, selectedDriverId]);
-
   const handleDriverClick = useCallback((driverId: string) => {
-    const driver = driversWithPosition.find(d => d.driverId === driverId);
-    if (driver) {
-      setFlyTarget({ latitude: driver.lat, longitude: driver.lng });
-      setSelectedDriverId(driverId);
-      setViewMode('chase3d');
-    }
-  }, [driversWithPosition]);
-
-  const handleViewModeChange = useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    if (mode === 'top') {
-      if (selectedDriver) {
-        setFlyTarget({ latitude: selectedDriver.lat, longitude: selectedDriver.lng });
-      }
-    } else {
-      setFlyTarget(null);
-    }
-  }, [selectedDriver]);
+    setPickedId(driverId);
+    setViewMode('chase3d');
+  }, []);
 
   return (
     <div className="flex flex-col h-full">
@@ -507,7 +413,7 @@ export default function Tracking() {
           </span>
         </div>
         <span className="text-sm text-muted-foreground">
-          {driversWithPosition.length} driver{driversWithPosition.length !== 1 ? 's' : ''}
+          {drivers.length} driver{drivers.length !== 1 ? 's' : ''}
         </span>
         {totalCount > 0 && (
           <span className="text-sm text-blue-600 font-medium">
@@ -536,12 +442,13 @@ export default function Tracking() {
             <MapController
               currentView={viewMode === 'chase3d' ? 'chase' : 'top'}
               onViewChange={(view) => setViewMode(view === 'chase' ? 'chase3d' : 'top')}
-              driverLat={selectedDriver?.lat ?? null}
-              driverLng={selectedDriver?.lng ?? null}
+              driverLat={selectedDriver?.latitude ?? null}
+              driverLng={selectedDriver?.longitude ?? null}
               driverHeading={selectedDriver?.heading ?? null}
+              moveMs={selectedDriver?.moveMs}
             />
             <DriverMarkers
-              drivers={driversWithPosition}
+              drivers={drivers}
               viewMode={viewMode}
               onDriverClick={handleDriverClick}
             />
@@ -553,9 +460,9 @@ export default function Tracking() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Speed</p>
                 <p className="text-base font-bold tabular-nums text-gray-900">
-                  {selectedDriver && selectedDriver.speed !== null
+                  {selectedDriver && !selectedDriver.stale && selectedDriver.speed !== null
                     ? (selectedDriver.speed * 3.6).toFixed(0)
-                    : '0'}
+                    : '—'}
                   <span className="text-xs font-medium text-gray-500 ml-0.5">km/h</span>
                 </p>
               </div>
@@ -570,7 +477,7 @@ export default function Tracking() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-0.5">Position</p>
                 <p className="text-base font-bold tabular-nums text-gray-900">
                   {selectedDriver
-                    ? `${selectedDriver.lat.toFixed(4)}, ${selectedDriver.lng.toFixed(4)}`
+                    ? `${selectedDriver.latitude.toFixed(4)}, ${selectedDriver.longitude.toFixed(4)}`
                     : '—'}
                 </p>
               </div>
@@ -598,10 +505,10 @@ export default function Tracking() {
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                 Active Drivers
               </p>
-              {driversWithPosition.length === 0 && (
+              {drivers.length === 0 && (
                 <p className="text-xs text-muted-foreground/40">No drivers online</p>
               )}
-              {driversWithPosition.map((driver) => {
+              {drivers.map((driver) => {
                 const hue = hashToHue(driver.driverId);
                 return (
                   <button
@@ -629,7 +536,8 @@ export default function Tracking() {
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium truncate">{driver.driverName}</p>
                       <p className="text-xs text-muted-foreground">
-                        {driver.speed !== null ? `${(driver.speed * 3.6).toFixed(0)} km/h` : '—'}
+                        {driver.stale ? lastSeen(driver.seenAt, now)
+                          : driver.speed !== null ? `${(driver.speed * 3.6).toFixed(0)} km/h` : '—'}
                       </p>
                     </div>
                   </button>

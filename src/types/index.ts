@@ -125,6 +125,7 @@ export interface DriverLocationUpdate {
   accuracy: number | null;
   recordedAt: string;
   seq: number;
+  ageSeconds?: number;
 }
 
 export interface TripOrderMarker {

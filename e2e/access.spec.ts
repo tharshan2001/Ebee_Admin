@@ -20,25 +20,8 @@ async function open(page: Page, path: string) {
   return url.pathname + url.search
 }
 
-/** Known bug, covered by its own test below: the page reads stock counts these roles are not sent. */
-const crashesFor = (role: Role, path: string) =>
-  // A missing product sends you to the list, so its address crashes too.
-  (path === '/products' || path === `/products/${MISSING_ID}`) && (role === 'AGENT' || role === 'DRIVER')
-
 /** A missing trip sends you to the trip list, which drivers may not open, so they end at the dashboard. */
 const bouncesHome = (role: Role, path: string) => role === 'DRIVER' && path === `/trips/${MISSING_ID}`
-
-for (const role of ['AGENT', 'DRIVER'] as const) {
-  test.describe(`products as ${role}`, () => {
-    test.use({ storageState: SESSIONS[role] })
-
-    test('the product list opens', async ({ page }) => {
-      test.fail(true, 'Bug: ProductList crashes without the staff-only stock counts')
-      await open(page, '/products')
-      await expect(page.getByText('Something went wrong')).toHaveCount(0)
-    })
-  })
-}
 
 for (const role of Object.keys(SESSIONS) as Role[]) {
   test.describe(`routes as ${role}`, () => {
@@ -54,11 +37,9 @@ for (const role of Object.keys(SESSIONS) as Role[]) {
         // Refused pages go to the dashboard. An allowed page may still move on (no such record).
         if (!roles.includes(role)) expect.soft(landed, `${path} should be refused`).toBe('/')
         else if (path !== '/' && !bouncesHome(role, path)) expect.soft(landed, `${path} should open`).not.toBe('/')
-        if (!crashesFor(role, path)) {
-          await expect.soft(page.getByText('Something went wrong'), `${path} crashed`).toHaveCount(0)
-        }
+        await expect.soft(page.getByText('Something went wrong'), `${path} crashed`).toHaveCount(0)
       }
-      expect(crashes.filter(crash => !crashesFor(role, crash.split(':')[0]))).toEqual([])
+      expect(crashes).toEqual([])
     })
   })
 }

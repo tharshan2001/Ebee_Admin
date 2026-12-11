@@ -7,6 +7,7 @@ import { orderService, type OrderResponse, type PaymentResponse } from '@/servic
 import type { CustomerResponse } from '@/services/customerService'
 import type { AgentResponse } from '@/services/agentService'
 import type { DriverResponse } from '@/services/driverService'
+import { DeliveryProof } from './DeliveryProof'
 import { formatDate, formatDateTime, formatLkr } from './format'
 
 const linkClass = 'font-medium text-emerald-700 hover:underline'
@@ -64,10 +65,6 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
   const street = [address?.street, address?.addressLine2].filter(Boolean).join(', ')
   const town = [address?.city, [address?.district, address?.postalCode].filter(Boolean).join(' '), address?.country].filter(Boolean).join(', ')
   const driverName = driver ? `${driver.firstName} ${driver.lastName}` : order.deliveryAssignedToName
-  const proof = [
-    { label: 'View photo', url: order.deliveryPhotoUrl },
-    { label: 'View signature', url: order.deliverySignatureUrl },
-  ].filter(p => p.url)
 
   // Only the prices saved on the order: today's product price says nothing about what was sold.
   const original = order.items.reduce((sum, i) => sum + (i.originalUnitPrice ?? i.unitPrice) * i.quantity, 0)
@@ -114,11 +111,6 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
             {!!order.failedDeliveryAttempts && <p className="font-medium text-destructive">Failed attempts: {order.failedDeliveryAttempts}</p>}
             {order.deliveryNotes && <p className="text-muted-foreground">{order.deliveryNotes}</p>}
             {order.deliveredAt && <p>Delivered {formatDateTime(order.deliveredAt)}</p>}
-            {proof.length > 0 && (
-              <p className="flex gap-3">
-                {proof.map(p => <a key={p.label} href={p.url!} target="_blank" rel="noopener noreferrer" className={linkClass}>{p.label}</a>)}
-              </p>
-            )}
             {order.driverNotes && <p className="text-muted-foreground">Driver: {order.driverNotes}</p>}
           </Party>
           <Party title="Agent">
@@ -203,6 +195,9 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
           <div className="flex justify-between font-semibold"><span>Balance due</span><span>{formatLkr(order.outstandingBalance)}</span></div>
         )}
       </div>
+
+      <DeliveryProof photoUrl={order.deliveryPhotoUrl} signatureUrl={order.deliverySignatureUrl}
+        delivered={!!order.deliveredAt || order.deliveryStatus === 'DELIVERED'} />
 
       <div className="mt-5 border-t border-border pt-4">
         <h2 className="type-card-title mb-2 text-foreground">Payments</h2>

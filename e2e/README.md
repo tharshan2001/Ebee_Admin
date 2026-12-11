@@ -5,6 +5,8 @@ End-to-end tests for the Ebee admin web app using [Playwright](https://playwrigh
 ## What Is Covered
 
 - **Smoke** – login and authenticated navigation
+- **Access** – every route for super admin, admin, agent and driver; old addresses; the API behind admin pages
+- **Session** – sign in and out, admin address allow list, expired sessions, forgotten password
 - **Catalog** – create category, create product, adjust stock
 - **Customers** – create customer with district and search
 - **Orders** – direct and agent orders, discounts, payment methods and later payments
@@ -54,6 +56,9 @@ e2e/
 
 Every run starts from an empty database. Create what a test needs with the helpers in
 `fixtures/api.ts`, and use unique names: tests in one run share the database.
+
+A new route in `App.tsx` also goes in `fixtures/routes.ts`. A test marked `test.fail` records a
+known bug; remove the mark when the bug is fixed.
 
 ## Adding a New Test
 

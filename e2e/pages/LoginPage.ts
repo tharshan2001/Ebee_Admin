@@ -2,11 +2,16 @@ import { BasePage } from './BasePage'
 
 export class LoginPage extends BasePage {
   async login(email: string, password: string) {
+    await this.submit(email, password)
+    await this.page.waitForURL('/', { timeout: 10_000 })
+  }
+
+  /** Fills in and sends the form, whatever happens next. */
+  async submit(email: string, password: string) {
     await this.page.goto('/login')
     await this.page.getByLabel('Email').fill(email)
     await this.page.getByLabel('Password').fill(password)
     await this.page.getByRole('button', { name: 'Sign in' }).click()
-    await this.page.waitForURL('/', { timeout: 10_000 })
   }
 
   /** The first-login welcome tour moves the page around; tests that aren't about it switch it off. */

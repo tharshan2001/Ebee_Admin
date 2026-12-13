@@ -20,7 +20,6 @@ test.describe('catalog workflow', () => {
       itemCode,
       category: categoryName,
       price: '1000',
-      costPrice: '700',
     })
     await productsPage.adjustStock(productName, '50')
   })

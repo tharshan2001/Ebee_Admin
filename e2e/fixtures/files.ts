@@ -1,6 +1,6 @@
-import path from 'path'
+import { fileURLToPath } from 'node:url'
 
 export const testFiles = {
-  image: path.resolve(__dirname, '../assets/test-product.png'),
-  receipt: path.resolve(__dirname, '../assets/test-receipt.pdf'),
+  image: fileURLToPath(new URL('../assets/test-product.png', import.meta.url)),
+  receipt: fileURLToPath(new URL('../assets/test-receipt.pdf', import.meta.url)),
 }

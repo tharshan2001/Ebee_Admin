@@ -7,7 +7,6 @@ export class ProductsPage extends BasePage {
     itemCode: string
     category: string
     price: string
-    costPrice: string
     maxDiscount?: { type: 'PERCENTAGE' | 'FIXED'; value: string }
   }) {
     await this.goto('/products')
@@ -22,7 +21,6 @@ export class ProductsPage extends BasePage {
     await this.page.getByRole('option', { name: data.category }).click()
 
     await this.fillByTestId('product-price', data.price)
-    await this.fillByTestId('product-cost-price', data.costPrice)
 
     if (data.maxDiscount) {
       await this.page.getByTestId('product-max-discount-type').click()
@@ -35,15 +33,15 @@ export class ProductsPage extends BasePage {
     await expect(this.page.getByText(data.name)).toBeVisible()
   }
 
+  /** From the product list: open the product and add stock on its page. */
   async adjustStock(productName: string, quantity: string) {
-    await this.page
-      .getByRole('row', { name: new RegExp(productName, 'i') })
-      .getByTestId('manage-stock-button')
-      .click()
+    await this.page.getByText(productName).first().click()
+    await this.page.getByRole('button', { name: 'Adjust', exact: true }).click()
 
-    await expect(this.page.getByRole('dialog')).toBeVisible()
-    await this.fillByTestId('stock-quantity', quantity)
-    await this.clickByTestId('stock-apply')
-    await this.page.keyboard.press('Escape')
+    const dialog = this.page.getByRole('dialog')
+    await dialog.getByLabel('Qty').fill(quantity)
+    await dialog.getByLabel(/^Notes/).fill('E2E opening stock')
+    await dialog.getByRole('button', { name: 'Apply' }).click()
+    await expect(this.page.getByText('Stock adjusted')).toBeVisible()
   }
 }

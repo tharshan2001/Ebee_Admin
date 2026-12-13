@@ -1,0 +1,132 @@
+import { test, expect, type Page } from '@playwright/test'
+import { stockOf } from './fixtures/api'
+import { apiCancel, deliver, getOrder, seedOrder, setStatus } from './fixtures/orders'
+import { expectToast } from './utils'
+
+test.use({ storageState: 'e2e/.auth/admin.json' })
+
+const actions = (page: Page) => page.getByRole('complementary', { name: 'Order actions' })
+const confirmDialog = (page: Page) => page.getByRole('alertdialog')
+const money = (page: Page) => page.getByTestId('order-payment-summary')
+
+test('an order is confirmed, packed and sent from its page', async ({ page, request }) => {
+  const order = await seedOrder(request)
+  await page.goto(`/orders/${order.id}`)
+
+  for (const [button, status] of [['Confirm order', 'confirmed'], ['Start processing', 'processing'], ['Mark shipped', 'shipped']]) {
+    await actions(page).getByRole('button', { name: button }).click()
+    await confirmDialog(page).getByRole('button', { name: 'Confirm', exact: true }).click()
+    await expectToast(page, `${order.orderNumber} is now ${status}`)
+    expect((await getOrder(request, order.id)).status).toBe(status.toUpperCase())
+  }
+})
+
+test('cancelling an order puts the stock back', async ({ page, request }) => {
+  const order = await seedOrder(request, { quantity: 3 })
+  await page.goto(`/orders/${order.id}`)
+
+  await actions(page).getByRole('button', { name: 'Cancel order' }).click()
+  await confirmDialog(page).getByRole('button', { name: 'Cancel Order' }).click()
+  await expectToast(page, `${order.orderNumber} cancelled`)
+  expect((await getOrder(request, order.id)).status).toBe('CANCELLED')
+  expect(await stockOf(request, order.product.id)).toBe(100)
+  await expect(money(page)).toContainText('Nothing owed')
+})
+
+test('a paid order that is cancelled can keep the money as advance', async ({ page, request }) => {
+  const order = await seedOrder(request, { paymentMethod: 'CASH' })
+  await page.goto(`/orders/${order.id}`)
+
+  await actions(page).getByRole('button', { name: 'Cancel order' }).click()
+  await confirmDialog(page).getByLabel('Refund Method').click()
+  await page.getByRole('option', { name: 'Credit as Advance' }).click()
+  await confirmDialog(page).getByRole('button', { name: 'Cancel Order' }).click()
+  await expectToast(page, `${order.orderNumber} cancelled`)
+
+  await page.goto(`/customers/${order.customer.id}`)
+  await expect(page.getByRole('main')).toContainText('2,000.00')
+})
+
+test('some of a delivered order can be returned', async ({ page, request }) => {
+  const order = await seedOrder(request, { quantity: 5, paymentMethod: 'CASH' })
+  await deliver(request, order.id)
+  await page.goto(`/orders/${order.id}`)
+
+  await actions(page).getByRole('button', { name: 'Return items' }).click()
+  const dialog = confirmDialog(page)
+  await dialog.getByRole('checkbox', { name: order.product.name }).check()
+  await dialog.getByLabel('Qty:').fill('2')
+  await dialog.getByLabel('Notes (optional)').fill('Two were damaged')
+  await dialog.getByRole('button', { name: /return/i }).last().click()
+  await expectToast(page, `${order.orderNumber} returned`)
+
+  expect(await stockOf(request, order.product.id)).toBe(97)
+})
+
+test('the invoice and receipt download as PDFs', async ({ page, request }) => {
+  const order = await seedOrder(request, { paymentMethod: 'CASH' })
+  await setStatus(request, order.id, 'CONFIRMED', 'PROCESSING', 'SHIPPED')
+  await page.goto(`/orders/${order.id}`)
+
+  const [invoice] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Invoice' }).click()])
+  expect(invoice.suggestedFilename()).toBe(`invoice-${order.orderNumber}.pdf`)
+
+  for (const [item, file] of [['Receipt', 'receipt'], [/label/i, 'label']] as const) {
+    await page.getByRole('button', { name: 'More options' }).click()
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: item }).click()])
+    expect(download.suggestedFilename()).toBe(`${file}-${order.orderNumber}.pdf`)
+  }
+})
+
+test('the order list finds an order and filters by status', async ({ page, request }) => {
+  const pending = await seedOrder(request)
+  const cancelled = await seedOrder(request)
+  await apiCancel(request, cancelled.id)
+  const row = (number: string) => page.getByRole('row').filter({ has: page.getByRole('button', { name: `View order ${number}` }) })
+  const byStatus = page.getByRole('group', { name: 'Filter orders by status' })
+
+  await page.goto('/orders')
+  await byStatus.getByRole('button', { name: /^Cancelled/ }).click()
+  await expect(row(cancelled.orderNumber)).toBeVisible()
+  await expect(row(pending.orderNumber)).toHaveCount(0)
+
+  await byStatus.getByRole('button', { name: /^All/ }).click()
+  await page.getByRole('textbox', { name: 'Search orders' }).fill(pending.orderNumber)
+  await expect(row(pending.orderNumber)).toBeVisible()
+  await expect(row(cancelled.orderNumber)).toHaveCount(0)
+})
+
+test('the quick order page asks before throwing away an order', async ({ page, request }) => {
+  const order = await seedOrder(request)
+  await page.goto('/orders/quick')
+  await page.getByTestId('direct-order-toggle').click()
+  await page.getByLabel('Search products or combos').fill(order.product.name)
+  await page.getByRole('option', { name: new RegExp(order.product.name) }).click()
+
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Home' }).click()
+  await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible()
+  await expect(page).toHaveURL(/\/orders\/quick/)
+})
+
+for (const [decision, outcome] of [['approve', 'approved'], ['reject', 'rejected']] as const) {
+  test(`a return request can be ${outcome}`, async ({ page, request }) => {
+    const order = await seedOrder(request, { quantity: 3, paymentMethod: 'CASH' })
+    await deliver(request, order.id)
+    await page.goto(`/orders/${order.id}`)
+
+    await page.getByRole('button', { name: 'More options' }).click()
+    await page.getByRole('menuitem', { name: 'Request return exchange' }).click()
+    await page.getByLabel('Reason').fill('Wrong colour')
+    await page.getByRole('dialog').getByRole('button', { name: /submit|request|send/i }).last().click()
+    await expectToast(page, 'Return request sent for review')
+
+    const waiting = actions(page).getByTestId('return-request')
+    await expect(waiting).toContainText('Wrong colour')
+    await waiting.getByRole('button', { name: decision === 'approve' ? 'Approve return' : 'Reject request' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: new RegExp(`^${decision}`, 'i') }).click()
+    await expectToast(page, `Return request ${outcome}`)
+
+    expect(await stockOf(request, order.product.id)).toBe(decision === 'approve' ? 100 : 97)
+  })
+}

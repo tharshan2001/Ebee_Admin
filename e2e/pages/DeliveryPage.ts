@@ -7,32 +7,27 @@ export class DeliveryPage extends BasePage {
     await this.expectHeading(/delivery/i)
   }
 
+  column(label: string) {
+    return this.page.locator('[data-slot="kanban-column"]').filter({ has: this.page.getByText(label, { exact: true }) })
+  }
+
   async openDeliveryCard(orderNumber: string) {
     await this.page.getByTestId(`delivery-card-${orderNumber}`).click()
     await expect(this.page.getByRole('dialog')).toBeVisible()
   }
 
-  async assignDriver(driverName: string) {
+  async addToTrip(tripName: string) {
     await this.clickByTestId('assign-driver-button')
-    await expect(this.page.getByRole('dialog', { name: /assign driver/i })).toBeVisible()
-
-    await this.page.getByTestId('driver-select').click()
-    await this.page.getByRole('option', { name: new RegExp(driverName) }).click()
-    await this.clickByTestId('assign-driver-submit')
+    await this.clickByTestId('trip-select')
+    await this.page.getByRole('option', { name: new RegExp(tripName) }).click()
+    await this.clickByTestId('assign-trip-submit')
+    await expect(this.page.getByRole('dialog')).toHaveCount(0)
   }
 
-  async markPickedUp() {
-    await this.clickByTestId('mark-picked-up-button')
+  /** A status button in the open delivery, then its confirmation. */
+  async move(testId: string) {
+    await this.clickByTestId(testId)
     await this.clickByTestId('confirm-delivery-action')
-  }
-
-  async markInTransit() {
-    await this.clickByTestId('mark-in-transit-button')
-    await this.clickByTestId('confirm-delivery-action')
-  }
-
-  async markDelivered() {
-    await this.clickByTestId('mark-delivered-button')
-    await this.clickByTestId('confirm-delivery-action')
+    await expect(this.page.getByRole('dialog')).toHaveCount(0)
   }
 }

@@ -57,20 +57,16 @@ export function SplitSummary({
         {note != null && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
 
-      <div className="flex h-2.5 gap-[3px]" role="group" aria-label="Split of the whole">
+      <div className="flex h-2.5 gap-[3px]" aria-hidden="true">
         {barParts.length === 0 ? (
           <span className="flex-1 rounded-full bg-muted" />
         ) : (
           barParts.map(s => (
-            <button
+            <span
               key={s.label}
-              type="button"
-              onClick={s.onClick}
-              aria-pressed={s.pressed}
-              aria-label={`${s.label}: ${s.value}`}
               style={{ flexGrow: s.value ?? 0, flexBasis: 0, minWidth: 6 }}
               className={cn(
-                'cursor-pointer rounded-full transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                'rounded-full transition-opacity',
                 FILL[s.tone],
                 barParts.some(p => p.pressed) && !s.pressed && 'opacity-35',
               )}
@@ -79,26 +75,28 @@ export function SplitSummary({
         )}
       </div>
 
-      <dl className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
         {stats.map(s => (
-          <div key={s.label} className={cn('relative min-w-0 rounded-lg transition-colors hover:bg-muted/60', s.pressed && 'bg-muted')}>
-            <button
-              type="button"
-              onClick={s.onClick}
-              aria-pressed={s.pressed}
-              aria-label={`${s.label}: ${s.value ?? 'unavailable'}`}
-              className="absolute inset-0 z-10 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <dt className="relative flex items-center gap-1.5 px-2 pt-1.5 text-xs text-muted-foreground">
+          <button
+            key={s.label}
+            type="button"
+            onClick={s.onClick}
+            aria-pressed={s.pressed}
+            className={cn(
+              'min-w-0 cursor-pointer rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              s.pressed && 'bg-muted',
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className={cn('h-2 w-2 shrink-0 rounded-full', FILL[s.tone])} aria-hidden="true" />
               <span className="truncate">{s.label}</span>
-            </dt>
-            <dd className={cn('relative px-2 pb-1.5 text-2xl font-medium tabular-nums', TEXT[s.tone])}>
+            </span>
+            <span className={cn('block text-xl font-medium tabular-nums sm:text-2xl', TEXT[s.tone])}>
               {s.value == null ? '—' : s.value.toLocaleString('en-US')}
-            </dd>
-          </div>
+            </span>
+          </button>
         ))}
-      </dl>
+      </div>
     </div>
   )
 }

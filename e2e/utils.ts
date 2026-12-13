@@ -1,13 +1,8 @@
 import { Page, expect } from '@playwright/test'
 
+/** One of the toasts on screen says this. */
 export async function expectToast(page: Page, message: string | RegExp) {
-  const toast = page.locator('[data-sonner-toast]')
-  await expect(toast).toBeVisible()
-  if (typeof message === 'string') {
-    await expect(toast).toContainText(message)
-  } else {
-    await expect(toast).toContainText(message)
-  }
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: message }).first()).toBeVisible()
 }
 
 export function uniqueName(prefix: string) {

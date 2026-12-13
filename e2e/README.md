@@ -15,6 +15,8 @@ End-to-end tests for the Ebee admin web app using [Playwright](https://playwrigh
 - **Trips and drivers** – create, assign, start, complete, cancel, trip expenses, driver availability
 - **Money** – expenses and approvals, bank accounts, commissions, suppliers and purchase orders,
   customer payments and advances, VAT, month close
+- **People and admin** – agents and applications, admin users, allowed addresses, own settings,
+  messaging, reminders, activity log, backup upload and download
 - **Order lifecycle** – status changes, cancelling, returns and return requests, PDFs, list filters
 - **Customer records** – add, edit, validation, balances and payments, advances
 - **VAT** – settings and return (against a mocked API)

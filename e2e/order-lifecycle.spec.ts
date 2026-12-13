@@ -91,6 +91,8 @@ test('the order list finds an order and filters by status', async ({ page, reque
   await expect(row(pending.orderNumber)).toHaveCount(0)
 
   await byStatus.getByRole('button', { name: /^All/ }).click()
+  // The list reloads, so typing before it is back would be lost
+  await expect(row(cancelled.orderNumber)).toBeVisible()
   await page.getByRole('textbox', { name: 'Search orders' }).fill(pending.orderNumber)
   await expect(row(pending.orderNumber)).toBeVisible()
   await expect(row(cancelled.orderNumber)).toHaveCount(0)

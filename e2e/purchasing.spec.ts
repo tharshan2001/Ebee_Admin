@@ -1,0 +1,116 @@
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { apiGet, apiPost, stockOf } from './fixtures/api'
+import { phone } from './fixtures/orders'
+import { product, tag } from './fixtures/seed'
+import { expectToast } from './utils'
+
+test.use({ storageState: 'e2e/.auth/admin.json' })
+
+async function seedSupplier(request: APIRequestContext) {
+  const name = `Supplier ${tag()}`
+  const { id } = await apiPost(request, '/suppliers', { name, phone: phone(), addressLine1: '12 Mill Road', city: 'Jaffna' }) as { id: string }
+  return { id, name }
+}
+
+/** 10 units at LKR 500 each, not yet received. */
+async function seedPurchase(request: APIRequestContext) {
+  const supplier = await seedSupplier(request)
+  const item = await product(request, 'Bought', { stock: 0 })
+  const order = await apiPost(request, '/purchase-orders', {
+    supplierId: supplier.id, items: [{ productId: item.id, quantity: 10, unitPrice: 500 }],
+  }) as { id: string; poNumber: string }
+  return { supplier, item, order }
+}
+
+const summary = (page: Page) => page.getByTestId('po-summary')
+
+async function receive(page: Page, productName: string, quantity: string) {
+  await page.getByRole('button', { name: 'Receive items' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('spinbutton', { name: `Receive ${productName}` }).fill(quantity)
+  await dialog.getByRole('button', { name: 'Receive', exact: true }).click()
+  await expectToast(page, 'Items received successfully')
+  await expect(dialog).toHaveCount(0)
+}
+
+test('a supplier can be added and deactivated', async ({ page }) => {
+  const name = `New Supplier ${tag()}`
+  await page.goto('/suppliers')
+  await page.getByRole('button', { name: 'Add Supplier' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByPlaceholder('Supplier name').fill(name)
+  await dialog.getByPlaceholder('Phone number').fill(phone())
+  await dialog.getByPlaceholder('123 Main Street').fill('12 Mill Road')
+  await dialog.getByPlaceholder('Jaffna').fill('Jaffna')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expectToast(page, 'Supplier created')
+
+  await page.getByRole('textbox', { name: 'Search suppliers' }).fill(name)
+  await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Deactivate' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Deactivate', exact: true }).click()
+  await expectToast(page, 'Supplier deactivated')
+})
+
+test('a purchase order is placed through the form', async ({ page, request }) => {
+  const supplier = await seedSupplier(request)
+  const item = await product(request, 'Restock', { stock: 0 })
+
+  await page.goto('/purchase-orders/new')
+  await page.getByRole('textbox', { name: /search supplier/i }).fill(supplier.name)
+  await page.getByRole('button', { name: new RegExp(supplier.name) }).click()
+  await page.getByRole('button', { name: 'Add item' }).click()
+  await page.getByRole('textbox', { name: /search product/i }).fill(item.name)
+  await page.getByRole('button', { name: new RegExp(item.name) }).click()
+  await page.getByPlaceholder('Qty').fill('4')
+  await page.getByPlaceholder('Cost').fill('250')
+  // Receiving everything straight away is the default
+  await page.getByRole('button', { name: 'Receive none' }).click()
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await expectToast(page, 'Order placed')
+  expect(await stockOf(request, item.id)).toBe(0)
+  await expect(page.getByRole('row').filter({ hasText: supplier.name })).toContainText('1,000.00')
+})
+
+test('receiving adds the stock, in part and then in full', async ({ page, request }) => {
+  const { item, order } = await seedPurchase(request)
+  await page.goto(`/purchase-orders/${order.id}`)
+
+  await receive(page, item.name, '4')
+  await expect(page.getByRole('main')).toContainText('Partly received')
+  expect(await stockOf(request, item.id)).toBe(4)
+
+  await receive(page, item.name, '6')
+  await expect.poll(() => stockOf(request, item.id)).toBe(10)
+  await expect(page.getByRole('button', { name: 'Receive items' })).toHaveCount(0)
+})
+
+test('received goods can be returned to the supplier', async ({ page, request }) => {
+  const { item, order } = await seedPurchase(request)
+  await page.goto(`/purchase-orders/${order.id}`)
+  await receive(page, item.name, '10')
+
+  await page.getByRole('button', { name: 'Return items' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('spinbutton', { name: `Return ${item.name}` }).fill('3')
+  await dialog.getByRole('button', { name: 'Return', exact: true }).click()
+  await expectToast(page, 'Items returned successfully')
+  await expect(summary(page)).toContainText('1,500.00 returned')
+  expect(await stockOf(request, item.id)).toBe(7)
+})
+
+test('paying the supplier brings down what is owed', async ({ page, request }) => {
+  const { supplier, item, order } = await seedPurchase(request)
+  await page.goto(`/purchase-orders/${order.id}`)
+  await receive(page, item.name, '10')
+
+  await page.goto('/supplier-dues')
+  await page.getByPlaceholder(/search/i).first().fill(supplier.name)
+  const row = page.getByRole('row').filter({ hasText: supplier.name })
+  await expect(row).toContainText('5,000.00')
+  await row.getByRole('button', { name: 'Pay', exact: true }).click()
+  await page.getByLabel('Payment Amount').fill('2000')
+  await page.getByRole('dialog').getByRole('button', { name: /record payment/i }).click()
+  await expectToast(page, `recorded for ${supplier.name}`)
+
+  expect(Number((await apiGet(request, `/purchase-orders/${order.id}`)).outstandingBalance)).toBe(3000)
+})

@@ -19,14 +19,36 @@ async function patch(request: APIRequestContext, path: string, data: unknown) {
   if (!response.ok()) throw new Error(`PATCH ${path} failed: ${response.status()} ${await response.text()}`)
 }
 
+/** A driver with a name of their own, so lists and pickers can be searched for them. */
+export async function seedDriver(request: APIRequestContext) {
+  const id = tag()
+  const email = `e2e-driver-${id}@example.com`
+  const driver = await createDriver(request, {
+    email, firstName: 'Ravi', lastName: id, phoneNumber: phone(), licenseNumber: `L-${id}`,
+  }) as { id: string }
+  return { id: driver.id, email, name: `Ravi ${id}` }
+}
+
+export async function seedTrip(request: APIRequestContext) {
+  const driver = await seedDriver(request)
+  const name = `Trip ${tag()}`
+  const trip = await createTrip(request, name, driver.id) as { id: string }
+  return { trip: { id: trip.id, name }, driver }
+}
+
+export const addToTrip = (request: APIRequestContext, tripId: string, ...orderIds: string[]) =>
+  patch(request, `/trips/${tripId}/orders`, { orderIdsToAdd: orderIds, orderIdsToRemove: [] })
+
+export async function seedShippedOrder(request: APIRequestContext, options: Parameters<typeof seedOrder>[1] = {}) {
+  const order = await seedOrder(request, options)
+  await setStatus(request, order.id, 'CONFIRMED', 'PROCESSING', 'SHIPPED')
+  return order
+}
+
 /** Takes a new order all the way to the customer: shipped, on a driver's trip, delivered. */
 export async function deliver(request: APIRequestContext, orderId: string) {
   await setStatus(request, orderId, 'CONFIRMED', 'PROCESSING', 'SHIPPED')
-  const id = tag()
-  const driver = await createDriver(request, {
-    email: `e2e-driver-${id}@example.com`, firstName: 'E2E', lastName: 'Driver', phoneNumber: phone(), licenseNumber: `L-${id}`,
-  })
-  const trip = await createTrip(request, `Trip ${id}`, driver.id)
+  const { trip } = await seedTrip(request)
   await patch(request, `/trips/${trip.id}/orders`, { orderIdsToAdd: [orderId], orderIdsToRemove: [] })
   await startTrip(request, trip.id)
   for (const status of ['PICKED_UP', 'IN_TRANSIT', 'DELIVERED']) {

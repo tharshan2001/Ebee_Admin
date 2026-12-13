@@ -11,7 +11,8 @@ End-to-end tests for the Ebee admin web app using [Playwright](https://playwrigh
 - **Stock** – stock list, adjustments, expiry write-off, locations, transfers, production, file imports
 - **Customers** – create customer with district and search
 - **Orders** – direct and agent orders, discounts, payment methods and later payments
-- **Delivery** – order to delivered through a trip
+- **Delivery** – order to delivered through a trip, failures and retries, the driver's own board
+- **Trips and drivers** – create, assign, start, complete, cancel, trip expenses, driver availability
 - **Order lifecycle** – status changes, cancelling, returns and return requests, PDFs, list filters
 - **Customer records** – add, edit, validation, balances and payments, advances
 - **VAT** – settings and return (against a mocked API)

@@ -48,6 +48,13 @@ login are in `stack/stack.json`.
 There is no file storage yet: payment slip uploads are answered by the test itself, and tests
 for product images or receipts need storage added to `stack/docker-compose.yml`.
 
+## In CI
+
+`.github/workflows/ci.yml` runs the whole suite on every pull request, against `Ebee_Core`'s
+`main`. A change that needs a backend change passes only once that is merged: merge the backend
+first, then re-run the job. It does not hold back deploys. A failed run keeps its report as the
+`e2e-report` download.
+
 ## Project Structure
 
 ```

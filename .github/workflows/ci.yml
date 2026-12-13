@@ -38,6 +38,68 @@ jobs:
           path: dist
           retention-days: 1
 
+  # The whole admin against a real backend and an empty database (e2e/README.md). It runs on
+  # pull requests only, so a slow or flaky test never holds back a deploy.
+  e2e:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Asia/Colombo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the backend
+        uses: actions/checkout@v4
+        with:
+          repository: tharshan2001/Ebee_Core
+          path: ebee-core
+
+      # The backend reads the machine's clock, not TZ above
+      - name: Use Sri Lankan time
+        run: sudo timedatectl set-timezone Asia/Colombo
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: ebee-core/pom.xml
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      # Ahead of the tests, so a first download of Maven packages can't time out the server start
+      - name: Build the backend
+        run: ./mvnw -q -B -DskipTests package
+        working-directory: ebee-core
+
+      - name: Run e2e tests
+        run: npx playwright test
+        env:
+          EBEE_CORE_DIR: ${{ github.workspace }}/ebee-core
+
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
   deploy:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

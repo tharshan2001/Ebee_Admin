@@ -49,7 +49,8 @@ test.describe('signing in and out', () => {
     await page.getByRole('button', { name: 'Open menu panel' }).click()
     await page.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL(/\/login/)
-    await page.goto('/orders')
+    // Signing out can still be reloading the sign-in page, which interrupts a new visit
+    await expect(async () => { await page.goto('/orders') }).toPass()
     await expect(page).toHaveURL(/\/login/)
   })
 

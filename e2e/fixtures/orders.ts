@@ -62,12 +62,13 @@ export const apiCancel = (request: APIRequestContext, orderId: string) =>
 export const getOrder = (request: APIRequestContext, id: string) => apiGet(request, `/orders/${id}`)
 
 /** A customer, a product with 100 in stock and a direct order for some of it, at LKR 1,000 each. */
-export async function seedOrder(request: APIRequestContext, { quantity = 2, paymentMethod = 'COD' } = {}) {
+export async function seedOrder(request: APIRequestContext, { quantity = 2, paymentMethod = 'COD', agentCode = undefined as string | undefined } = {}) {
   const customer = { phone: phone(), firstName: `Buyer ${tag()}` }
   const { id: customerId } = await seedCustomer(request, customer)
   const item = await product(request, 'Ordered')
   const order = await apiPost(request, '/orders', {
     customerPhoneNumber: customer.phone,
+    ...(agentCode && { agentCode }),
     paymentMethod,
     ...(paymentMethod === 'CASH' && { paidAmount: quantity * 1000 }),
     items: [{ productItemCode: item.itemCode, quantity }],

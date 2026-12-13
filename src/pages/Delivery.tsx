@@ -54,6 +54,9 @@ function DeliveryCard({ delivery, isOverlay, isUpdated, onClick }: {
       <p className="text-xs tabular-nums text-muted-foreground truncate mt-0.5">{delivery.orderNumber}</p>
       {details && <p className="text-xs text-muted-foreground truncate">{details}</p>}
       {delivery.scheduledDate && <p className="text-xs text-muted-foreground">{formatDay(delivery.scheduledDate)}</p>}
+      {delivery.status === 'PENDING' && delivery.tripId && (
+        <p className="truncate text-xs text-muted-foreground">On trip, not started</p>
+      )}
       {delivery.status === 'FAILED_PERMANENT' && (
         <Badge variant="error" className="mt-1 text-xs px-1.5 py-0">Failed for good</Badge>
       )}
@@ -169,7 +172,8 @@ export default function Delivery() {
     const to = overContainer as DeliveryStatus
 
     if (delivery.status === 'PENDING' && to === 'ASSIGNED') {
-      if (isAdmin) setAssignTarget(delivery)
+      if (delivery.tripId) toast.info(`${delivery.orderNumber} is already on ${delivery.tripName}. It moves when the trip starts.`)
+      else if (isAdmin) setAssignTarget(delivery)
       return
     }
     if (!isValidTransition(delivery.status, to) || (!isAdmin && to === 'DELIVERED')) {

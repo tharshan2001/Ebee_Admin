@@ -34,7 +34,7 @@ test('a product can be created with its details, edited and deleted', async ({ p
   await page.getByPlaceholder('Search products...').fill(name)
   const row = page.getByRole('row').filter({ hasText: name })
   await expect(row).toContainText('800.00')
-  await row.getByRole('button').last().click()
+  await row.getByRole('button', { name: /^Delete/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(row.filter({ hasNotText: 'Inactive' })).toHaveCount(0)
 })

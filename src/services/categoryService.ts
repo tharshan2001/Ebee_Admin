@@ -4,6 +4,8 @@ export interface Category {
   id: string
   name: string
   active: boolean
+  /** Active products in this category (from the categories endpoint). */
+  productCount?: number
   subCategories?: string[]
 }
 

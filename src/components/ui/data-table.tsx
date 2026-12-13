@@ -54,6 +54,8 @@ export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, 
   frame?: boolean
   /** Classes for the inner `<table>`, e.g. a `min-w-[560px]`. */
   tableClassName?: string
+  /** Classes for the wrapper around `<table>`; set `overflow-visible` to let the page scroll region own sticky headers. */
+  tableContainerClassName?: string
 }
 
 const INTERACTIVE = 'button, a, input, select, textarea, label, [role="checkbox"], [role="switch"], [role="menuitem"]'
@@ -78,14 +80,12 @@ export function DataTable<T>({
   footer,
   frame = true,
   tableClassName,
+  tableContainerClassName,
   className,
   ...rest
 }: DataTableProps<T>) {
   const visible = columns.filter(c => !c.hidden)
-
-  if (!loading && rows.length === 0 && empty) {
-    return <div className={className} {...rest}>{empty}</div>
-  }
+  const showEmpty = !loading && rows.length === 0 && !!empty
 
   const activate = (row: T) => (e: MouseEvent<HTMLTableRowElement>) => {
     if ((e.target as HTMLElement).closest(INTERACTIVE)) return
@@ -97,7 +97,7 @@ export function DataTable<T>({
 
   return (
     <div className={cn(frame && 'overflow-hidden rounded-xl border border-border/50', className)} {...rest}>
-      <Table className={tableClassName}>
+      <Table className={tableClassName} containerClassName={tableContainerClassName}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {visible.map(col => (
@@ -108,14 +108,22 @@ export function DataTable<T>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {!loading && bodyPrefix}
-          {loading
-            ? Array.from({ length: loadingRows }).map((_, i) => (
-                <TableRow key={i} className="hover:bg-transparent">
-                  <TableCell colSpan={visible.length}><Skeleton className="h-6 w-full" /></TableCell>
-                </TableRow>
-              ))
-            : rows.map((row, index) => (
+          {loading ? (
+            Array.from({ length: loadingRows }).map((_, i) => (
+              <TableRow key={i} className="hover:bg-transparent">
+                <TableCell colSpan={visible.length}><Skeleton className="h-6 w-full" /></TableCell>
+              </TableRow>
+            ))
+          ) : showEmpty ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={visible.length} className="px-6 py-8 text-center">
+                {empty}
+              </TableCell>
+            </TableRow>
+          ) : (
+            <>
+              {bodyPrefix}
+              {rows.map((row, index) => (
                 <Fragment key={getRowKey(row, index)}>
                 <TableRow
                   {...rowProps?.(row, index)}
@@ -135,6 +143,8 @@ export function DataTable<T>({
                 ) : null}
                 </Fragment>
               ))}
+            </>
+          )}
         </TableBody>
         {footer && <TableFooter>{footer}</TableFooter>}
       </Table>

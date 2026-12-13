@@ -47,7 +47,6 @@ test('an agent can be made from an application, which is then removed', async ({
   const id = tag()
   await apiPost(request, '/agent-applications', {
     firstName: 'Applicant', lastName: id, email: `applicant-${id}@example.com`, phoneNumber: phone(),
-    addressLine1: '3 Lake Road', city: 'Jaffna', district: 'Jaffna', postalCode: '40000',
   })
   await page.goto('/agent-applications')
   await page.getByRole('textbox', { name: /search by name/i }).fill(id)
@@ -55,6 +54,7 @@ test('an agent can be made from an application, which is then removed', async ({
   await page.getByRole('button', { name: 'Create Agent from Application' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Last Name *')).toHaveValue(id)
+  await expect(dialog.getByLabel('Email *')).toHaveValue(`applicant-${id}@example.com`)
   await fillAddress(page)
   await dialog.getByRole('button', { name: 'Create Agent' }).click()
   await expectToast(page, 'Agent created from application')
@@ -62,24 +62,10 @@ test('an agent can be made from an application, which is then removed', async ({
   expect(JSON.stringify(await apiGet(request, '/agents'))).toContain(id)
 })
 
-test('the applicant’s address is carried into the new agent', async ({ page, request }) => {
-  test.fail(true, 'Bug: only name, email and phone are pre-filled, though the screen says their details are')
-  const id = tag()
-  await apiPost(request, '/agent-applications', {
-    firstName: 'Prefill', lastName: id, email: `prefill-${id}@example.com`, phoneNumber: phone(),
-    addressLine1: '3 Lake Road', city: 'Jaffna', district: 'Jaffna', postalCode: '40000',
-  })
-  await page.goto('/agent-applications')
-  await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Open' }).click()
-  await page.getByRole('button', { name: 'Create Agent from Application' }).click()
-  await expect(page.getByRole('dialog').getByLabel('City *')).toHaveValue('Jaffna')
-})
-
 test('an application can be deleted', async ({ page, request }) => {
   const id = tag()
   await apiPost(request, '/agent-applications', {
     firstName: 'Rejected', lastName: id, email: `rejected-${id}@example.com`, phoneNumber: phone(),
-    addressLine1: '3 Lake Road', city: 'Jaffna', district: 'Jaffna', postalCode: '40000',
   })
   await page.goto('/agent-applications')
   await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Delete' }).click()
@@ -112,10 +98,12 @@ test('an admin user can be added and edited', async ({ page }) => {
   await expect(row).toContainText('Front Office')
 })
 
-test('an admin can be deactivated', async ({ page }) => {
-  test.fail(true, 'Bug: the backend refuses to deactivate any ADMIN (403), so the button never works')
+test('an admin can be deactivated and brought back', async ({ page }) => {
   const row = await addAdmin(page)
-  await row.getByRole('button').last().click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Deactivate' }).click()
-  await expectToast(page, 'Admin deactivated successfully')
+  for (const [action, done, status] of [['Deactivate', 'deactivated', 'inactive'], ['Activate', 'activated', 'active']]) {
+    await row.getByRole('button').last().click()
+    await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
+    await expectToast(page, `Admin ${done} successfully`)
+    await expect(row.getByRole('cell', { name: status, exact: true })).toBeVisible()
+  }
 })

@@ -334,7 +334,6 @@ export default function SupplierDues() {
                     <SelectContent>
                       <SelectItem value="CASH">Cash</SelectItem>
                       <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-                      <SelectItem value="CREDIT">Credit</SelectItem>
                       <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
                     </SelectContent>
                   </Select>

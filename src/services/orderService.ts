@@ -58,6 +58,8 @@ export interface CreateOrderRequest {
   customerPhoneNumber: string;
   paymentMethod: PaymentMethod;
   paidAmount?: number;
+  /** On a CREDIT order, how paidAmount was paid. */
+  paidMethod?: PaymentMethod;
   chequeNumber?: string;
   proofFileUrl?: string;
   notes?: string;

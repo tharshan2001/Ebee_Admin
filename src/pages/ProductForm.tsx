@@ -84,6 +84,8 @@ export default function ProductForm() {
     tags: '',
     discountType: '',
     discountValue: '',
+    discountStartsAt: '',
+    discountEndsAt: '',
     maxDiscountType: '',
     maxDiscountValue: '',
   })
@@ -169,6 +171,8 @@ export default function ProductForm() {
         tags: prod.tags || '',
         discountType: prod.discountType || '',
         discountValue: prod.discountValue != null ? prod.discountValue.toString() : '',
+        discountStartsAt: prod.discountStartsAt?.slice(0, 16) ?? '',
+        discountEndsAt: prod.discountEndsAt?.slice(0, 16) ?? '',
         maxDiscountType: prod.maxDiscountType || '',
         maxDiscountValue: prod.maxDiscountValue != null ? prod.maxDiscountValue.toString() : '',
       })
@@ -262,6 +266,8 @@ export default function ProductForm() {
           name, itemCode, category, brand, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
+          discountStartsAt: discountType ? formData.discountStartsAt : '',
+          discountEndsAt: discountType ? formData.discountEndsAt : '',
           maxDiscountType: maxDiscountType || null,
           maxDiscountValue: maxDiscountValue,
           taxRateId: taxRateId || null,
@@ -285,6 +291,8 @@ export default function ProductForm() {
           name, itemCode, category, brand, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
+          discountStartsAt: discountType ? formData.discountStartsAt : '',
+          discountEndsAt: discountType ? formData.discountEndsAt : '',
           maxDiscountType: maxDiscountType || null,
           maxDiscountValue: maxDiscountValue,
           specifications,
@@ -665,6 +673,16 @@ export default function ProductForm() {
                             <Input id="discountValue" aria-label="Default discount value" type="number" step="any" min="0" max={formData.discountType === 'PERCENTAGE' ? '100' : undefined} value={formData.discountValue} onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })} disabled={!formData.discountType} placeholder={formData.discountType ? 'e.g. 7.5' : 'Select type first'} className="h-9 text-sm tabular-nums" data-testid="product-discount-value" aria-invalid={showErrors && !!discountError} />
                           </div>
                           {discountError && (showErrors || formData.discountValue !== '') && <p className="text-xs text-destructive" role="alert">{discountError}</p>}
+                          {formData.discountType && (
+                            <div className="grid grid-cols-2 gap-2">
+                              <label className="space-y-1 text-xs text-muted-foreground">Starts (optional)
+                                <Input type="datetime-local" value={formData.discountStartsAt} onChange={(e) => { setFormData({ ...formData, discountStartsAt: e.target.value }); touch() }} className="h-9 text-sm" data-testid="product-discount-starts" />
+                              </label>
+                              <label className="space-y-1 text-xs text-muted-foreground">Ends (optional)
+                                <Input type="datetime-local" min={formData.discountStartsAt || undefined} value={formData.discountEndsAt} onChange={(e) => { setFormData({ ...formData, discountEndsAt: e.target.value }); touch() }} className="h-9 text-sm" data-testid="product-discount-ends" />
+                              </label>
+                            </div>
+                          )}
                         </div>
                         <div className="space-y-2">
                           <div><p className="text-sm font-medium text-foreground">Per-order discount cap</p><p className="text-xs text-muted-foreground">Maximum discount allowed when taking an order.</p></div>

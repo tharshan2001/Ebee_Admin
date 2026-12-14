@@ -20,6 +20,9 @@ export interface ProductResponse {
   discountValue: number | null;
   maxDiscountType: string | null;
   maxDiscountValue: number | null;
+  /** The default discount runs only between these; open-ended when null. */
+  discountStartsAt?: string | null;
+  discountEndsAt?: string | null;
   effectivePrice: number | null;
   brand?: string | null;
   tags: string | null;
@@ -162,6 +165,8 @@ export interface CreateProductRequest {
   discountValue?: number | null;
   maxDiscountType?: string | null;
   maxDiscountValue?: number | null;
+  discountStartsAt?: string;
+  discountEndsAt?: string;
   images?: File[];
   specifications?: ProductSpecification[];
   taxRateId?: string | null;
@@ -188,6 +193,8 @@ export interface UpdateProductRequest {
   discountValue?: number | null;
   maxDiscountType?: string | null;
   maxDiscountValue?: number | null;
+  discountStartsAt?: string;
+  discountEndsAt?: string;
   images?: File[];
   removeImageUrls?: string[];
   specifications?: ProductSpecification[];
@@ -294,6 +301,8 @@ class ProductService {
     if (request.weight != null) formData.append('weight', String(request.weight));
     if (request.notForSelling !== undefined) formData.append('notForSelling', String(request.notForSelling));
     if (request.productType) formData.append('productType', request.productType);
+    if (request.discountStartsAt) formData.append('discountStartsAt', request.discountStartsAt);
+    if (request.discountEndsAt) formData.append('discountEndsAt', request.discountEndsAt);
     if (request.discountType !== undefined && request.discountType !== null) {
       formData.append('discountType', request.discountType);
     }
@@ -352,6 +361,9 @@ class ProductService {
     if (request.shelfLifeDays != null) formData.append('shelfLifeDays', String(request.shelfLifeDays));
     if (request.weight != null) formData.append('weight', String(request.weight));
     if (request.notForSelling !== undefined) formData.append('notForSelling', String(request.notForSelling));
+    // Sent blank to clear a date.
+    if (request.discountStartsAt !== undefined) formData.append('discountStartsAt', request.discountStartsAt);
+    if (request.discountEndsAt !== undefined) formData.append('discountEndsAt', request.discountEndsAt);
     if (request.discountType !== undefined) {
       formData.append('discountType', request.discountType ?? '');
     }

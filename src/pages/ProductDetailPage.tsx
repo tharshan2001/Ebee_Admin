@@ -208,18 +208,18 @@ export default function ProductDetailPage() {
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Eff. Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
           </div>
-          <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Cost Price</span>
-            <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
-            {isAdmin && (
+          {isAdmin && (
+            <div className="flex flex-col border-r border-border px-2 hidden md:flex">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Cost Price</span>
+              <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
               <button
                 onClick={() => navigate(`/products/${product.id}/cost-layers`)}
                 className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center justify-end gap-1 mt-0.5"
               >
                 Cost Layers <ExternalLink size={10} />
               </button>
-            )}
-          </div>
+            </div>
+          )}
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Base Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>

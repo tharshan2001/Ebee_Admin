@@ -24,6 +24,7 @@ for (const role of ['agent', 'driver']) {
         await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
       }
       await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(page.getByRole('main').getByText('Cost Price')).toHaveCount(0)
     })
   })
 }

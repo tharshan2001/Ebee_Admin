@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { toast } from '@/lib/toast'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { staggerContainer, staggerItem } from '../lib/animation'
 import { Calendar, Pencil } from 'lucide-react'
 import { UploadIcon, Trash2Icon, ActivityIcon } from '@animateicons/react/lucide'
@@ -13,11 +13,14 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { profileService, type ProfileResponse } from '@/services/profileService'
+import { productService } from '@/services/productService'
 import AuditTrailDialog from '@/components/audit/AuditTrailDialog'
 import { useTourStep } from '@/hooks/useTourStep'
+import { useAuth } from '@/contexts/AuthContext'
 
 export default function Settings() {
   useTourStep('/settings')
+  const { user } = useAuth()
   const [profile, setProfile] = useState<ProfileResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -31,6 +34,8 @@ export default function Settings() {
   const [loginAlerts, setLoginAlerts] = useState(true)
 
   const [showAuditDialog, setShowAuditDialog] = useState(false)
+  const [optimizingImages, setOptimizingImages] = useState(false)
+  const [imageOptimizeResult, setImageOptimizeResult] = useState<{ converted: number; unchanged: number; failed: number; batches: number } | null>(null)
 
   useEffect(() => {
     profileService.getProfile()
@@ -116,6 +121,32 @@ export default function Settings() {
     } catch {
       setLoginAlerts(!enabled)
       toast.error("Couldn't update settings")
+    }
+  }
+
+  const handleOptimizeImages = async () => {
+    setOptimizingImages(true)
+    setImageOptimizeResult(null)
+    try {
+      let after: string | undefined
+      let batches = 0
+      let converted = 0
+      let unchanged = 0
+      let failed = 0
+      do {
+        const res = await productService.optimizeProductImages(after, 100)
+        batches += 1
+        converted += res.converted
+        unchanged += res.unchanged
+        failed += res.failed
+        after = res.next ?? undefined
+        setImageOptimizeResult({ converted, unchanged, failed, batches })
+      } while (after)
+      toast.success(`Image optimization complete (${converted} converted)`)
+    } catch {
+      toast.error("Couldn't optimize images")
+    } finally {
+      setOptimizingImages(false)
     }
   }
 
@@ -349,6 +380,29 @@ export default function Settings() {
                 </CardContent>
               </Card>
             </motion.div>
+
+            {user?.role === 'SUPER_ADMIN' && (
+              <motion.div variants={staggerItem}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Image Optimization</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="mb-4 text-sm text-muted-foreground">Convert already uploaded product images to smaller WebP versions.</p>
+                    <div className="flex items-center gap-3">
+                      <Button variant="outline" size="sm" onClick={handleOptimizeImages} disabled={optimizingImages}>
+                        {optimizingImages ? 'Optimizing...' : 'Optimize product images'}
+                      </Button>
+                      {imageOptimizeResult && (
+                        <p className="text-xs text-muted-foreground">
+                          {imageOptimizeResult.converted} converted, {imageOptimizeResult.unchanged} unchanged, {imageOptimizeResult.failed} failed ({imageOptimizeResult.batches} batches)
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
           </motion.div>
 
         </motion.div>

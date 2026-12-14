@@ -10,13 +10,18 @@ export const PASSWORD = 'E2e-Role!Pass456'
 const compose = fileURLToPath(new URL('../stack/docker-compose.yml', import.meta.url))
 
 /**
- * Mail is off, so the emailed reset code can't be read. The backend only keeps its hash in the
- * stack's own Redis, so a test can put a code it knows there instead.
+ * Mail is off, so an emailed code can't be read. The backend only keeps its hash in the stack's
+ * own Redis, so a test can put a code it knows there instead.
  */
-export function plantResetCode(email: string, code: string) {
+function plantCode(key: string, code: string) {
   const hash = createHash('sha256').update(code).digest('hex')
-  execFileSync('docker', ['compose', '-f', compose, 'exec', '-T', 'redis', 'redis-cli', 'set', `otp:${email}`, hash, 'EX', '300'])
+  execFileSync('docker', ['compose', '-f', compose, 'exec', '-T', 'redis', 'redis-cli', 'set', key, hash, 'EX', '300'])
 }
+
+export const plantResetCode = (email: string, code: string) => plantCode(`otp:${email}`, code)
+
+/** A backup code is its own: a password reset code does not pass for it. */
+export const plantBackupCode = (email: string, code: string) => plantCode(`otp:backup operation:${email}`, code)
 
 async function ok(response: Awaited<ReturnType<APIRequestContext['post']>>, what: string) {
   if (!response.ok()) throw new Error(`${what} failed: ${response.status()} ${await response.text()}`)

@@ -1,7 +1,7 @@
 // Making and restoring a backup are left out: they need the machine's pg_dump to match the
 // database, and a restore replaces everything the other tests rely on.
 import { test, expect } from '@playwright/test'
-import { plantResetCode } from './fixtures/accounts'
+import { plantBackupCode } from './fixtures/accounts'
 import { ADMIN } from './stack/config'
 import { tag } from './fixtures/seed'
 import { expectToast } from './utils'
@@ -21,7 +21,7 @@ test('an uploaded file that is not a real backup is refused and not kept', async
 
   await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from('not a dump') })
   await expect(page.getByRole('dialog', { name: 'Enter OTP' })).toBeVisible()
-  plantResetCode(ADMIN.email, '246810')
+  plantBackupCode(ADMIN.email, '246810')
   await enterCode('246810')
   await expectToast(page, 'not a valid database backup')
   await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0)

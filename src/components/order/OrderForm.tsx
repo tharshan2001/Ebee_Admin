@@ -122,6 +122,8 @@ export default function OrderForm({
     paymentMethod: (initialPaymentMethod || '') as PaymentMethod | '',
     // null = not typed: the full total for methods paid now, nothing for credit.
     paidAmount: null as string | null,
+    // Credit only: how the money taken now was paid.
+    paidMethod: '' as PaymentMethod | '',
     chequeNumber: '',
     notes: '',
   })
@@ -223,6 +225,9 @@ export default function OrderForm({
   const method = formData.paymentMethod
   const amountText = formData.paidAmount ?? (isPaidUpfront(method) && total != null ? total.toFixed(2) : '')
   const amountReceived = isPaidUpfront(method) || method === 'CREDIT' ? parseFloat(amountText) || 0 : 0
+  // How money changing hands now is paid. Credit is not a way of paying, so it is asked separately.
+  const paidBy = method === 'CREDIT' ? (amountReceived > 0 ? formData.paidMethod : '') : method
+  const needsProof = paidBy === 'BANK_TRANSFER' || paidBy === 'CARD_PAYMENT'
   const canSubmit = !submitting && orderLines.length > 0 && total != null && shortages.length === 0
 
   // Load products on mount
@@ -382,8 +387,9 @@ export default function OrderForm({
 
     if (!isDirectOrder && !formData.agentCode) errors.agent = 'Please select an agent from the list'
     if (!method) errors.paymentMethod = 'Please select a payment method'
-    if ((method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT') && !proofFile) {
-      errors.paymentMethod = `${method === 'BANK_TRANSFER' ? 'Bank transfer' : 'Card payment'} proof (slip/receipt) is required`
+    if (method === 'CREDIT' && amountReceived > 0 && !formData.paidMethod) errors.paidMethod = 'Choose how the money was paid'
+    if (needsProof && !proofFile) {
+      errors[method === 'CREDIT' ? 'paidMethod' : 'paymentMethod'] = `${paidBy === 'BANK_TRANSFER' ? 'Bank transfer' : 'Card payment'} proof (slip/receipt) is required`
     }
     if (!phone) {
       errors.customerPhone = 'Please enter a customer phone number'
@@ -395,7 +401,7 @@ export default function OrderForm({
     } else if (amountReceived > total) {
       errors.paidAmount = `Cannot be more than the total, ${money(total)}`
     }
-    if (method === 'CHEQUE' && !formData.chequeNumber.trim()) errors.chequeNumber = 'Enter the cheque number'
+    if (paidBy === 'CHEQUE' && !formData.chequeNumber.trim()) errors.chequeNumber = 'Enter the cheque number'
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
@@ -407,7 +413,7 @@ export default function OrderForm({
     try {
       setSubmitting(true)
       let proofFileUrl: string | undefined
-      if ((method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT') && proofFile) {
+      if (needsProof && proofFile) {
         proofFileUrl = await orderService.uploadPaymentProof(proofFile)
       }
       const request: CreateOrderRequest = {
@@ -415,7 +421,8 @@ export default function OrderForm({
         customerPhoneNumber: phone,
         paymentMethod: method as PaymentMethod,
         ...(amountReceived > 0 ? { paidAmount: amountReceived } : {}),
-        ...(method === 'CHEQUE' ? { chequeNumber: formData.chequeNumber.trim() } : {}),
+        ...(method === 'CREDIT' && paidBy ? { paidMethod: paidBy } : {}),
+        ...(paidBy === 'CHEQUE' ? { chequeNumber: formData.chequeNumber.trim() } : {}),
         ...(proofFileUrl ? { proofFileUrl } : {}),
         notes: formData.notes || undefined,
         items: orderLines.map(toItem),
@@ -645,9 +652,9 @@ export default function OrderForm({
                       value={formData.paymentMethod}
                       onValueChange={(v) => {
                         // A slip or amount belongs to the method it was entered for.
-                        setFieldErrors(prev => ({ ...prev, paymentMethod: '', paidAmount: '', chequeNumber: '' }))
+                        setFieldErrors(prev => ({ ...prev, paymentMethod: '', paidAmount: '', paidMethod: '', chequeNumber: '' }))
                         setProofFile(null)
-                        setFormData({ ...formData, paymentMethod: v as PaymentMethod, paidAmount: null })
+                        setFormData({ ...formData, paymentMethod: v as PaymentMethod, paidAmount: null, paidMethod: '' })
                       }}
                     >
                       <SelectTrigger aria-label="Payment Method" data-testid="payment-method-select" className={cn("h-9 text-sm", fieldErrors.paymentMethod && 'border-destructive')} aria-invalid={!!fieldErrors.paymentMethod}>
@@ -700,7 +707,28 @@ export default function OrderForm({
                     )}
                   </div>
                 )}
-                {method === 'CHEQUE' && (
+                {method === 'CREDIT' && amountReceived > 0 && (
+                  <div className="mt-3 max-w-xs">
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Paid by *</Label>
+                    <Select
+                      value={formData.paidMethod}
+                      onValueChange={(v) => {
+                        setFieldErrors(prev => ({ ...prev, paidMethod: '', chequeNumber: '' }))
+                        setProofFile(null)
+                        setFormData({ ...formData, paidMethod: v as PaymentMethod })
+                      }}
+                    >
+                      <SelectTrigger aria-label="Paid by" data-testid="paid-method-select" className={cn('h-9 text-sm', fieldErrors.paidMethod && 'border-destructive')} aria-invalid={!!fieldErrors.paidMethod}>
+                        <SelectValue placeholder="How was it paid?">{formData.paidMethod ? PAYMENT_LABELS[formData.paidMethod] : null}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(['CASH', 'BANK_TRANSFER', 'CARD_PAYMENT', 'CHEQUE'] as const).map(value => <SelectItem key={value} value={value}>{PAYMENT_LABELS[value]}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    {fieldErrors.paidMethod && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.paidMethod}</p>}
+                  </div>
+                )}
+                {paidBy === 'CHEQUE' && (
                   <div className="mt-3 max-w-xs">
                     <Label htmlFor="order-cheque-number" className="text-xs text-muted-foreground mb-1.5 block">Cheque Number *</Label>
                     <Input id="order-cheque-number" type="text" value={formData.chequeNumber}
@@ -709,7 +737,7 @@ export default function OrderForm({
                     {fieldErrors.chequeNumber && <p className="text-xs text-destructive mt-1" role="alert">{fieldErrors.chequeNumber}</p>}
                   </div>
                 )}
-                {(formData.paymentMethod === 'BANK_TRANSFER' || formData.paymentMethod === 'CARD_PAYMENT') && (
+                {needsProof && (
                   <div className="mt-3 max-w-xs">
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Proof (Slip/Receipt) *</Label>
                     <input ref={proofFileInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => {

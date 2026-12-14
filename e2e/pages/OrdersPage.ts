@@ -57,6 +57,10 @@ export class OrdersPage extends BasePage {
       await this.page.locator('input[type="file"]').setInputFiles(testFiles.receipt)
     }
     if (data.paidAmount !== undefined) await this.fillByTestId('paid-amount-input', data.paidAmount)
+    if (method === 'CREDIT' && data.paidAmount !== undefined) {
+      await this.clickByTestId('paid-method-select')
+      await this.page.getByRole('option', { name: 'Cash', exact: true }).click()
+    }
 
     await this.page.getByLabel('Search products or combos').fill(data.productName)
     await this.page.getByRole('option', { name: new RegExp(data.productName) }).click()

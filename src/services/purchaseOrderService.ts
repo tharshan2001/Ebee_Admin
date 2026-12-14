@@ -92,6 +92,8 @@ export interface CreatePurchaseOrderRequest {
   notes?: string;
   paymentMethod?: PurchasePaymentMethod;
   paidAmount?: number;
+  /** On a CREDIT order, how paidAmount was paid. */
+  paidMethod?: PurchasePaymentMethod;
   items: {
     productId: string; quantity: number; unitPrice: number; sellingPrice?: number
     /** Already arrived: received as the order is created (create only). */

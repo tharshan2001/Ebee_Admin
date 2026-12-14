@@ -43,6 +43,8 @@ export default function PurchaseOrderNew() {
   const [poNotes, setPoNotes] = useState(editOrder?.notes || '')
   const [paymentMethod, setPaymentMethod] = useState<PurchasePaymentMethod | ''>(editOrder?.paymentMethod || '')
   const [paidAmount, setPaidAmount] = useState(editOrder?.paidAmount ?? 0)
+  // Credit only: how the money paid now left the business.
+  const [paidMethod, setPaidMethod] = useState<PurchasePaymentMethod | ''>('')
   const [lineItems, setLineItems] = useState<LineItem[]>(() =>
     editOrder
       ? editOrder.items.map(i => ({
@@ -195,11 +197,14 @@ export default function PurchaseOrderNew() {
 
   const receivingAny = !isEditing && lineItems.some(i => i.productId && i.receiveNow > 0)
 
+  const askPaidMethod = !isEditing && paymentMethod === 'CREDIT' && paidAmount > 0
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!supplierId) { toast.error('Select a supplier'); return }
     const validItems = lineItems.filter(i => i.productId && i.quantity > 0 && i.unitPrice > 0)
     if (validItems.length === 0) { toast.error('Add at least one item'); return }
+    if (askPaidMethod && !paidMethod) { toast.error('Choose how the amount paid now was paid'); return }
     if (!isEditing) {
       for (const i of validItems) {
         if (i.receiveNow > i.quantity) { toast.error(`${i.productName}: receive now can't be more than ordered`); return }
@@ -214,6 +219,7 @@ export default function PurchaseOrderNew() {
         notes: poNotes || undefined,
         paymentMethod: paymentMethod || undefined,
         paidAmount: paidAmount > 0 ? paidAmount : undefined,
+        paidMethod: askPaidMethod && paidMethod ? paidMethod : undefined,
         items: validItems.map(i => ({
           productId: i.productId,
           quantity: i.quantity,
@@ -319,6 +325,21 @@ export default function PurchaseOrderNew() {
                 <Input type="number" min="0" step="0.01" value={paidAmount}
                   onChange={e => setPaidAmount(parseFloat(e.target.value) || 0)} className="h-9 text-sm" placeholder="0.00" />
               </div>
+              {askPaidMethod && (
+                <div>
+                  <Label className="mb-1.5 block text-sm">Paid by</Label>
+                  <Select value={paidMethod} onValueChange={v => setPaidMethod(v as PurchasePaymentMethod)}>
+                    <SelectTrigger aria-label="Paid by" className="h-9 w-full text-sm">
+                      <SelectValue placeholder="How was it paid?">{paidMethod ? { CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CARD_PAYMENT: 'Card payment', CREDIT: 'Credit' }[paidMethod] : null}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CASH">Cash</SelectItem>
+                      <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
+                      <SelectItem value="CARD_PAYMENT">Card payment</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="col-span-4">
                 <Label className="mb-1.5 block text-sm">Notes (optional)</Label>
                 <Input value={poNotes} onChange={e => setPoNotes(e.target.value)} className="h-9 text-sm" placeholder="Anything to remember about this order" />

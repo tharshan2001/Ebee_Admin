@@ -760,7 +760,6 @@ export default function PurchaseOrderDetail() {
                 <SelectContent>
                   <SelectItem value="CASH">Cash</SelectItem>
                   <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
-                  <SelectItem value="CREDIT">Credit</SelectItem>
                   <SelectItem value="CARD_PAYMENT">Card payment</SelectItem>
                 </SelectContent>
               </Select>

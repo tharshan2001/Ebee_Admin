@@ -10,7 +10,9 @@ import { findAgents, findCustomers, findSellable, findSuppliers } from './finder
 import { badLines, picked, product, quantity, rows } from './stock'
 import type { Found, FormDefinition, Values } from './types'
 
-const needsProof = (v: Values) => v.paymentMethod === 'BANK_TRANSFER' || v.paymentMethod === 'CARD_PAYMENT'
+/** How money changing hands now is paid. Credit is not a way of paying, so it is asked separately. */
+const paidBy = (v: Values) => v.paymentMethod !== 'CREDIT' ? v.paymentMethod : Number(v.paidAmount) > 0 ? v.paidMethod : undefined
+const needsProof = (v: Values) => paidBy(v) === 'BANK_TRANSFER' || paidBy(v) === 'CARD_PAYMENT'
 
 /** What the lines come to at this customer's prices. */
 async function orderEstimate(v: Values) {
@@ -72,7 +74,10 @@ export const TRADE_FORMS: Record<string, FormDefinition> = {
         { value: 'CASH', label: 'Cash' }, { value: 'COD', label: 'Cash on delivery' }, { value: 'BANK_TRANSFER', label: 'Bank transfer' },
         { value: 'CREDIT', label: 'Credit' }, { value: 'CARD_PAYMENT', label: 'Card' }, { value: 'CHEQUE', label: 'Cheque' }] },
       { key: 'paidAmount', label: 'Paid now (LKR)', type: 'number', when: v => v.paymentMethod === 'CREDIT' },
-      { key: 'chequeNumber', label: 'Cheque number', type: 'text', when: v => v.paymentMethod === 'CHEQUE' },
+      { key: 'paidMethod', label: 'Paid by', type: 'select', required: true, when: v => v.paymentMethod === 'CREDIT' && Number(v.paidAmount) > 0, options: [
+        { value: 'CASH', label: 'Cash' }, { value: 'BANK_TRANSFER', label: 'Bank transfer' },
+        { value: 'CARD_PAYMENT', label: 'Card' }, { value: 'CHEQUE', label: 'Cheque' }] },
+      { key: 'chequeNumber', label: 'Cheque number', type: 'text', when: v => paidBy(v) === 'CHEQUE' },
       { key: 'proof', label: 'Payment slip or receipt', type: 'files', required: true, accept: 'image/*,application/pdf', when: needsProof },
       { key: 'locationId', label: 'Ship from', type: 'select', hint: "Empty means the agent's home location, else the default.",
         options: async () => (await locationService.list()).filter(l => l.active).map(l => ({ value: l.id, label: l.name })) },
@@ -86,7 +91,8 @@ export const TRADE_FORMS: Record<string, FormDefinition> = {
         agentCode: picked(v, 'agent') ? String(picked(v, 'agent')!.data) : undefined,
         paymentMethod: text(v, 'paymentMethod') as PaymentMethod,
         paidAmount: v.paymentMethod === 'CREDIT' ? number(v, 'paidAmount') : undefined,
-        chequeNumber: v.paymentMethod === 'CHEQUE' ? optional(v, 'chequeNumber') : undefined,
+        paidMethod: v.paymentMethod === 'CREDIT' ? (paidBy(v) as PaymentMethod | undefined) || undefined : undefined,
+        chequeNumber: paidBy(v) === 'CHEQUE' ? optional(v, 'chequeNumber') : undefined,
         proofFileUrl, notes: optional(v, 'notes'), locationId: optional(v, 'locationId'),
         items: rows(v, 'items').map(l => ({ productItemCode: String(picked(l, 'product')!.data), quantity: number(l, 'quantity')! })),
       })

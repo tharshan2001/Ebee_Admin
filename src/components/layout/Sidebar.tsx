@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useGuardedNavigate } from '@/lib/leaveGuard'
 import { motion, AnimatePresence } from 'motion/react'
-import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen } from 'lucide-react'
+import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, Globe } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -75,6 +75,7 @@ function useFilteredSections() {
             { name: 'Units', href: '/units', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Variation templates', href: '/variation-templates', icon: SlidersHorizontal, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Pricing', href: '/pricing', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Online shop', href: '/online-shop', icon: Globe, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
         {

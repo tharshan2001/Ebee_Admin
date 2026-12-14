@@ -8,7 +8,7 @@ import { expectToast } from './utils'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
-test('an uploaded file is listed, and flagged when it is not a real backup', async ({ page }) => {
+test('an uploaded file that is not a real backup is refused and not kept', async ({ page }) => {
   const name = `e2e-${tag()}.dump`
   await page.goto('/database-backup')
 
@@ -23,11 +23,6 @@ test('an uploaded file is listed, and flagged when it is not a real backup', asy
   await expect(page.getByRole('dialog', { name: 'Enter OTP' })).toBeVisible()
   plantResetCode(ADMIN.email, '246810')
   await enterCode('246810')
-  await expectToast(page, 'not a valid dump')
-  await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible()
-
-  await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Download' }).click()
-  plantResetCode(ADMIN.email, '246810')
-  const [download] = await Promise.all([page.waitForEvent('download'), enterCode('246810')])
-  expect(download.suggestedFilename()).toBe(name)
+  await expectToast(page, 'not a valid database backup')
+  await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0)
 })

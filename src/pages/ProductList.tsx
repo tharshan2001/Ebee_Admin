@@ -437,7 +437,7 @@ export default function ProductList() {
       icon={Package}
       title="No products yet"
       size="sm"
-      action={<Button size="sm" className="h-8 gap-1.5" onClick={openCreate}><PlusIcon className="h-3.5 w-3.5" /> Add Product</Button>}
+      action={isAdmin ? <Button size="sm" className="h-8 gap-1.5" onClick={openCreate}><PlusIcon className="h-3.5 w-3.5" /> Add Product</Button> : undefined}
     />
   )
 
@@ -445,16 +445,18 @@ export default function ProductList() {
     const busy = pending?.id === product.id
     return (
       <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Delete ${product.name}`}
-          onClick={() => setDeleteConfirmProduct(product)}
-          disabled={busy}
-          className="text-destructive hover:text-destructive/80"
-        >
-          <Trash2Icon className="size-4" />
-        </Button>
+        {isAdmin && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Delete ${product.name}`}
+            onClick={() => setDeleteConfirmProduct(product)}
+            disabled={busy}
+            className="text-destructive hover:text-destructive/80"
+          >
+            <Trash2Icon className="size-4" />
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`Actions for ${product.name}`}
@@ -468,15 +470,17 @@ export default function ProductList() {
               <Eye className="size-4" />
               Inspect
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate(`/products/${product.id}/edit`)}>
-              <Pencil className="size-4" />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => handleToggleActive(product)} disabled={busy}>
-              {product.isActive ? <Power className="size-4" /> : <CheckCircle2 className="size-4" />}
-              {product.isActive ? 'Deactivate' : 'Activate'}
-            </DropdownMenuItem>
+            {isAdmin && (<>
+              <DropdownMenuItem onClick={() => navigate(`/products/${product.id}/edit`)}>
+                <Pencil className="size-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => handleToggleActive(product)} disabled={busy}>
+                {product.isActive ? <Power className="size-4" /> : <CheckCircle2 className="size-4" />}
+                {product.isActive ? 'Deactivate' : 'Activate'}
+              </DropdownMenuItem>
+            </>)}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -573,9 +577,11 @@ export default function ProductList() {
               <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setInspectId(product.id)}>
                 Inspect
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}>
-                <Pencil className="size-3.5" />
-              </Button>
+              {isAdmin && (
+                <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}>
+                  <Pencil className="size-3.5" />
+                </Button>
+              )}
             </div>
           </div>
         </CardContent>
@@ -720,12 +726,14 @@ export default function ProductList() {
                 <span className="hidden sm:inline">Grid</span>
               </Button>
             </div>
-            <DownloadButtons path="products" params={exportParams} />
-            <ImportButton type="products" className="h-8 gap-1.5" />
-            <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
-              <PlusIcon className="h-3.5 w-3.5" />
-              Add Product
-            </Button>
+            {isAdmin && (<>
+              <DownloadButtons path="products" params={exportParams} />
+              <ImportButton type="products" className="h-8 gap-1.5" />
+              <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
+                <PlusIcon className="h-3.5 w-3.5" />
+                Add Product
+              </Button>
+            </>)}
           </div>
         </div>
       </div>
@@ -824,7 +832,7 @@ export default function ProductList() {
             onRowClick={(product) => setInspectId(product.id)}
             empty={loadError ? undefined : emptyState}
             columns={[
-              { id: 'select', width: 'w-10',
+              { id: 'select', width: 'w-10', hidden: !isAdmin,
                 header: (
                   <Checkbox
                     checked={sortedProducts.length > 0 && sortedProducts.every(p => selectedIds.has(p.id))}
@@ -1055,7 +1063,7 @@ export default function ProductList() {
               </div>
 
               <SheetFooter className="flex-row justify-end border-t border-border">
-                <Button variant="outline" size="sm" className="h-8" onClick={() => { setInspectId(null); navigate(`/products/${inspectProduct.id}/edit`) }}>Edit</Button>
+                {isAdmin && <Button variant="outline" size="sm" className="h-8" onClick={() => { setInspectId(null); navigate(`/products/${inspectProduct.id}/edit`) }}>Edit</Button>}
                 <Button size="sm" className="h-8" onClick={() => viewProduct(inspectProduct)}>View details</Button>
               </SheetFooter>
             </>

@@ -43,8 +43,12 @@ const DECREMENTING_MOVEMENT_TYPES = new Set(['OUT', 'RETURN', 'DAMAGE'])
 const EMPTY_STOCK_ADJUST = { quantity: '', movementType: 'IN' as StockMovementType, notes: '' }
 const STOCK_PAGE_SIZE = 10
 
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function ProductDetailPage() {
+  const { user } = useAuth()
+  // Changing a product, its stock and its cost history are admin only
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
 
@@ -124,10 +128,10 @@ export default function ProductDetailPage() {
   }, [id, navigate])
 
   useEffect(() => {
-    if (searchParams.get('openStock') === '1' && product && product.productType !== 'VARIABLE') {
+    if (isAdmin && searchParams.get('openStock') === '1' && product && product.productType !== 'VARIABLE') {
       setShowStockModal(true)
     }
-  }, [searchParams, product])
+  }, [searchParams, product, isAdmin])
 
   useEffect(() => {
     if (!id || product?.inventory == null) return
@@ -182,16 +186,18 @@ export default function ProductDetailPage() {
             </button>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
-            <Edit3 size={14} /> Edit
-          </Button>
-          {product.productType !== 'VARIABLE' && (
-            <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
-              <Package size={14} /> Adjust
+        {isAdmin && (
+          <div className="flex items-center gap-2 shrink-0">
+            <Button size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
+              <Edit3 size={14} /> Edit
             </Button>
-          )}
-        </div>
+            {product.productType !== 'VARIABLE' && (
+              <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
+                <Package size={14} /> Adjust
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <VariationsPanel product={product} />
@@ -202,16 +208,18 @@ export default function ProductDetailPage() {
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Eff. Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
           </div>
-          <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Cost Price</span>
-            <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
-            <button
-              onClick={() => navigate(`/products/${product.id}/cost-layers`)}
-              className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center justify-end gap-1 mt-0.5"
-            >
-              Cost Layers <ExternalLink size={10} />
-            </button>
-          </div>
+          {isAdmin && (
+            <div className="flex flex-col border-r border-border px-2 hidden md:flex">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Cost Price</span>
+              <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
+              <button
+                onClick={() => navigate(`/products/${product.id}/cost-layers`)}
+                className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center justify-end gap-1 mt-0.5"
+              >
+                Cost Layers <ExternalLink size={10} />
+              </button>
+            </div>
+          )}
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Base Price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>
@@ -431,9 +439,11 @@ export default function ProductDetailPage() {
                   )}
                 </div>
                 <div className="flex justify-end pt-3 mt-3 border-t border-border">
-                  <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors">
-                    View History <ExternalLink size={11} />
-                  </button>
+                  {isAdmin && (
+                    <button onClick={() => navigate(`/products/${product.id}/stock-history`)} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors">
+                      View History <ExternalLink size={11} />
+                    </button>
+                  )}
                 </div>
               </CardContent>
             </Card>

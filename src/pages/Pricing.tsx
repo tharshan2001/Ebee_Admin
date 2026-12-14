@@ -58,11 +58,13 @@ export default function Pricing() {
     catch (err) { toast.error(errorMessage(err, "Couldn't search products")) }
   }
   const pick = async (p: ProductResponse) => {
-    setProduct(p); setResults([]); setQuery('')
+    // Shown once its saved prices are in, so they can't land on top of what is being typed
+    setProduct(null); setResults([]); setQuery('')
     try {
       const [gp, pu] = await Promise.all([pricingService.groupPricesForProduct(p.id), pricingService.productUnits(p.id)])
       setGroupPrices(Object.fromEntries(gp.map(x => [x.priceGroupId, String(x.price)])))
       setPacks(pu)
+      setProduct(p)
     } catch (err) { toast.error(errorMessage(err, "Couldn't load the product's prices")) }
   }
   const saveGroupPrice = async (g: PriceGroup) => {

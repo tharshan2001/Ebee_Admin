@@ -643,11 +643,11 @@ export default function ProductForm() {
                           {taxRateId ? (() => { const r = taxRates.find(t => t.id === taxRateId); return r ? `${r.name} (${r.rate}%)` : 'VAT rate' })() : <span>No VAT</span>}
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none" disabled={isEdit && !!selectedProduct?.taxRateId}>No VAT</SelectItem>
+                          <SelectItem value="none">No VAT</SelectItem>
                           {taxRates.map(r => <SelectItem key={r.id} value={r.id}>{r.name} ({r.rate}%)</SelectItem>)}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground mt-1">{isEdit && selectedProduct?.taxRateId ? 'Can be changed to another rate, not removed.' : 'Charged only when the business is VAT registered.'}</p>
+                      <p className="text-xs text-muted-foreground mt-1">Charged only when the business is VAT registered.</p>
                     </div>
                   </div>
 

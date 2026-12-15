@@ -1,4 +1,5 @@
 import api from './api'
+import type { AxiosProgressEvent } from 'axios'
 import { toPageResponse, type PageResponse } from '@/lib/pageResponse'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T | null }
@@ -61,16 +62,18 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
 export const importService = {
   /** Files over a few hundred rows come back RUNNING; this waits for the finished result, reporting progress. */
   async upload(type: ImportType, file: File, dryRun: boolean, skipInvalid = false,
-               onProgress?: (done: number, total: number) => void): Promise<ImportResult> {
+               onUploadProgress?: (e: AxiosProgressEvent) => void,
+               onRowProgress?: (done: number, total: number) => void): Promise<ImportResult> {
     const form = new FormData()
     form.append('file', file)
     const { data } = await api.post<ApiResponse<ImportResult>>(`/imports/${type}`, form, {
       params: { dryRun, skipInvalid },
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
     })
     let result = data.data!
     while (result.status === 'RUNNING') {
-      onProgress?.(result.processed ?? 0, result.totalRows)
+      onRowProgress?.(result.processed ?? 0, result.totalRows)
       await new Promise(resolve => setTimeout(resolve, 1500))
       result = await importService.job(result.jobId)
     }

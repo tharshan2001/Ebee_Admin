@@ -36,8 +36,9 @@ export function DownloadButtons({ path, params, className }: { path: string; par
       const all: Params = { ...params, format }
       const clean = Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined && v !== null && v !== ''))
       const res = await api.get(`/exports/${path}`, { params: clean, responseType: 'blob' })
-      downloadBlob(res.data as Blob, fileNameOf(res.headers['content-disposition'] as string | undefined, `${path}.${format}`))
-      toast.success('Downloaded')
+      const name = fileNameOf(res.headers['content-disposition'] as string | undefined, `${path}.${format}`)
+      downloadBlob(res.data as Blob, name)
+      toast.success('Downloaded', { description: name })
     } catch (err) {
       toast.error((await reasonOf(err)) || "Couldn't create the file")
     } finally {

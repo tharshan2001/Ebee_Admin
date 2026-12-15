@@ -10,9 +10,9 @@ import { Label } from '@/components/ui/label';
 import loginVector from '@/assets/loginvector.png';
 
 const REASON_MESSAGES: Record<string, string> = {
-  session_expired: 'Your session has expired. Please sign in again.',
+  session_expired: 'Your session expired. Sign in again.',
   forbidden: 'Access denied.',
-  network_error: 'Unable to connect to the server. Please check your connection and try again.',
+  network_error: "Couldn't reach the server. Check your connection and try again.",
 };
 
 export default function Login() {

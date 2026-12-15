@@ -755,12 +755,12 @@ export default function CustomerDetailPage() {
             </div>
           </div>
 
-          {/* Right Column - Customer Journey */}
+          {/* Right Column - Customer history */}
           <div className="lg:col-span-3 self-stretch flex flex-col gap-5">
             <div className="bg-card border border-border rounded-xl p-4 flex flex-col flex-1">
               <h3 className="type-card-title -mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-foreground flex items-center gap-1.5 shrink-0">
                 <History size={14} className="text-muted-foreground" />
-                Customer Journey
+                Customer history
               </h3>
               <div className="relative overflow-y-auto space-y-0 pr-1 max-h-[360px] scrollbar-hide">
                 {ordersLoading ? (
@@ -979,7 +979,7 @@ export default function CustomerDetailPage() {
             <div className="space-y-3 py-4">
               <div className="flex items-center gap-2 text-emerald-600">
                 <CheckCircle size={18} />
-                <p className="text-sm font-medium">Payment recorded successfully</p>
+                <p className="text-sm font-medium">Payment recorded</p>
               </div>
               <div className="rounded-lg border p-3 space-y-1 text-sm">
                 <p className="flex justify-between"><span className="text-muted-foreground">Amount paid</span><span>{currency(bulkPayResult.amountPaid)}</span></p>

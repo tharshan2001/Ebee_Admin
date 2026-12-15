@@ -172,7 +172,7 @@ export default function Messaging() {
           manualRecipients: manualRecipients.filter(r => r.phoneNumber.trim()),
         }),
       })
-      toast.success('Message sent successfully')
+      toast.success('Message sent')
       setShowNewMessage(false)
       loadMessages(0)
       setPage(0)

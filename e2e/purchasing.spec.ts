@@ -29,7 +29,7 @@ async function receive(page: Page, productName: string, quantity: string) {
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('spinbutton', { name: `Receive ${productName}` }).fill(quantity)
   await dialog.getByRole('button', { name: 'Receive', exact: true }).click()
-  await expectToast(page, 'Items received successfully')
+  await expectToast(page, 'Items received')
   await expect(dialog).toHaveCount(0)
 }
 
@@ -93,7 +93,7 @@ test('received goods can be returned to the supplier', async ({ page, request })
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('spinbutton', { name: `Return ${item.name}` }).fill('3')
   await dialog.getByRole('button', { name: 'Return', exact: true }).click()
-  await expectToast(page, 'Items returned successfully')
+  await expectToast(page, 'Items returned')
   await expect(summary(page)).toContainText('1,500.00 returned')
   expect(await stockOf(request, item.id)).toBe(7)
 })

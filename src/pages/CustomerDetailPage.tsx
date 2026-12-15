@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { DataTable } from '@/components/ui/data-table'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -288,6 +288,32 @@ export default function CustomerDetailPage() {
     setOrdersTotalElements(ordersRes.totalElements)
   }, [id, ordersPage])
 
+  // One dated list of what happened. The ledger already records each order, payment and advance,
+  // so an order or advance is only added when the ledger has no matching line for it.
+  const timeline = useMemo(() => {
+    type Ev = { key: string; at: string; kind: 'ledger' | 'advance' | 'order'; tone: 'in' | 'out' | 'plain'; text: string; amount: string }
+    const evs: Ev[] = ledgerEntries.map(e => ({
+      key: `l-${e.id}`, at: e.createdAt, kind: 'ledger',
+      tone: e.debit > 0 ? 'out' : 'in',
+      text: e.description,
+      amount: `${e.debit > 0 ? '-' : '+'}${currency(e.debit > 0 ? e.debit : e.credit)}`,
+    }))
+    const ledgerOrders = new Set(ledgerEntries.map(e => e.orderId).filter(Boolean))
+    const near = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < 120_000
+    for (const tx of advanceHistory) {
+      const mirrored = ledgerEntries.some(e => Math.abs((e.debit || e.credit) - Math.abs(tx.amount)) < 0.005 && near(e.createdAt, tx.createdAt))
+      if (mirrored) continue
+      evs.push({ key: `a-${tx.id}`, at: tx.createdAt, kind: 'advance', tone: tx.amount >= 0 ? 'in' : 'out',
+        text: tx.amount >= 0 ? 'Advance added' : 'Advance used', amount: `${tx.amount >= 0 ? '+' : ''}${currency(tx.amount)}` })
+    }
+    for (const o of orders) {
+      if (ledgerOrders.has(o.id)) continue
+      evs.push({ key: `o-${o.id}`, at: o.createdAt, kind: 'order', tone: 'plain',
+        text: `Order #${o.orderNumber} ${o.status.toLowerCase()}`, amount: currency(o.totalAmount) })
+    }
+    return evs.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime()).slice(0, 8)
+  }, [ledgerEntries, advanceHistory, orders])
+
   const handleDuesUpdate = useCallback((event: CustomerDuesChangedEvent) => {
     if (event.customerId !== id) return
     setBalance(prev => prev ? {
@@ -469,9 +495,9 @@ export default function CustomerDetailPage() {
       }
 
       doc.save(`customer-book-${customer.customerCode}.pdf`)
-      toast.success(`Customer book generated with ${rows.length} items`)
+      toast.success(`Customer book generated with ${rows.length} rows`)
     } catch {
-      toast.error('Failed to generate customer book')
+      toast.error("Couldn't generate the customer book")
     } finally {
       setGeneratingBook(false)
     }
@@ -560,7 +586,7 @@ export default function CustomerDetailPage() {
           </div>
 
           <div className="flex flex-col border-r border-border px-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Net Position</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Balance</span>
             <span className={cn(
               'text-lg font-semibold',
               (advanceBalance - outstandingBalance) >= 0 ? 'text-foreground' : 'text-destructive'
@@ -571,7 +597,7 @@ export default function CustomerDetailPage() {
 
           <div className="flex flex-col pl-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit Limit</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit limit</span>
               <button
                 onClick={() => { setCreditLimitValue(String(customer.creditLimit)); setShowCreditLimit(true) }}
                 className="text-muted-foreground hover:text-foreground transition-colors"
@@ -651,18 +677,18 @@ export default function CustomerDetailPage() {
 
           {/* Center Column */}
           <div className="lg:col-span-6 self-stretch flex flex-col gap-5">
-            {/* Recent Orders */}
+            {/* Recent orders */}
             <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col flex-1">
               <div className="px-4 py-3 border-b border-border flex justify-between items-center shrink-0">
                 <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                   <ShoppingBag size={14} className="text-muted-foreground" />
-                  Recent Orders
+                  Recent orders
                 </h3>
                 <button 
                   onClick={() => navigate(`/customers/${id}/orders`)}
                   className="text-primary font-medium text-xs hover:text-primary/80 transition-colors"
                 >
-                  View All
+                  View all orders
                 </button>
               </div>
               {ordersLoading ? (
@@ -724,11 +750,11 @@ export default function CustomerDetailPage() {
             <div className="bg-card border border-border rounded-xl p-4">
               <h3 className="type-card-title -mx-4 -mt-4 mb-4 px-4 py-3 border-b border-border text-foreground flex items-center gap-1.5">
                 <PiggyBank size={14} className="text-muted-foreground" />
-                Account Status
+                Account status
               </h3>
               <div className="mb-3">
                 <div className="flex justify-between items-end mb-1.5">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit Utilization</span>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit used</span>
                   <span className={cn('text-xs font-semibold', creditUsage > 100 ? 'text-destructive' : 'text-foreground')}>{creditUsage.toFixed(0)}%</span>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden flex border border-border/50">
@@ -767,7 +793,7 @@ export default function CustomerDetailPage() {
                   <div className="flex justify-center py-6">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                   </div>
-                ) : orders.length === 0 && advanceHistory.length === 0 && ledgerEntries.length === 0 ? (
+                ) : timeline.length === 0 ? (
                   <div className="text-center py-6">
                     <History size={16} className="mx-auto text-muted-foreground/20 mb-1" />
                     <p className="text-sm text-muted-foreground">No activity yet</p>
@@ -787,49 +813,19 @@ export default function CustomerDetailPage() {
                         <p className="text-xs text-muted-foreground font-medium pt-1">Now</p>
                       </div>
 
-                      {ledgerEntries.slice(0, 3).map(entry => (
-                        <div key={entry.id} className="relative">
+                      {timeline.map(ev => (
+                        <div key={ev.key} className="relative">
                           <div className={cn('absolute -left-8 size-6 rounded-full border-2 flex items-center justify-center z-10',
-                            entry.debit > 0 ? 'bg-destructive/10 border-destructive' : 'bg-brand-green/10 border-brand-green'
+                            ev.tone === 'out' ? 'bg-destructive/10 border-destructive' : 'bg-brand-green/10 border-brand-green'
                           )}>
-                            {entry.debit > 0 ? <AlertTriangle size={10} className="text-destructive" /> : <CheckCircle size={10} className="text-brand-green" />}
+                            {ev.kind === 'order' ? <ShoppingBag size={10} className="text-brand-green" />
+                              : ev.kind === 'advance' ? <PiggyBank size={10} className={ev.tone === 'out' ? 'text-destructive' : 'text-brand-green'} />
+                              : ev.tone === 'out' ? <AlertTriangle size={10} className="text-destructive" /> : <CheckCircle size={10} className="text-brand-green" />}
                           </div>
-                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(entry.createdAt)}</p>
+                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(ev.at)}</p>
                           <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
-                            <p className="text-xs text-foreground leading-relaxed">{entry.description}</p>
-                            <p className={cn('text-xs font-medium tabular-nums mt-1.5', entry.debit > 0 ? 'text-destructive' : 'text-brand-green-deep')}>
-                              {entry.debit > 0 ? '-' : '+'}{currency(entry.debit > 0 ? entry.debit : entry.credit)}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-
-                      {advanceHistory.slice(0, 3).map(tx => (
-                        <div key={tx.id} className="relative">
-                          <div className={cn('absolute -left-8 size-6 rounded-full border-2 flex items-center justify-center z-10',
-                            tx.amount >= 0 ? 'bg-brand-green/10 border-brand-green' : 'bg-destructive/10 border-destructive'
-                          )}>
-                            {tx.amount >= 0 ? <PiggyBank size={10} className="text-brand-green" /> : <AlertTriangle size={10} className="text-destructive" />}
-                          </div>
-                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(tx.createdAt)}</p>
-                          <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
-                            <p className="text-xs text-foreground"><span className="font-semibold">Advance {tx.amount >= 0 ? 'Payment' : 'Deduction'}</span></p>
-                            <p className={cn('text-xs font-medium tabular-nums mt-1.5', tx.amount >= 0 ? 'text-brand-green-deep' : 'text-destructive')}>
-                              {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-
-                      {orders.slice(0, 5).map(order => (
-                        <div key={order.id} className="relative">
-                          <div className="absolute -left-8 size-6 rounded-full bg-brand-green/10 border-2 border-brand-green flex items-center justify-center z-10">
-                            <ShoppingBag size={10} className="text-brand-green" />
-                          </div>
-                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(order.createdAt)}</p>
-                          <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
-                            <p className="text-xs text-foreground leading-relaxed"><span className="font-semibold">Order #{order.orderNumber}</span> {order.status === 'DELIVERED' ? 'delivered successfully' : order.status.toLowerCase()}</p>
-                            <p className="text-xs font-medium tabular-nums text-foreground mt-1.5">{currency(order.totalAmount)}</p>
+                            <p className="text-xs text-foreground leading-relaxed">{ev.text}</p>
+                            <p className={cn('text-xs font-medium tabular-nums mt-1.5', ev.tone === 'out' ? 'text-destructive' : ev.tone === 'in' ? 'text-brand-green-deep' : 'text-foreground')}>{ev.amount}</p>
                           </div>
                         </div>
                       ))}
@@ -840,7 +836,7 @@ export default function CustomerDetailPage() {
                           <div className="size-2 rounded-full bg-primary" />
                         </div>
                         <p className="text-xs font-medium text-muted-foreground">{formatDateTime(customer.createdAt)}</p>
-                        <p className="text-xs text-foreground mt-1">Customer created</p>
+                        <p className="text-xs text-foreground mt-1">Customer added</p>
                       </div>
                     </div>
                   </div>
@@ -855,7 +851,7 @@ export default function CustomerDetailPage() {
       <Dialog open={showAdjust} onOpenChange={setShowAdjust}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Adjust Balance</DialogTitle>
+            <DialogTitle>Adjust balance</DialogTitle>
             <DialogDescription>
               {customer.firstName} {customer.lastName}
             </DialogDescription>
@@ -897,7 +893,7 @@ export default function CustomerDetailPage() {
                   step="0.01"
                   value={adjustAmount}
                   onChange={e => setAdjustAmount(e.target.value)}
-                  placeholder="Positive adds, negative deducts"
+                  placeholder="0.00"
                 />
                 <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
               </div>
@@ -927,10 +923,10 @@ export default function CustomerDetailPage() {
                   onChange={e => setAdjustAmount(e.target.value)}
                   placeholder="Enter amount to add"
                 />
-                <p className="text-xs text-muted-foreground">Only positive amounts — adds to outstanding</p>
+                <p className="text-xs text-muted-foreground">Positive amounts only. This adds to the outstanding balance.</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="adjust-date">Effective Date</Label>
+                <Label htmlFor="adjust-date">Effective date</Label>
                 <Input
                   id="adjust-date"
                   type="date"
@@ -970,7 +966,7 @@ export default function CustomerDetailPage() {
       <Dialog open={showBulkPayment} onOpenChange={(open) => { if (!open) setBulkPayResult(null); setShowBulkPayment(open) }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Record Payment</DialogTitle>
+            <DialogTitle>Record payment</DialogTitle>
             <DialogDescription>
               {customer.firstName} {customer.lastName} — Outstanding: {currency(outstandingBalance)}
             </DialogDescription>
@@ -994,7 +990,7 @@ export default function CustomerDetailPage() {
             <>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="payall-method" className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
+                  <Label htmlFor="payall-method" className="text-xs text-muted-foreground mb-1.5 block">Payment method</Label>
                   <Select value={bulkPayMethod} onValueChange={(v) => setBulkPayMethod(v as PaymentMethod)}>
                     <SelectTrigger id="payall-method" className="h-9 text-sm">
                       <SelectValue />
@@ -1002,14 +998,14 @@ export default function CustomerDetailPage() {
                     <SelectContent>
                       <SelectItem value="CASH">Cash</SelectItem>
                       <SelectItem value="COD">COD</SelectItem>
-                      <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-                      <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
+                      <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
+                      <SelectItem value="CARD_PAYMENT">Card payment</SelectItem>
                       <SelectItem value="CHEQUE">Cheque</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="bulk-amount">Payment Amount</Label>
+                  <Label htmlFor="bulk-amount">Payment amount</Label>
                   <Input
                     id="bulk-amount"
                     type="number"
@@ -1026,7 +1022,7 @@ export default function CustomerDetailPage() {
                 <Button variant="outline" onClick={() => setShowBulkPayment(false)}>Cancel</Button>
                 <Button onClick={handleBulkPayment} disabled={bulkPaySaving}>
                   {bulkPaySaving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-                  Record Payment
+                  Record payment
                 </Button>
               </DialogFooter>
             </>
@@ -1094,14 +1090,14 @@ export default function CustomerDetailPage() {
       <Dialog open={showCreditLimit} onOpenChange={setShowCreditLimit}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Update Credit Limit</DialogTitle>
+            <DialogTitle>Update credit limit</DialogTitle>
             <DialogDescription>
               {customer.firstName} {customer.lastName}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="credit-limit">Credit Limit</Label>
+              <Label htmlFor="credit-limit">Credit limit</Label>
               <Input
                 id="credit-limit"
                 type="number"

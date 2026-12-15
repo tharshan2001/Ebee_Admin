@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import api from './services/api'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
+import { OfflineGate } from '@/components/layout/OfflineGate'
 import { SoundProvider } from '@/components/sound/SoundProvider'
 import SoundToggle from '@/components/layout/SoundToggle'
 import { ShopPage } from '@/components/shop/ShopPage'
@@ -301,6 +302,7 @@ function AppLayout() {
 
 function App() {
   return (
+    <OfflineGate>
     <SoundProvider>
     <TooltipProvider>
       <AuthProvider>
@@ -415,6 +417,7 @@ function App() {
       </AuthProvider>
     </TooltipProvider>
     </SoundProvider>
+    </OfflineGate>
   )
 }
 

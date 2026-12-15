@@ -39,6 +39,14 @@ export const messageService = {
     return response.data.data!
   },
 
+  /** The first words of each listed mail, by uid. Asked for after the list loads, as it is slower than the list. */
+  getInboxPreviews: async (uids: number[], box: Mailbox = 'inbox'): Promise<Record<string, string>> => {
+    const response = await api.get<ApiResponse<Record<string, string>>>('/inbox/previews', {
+      params: { box, uids: uids.join(',') },
+    })
+    return response.data.data ?? {}
+  },
+
   sendMail: async (data: SendMailRequest): Promise<SendMailResult> => {
     const response = await api.post<ApiResponse<SendMailResult>>('/inbox/send', data)
     return response.data.data!

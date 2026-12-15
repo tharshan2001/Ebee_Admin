@@ -9,7 +9,7 @@ export interface KpiPanel {
   /** How the number is written, such as "LKR 2.8M". Gets the animated value on every frame. */
   format: (n: number) => string
   icon: ElementType
-  /** The card's own colour: the trend bars and the hover glow. */
+  /** The card's own colour: a soft tint on the card by default, stronger on hover, and the trend bars. */
   color: string
   /** The change against the previous period, such as "+12.4%". */
   change?: string
@@ -55,8 +55,8 @@ function Bars({ values, delay }: { values: number[]; delay: number }) {
         return (
           <motion.i
             key={i}
-            className="block w-1 rounded-sm"
-            style={{ backgroundColor: i === values.length - 1 ? 'var(--c)' : 'color-mix(in srgb, var(--c) 28%, transparent)' }}
+            className={cn('block w-1 rounded-sm', i === values.length - 1 ? 'bg-[var(--c)]' : 'bg-[color-mix(in_srgb,var(--c)_28%,transparent)]')}
+            
             initial={{ height: 0 }}
             animate={{ height: `${height}%` }}
             transition={{ duration: 0.7, delay: delay + i * 0.05, ease: [0.22, 1, 0.36, 1] }}
@@ -84,7 +84,7 @@ export default function KpiPanels({ items }: { items: KpiPanel[] }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="flex h-[124px] flex-col justify-between rounded-[17px] border border-border bg-card p-3.5 transition-[transform,box-shadow] duration-300 group-hover:-translate-y-0.5 group-hover:shadow-[0_10px_24px_-14px_var(--c)] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+          <div className="flex h-[124px] flex-col justify-between rounded-[17px] border border-[color-mix(in_srgb,var(--c)_24%,var(--border))] bg-[color-mix(in_srgb,var(--c)_7%,var(--card))] p-3.5 transition-[transform,box-shadow,background-color] duration-300 group-hover:-translate-y-0.5 group-hover:bg-[color-mix(in_srgb,var(--c)_12%,var(--card))] group-hover:shadow-[0_10px_24px_-14px_var(--c)] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_10px_-4px_rgb(0_0_0/0.12)]">
                 <Icon className="h-[18px] w-[18px]" aria-hidden="true" />

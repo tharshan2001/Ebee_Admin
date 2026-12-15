@@ -6,9 +6,10 @@ import { downloadProblemRows, reviewRows } from '@/components/import/importRepor
 import { ImportRowsTable } from '@/components/import/ImportRowsTable'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { TaskProgress, type TaskItem } from '@/components/ui/task-progress'
 import { DataTable } from '@/components/ui/data-table'
 import { toast } from '@/lib/toast'
-import { trackUpload } from '@/lib/uploadToast'
 import { cn } from '@/lib/utils'
 import { importService, IMPORT_TYPES, type ImportJob, type ImportResult, type ImportType } from '@/services/importService'
 import { formatDateTime } from '@/lib/date'
@@ -31,6 +32,7 @@ export default function ImportPage({ type }: { type: ImportType }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const onProgress = (done: number, total: number) => setProgress({ done, total })
   const [history, setHistory] = useState<ImportJob[]>([])
+  const [tasks, setTasks] = useState<{ title: string; list: TaskItem[] } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -38,6 +40,54 @@ export default function ImportPage({ type }: { type: ImportType }) {
     importService.history().then(p => { if (!cancelled) setHistory(p.content) }).catch(() => {})
     return () => { cancelled = true }
   }, [done])
+
+  /**
+   * Runs one upload and shows it as three tasks: send the file, process its rows (the server
+   * reports how many it has done), then wrap up. Resolves with the result; on failure the
+   * running task turns red and the dialog stays until it is closed.
+   */
+  const runWithTasks = async (stage: 'check' | 'apply', picked: File, request: (
+    onUpload: (e: { loaded: number; total?: number }) => void,
+    onRows: (done: number, total: number) => void,
+  ) => Promise<ImportResult>): Promise<ImportResult> => {
+    let active = 'upload'
+    const set = (id: string, patch: Partial<TaskItem>) =>
+      setTasks(t => t && { ...t, list: t.list.map(x => (x.id === id ? { ...x, ...patch } : x)) })
+    setTasks({
+      title: `${stage === 'check' ? 'Checking' : 'Importing'} ${picked.name}`,
+      list: [
+        { id: 'upload', label: 'Upload the file', status: 'active', progress: 0 },
+        { id: 'rows', label: stage === 'check' ? 'Check every row' : 'Save the rows', status: 'pending' },
+        { id: 'wrap', label: stage === 'check' ? 'Prepare your review' : 'Add to import history', status: 'pending' },
+      ],
+    })
+    const startRows = () => { if (active === 'upload') { active = 'rows'; set('upload', { status: 'done', progress: 100 }); set('rows', { status: 'active' }) } }
+    try {
+      const result = await request(
+        e => {
+          if (!e.total) return
+          if (e.loaded >= e.total) startRows()
+          else set('upload', { progress: Math.round((e.loaded / e.total) * 100) })
+        },
+        (done, total) => {
+          startRows()
+          if (total > 0) set('rows', { label: `${stage === 'check' ? 'Check' : 'Save'} ${rowsText(total)}`, progress: Math.round((done / total) * 100) })
+        },
+      )
+      startRows()
+      active = 'wrap'
+      set('rows', { status: 'done' })
+      set('wrap', { status: 'active' })
+      await new Promise(resolve => setTimeout(resolve, 350))
+      set('wrap', { status: 'done' })
+      await new Promise(resolve => setTimeout(resolve, 600))
+      setTasks(null)
+      return result
+    } catch (err) {
+      set(active, { status: 'error', error: errorMessage(err, stage === 'check' ? "Couldn't read the file. Use a .csv or .xlsx file." : "Couldn't import the file") })
+      throw err
+    }
+  }
 
   const clear = () => {
     setFile(null)
@@ -52,14 +102,11 @@ export default function ImportPage({ type }: { type: ImportType }) {
     clear()
     setFile(picked)
     setBusy('check')
-    const upload = trackUpload(picked)
     try {
-      setCheck(await importService.upload(type, picked, true, false, upload.onProgress, onProgress))
-    } catch (err) {
-      toast.error(errorMessage(err, "Couldn't read the file. Use a .csv or .xlsx file."))
+      setCheck(await runWithTasks('check', picked, (onUpload, onRows) => importService.upload(type, picked, true, false, onUpload, (d, t) => { onProgress(d, t); onRows(d, t) })))
+    } catch {
       setFile(null)
     } finally {
-      upload.dismiss()
       setBusy(null)
       setProgress(null)
     }
@@ -68,13 +115,11 @@ export default function ImportPage({ type }: { type: ImportType }) {
   const apply = async () => {
     if (!file) return
     setBusy('apply')
-    const upload = trackUpload(file)
     try {
-      setDone(await importService.upload(type, file, false, true, upload.onProgress, onProgress))
-    } catch (err) {
-      toast.error(errorMessage(err, "Couldn't import the file"))
+      setDone(await runWithTasks('apply', file, (onUpload, onRows) => importService.upload(type, file, false, true, onUpload, (d, t) => { onProgress(d, t); onRows(d, t) })))
+    } catch {
+      // The dialog shows what failed.
     } finally {
-      upload.dismiss()
       setBusy(null)
       setProgress(null)
     }
@@ -103,6 +148,16 @@ export default function ImportPage({ type }: { type: ImportType }) {
           <Download className="h-3.5 w-3.5" /> Download template
         </Button>
       </div>
+
+      <Dialog open={tasks !== null} onOpenChange={open => { if (!open && !busy) setTasks(null) }}>
+        <DialogContent showCloseButton={false} className="max-w-sm gap-3 rounded-2xl p-3">
+          <DialogTitle className="sr-only">{tasks?.title}</DialogTitle>
+          {tasks && <TaskProgress tasks={tasks.list} title={tasks.title} className="border-0 p-0" />}
+          {tasks?.list.some(t => t.status === 'error') && (
+            <Button variant="outline" size="sm" className="self-end" onClick={() => setTasks(null)}>Close</Button>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <input ref={inputRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={e => choose(e.target.files?.[0])} />
 

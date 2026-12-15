@@ -456,7 +456,7 @@ export default function Sidebar() {
   const currentItems = currentSection ? flattenSectionItems(currentSection) : []
 
   return (
-    <aside ref={aside} className="absolute inset-y-0 left-0 z-50">
+    <aside ref={aside} className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
         <div className="w-[80px] h-full bg-sidebar-rail text-sidebar-rail-foreground border-r border-black/5 flex flex-col py-4 items-center shrink-0 relative z-50">

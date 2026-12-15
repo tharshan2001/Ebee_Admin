@@ -270,13 +270,11 @@ function AppLayout() {
   const currentSubtitle = pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
 
   return (
-    <div className="h-screen overflow-hidden bg-muted p-1.5">
+    <div className="h-screen overflow-hidden">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md focus:outline-none">Skip to content</a>
-      <div className="relative h-full overflow-hidden rounded-[26px] border border-border bg-muted">
       <Sidebar />
-      <div className={`h-full p-1.5 pl-0 transition-[margin] duration-200 ${pinned ? 'lg:ml-[300px]' : 'lg:ml-20'}`}>
-      <div className="h-full flex flex-col min-h-0 overflow-hidden rounded-[20px] border border-border bg-background">
-        <header className="h-14 shrink-0 border-b border-border flex items-center px-6 sm:px-8 lg:pl-10">
+      <div className={`h-full flex flex-col min-h-0 transition-[margin] duration-200 ${pinned ? 'lg:ml-[300px]' : 'lg:ml-20'}`}>
+        <header className="h-14 shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm flex items-center px-6 sm:px-8 lg:pl-10">
           <div className="flex-1 min-w-0">
             <h1 className="type-page-title text-foreground">{currentPage}</h1>
             {currentSubtitle && (
@@ -297,8 +295,6 @@ function AppLayout() {
             <AnimatedPage key={location.pathname}><Outlet /></AnimatedPage>
           </Suspense>
         </main>
-      </div>
-      </div>
       </div>
     </div>
   );

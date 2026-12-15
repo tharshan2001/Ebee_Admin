@@ -23,7 +23,7 @@ async function submit(browser: Browser, amount: string) {
   await dialog.getByPlaceholder('0.00').fill(amount)
   await dialog.getByPlaceholder('Explain this expense...').fill(description)
   await dialog.getByRole('button', { name: 'Submit Expense' }).click()
-  await expectToast(page, 'Expense created successfully')
+  await expectToast(page, 'Expense created')
   await context.close()
   return description
 }

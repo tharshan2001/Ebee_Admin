@@ -425,8 +425,8 @@ export default function Orders() {
       <div className="flex-1 overflow-y-auto min-h-0">
         {filteredOrders.length === 0 ? (
           (searchOrder || periodFilter || searchParams.get('status'))
-            ? <EmptyState icon={SearchIcon} title="No orders match your filter" description="Try adjusting your search or filter criteria" />
-            : <EmptyState icon={ShoppingCartIcon} title="No orders yet" description="Create your first order to get started" />
+            ? <EmptyState icon={SearchIcon} title="No orders match your filter" description="Try another status or search." />
+            : <EmptyState icon={ShoppingCartIcon} title="No orders yet" description="Orders you place appear here." />
         ) : (
           <DataTable
             data-tour="orders-status"

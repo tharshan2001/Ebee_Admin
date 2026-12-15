@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/lib/toast'
+import { trackUpload } from '@/lib/uploadToast'
 import { cn } from '@/lib/utils'
 import {
   expenseService, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS,
@@ -108,6 +109,7 @@ export default function Expenses() {
       return
     }
     setCreating(true)
+    const upload = receiptFile ? trackUpload(receiptFile) : null
     try {
       await expenseService.createExpense(
         {
@@ -118,8 +120,9 @@ export default function Expenses() {
           distanceKm: isMileage ? Number(createForm.distanceKm) : undefined,
         },
         receiptFile || undefined,
+        upload?.onProgress,
       )
-      toast.success('Expense created successfully')
+      toast.success('Expense created')
       closeModal()
       changed()
     } catch (err: unknown) {
@@ -127,6 +130,7 @@ export default function Expenses() {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr?.response?.data?.message || 'Could not create expense.')
     } finally {
+      upload?.dismiss()
       setCreating(false)
     }
   }

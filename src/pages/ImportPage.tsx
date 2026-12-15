@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { toast } from '@/lib/toast'
+import { trackUpload } from '@/lib/uploadToast'
 import { cn } from '@/lib/utils'
 import { importService, IMPORT_TYPES, type ImportJob, type ImportResult, type ImportType } from '@/services/importService'
 import { formatDateTime } from '@/lib/date'
@@ -49,12 +50,14 @@ export default function ImportPage({ type }: { type: ImportType }) {
     clear()
     setFile(picked)
     setBusy('check')
+    const upload = trackUpload(picked)
     try {
-      setCheck(await importService.upload(type, picked, true))
+      setCheck(await importService.upload(type, picked, true, false, upload.onProgress))
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't read the file. Use a .csv or .xlsx file."))
       setFile(null)
     } finally {
+      upload.dismiss()
       setBusy(null)
     }
   }
@@ -62,11 +65,13 @@ export default function ImportPage({ type }: { type: ImportType }) {
   const apply = async () => {
     if (!file) return
     setBusy('apply')
+    const upload = trackUpload(file)
     try {
-      setDone(await importService.upload(type, file, false, true))
+      setDone(await importService.upload(type, file, false, true, upload.onProgress))
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't import the file"))
     } finally {
+      upload.dismiss()
       setBusy(null)
     }
   }

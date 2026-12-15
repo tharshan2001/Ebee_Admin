@@ -97,7 +97,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
         nicDocument || undefined,
         bankPassbook || undefined
       )
-      toast.success(`${response.fullName} (${response.agentCode}) created successfully`)
+      toast.success(`${response.fullName} (${response.agentCode}) created`)
       onSuccess()
       onClose()
     } catch (err: unknown) {

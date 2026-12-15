@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { toast } from '@/lib/toast'
+import { trackUpload } from '@/lib/uploadToast'
 import { Database, HardDrive, Clock, RotateCcw, Loader2, ScrollText, CircuitBoard } from 'lucide-react'
 import { PlusIcon, UploadIcon, DownloadIcon, TriangleAlertIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -212,12 +213,18 @@ export default function DatabaseBackup() {
         }
         case 'upload': {
           if (!otpAction.file) return
-          const result = await backupService.uploadBackup(otpAction.file, otpValue)
+          const upload = trackUpload(otpAction.file)
+          let result
+          try {
+            result = await backupService.uploadBackup(otpAction.file, otpValue, upload.onProgress)
+          } finally {
+            upload.dismiss()
+          }
           if (result) {
             if (result.verified) {
               toast.success(`Uploaded: ${result.name}`)
             } else {
-              toast.warning(`Uploaded: ${result.name} — not a valid dump`)
+              toast.warning(`Uploaded: ${result.name}`, { description: "The file didn't pass the dump check." })
             }
             await Promise.all([fetchBackups(), fetchAuditLogs()])
           }

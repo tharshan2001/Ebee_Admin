@@ -385,14 +385,14 @@ export default function OrderForm({
     if (!canSubmit || total == null) return
     const errors: Record<string, string> = {}
 
-    if (!isDirectOrder && !formData.agentCode) errors.agent = 'Please select an agent from the list'
-    if (!method) errors.paymentMethod = 'Please select a payment method'
+    if (!isDirectOrder && !formData.agentCode) errors.agent = 'Select an agent from the list'
+    if (!method) errors.paymentMethod = 'Select a payment method'
     if (method === 'CREDIT' && amountReceived > 0 && !formData.paidMethod) errors.paidMethod = 'Choose how the money was paid'
     if (needsProof && !proofFile) {
       errors[method === 'CREDIT' ? 'paidMethod' : 'paymentMethod'] = `${paidBy === 'BANK_TRANSFER' ? 'Bank transfer' : 'Card payment'} proof (slip/receipt) is required`
     }
     if (!phone) {
-      errors.customerPhone = 'Please enter a customer phone number'
+      errors.customerPhone = 'Enter a customer phone number'
     } else if (!/^0\d{9}$/.test(phone)) {
       errors.customerPhone = 'Phone number must be 10 digits starting with 0'
     }
@@ -405,7 +405,7 @@ export default function OrderForm({
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
-      toast.error('Please fix the errors highlighted below')
+      toast.error('Fix the errors highlighted below')
       return
     }
     setFieldErrors({})

@@ -22,7 +22,7 @@ export default function ForgotPassword() {
       toast.success('OTP sent to your email and phone')
       navigate(`/verify-otp?email=${encodeURIComponent(email)}`)
     } catch {
-      const message = 'Failed to send OTP. Please try again later.'
+      const message = "Couldn't send the code. Try again later."
       setError(message)
       toast.error(message)
     } finally {

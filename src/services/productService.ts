@@ -292,7 +292,6 @@ class ProductService {
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description) formData.append('description', request.description);
     if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
-    // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
     if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
     if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
     if (request.subCategory !== undefined) formData.append('subCategory', request.subCategory ?? '');
@@ -353,8 +352,8 @@ class ProductService {
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);
     if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
-    // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
-    if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
+    // An empty value removes the VAT rate; leaving it out keeps the current one.
+    if (request.taxRateId !== undefined) formData.append('taxRateId', request.taxRateId ?? '');
     if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
     if (request.subCategory !== undefined) formData.append('subCategory', request.subCategory ?? '');
     if (request.alertQuantity != null) formData.append('alertQuantity', String(request.alertQuantity));

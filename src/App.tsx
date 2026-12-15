@@ -8,6 +8,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import Sidebar from './components/layout/Sidebar'
+import { useSidebarPinned } from './lib/sidebarPin'
 import NotificationBell from './components/layout/NotificationBell'
 import MrBuzz from './components/assistant/MrBuzz'
 import RoleGuard from './components/layout/RoleGuard'
@@ -248,6 +249,7 @@ const pageSubtitles: Record<string, string> = {
 
 function AppLayout() {
   const location = useLocation()
+  const [pinned] = useSidebarPinned()
   // The order details panes run to the edges of the window.
   const fullBleed = /^\/orders\/(?!quick$)[^/]+$/.test(location.pathname)
   const currentPage = pageNames[location.pathname] || pageNames[Object.keys(pageNames).find(k => location.pathname.startsWith(k + '/')) as string] || ''
@@ -257,7 +259,7 @@ function AppLayout() {
     <div className="h-screen overflow-hidden">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md focus:outline-none">Skip to content</a>
       <Sidebar />
-      <div className="h-full flex flex-col min-h-0 lg:ml-20">
+      <div className={`h-full flex flex-col min-h-0 transition-[margin] duration-200 ${pinned ? 'lg:ml-[300px]' : 'lg:ml-20'}`}>
         <header className="h-14 shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm flex items-center px-6 sm:px-8 lg:pl-10">
           <div className="flex-1 min-w-0">
             <h1 className="type-page-title text-foreground">{currentPage}</h1>

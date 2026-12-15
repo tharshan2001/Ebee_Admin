@@ -456,10 +456,10 @@ export default function Sidebar() {
   const currentItems = currentSection ? flattenSectionItems(currentSection) : []
 
   return (
-    <aside ref={aside} className="fixed inset-y-0 left-0 z-50">
+    <aside ref={aside} className="absolute inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
-        <div className="w-[80px] h-full bg-muted text-sidebar-rail-foreground border-r border-border flex flex-col py-4 items-center shrink-0 relative z-50">
+        <div className="w-[80px] h-full bg-sidebar-rail text-sidebar-rail-foreground border-r border-black/5 flex flex-col py-4 items-center shrink-0 relative z-50">
           <GuardedLink href="/" onGo={handleItemClick} className="mt-0 mb-5 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ebee home">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
@@ -477,14 +477,14 @@ export default function Sidebar() {
                 const label = SECTION_LABELS[section.name] ?? section.name
                 const directHref = getSectionHref(section)
                 const className = cn(
-                  'relative w-16 py-1.5 flex flex-col items-center gap-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
                     ? 'text-sidebar-rail-foreground font-medium'
-                    : 'text-sidebar-rail-foreground hover:bg-card/60'
+                    : 'text-sidebar-rail-foreground hover:bg-white/25'
                 )
                 const content = (
                   <>
-                    {isActive && <motion.span layoutId="rail-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_10px_-4px_rgb(0_0_0/0.12)]" />}
+                    {isActive && <motion.span layoutId="rail-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-white/70" />}
                     <Icon className="relative w-5 h-5" strokeWidth={2} aria-hidden="true" />
                     <span className="relative text-xs leading-none">{label}</span>
                   </>
@@ -516,10 +516,10 @@ export default function Sidebar() {
               </nav>
             </div>
             {/* Shows there is more below when the window is short. */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-muted to-transparent" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-sidebar-rail to-transparent" />
           </div>
 
-          <div className="mt-auto pt-3 border-t border-border flex flex-col items-center gap-1">
+          <div className="mt-auto pt-3 border-t border-black/10 flex flex-col items-center gap-1">
             <GuardedLink
               href="/settings"
               onGo={handleItemClick}
@@ -546,8 +546,8 @@ export default function Sidebar() {
 
         {/* Panel: slides out over the page, or stays open beside it when pinned */}
         <div inert={!panelVisible} className={cn(
-          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-muted flex flex-col overflow-y-auto transition-all duration-200 z-40',
-          pinned ? 'border-r border-border' : 'rounded-r-xl border-r border-border shadow-xl',
+          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-panel flex flex-col overflow-y-auto transition-all duration-200 z-40',
+          pinned ? 'border-r border-sidebar-rail/70' : 'rounded-r-xl shadow-xl',
           panelVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
           {/* Section label and pin */}
@@ -615,7 +615,7 @@ export default function Sidebar() {
                               : 'text-muted-foreground hover:text-foreground'
                           )}
                         >
-                          {isActive && <motion.span layoutId="panel-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-[10px] border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.06)]" />}
+                          {isActive && <motion.span layoutId="panel-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-sidebar-rail" />}
                           <AnimatePresence>
                             {!isActive && hoverHref === item.href && (
                               <motion.span
@@ -625,7 +625,7 @@ export default function Sidebar() {
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
                                 transition={GLIDE}
-                                className="absolute inset-0 rounded-[10px] bg-card/60"
+                                className="absolute inset-0 rounded-lg bg-sidebar-rail/50"
                               />
                             )}
                           </AnimatePresence>
@@ -651,7 +651,7 @@ export default function Sidebar() {
           </nav>
 
           {/* Profile and log out */}
-          <div className="flex items-center gap-3 px-4 py-3 border-t border-border shrink-0">
+          <div className="flex items-center gap-3 px-4 py-3 border-t border-sidebar-rail/70 shrink-0">
             <Avatar className="h-9 w-9 shrink-0">
               <AvatarImage src={profile?.profilePictureUrl || undefined} />
               <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">

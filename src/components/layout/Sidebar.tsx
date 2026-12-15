@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useGuardedNavigate } from '@/lib/leaveGuard'
 import { motion, AnimatePresence } from 'motion/react'
-import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Inbox, MailOpen, Send, Megaphone, Bot, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, Globe, ArrowLeftRight, BadgeDollarSign, Warehouse, HandCoins, ScrollText, Pin, PinOff, Search } from 'lucide-react'
+import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Inbox, MailOpen, Send, Megaphone, Bot, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, ShoppingBag, ArrowLeftRight, BadgeDollarSign, Warehouse, HandCoins, ScrollText, Pin, PinOff, Search } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -83,12 +83,12 @@ function useFilteredSections() {
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
-      name: 'Online shop',
-      icon: Globe,
+      name: 'Shop',
+      icon: ShoppingBag,
       items: [
         {
           name: 'Storefront',
-          icon: Globe,
+          icon: ShoppingBag,
           children: [
             { name: 'Banners', href: '/online-shop/banners', icon: Megaphone },
             { name: 'Reviews', href: '/online-shop/reviews', icon: BadgeCheck },

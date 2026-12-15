@@ -162,6 +162,18 @@ export interface PageResponse<T> {
   last: boolean;
 }
 
+export interface OrderLocation {
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  source: 'CUSTOMER' | 'DRIVER' | null;
+  locatedAt: string | null;
+  deliveredLatitude: number | null;
+  deliveredLongitude: number | null;
+  deliveredAccuracy: number | null;
+  farFromPin: boolean;
+}
+
 export const orderService = {
   previewOrder: async (data: OrderPreviewRequest): Promise<OrderPreview> => {
     const response = await api.post<ApiResponse<OrderPreview>>('/orders/preview', data);
@@ -257,6 +269,11 @@ export const orderService = {
   recordPayment: async (id: string, data: RecordPaymentRequest): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/payment`, data);
     return response.data.data!;
+  },
+
+  getLocation: async (id: string): Promise<OrderLocation> => {
+    const response = await api.get<ApiResponse<OrderLocation>>(`/orders/${id}/location`);
+    return response.data.data as OrderLocation;
   },
 
   getPaymentHistory: async (id: string): Promise<PaymentResponse[]> => {

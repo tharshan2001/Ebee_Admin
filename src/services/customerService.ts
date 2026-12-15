@@ -90,7 +90,20 @@ export interface CustomerBalancePage {
   totalAdvance: number;
 }
 
+export interface CustomerLocation {
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  source: 'CUSTOMER' | 'DRIVER' | null;
+  locatedAt: string | null;
+}
+
 export const customerService = {
+  getLocation: async (id: string): Promise<CustomerLocation> => {
+    const response = await api.get<ApiResponse<CustomerLocation>>(`/customers/${id}/location`);
+    return response.data.data!;
+  },
+
   /** One page of customers who owe ("dues") or hold an advance; totals cover the whole view. */
   getBalances: async (params: { view: 'dues' | 'advance'; withAdvance?: boolean; search?: string; page: number; size: number }): Promise<CustomerBalancePage> => {
     const response = await api.get<ApiResponse<CustomerBalancePage>>('/customers/balances', { params });

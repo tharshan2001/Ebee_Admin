@@ -4,7 +4,7 @@ import { toPageResponse, type PageResponse } from '@/lib/pageResponse'
 interface ApiResponse<T> { success: boolean; message: string; data: T | null }
 
 export type ImportType = 'products' | 'opening-stock' | 'customers' | 'suppliers'
-export type ImportStatus = 'VALID' | 'INVALID' | 'APPLIED' | 'FAILED'
+export type ImportStatus = 'RUNNING' | 'VALID' | 'INVALID' | 'APPLIED' | 'FAILED'
 
 /** One problem in the file; row is the spreadsheet row number (header = 1). */
 export interface RowError { row: number; column: string | null; message: string }
@@ -23,6 +23,8 @@ export interface ImportResult {
   /** The file echoed back by a check, for showing each row. */
   columns?: string[]
   rows?: { row: number; values: Record<string, string | null> }[]
+  /** Rows worked through so far (a large file is processed in the background). */
+  processed?: number
 }
 
 export interface ImportJob {
@@ -57,13 +59,25 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
 
 /** CSV / Excel (.xlsx) imports with a dry run first (/api/imports, ADMIN). */
 export const importService = {
-  async upload(type: ImportType, file: File, dryRun: boolean, skipInvalid = false): Promise<ImportResult> {
+  /** Files over a few hundred rows come back RUNNING; this waits for the finished result, reporting progress. */
+  async upload(type: ImportType, file: File, dryRun: boolean, skipInvalid = false,
+               onProgress?: (done: number, total: number) => void): Promise<ImportResult> {
     const form = new FormData()
     form.append('file', file)
     const { data } = await api.post<ApiResponse<ImportResult>>(`/imports/${type}`, form, {
       params: { dryRun, skipInvalid },
       headers: { 'Content-Type': 'multipart/form-data' },
     })
+    let result = data.data!
+    while (result.status === 'RUNNING') {
+      onProgress?.(result.processed ?? 0, result.totalRows)
+      await new Promise(resolve => setTimeout(resolve, 1500))
+      result = await importService.job(result.jobId)
+    }
+    return result
+  },
+  async job(id: string): Promise<ImportResult> {
+    const { data } = await api.get<ApiResponse<ImportResult>>(`/imports/jobs/${id}`)
     return data.data!
   },
   /** Downloads the CSV template (header + one example row). */

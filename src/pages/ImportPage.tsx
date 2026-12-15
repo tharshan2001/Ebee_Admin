@@ -14,7 +14,7 @@ import { formatDateTime } from '@/lib/date'
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
-const STATUS = { VALID: ['success', 'Checked'], APPLIED: ['success', 'Imported'], INVALID: ['warning', 'Had problems'], FAILED: ['destructive', 'Failed'] } as const
+const STATUS = { RUNNING: ['secondary', 'Working'], VALID: ['success', 'Checked'], APPLIED: ['success', 'Imported'], INVALID: ['warning', 'Had problems'], FAILED: ['destructive', 'Failed'] } as const
 const rowsText = (n: number) => `${n} ${n === 1 ? 'row' : 'rows'}`
 
 /** One section's import: choose a file, review every row, import the good ones. */
@@ -27,6 +27,8 @@ export default function ImportPage({ type }: { type: ImportType }) {
   const [done, setDone] = useState<ImportResult | null>(null)
   const [busy, setBusy] = useState<'check' | 'apply' | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const onProgress = (done: number, total: number) => setProgress({ done, total })
   const [history, setHistory] = useState<ImportJob[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -50,12 +52,13 @@ export default function ImportPage({ type }: { type: ImportType }) {
     setFile(picked)
     setBusy('check')
     try {
-      setCheck(await importService.upload(type, picked, true))
+      setCheck(await importService.upload(type, picked, true, false, onProgress))
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't read the file. Use a .csv or .xlsx file."))
       setFile(null)
     } finally {
       setBusy(null)
+      setProgress(null)
     }
   }
 
@@ -63,11 +66,12 @@ export default function ImportPage({ type }: { type: ImportType }) {
     if (!file) return
     setBusy('apply')
     try {
-      setDone(await importService.upload(type, file, false, true))
+      setDone(await importService.upload(type, file, false, true, onProgress))
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't import the file"))
     } finally {
       setBusy(null)
+      setProgress(null)
     }
   }
 
@@ -99,15 +103,17 @@ export default function ImportPage({ type }: { type: ImportType }) {
 
       {!check && (
         <>
-          <button type="button" disabled={!!busy} onClick={() => inputRef.current?.click()}
+          <button type="button" disabled={!!busy} aria-busy={busy === 'check'} onClick={() => inputRef.current?.click()}
             onDragOver={e => { e.preventDefault(); setDragging(true) }}
             onDragLeave={() => setDragging(false)}
             onDrop={e => { e.preventDefault(); setDragging(false); choose(e.dataTransfer.files[0]) }}
             className={cn('flex w-full flex-col items-center gap-1.5 rounded-xl border border-dashed border-border bg-card py-12 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', dragging && 'border-primary bg-muted')}>
             {busy === 'check'
-              ? <><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /><span className="font-medium">Checking {file?.name}…</span></>
+              ? <><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /><span className="font-medium" role="status" aria-live="polite">
+                  Checking {file?.name}…{progress && progress.total > 0 ? ` ${progress.done} of ${progress.total} rows` : ''}
+                </span></>
               : <><Upload className="h-6 w-6 text-muted-foreground" aria-hidden="true" /><span className="font-medium">Drop your file here, or click to choose</span>
-                <span className="text-xs text-muted-foreground">.csv or .xlsx, up to 5000 rows. In Numbers, use File → Export To → CSV. You review it before anything is saved.</span></>}
+                <span className="text-xs text-muted-foreground">.csv or .xlsx, up to 20,000 rows. In Numbers, use File → Export To → CSV. You review it before anything is saved.</span></>}
           </button>
 
           <div className="space-y-1.5 rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">
@@ -243,7 +249,9 @@ export default function ImportPage({ type }: { type: ImportType }) {
           {downloadButton}
           <Button size="sm" onClick={apply} disabled={good === 0 || !!busy} data-testid="import-apply">
             {busy === 'apply' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {bad > 0 && good > 0 ? `Import ${rowsText(good)}, skip ${bad}` : `Import ${rowsText(good)}`}
+            {busy === 'apply' && progress && progress.total > 0
+              ? `Importing ${progress.done} of ${progress.total}…`
+              : bad > 0 && good > 0 ? `Import ${rowsText(good)}, skip ${bad}` : `Import ${rowsText(good)}`}
           </Button>
         </div>
       )}

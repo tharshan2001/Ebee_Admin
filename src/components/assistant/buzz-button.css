@@ -1,6 +1,6 @@
-/* The corner belongs to Mr. Buzz: pages end above his button, and pop-up messages stack above it. */
-body[data-buzz-button] #main-content { padding-bottom: 5.5rem; }
-/* A page that fills the screen (a long table) opts out and keeps its own controls clear of the corner instead. */
-body[data-buzz-button] #main-content:has([data-fills-screen]) { padding-bottom: 2rem; }
+/* The corner belongs to Mr. Buzz: scrolling pages end above his button, and pop-up messages stack above it. */
+body[data-buzz-button] #main-content { padding-bottom: 0; }
+/* Pages use the full height. A page that scrolls as a whole keeps room at its end, so its last row clears the button. */
+body[data-buzz-button] #main-content > div:last-child > :last-child:not(.h-full) { padding-bottom: 5.5rem; }
 body[data-buzz-button] [data-sonner-toaster][data-y-position='bottom'] { bottom: 5.5rem !important; }
-@media print { body[data-buzz-button] #main-content { padding-bottom: 0; } }
+@media print { body[data-buzz-button] #main-content > div:last-child > :last-child { padding-bottom: 0; } }

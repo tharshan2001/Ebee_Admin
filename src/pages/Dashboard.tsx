@@ -35,7 +35,7 @@ export default function Dashboard() {
 
   return (
     <div className="h-full overflow-hidden">
-      <div className="h-full overflow-y-auto overflow-x-hidden pt-1 pb-6 scrollbar-hide">
+      <div className="h-full overflow-y-auto overflow-x-hidden pt-1 pb-6 [body[data-buzz-button]_&]:pb-24 scrollbar-hide">
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-4">
           <DashboardHeader period={period} onPeriodChange={setPeriod} />
 

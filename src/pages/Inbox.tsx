@@ -42,7 +42,8 @@ const dayGroup = (receivedAt: string | null) => {
 
 /** Mail sent to info@ebee.lk, read live from the mailbox each time: the list on the left, the open mail beside it. */
 export default function Inbox({ unreadOnly = false, box = 'inbox' }: { unreadOnly?: boolean; box?: Mailbox }) {
-  const sent = box === 'sent'
+  const system = box === 'system'
+  const sent = box !== 'inbox'
   const [page, setPage] = useState(0)
   const [refresh, setRefresh] = useState(0)
   const [openUid, setOpenUid] = useState<number | null>(null)
@@ -97,10 +98,10 @@ export default function Inbox({ unreadOnly = false, box = 'inbox' }: { unreadOnl
 
   return (
     <div className="flex h-full overflow-hidden rounded-xl border border-border bg-card" onKeyDown={onKeyDown}>
-      <section aria-label={sent ? 'Sent mail' : unreadOnly ? 'Unread mail' : 'All mail'} className="flex w-[360px] shrink-0 flex-col border-r border-border">
+      <section aria-label={system ? 'System mail' : sent ? 'Sent mail' : unreadOnly ? 'Unread mail' : 'All mail'} className="flex w-[360px] shrink-0 flex-col border-r border-border">
         <div className="shrink-0 flex items-center justify-between border-b border-border px-4 py-2">
           <p className="text-sm font-semibold" role="status">
-            {loading ? 'Loading mail' : `${total} ${unreadOnly ? 'unread' : sent ? 'sent' : total === 1 ? 'mail' : 'mails'}`}
+            {loading ? 'Loading mail' : `${total} ${unreadOnly ? 'unread' : system ? 'system' : sent ? 'sent' : total === 1 ? 'mail' : 'mails'}`}
           </p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setRefresh(n => n + 1)}>
@@ -120,7 +121,7 @@ export default function Inbox({ unreadOnly = false, box = 'inbox' }: { unreadOnl
           <div className="p-4 text-center">
             <EmptyState
               icon={MailIcon}
-              title={list.error ?? (unreadOnly ? 'Nothing unread' : sent ? 'Nothing sent from info@ebee.lk yet' : 'No mail for info@ebee.lk yet')}
+              title={list.error ?? (unreadOnly ? 'Nothing unread' : system ? 'No automatic mail in the last 30 days' : sent ? 'Nothing sent from info@ebee.lk yet' : 'No mail for info@ebee.lk yet')}
               size="sm"
             />
           </div>

@@ -36,6 +36,7 @@ const Categories = lazy(() => import('./pages/Categories'))
 const Brands = lazy(() => import('./pages/Brands'))
 const OnlineShop = lazy(() => import('./pages/OnlineShop'))
 const Messaging = lazy(() => import('./pages/Messaging'))
+const Inbox = lazy(() => import('./pages/Inbox'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
 const Drivers = lazy(() => import('./pages/Drivers'))
 const DriverDetailPage = lazy(() => import('./pages/DriverDetailPage'))
@@ -165,7 +166,8 @@ const pageNames: Record<string, string> = {
   '/trips': 'Trips',
   '/drivers': 'Drivers',
   '/commissions': 'Commissions',
-  '/messaging': 'Messaging',
+  '/messaging': 'Sent',
+  '/inbox': 'Inbox',
   '/settings': 'Settings',
   '/admin/users': 'Admin Management',
   '/admin/ip-whitelist': 'IP Whitelist',
@@ -224,7 +226,8 @@ const pageSubtitles: Record<string, string> = {
   '/trips': 'Manage delivery trips',
   '/drivers': 'Manage driver profiles and availability',
   '/commissions': 'Track agent commissions and payouts',
-  '/messaging': 'Send broadcasts to agents and customers',
+  '/messaging': 'Broadcasts to agents and customers',
+  '/inbox': 'Mail sent to info@ebee.lk',
   '/settings': 'Account and system settings',
   '/admin/users': 'Create and manage admin users',
   '/admin/ip-whitelist': 'Manage IP whitelist for admin access',
@@ -359,6 +362,8 @@ function App() {
               <Route path="/purchase-orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PurchaseOrderDetail /></RoleGuard>} />
               <Route path="/purchase-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PurchaseOrders /></RoleGuard>} />
               <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Messaging /></RoleGuard>} />
+              <Route path="/inbox" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="all" /></RoleGuard>} />
+              <Route path="/inbox/unread" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="unread" unreadOnly /></RoleGuard>} />
               <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Drivers /></RoleGuard>} />
               <Route path="/drivers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><DriverDetailPage /></RoleGuard>} />
               <Route path="/customer-money" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerMoney /></RoleGuard>} />

@@ -1,5 +1,5 @@
 import api from './api'
-import type { SendMessageRequest, SentMessagesResponse, MessageDetail, SendMessageResponse } from '@/types/messaging'
+import type { SendMessageRequest, SentMessagesResponse, MessageDetail, SendMessageResponse, InboxResponse, InboxMail } from '@/types/messaging'
 
 interface ApiResponse<T> {
   success: boolean
@@ -24,6 +24,18 @@ export const messageService = {
     const response = await api.get<ApiResponse<MessageDetail>>(`/messages/${id}`, {
       params: { page, size },
     })
+    return response.data.data!
+  },
+
+  getInbox: async (page = 0, size = 10, unread = false): Promise<InboxResponse> => {
+    const response = await api.get<ApiResponse<InboxResponse>>('/inbox', {
+      params: { page, size, unread },
+    })
+    return response.data.data!
+  },
+
+  getInboxMail: async (uid: number): Promise<InboxMail> => {
+    const response = await api.get<ApiResponse<InboxMail>>(`/inbox/${uid}`)
     return response.data.data!
   },
 }

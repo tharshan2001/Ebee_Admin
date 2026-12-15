@@ -60,3 +60,24 @@ export interface SendMessageResponse {
   totalRecipients: number
   sentAt: string
 }
+
+export interface InboxSummary {
+  uid: number
+  fromName: string | null
+  fromEmail: string | null
+  subject: string | null
+  receivedAt: string | null
+  read: boolean
+}
+
+export interface InboxMail extends Omit<InboxSummary, 'read'> {
+  html: string | null
+  text: string | null
+  attachments: { name: string; contentType: string; size: number }[]
+}
+
+export interface InboxResponse {
+  content: InboxSummary[]
+  totalElements: number
+  totalPages: number
+}

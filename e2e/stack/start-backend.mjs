@@ -53,12 +53,13 @@ const env = {
   MINIO_ACCESS_KEY: 'unused',
   MINIO_SECRET_KEY: 'unused-unused',
   MINIO_BUCKET_NAME: 'unused',
-  // The tests sign in far more often than a person does.
-  RATE_LIMITING_LOGIN_MAXATTEMPTS: '1000',
-  RATE_LIMITING_GENERIC_MAXREQUESTS: '100000',
-  RATE_LIMITING_IP_MAXREQUESTS: '100000',
-  RATE_LIMITING_PASSWORDRESET_MAXPEREMAIL: '1000',
-  RATE_LIMITING_PASSWORDRESET_MAXPERIP: '1000',
+  // The tests sign in far more often than a person does. The names must spell out each word (MAX_PER_IP):
+  // the run together form (MAXPERIP) is silently ignored, which leaves the real limits on.
+  RATE_LIMITING_LOGIN_MAX_ATTEMPTS: '1000',
+  RATE_LIMITING_GENERIC_MAX_REQUESTS: '100000',
+  RATE_LIMITING_IP_MAX_REQUESTS: '100000',
+  RATE_LIMITING_PASSWORD_RESET_MAX_PER_EMAIL: '1000',
+  RATE_LIMITING_PASSWORD_RESET_MAX_PER_IP: '1000',
 }
 
 const java = javaHome ? join(javaHome, 'bin/java') : 'java'

@@ -84,7 +84,7 @@ export interface InboxResponse {
   totalPages: number
 }
 
-export type Mailbox = 'inbox' | 'sent'
+export type Mailbox = 'inbox' | 'sent' | 'system'
 
 export interface SendMailRequest {
   to: string

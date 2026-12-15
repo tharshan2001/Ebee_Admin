@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import api from './services/api'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
+import { ShopPage } from '@/components/shop/ShopPage'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import Sidebar from './components/layout/Sidebar'
 import { useSidebarPinned } from './lib/sidebarPin'
@@ -36,6 +37,10 @@ const ProductCostLayers = lazy(() => import('./pages/ProductCostLayers'))
 const Categories = lazy(() => import('./pages/Categories'))
 const Brands = lazy(() => import('./pages/Brands'))
 const OnlineShop = lazy(() => import('./pages/OnlineShop'))
+const ShopDeliveryFees = lazy(() => import('./pages/shop/DeliveryFees'))
+const ShopVouchers = lazy(() => import('./pages/shop/Vouchers'))
+const ShopBanners = lazy(() => import('./pages/shop/Banners'))
+const ShopReviews = lazy(() => import('./pages/shop/Reviews'))
 const Messaging = lazy(() => import('./pages/Messaging'))
 const Inbox = lazy(() => import('./pages/Inbox'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
@@ -134,7 +139,10 @@ const pageNames: Record<string, string> = {
   '/products/new': 'Create Product',
   '/categories': 'Categories',
   '/brands': 'Brands',
-  '/online-shop': 'Online shop',
+  '/online-shop/delivery-fees': 'Delivery fees',
+  '/online-shop/vouchers': 'Vouchers',
+  '/online-shop/banners': 'Banners',
+  '/online-shop/reviews': 'Reviews',
   '/combos': 'Combos',
   '/combos/new': 'New Combo',
   '/units': 'Units',
@@ -196,7 +204,10 @@ const pageSubtitles: Record<string, string> = {
   '/products/new': 'Add a product to your catalog',
   '/categories': 'Organize products by categories',
   '/brands': 'Keep the list of brands your products use',
-  '/online-shop': 'Delivery fees, vouchers, banners and reviews for buy.ebee.lk',
+  '/online-shop/delivery-fees': 'Added to online orders. A district left at 0 is free.',
+  '/online-shop/vouchers': 'Codes customers type in the cart for money off.',
+  '/online-shop/banners': 'The pictures and messages at the top of the shop.',
+  '/online-shop/reviews': 'What buyers said. Hide one to take it off the shop.',
   '/combos': 'Manage product bundles and combo offers',
   '/combos/new': 'Bundle products into one sellable combo',
   '/units': 'Units of measure for products and stock',
@@ -331,7 +342,11 @@ function App() {
               <Route path="/products/:productId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ProductForm /></RoleGuard>} />
               <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />
               <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Categories /></RoleGuard>} />
-              <Route path="/online-shop" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><OnlineShop /></RoleGuard>} />
+              <Route path="/online-shop" element={<OnlineShop />} />
+              <Route path="/online-shop/delivery-fees" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopDeliveryFees /></ShopPage></RoleGuard>} />
+              <Route path="/online-shop/vouchers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopVouchers /></ShopPage></RoleGuard>} />
+              <Route path="/online-shop/banners" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopBanners /></ShopPage></RoleGuard>} />
+              <Route path="/online-shop/reviews" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopReviews /></ShopPage></RoleGuard>} />
               <Route path="/brands" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Brands /></RoleGuard>} />
               <Route path="/combos/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />
               <Route path="/combos/:comboId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />

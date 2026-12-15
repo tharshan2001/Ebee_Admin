@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useGuardedNavigate } from '@/lib/leaveGuard'
 import { motion, AnimatePresence } from 'motion/react'
-import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Inbox, MailOpen, Send, Megaphone, Bot, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, Globe, ArrowLeftRight, BadgeDollarSign, Warehouse, HandCoins, ScrollText, Pin, PinOff, Search } from 'lucide-react'
+import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Inbox, MailOpen, Send, Megaphone, Bot, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, ShoppingBag, ArrowLeftRight, BadgeDollarSign, Warehouse, HandCoins, ScrollText, Pin, PinOff, Search } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -77,11 +77,33 @@ function useFilteredSections() {
             { name: 'Units', href: '/units', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Variation templates', href: '/variation-templates', icon: SlidersHorizontal, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Pricing', href: '/pricing', icon: BadgeDollarSign, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Online shop', href: '/online-shop', icon: Globe, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Shop',
+      icon: ShoppingBag,
+      items: [
+        {
+          name: 'Storefront',
+          icon: ShoppingBag,
+          children: [
+            { name: 'Banners', href: '/online-shop/banners', icon: Megaphone },
+            { name: 'Reviews', href: '/online-shop/reviews', icon: BadgeCheck },
+          ],
+        },
+        {
+          name: 'Checkout',
+          icon: ShoppingCart,
+          children: [
+            { name: 'Delivery fees', href: '/online-shop/delivery-fees', icon: Truck },
+            { name: 'Vouchers', href: '/online-shop/vouchers', icon: Percent },
+          ],
+        },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
     },
     {
       name: 'Inventory',
@@ -269,6 +291,9 @@ function flattenSectionItems(section: Section): { name: string; href: string; ic
   })
 }
 
+/** One calm ease-out for every sidebar highlight that moves. */
+const GLIDE = { duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const
+
 /** Short names shown under the rail icons (section keys stay as they are for routing / roles). */
 const SECTION_LABELS: Record<string, string> = { Main: 'Home' }
 
@@ -302,6 +327,7 @@ export default function Sidebar() {
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
   const [pinnedSection, setPinnedSection] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [hoverHref, setHoverHref] = useState<string | null>(null)
   const [seenPath, setSeenPath] = useState(location.pathname)
   const aside = useRef<HTMLElement>(null)
   /** What opened the menu, to go back to; and whether the keyboard did, so focus should follow it in. */
@@ -429,17 +455,6 @@ export default function Sidebar() {
   const currentSection = sections.find(s => s.name === panelSection)
   const currentItems = currentSection ? flattenSectionItems(currentSection) : []
 
-  const staggerContainer = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.02, delayChildren: 0.04 } },
-  }
-
-  const staggerItem = {
-    hidden: { opacity: 0, x: -8 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.15, ease: 'easeOut' as const } },
-    exit: { opacity: 0, x: -8, transition: { duration: 0.1 } },
-  }
-
   return (
     <aside ref={aside} className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
@@ -462,15 +477,16 @@ export default function Sidebar() {
                 const label = SECTION_LABELS[section.name] ?? section.name
                 const directHref = getSectionHref(section)
                 const className = cn(
-                  'w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
-                    ? 'bg-white/70 text-sidebar-rail-foreground font-medium'
+                    ? 'text-sidebar-rail-foreground font-medium'
                     : 'text-sidebar-rail-foreground hover:bg-white/25'
                 )
                 const content = (
                   <>
-                    <Icon className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
-                    <span className="text-xs leading-none">{label}</span>
+                    {isActive && <motion.span layoutId="rail-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-white/70" />}
+                    <Icon className="relative w-5 h-5" strokeWidth={2} aria-hidden="true" />
+                    <span className="relative text-xs leading-none">{label}</span>
                   </>
                 )
                 return directHref ? (
@@ -569,10 +585,10 @@ export default function Sidebar() {
               {panelSection && currentItems.length > 0 ? (
                 <motion.div
                   key={panelSection}
-                  variants={staggerContainer}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: { duration: 0.16, ease: 'easeOut' } }}
+                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                  onPointerLeave={() => setHoverHref(null)}
                   className="space-y-1"
                 >
                   {currentItems.map((item, i) => {
@@ -584,24 +600,39 @@ export default function Sidebar() {
                     const groups = new Set(currentItems.map(x => x.group).filter(Boolean))
                     const heading = groups.size > 1 && item.group && item.group !== currentItems[i - 1]?.group ? item.group : null
                     return (
-                      <motion.div key={item.href} variants={staggerItem}>
+                      <div key={item.href}>
                         {heading && <p className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">{heading}</p>}
                         <GuardedLink
                           href={item.href}
                           onGo={handleItemClick}
                           ref={i === 0 ? el => { if (el && focusMenu.current) { focusMenu.current = false; el.focus() } } : undefined}
                           aria-current={isActive ? 'page' : undefined}
+                          onPointerEnter={() => setHoverHref(item.href)}
                           className={cn(
-                            'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            'relative flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'bg-sidebar-rail text-foreground font-medium'
-                              : 'text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground'
+                              ? 'text-foreground font-medium'
+                              : 'text-muted-foreground hover:text-foreground'
                           )}
                         >
-                          <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
-                          {item.name}
+                          {isActive && <motion.span layoutId="panel-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-sidebar-rail" />}
+                          <AnimatePresence>
+                            {!isActive && hoverHref === item.href && (
+                              <motion.span
+                                layoutId="panel-hover"
+                                aria-hidden="true"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={GLIDE}
+                                className="absolute inset-0 rounded-lg bg-sidebar-rail/50"
+                              />
+                            )}
+                          </AnimatePresence>
+                          <Icon className="relative w-5 h-5 shrink-0" strokeWidth={2} />
+                          <span className="relative">{item.name}</span>
                         </GuardedLink>
-                      </motion.div>
+                      </div>
                     )
                   })}
                 </motion.div>

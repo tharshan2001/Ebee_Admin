@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { TaskProgress, type TaskItem } from '@/components/ui/task-progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -66,6 +67,7 @@ export default function ProductForm() {
   const [quickSaving, setQuickSaving] = useState(false)
   const [loadingProduct, setLoadingProduct] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
+  const [saveTasks, setSaveTasks] = useState<TaskItem[] | null>(null)
   const submitIntentRef = useRef<'save' | 'save-and-stock'>('save')
   const [savingIntent, setSavingIntent] = useState<'save' | 'save-and-stock'>('save')
   const [showErrors, setShowErrors] = useState(false)
@@ -239,6 +241,9 @@ export default function ProductForm() {
     setSavingIntent(intent)
     setSubmitting(true)
     setFormError(null)
+    let activeTask = 'save'
+    const setTask = (id: string, patch: Partial<TaskItem>) =>
+      setSaveTasks(list => list && list.map(t => (t.id === id ? { ...t, ...patch } : t)))
     try {
       const name = formData.name.trim()
       const itemCode = formData.itemCode.trim()
@@ -252,6 +257,33 @@ export default function ProductForm() {
       const maxDiscountType = formData.maxDiscountType || null
       const maxDiscountValue = formData.maxDiscountValue ? parseFloat(formData.maxDiscountValue) : null
       const imageFiles = images.map(img => img.file)
+      const hasImages = imageFiles.length > 0
+      const hasSetup = isEdit
+        ? (isVariable && variationRows.some(r => r.name.trim())) || unitId !== (selectedProduct?.unitId || '')
+        : Boolean(unitId) || isVariable
+      activeTask = hasImages ? 'images' : 'save'
+      setSaveTasks([
+        { id: 'details', label: 'Check product details', status: 'done' },
+        ...(hasImages ? [{ id: 'images', label: 'Upload images', status: 'active' as const, progress: 0 }] : []),
+        { id: 'save', label: isEdit ? 'Save changes' : 'Save the product', status: hasImages ? 'pending' as const : 'active' as const },
+        ...(hasSetup ? [{ id: 'setup', label: 'Set up units and variations', status: 'pending' as const }] : []),
+      ])
+      const onUploadProgress = hasImages
+        ? (percent: number) => {
+            setTask('images', { progress: percent })
+            if (percent >= 100) {
+              setTask('images', { status: 'done' })
+              setTask('save', { status: 'active' })
+              activeTask = 'save'
+            }
+          }
+        : undefined
+      const startSetup = () => { activeTask = 'setup'; setTask('save', { status: 'done' }); setTask('setup', { status: 'active' }) }
+      const finish = async () => {
+        setTask(activeTask, { status: 'done' })
+        if (hasImages) setTask('images', { status: 'done' })
+        await new Promise(resolve => setTimeout(resolve, 700))
+      }
 
       const newRows = variationRows.filter(r => r.name.trim())
       const toVariationInputs = () => newRows.map(r => ({
@@ -281,9 +313,11 @@ export default function ProductForm() {
         if (imageFiles.length > 0) updateData.images = imageFiles
         if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
         if (specifications.length > 0) updateData.specifications = specifications
-        await productService.updateProduct(productId, updateData)
+        await productService.updateProduct(productId, updateData, onUploadProgress)
+        if (hasSetup) startSetup()
         if (isVariable && newRows.length > 0) await variationService.add(productId, toVariationInputs())
         if (unitId !== (selectedProduct?.unitId || '')) await pricingService.setBaseUnit(productId, unitId || null)
+        await finish()
         toast.success('Product updated')
         navigate(`/products/${productId}`, { replace: true })
       } else {
@@ -306,9 +340,11 @@ export default function ProductForm() {
           productType,
           // Images picked while creating used to be dropped; send them with the product.
           images: imageFiles.length > 0 ? imageFiles : undefined,
-        })
+        }, onUploadProgress)
+        if (hasSetup) startSetup()
         if (unitId) await pricingService.setBaseUnit(created.id, unitId)
         if (isVariable) await variationService.add(created.id, toVariationInputs())
+        await finish()
         toast.success('Product created')
         if (intent === 'save-and-stock' && !isVariable) {
           navigate(`/products/${created.id}?openStock=1`, { replace: true })
@@ -320,7 +356,7 @@ export default function ProductForm() {
       console.error('[ProductForm] Failed to save product:', error)
       const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't save product"
       setFormError(message)
-      toast.error(message)
+      setTask(activeTask, { status: 'error', error: message })
     } finally {
       setSubmitting(false)
     }
@@ -864,6 +900,16 @@ export default function ProductForm() {
           </Button>
         </div>
       </div>
+
+      <Dialog open={saveTasks !== null} onOpenChange={open => { if (!open && !submitting) setSaveTasks(null) }}>
+        <DialogContent showCloseButton={false} className="max-w-sm gap-3 rounded-2xl p-3">
+          <DialogTitle className="sr-only">{isEdit ? 'Updating product' : 'Creating product'}</DialogTitle>
+          {saveTasks && <TaskProgress tasks={saveTasks} title={isEdit ? 'Updating product' : 'Creating product'} className="border-0 p-0" />}
+          {saveTasks?.some(t => t.status === 'error') && (
+            <Button variant="outline" size="sm" className="self-end" onClick={() => setSaveTasks(null)}>Back to form</Button>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={quickOpen} onOpenChange={open => { if (!open) closeQuickAdd() }}>
         <DialogContent className="max-w-sm rounded-2xl">

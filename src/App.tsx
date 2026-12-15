@@ -166,8 +166,9 @@ const pageNames: Record<string, string> = {
   '/trips': 'Trips',
   '/drivers': 'Drivers',
   '/commissions': 'Commissions',
-  '/messaging': 'Sent',
+  '/messaging': 'Broadcasts',
   '/inbox': 'Inbox',
+  '/outbox': 'Outbox',
   '/settings': 'Settings',
   '/admin/users': 'Admin Management',
   '/admin/ip-whitelist': 'IP Whitelist',
@@ -226,8 +227,9 @@ const pageSubtitles: Record<string, string> = {
   '/trips': 'Manage delivery trips',
   '/drivers': 'Manage driver profiles and availability',
   '/commissions': 'Track agent commissions and payouts',
-  '/messaging': 'Broadcasts to agents and customers',
+  '/messaging': 'Messages sent to agents and customers',
   '/inbox': 'Mail sent to info@ebee.lk',
+  '/outbox': 'Mail sent from info@ebee.lk',
   '/settings': 'Account and system settings',
   '/admin/users': 'Create and manage admin users',
   '/admin/ip-whitelist': 'Manage IP whitelist for admin access',
@@ -364,6 +366,7 @@ function App() {
               <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Messaging /></RoleGuard>} />
               <Route path="/inbox" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="all" /></RoleGuard>} />
               <Route path="/inbox/unread" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="unread" unreadOnly /></RoleGuard>} />
+              <Route path="/outbox" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="sent" box="sent" /></RoleGuard>} />
               <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Drivers /></RoleGuard>} />
               <Route path="/drivers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><DriverDetailPage /></RoleGuard>} />
               <Route path="/customer-money" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerMoney /></RoleGuard>} />

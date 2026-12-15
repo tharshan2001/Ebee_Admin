@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useGuardedNavigate } from '@/lib/leaveGuard'
 import { motion, AnimatePresence } from 'motion/react'
-import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Inbox, MailOpen, Send, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, Globe } from 'lucide-react'
+import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Inbox, MailOpen, Send, Megaphone, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, Globe } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -180,7 +180,7 @@ function useFilteredSections() {
       icon: Inbox,
       items: [
         {
-          name: 'Received',
+          name: 'Inbox',
           icon: Inbox,
           children: [
             { name: 'All', href: '/inbox', icon: Mail },
@@ -188,10 +188,17 @@ function useFilteredSections() {
           ],
         },
         {
-          name: 'Outgoing',
+          name: 'Outbox',
           icon: Send,
           children: [
-            { name: 'Sent', href: '/messaging', icon: Send },
+            { name: 'Sent mail', href: '/outbox', icon: Send },
+          ],
+        },
+        {
+          name: 'Broadcasts',
+          icon: Megaphone,
+          children: [
+            { name: 'Messages', href: '/messaging', icon: Megaphone },
           ],
         },
       ],

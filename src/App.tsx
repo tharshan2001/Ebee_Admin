@@ -231,7 +231,7 @@ const pageSubtitles: Record<string, string> = {
   '/messaging': 'Messages sent to agents and customers',
   '/inbox': 'Mail sent to info@ebee.lk',
   '/outbox': 'Mail sent from info@ebee.lk',
-  '/outbox/system': 'Login, sign-up and order mail sent by the system, kept for 30 days',
+  '/outbox/system': 'Sign-up, order and alert mail sent by the system, kept for 30 days',
   '/settings': 'Account and system settings',
   '/admin/users': 'Create and manage admin users',
   '/admin/ip-whitelist': 'Manage IP whitelist for admin access',

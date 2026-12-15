@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import api from './services/api'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
+import { OfflineGate } from '@/components/layout/OfflineGate'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import Sidebar from './components/layout/Sidebar'
 import { useSidebarPinned } from './lib/sidebarPin'
@@ -287,6 +288,7 @@ function AppLayout() {
 
 function App() {
   return (
+    <OfflineGate>
     <TooltipProvider>
       <AuthProvider>
         <BrowserRouter>
@@ -395,6 +397,7 @@ function App() {
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
+    </OfflineGate>
   )
 }
 

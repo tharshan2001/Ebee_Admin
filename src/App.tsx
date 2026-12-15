@@ -270,8 +270,9 @@ function AppLayout() {
   const currentSubtitle = pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
 
   return (
-    <div className="h-screen overflow-hidden bg-muted">
+    <div className="h-screen overflow-hidden bg-muted p-1.5">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md focus:outline-none">Skip to content</a>
+      <div className="relative h-full overflow-hidden rounded-[26px] border border-border bg-muted">
       <Sidebar />
       <div className={`h-full p-1.5 pl-0 transition-[margin] duration-200 ${pinned ? 'lg:ml-[300px]' : 'lg:ml-20'}`}>
       <div className="h-full flex flex-col min-h-0 overflow-hidden rounded-[20px] border border-border bg-background">
@@ -296,6 +297,7 @@ function AppLayout() {
             <AnimatedPage key={location.pathname}><Outlet /></AnimatedPage>
           </Suspense>
         </main>
+      </div>
       </div>
       </div>
     </div>

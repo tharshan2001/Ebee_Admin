@@ -77,11 +77,33 @@ function useFilteredSections() {
             { name: 'Units', href: '/units', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Variation templates', href: '/variation-templates', icon: SlidersHorizontal, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Pricing', href: '/pricing', icon: BadgeDollarSign, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Online shop', href: '/online-shop', icon: Globe, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Online shop',
+      icon: Globe,
+      items: [
+        {
+          name: 'Storefront',
+          icon: Globe,
+          children: [
+            { name: 'Banners', href: '/online-shop/banners', icon: Megaphone },
+            { name: 'Reviews', href: '/online-shop/reviews', icon: BadgeCheck },
+          ],
+        },
+        {
+          name: 'Checkout',
+          icon: ShoppingCart,
+          children: [
+            { name: 'Delivery fees', href: '/online-shop/delivery-fees', icon: Truck },
+            { name: 'Vouchers', href: '/online-shop/vouchers', icon: Percent },
+          ],
+        },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
     },
     {
       name: 'Inventory',

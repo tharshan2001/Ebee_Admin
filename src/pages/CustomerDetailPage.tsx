@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { DataTable } from '@/components/ui/data-table'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Pencil, ShoppingBag, History, Loader2, ChevronRightIcon, AlertTriangle, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
+import { Pencil, ShoppingBag, History, Loader2, ChevronRightIcon, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import CustomerTimeline, { type TimelineEvent, type TimelineColor } from '@/components/customers/CustomerTimeline'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type CustomerPaymentResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
 import { CustomerLocation } from '@/components/customer/CustomerLocation'
@@ -290,29 +291,51 @@ export default function CustomerDetailPage() {
 
   // One dated list of what happened. The ledger already records each order, payment and advance,
   // so an order or advance is only added when the ledger has no matching line for it.
-  const timeline = useMemo(() => {
-    type Ev = { key: string; at: string; kind: 'ledger' | 'advance' | 'order'; tone: 'in' | 'out' | 'plain'; text: string; amount: string }
-    const evs: Ev[] = ledgerEntries.map(e => ({
-      key: `l-${e.id}`, at: e.createdAt, kind: 'ledger',
-      tone: e.debit > 0 ? 'out' : 'in',
-      text: e.description,
-      amount: `${e.debit > 0 ? '-' : '+'}${currency(e.debit > 0 ? e.debit : e.credit)}`,
-    }))
+  const timeline = useMemo<TimelineEvent[]>(() => {
+    const byId = new Map(orders.map(o => [o.id, o]))
+    const open = (orderId: string | null) => orderId ? () => navigate(`/orders/${orderId}`) : undefined
+    const KIND: Record<string, { verb: string; subject: string; tag: string; color: TimelineColor }> = {
+      INVOICE: { verb: 'Invoiced', subject: 'Order', tag: 'Invoice', color: 'red' },
+      PAYMENT: { verb: 'Received', subject: 'Payment', tag: 'Payment', color: 'green' },
+      REFUND: { verb: 'Refunded', subject: 'Refund', tag: 'Refund', color: 'amber' },
+      RETURN_REFUND: { verb: 'Refunded', subject: 'Return', tag: 'Refund', color: 'amber' },
+      ADVANCE: { verb: 'Added', subject: 'Advance', tag: 'Advance', color: 'purple' },
+      ADJUSTMENT: { verb: 'Adjusted', subject: 'Balance', tag: 'Adjustment', color: 'grey' },
+      RETURN_EXCHANGE_CREDIT: { verb: 'Credited', subject: 'Return exchange', tag: 'Credit', color: 'amber' },
+      CREDIT_NOTE: { verb: 'Issued', subject: 'Credit note', tag: 'Credit', color: 'amber' },
+    }
+    const rows: { at: string; ev: TimelineEvent }[] = ledgerEntries.map(e => {
+      const k = KIND[e.transactionType] ?? { verb: e.debit > 0 ? 'Charged' : 'Credited', subject: 'Balance', tag: e.debit > 0 ? 'Debit' : 'Credit', color: (e.debit > 0 ? 'red' : 'green') as TimelineColor }
+      const order = e.orderId ? byId.get(e.orderId) : undefined
+      return { at: e.createdAt, ev: {
+        key: `l-${e.id}`, date: formatDate(e.createdAt), verb: k.verb,
+        subject: order ? `${k.subject === 'Order' ? 'Order' : k.subject} #${order.orderNumber}` : k.subject,
+        description: e.description, tag: k.tag, color: k.color,
+        amount: `${e.debit > 0 ? '-' : '+'}${currency(e.debit > 0 ? e.debit : e.credit)}`,
+        status: order ? ORDER_BADGE[order.status] : undefined, onOpen: open(e.orderId),
+      } }
+    })
     const ledgerOrders = new Set(ledgerEntries.map(e => e.orderId).filter(Boolean))
     const near = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < 120_000
     for (const tx of advanceHistory) {
       const mirrored = ledgerEntries.some(e => Math.abs((e.debit || e.credit) - Math.abs(tx.amount)) < 0.005 && near(e.createdAt, tx.createdAt))
       if (mirrored) continue
-      evs.push({ key: `a-${tx.id}`, at: tx.createdAt, kind: 'advance', tone: tx.amount >= 0 ? 'in' : 'out',
-        text: tx.amount >= 0 ? 'Advance added' : 'Advance used', amount: `${tx.amount >= 0 ? '+' : ''}${currency(tx.amount)}` })
+      rows.push({ at: tx.createdAt, ev: {
+        key: `a-${tx.id}`, date: formatDate(tx.createdAt), verb: tx.amount >= 0 ? 'Added' : 'Used', subject: 'Advance',
+        tag: 'Advance', color: 'purple', amount: `${tx.amount >= 0 ? '+' : ''}${currency(tx.amount)}`, onOpen: open(tx.orderId),
+      } })
     }
     for (const o of orders) {
       if (ledgerOrders.has(o.id)) continue
-      evs.push({ key: `o-${o.id}`, at: o.createdAt, kind: 'order', tone: 'plain',
-        text: `Order #${o.orderNumber} ${o.status.toLowerCase()}`, amount: currency(o.totalAmount) })
+      rows.push({ at: o.createdAt, ev: {
+        key: `o-${o.id}`, date: formatDate(o.createdAt), verb: 'Placed', subject: `Order #${o.orderNumber}`,
+        tag: 'Order', color: 'blue', amount: currency(o.totalAmount), status: ORDER_BADGE[o.status], onOpen: open(o.id),
+      } })
     }
-    return evs.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime()).slice(0, 8)
-  }, [ledgerEntries, advanceHistory, orders])
+    const list = rows.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime()).slice(0, 8).map(r => r.ev)
+    list.push({ key: 'created', date: formatDate(customer?.createdAt ?? new Date()), subject: 'Customer added', color: 'grey' })
+    return list
+  }, [ledgerEntries, advanceHistory, orders, customer, navigate])
 
   const handleDuesUpdate = useCallback((event: CustomerDuesChangedEvent) => {
     if (event.customerId !== id) return
@@ -793,52 +816,14 @@ export default function CustomerDetailPage() {
                   <div className="flex justify-center py-6">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                   </div>
-                ) : timeline.length === 0 ? (
+                ) : timeline.length <= 1 ? (
                   <div className="text-center py-6">
                     <History size={16} className="mx-auto text-muted-foreground/20 mb-1" />
                     <p className="text-sm text-muted-foreground">No activity yet</p>
                   </div>
                 ) : (
-                  <div className="relative pl-8">
-                    {/* Vertical stepper line - positioned to not go through nodes */}
-                    <div className="absolute left-[11px] top-3 bottom-3 w-px bg-border" />
-                    
-                    {/* Timeline items */}
-                    <div className="space-y-4">
-                      {/* End node - Now */}
-                      <div className="relative">
-                        <div className="absolute -left-8 size-6 rounded-full bg-muted border-2 border-border flex items-center justify-center z-10">
-                          <div className="size-2 rounded-full bg-muted-foreground/50" />
-                        </div>
-                        <p className="text-xs text-muted-foreground font-medium pt-1">Now</p>
-                      </div>
-
-                      {timeline.map(ev => (
-                        <div key={ev.key} className="relative">
-                          <div className={cn('absolute -left-8 size-6 rounded-full border-2 flex items-center justify-center z-10',
-                            ev.tone === 'out' ? 'bg-destructive/10 border-destructive' : 'bg-brand-green/10 border-brand-green'
-                          )}>
-                            {ev.kind === 'order' ? <ShoppingBag size={10} className="text-brand-green" />
-                              : ev.kind === 'advance' ? <PiggyBank size={10} className={ev.tone === 'out' ? 'text-destructive' : 'text-brand-green'} />
-                              : ev.tone === 'out' ? <AlertTriangle size={10} className="text-destructive" /> : <CheckCircle size={10} className="text-brand-green" />}
-                          </div>
-                          <p className="text-xs font-medium text-muted-foreground">{formatDateTime(ev.at)}</p>
-                          <div className="mt-1.5 bg-muted/30 p-3 rounded-lg border border-border/50">
-                            <p className="text-xs text-foreground leading-relaxed">{ev.text}</p>
-                            <p className={cn('text-xs font-medium tabular-nums mt-1.5', ev.tone === 'out' ? 'text-destructive' : ev.tone === 'in' ? 'text-brand-green-deep' : 'text-foreground')}>{ev.amount}</p>
-                          </div>
-                        </div>
-                      ))}
-
-                      {/* Start node - Customer Created */}
-                      <div className="relative">
-                        <div className="absolute -left-8 size-6 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center z-10">
-                          <div className="size-2 rounded-full bg-primary" />
-                        </div>
-                        <p className="text-xs font-medium text-muted-foreground">{formatDateTime(customer.createdAt)}</p>
-                        <p className="text-xs text-foreground mt-1">Customer added</p>
-                      </div>
-                    </div>
+                  <div className="relative">
+                    <CustomerTimeline events={timeline} />
                   </div>
                 )}
               </div>

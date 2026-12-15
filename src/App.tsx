@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import api from './services/api'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
+import { SoundProvider } from '@/components/sound/SoundProvider'
+import SoundToggle from '@/components/layout/SoundToggle'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import Sidebar from './components/layout/Sidebar'
 import { useSidebarPinned } from './lib/sidebarPin'
@@ -268,6 +270,7 @@ function AppLayout() {
             )}
           </div>
           <MrBuzz />
+          <SoundToggle />
           <NotificationBell />
         </header>
         <main id="main-content" className={`flex-1 flex flex-col min-h-0 ${fullBleed ? '' : 'lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8'}`} role="main" aria-label="Page content">
@@ -287,6 +290,7 @@ function AppLayout() {
 
 function App() {
   return (
+    <SoundProvider>
     <TooltipProvider>
       <AuthProvider>
         <BrowserRouter>
@@ -395,6 +399,7 @@ function App() {
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
+    </SoundProvider>
   )
 }
 

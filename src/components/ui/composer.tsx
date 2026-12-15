@@ -276,7 +276,7 @@ function Composer({
         data-slot="composer-actions"
         className="flex items-center justify-end gap-2 px-3 pb-3"
       >
-        <Button type="button" variant="outline" size="sm" onClick={copy}>
+        <Button type="button" variant="outline" size="sm" data-sound="copy" onClick={copy}>
           {copied ? <CheckIcon /> : <CopyIcon />}
           {copied ? "Copied" : "Copy"}
         </Button>

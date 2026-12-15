@@ -238,7 +238,7 @@ export default function PurchaseOrderDetail() {
       const updated = await purchaseOrderService.receiveOrder(order.id, { items })
       setOrder(updated)
       setReceiveDialogOpen(false)
-      toast.success('Items received successfully')
+      toast.success('Items received')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't receive items")
@@ -292,7 +292,7 @@ export default function PurchaseOrderDetail() {
       const updated = await purchaseOrderService.returnItems(order.id, { items, reason: returnReason || undefined })
       setOrder(updated)
       setReturnDialogOpen(false)
-      toast.success('Items returned successfully')
+      toast.success('Items returned')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't return items")

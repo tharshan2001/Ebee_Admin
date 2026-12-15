@@ -1,4 +1,5 @@
 import api from './api'
+import type { AxiosProgressEvent } from 'axios'
 import { toPageResponse, type PageResponse } from '@/lib/pageResponse'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T | null }
@@ -57,12 +58,13 @@ export const IMPORT_TYPES: Record<ImportType, { label: string; required: string[
 
 /** CSV / Excel (.xlsx) imports with a dry run first (/api/imports, ADMIN). */
 export const importService = {
-  async upload(type: ImportType, file: File, dryRun: boolean, skipInvalid = false): Promise<ImportResult> {
+  async upload(type: ImportType, file: File, dryRun: boolean, skipInvalid = false, onProgress?: (e: AxiosProgressEvent) => void): Promise<ImportResult> {
     const form = new FormData()
     form.append('file', file)
     const { data } = await api.post<ApiResponse<ImportResult>>(`/imports/${type}`, form, {
       params: { dryRun, skipInvalid },
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
     })
     return data.data!
   },

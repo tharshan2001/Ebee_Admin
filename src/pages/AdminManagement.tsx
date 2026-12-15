@@ -59,7 +59,7 @@ export default function AdminManagement() {
     setCreating(true)
     try {
       await userService.createUser({ ...createForm, role: 'ADMIN' })
-      toast.success('Admin created successfully')
+      toast.success('Admin created')
       setShowCreateDialog(false)
       setCreateForm({ firstName: '', lastName: '', email: '', password: '' })
       fetchAdmins()
@@ -94,7 +94,7 @@ export default function AdminManagement() {
       }
       if (editForm.password) payload.password = editForm.password
       await userService.updateUser(editingAdmin.id, payload)
-      toast.success('Admin updated successfully')
+      toast.success('Admin updated')
       setEditingAdmin(null)
       fetchAdmins()
     } catch (err: unknown) {
@@ -111,10 +111,10 @@ export default function AdminManagement() {
     try {
       if (deactivatingAdmin.status === 'active') {
         await userService.deleteUser(deactivatingAdmin.id)
-        toast.success('Admin deactivated successfully')
+        toast.success('Admin deactivated')
       } else {
         await userService.activateUser(deactivatingAdmin.id)
-        toast.success('Admin activated successfully')
+        toast.success('Admin activated')
       }
       setDeactivatingAdmin(null)
       fetchAdmins()

@@ -25,7 +25,7 @@ test('an agent can be added, edited, deactivated and reactivated', async ({ page
   await dialog.getByLabel('Email *').fill(`new-agent-${id}@example.com`)
   await fillAddress(page)
   await dialog.getByRole('button', { name: 'Create Agent' }).click()
-  await expectToast(page, 'created successfully')
+  await expectToast(page, 'created')
 
   await page.goto('/agents')
   await page.getByRole('textbox', { name: 'Search agents' }).fill(id)
@@ -83,7 +83,7 @@ async function addAdmin(page: Page) {
   await dialog.getByLabel('Email *').fill(`office-${id}@example.com`)
   await dialog.getByLabel('Password *').fill('E2e-Office!Pass789')
   await dialog.getByRole('button', { name: 'Create Admin' }).click()
-  await expectToast(page, 'Admin created successfully')
+  await expectToast(page, 'Admin created')
 
   await page.getByRole('textbox', { name: 'Search admins' }).fill(id)
   return page.getByRole('row').filter({ hasText: id })
@@ -94,7 +94,7 @@ test('an admin user can be added and edited', async ({ page }) => {
   await row.getByRole('button', { name: 'Edit' }).click()
   await page.getByRole('dialog').getByLabel('First Name *').fill('Front Office')
   await page.getByRole('button', { name: 'Save Changes' }).click()
-  await expectToast(page, 'Admin updated successfully')
+  await expectToast(page, 'Admin updated')
   await expect(row).toContainText('Front Office')
 })
 
@@ -103,7 +103,7 @@ test('an admin can be deactivated and brought back', async ({ page }) => {
   for (const [action, done, status] of [['Deactivate', 'deactivated', 'inactive'], ['Activate', 'activated', 'active']]) {
     await row.getByRole('button').last().click()
     await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
-    await expectToast(page, `Admin ${done} successfully`)
+    await expectToast(page, `Admin ${done}`)
     await expect(row.getByRole('cell', { name: status, exact: true })).toBeVisible()
   }
 })

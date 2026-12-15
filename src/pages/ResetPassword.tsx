@@ -36,7 +36,7 @@ export default function ResetPassword() {
     setError('')
     try {
       await authService.resetPassword(resetToken, newPassword)
-      toast.success('Password reset successfully. Please sign in.')
+      toast.success('Password reset. Sign in with your new password.')
       navigate('/login')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
@@ -53,7 +53,7 @@ export default function ResetPassword() {
       <div className="flex min-h-screen items-center justify-center bg-surface">
         <Card className="mx-auto max-w-sm w-full">
           <CardContent className="pt-6 text-center">
-            <p className="text-sm text-muted-foreground">Invalid reset link. Please start again.</p>
+            <p className="text-sm text-muted-foreground">This reset link isn&apos;t valid. Start again.</p>
             <Button variant="link" className="mt-2" onClick={() => navigate('/forgot-password')}>
               Go back
             </Button>

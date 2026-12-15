@@ -41,7 +41,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             </div>
             <h1 className="type-page-title text-foreground">Something went wrong</h1>
             <p className="text-sm text-muted-foreground">
-              An unexpected error occurred. Please try refreshing the page.
+              Something broke on this page. Refresh to try again.
             </p>
             {this.state.error && (
               <details className="text-xs text-left text-muted-foreground bg-muted p-3 rounded-lg">

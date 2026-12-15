@@ -42,7 +42,7 @@ export default function VerifyOtp() {
       <div className="flex min-h-screen items-center justify-center bg-surface">
         <Card className="mx-auto max-w-sm w-full">
           <CardContent className="pt-6 text-center">
-            <p className="text-sm text-muted-foreground">Missing email. Please start again.</p>
+            <p className="text-sm text-muted-foreground">Email missing. Start again.</p>
             <Button variant="link" className="mt-2" onClick={() => navigate('/forgot-password')}>
               Go back
             </Button>

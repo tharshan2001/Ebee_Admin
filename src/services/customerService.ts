@@ -1,5 +1,5 @@
 import api from './api';
-import { extractContent, toPageResponse } from '../lib/pageResponse';
+import { toPageResponse } from '../lib/pageResponse';
 
 export interface AddressRequest {
   street?: string;
@@ -124,15 +124,23 @@ export const customerService = {
   },
 
   getAllCustomers: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<CustomerResponse[]> => {
-    const queryParams = new URLSearchParams();
-    if (params?.page !== undefined) queryParams.set('page', String(params.page));
-    if (params?.size !== undefined) queryParams.set('size', String(params.size));
-    if (params?.sort) queryParams.set('sort', params.sort);
-    if (params?.search) queryParams.set('search', params.search);
-    if (!params?.size) queryParams.set('size', '100');
-    const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<CustomerResponse> | CustomerResponse[]>>(`/customers${query ? '?' + query : ''}`);
-    return extractContent(response.data.data);
+    const fetchPage = async (page: number, size: number) => {
+      const queryParams = new URLSearchParams();
+      queryParams.set('page', String(page));
+      queryParams.set('size', String(size));
+      if (params?.sort) queryParams.set('sort', params.sort);
+      if (params?.search) queryParams.set('search', params.search);
+      const response = await api.get<ApiResponse<PageResponse<CustomerResponse> | CustomerResponse[]>>(`/customers?${queryParams.toString()}`);
+      return toPageResponse(response.data.data);
+    };
+    // A caller that asks for a page gets that page. Without one, every customer is returned,
+    // 200 at a time (the server's page limit), so counts and lists cover the whole book.
+    if (params?.size || params?.page !== undefined) {
+      return (await fetchPage(params.page ?? 0, params.size ?? 100)).content;
+    }
+    const first = await fetchPage(0, 200);
+    const rest = await Promise.all(Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) => fetchPage(i + 1, 200)));
+    return [first, ...rest].flatMap((p) => p.content);
   },
 
   getAllCustomersPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<CustomerResponse>> => {

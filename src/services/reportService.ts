@@ -161,6 +161,7 @@ export interface DriverPerformance {
 export interface CustomerSummary {
   totalCustomers: number
   newCustomersThisPeriod: number
+  activeCustomers: number
   repeatOrderCount: number
   repeatRate: number
   period: PeriodRange

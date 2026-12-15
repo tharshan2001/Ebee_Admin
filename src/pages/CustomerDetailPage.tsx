@@ -679,7 +679,7 @@ export default function CustomerDetailPage() {
                   <p className="text-xs font-semibold text-foreground">{customer.totalOrders}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Book No</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Book number</p>
                   <p className="text-xs font-semibold text-foreground">{customer.bookNo || '—'}</p>
                 </div>
               </div>
@@ -953,7 +953,7 @@ export default function CustomerDetailPage() {
           <DialogHeader>
             <DialogTitle>Record payment</DialogTitle>
             <DialogDescription>
-              {customer.firstName} {customer.lastName} — Outstanding: {currency(outstandingBalance)}
+              {customer.firstName} {customer.lastName}, outstanding {currency(outstandingBalance)}
             </DialogDescription>
           </DialogHeader>
           {bulkPayResult ? (
@@ -1034,7 +1034,7 @@ export default function CustomerDetailPage() {
       <Dialog open={showAdvanceHistory} onOpenChange={setShowAdvanceHistory}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Advance History — {customer.firstName} {customer.lastName}</DialogTitle>
+            <DialogTitle>Advance history: {customer.firstName} {customer.lastName}</DialogTitle>
             <DialogDescription>
               Current Advance: {currency(advanceBalance)}
             </DialogDescription>

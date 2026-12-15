@@ -285,7 +285,7 @@ function AppLayout() {
           <SoundToggle />
           <NotificationBell />
         </header>
-        <main id="main-content" className={`flex-1 flex flex-col min-h-0 ${fullBleed ? '' : 'lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8'}`} role="main" aria-label="Page content">
+        <main id="main-content" className={`flex-1 flex flex-col min-h-0 ${fullBleed ? '' : 'lg:pl-8 px-4 sm:px-6 pt-8 lg:pr-8 [&>div:last-child>:last-child:not(.h-full)]:pb-8'}`} role="main" aria-label="Page content">
           <div aria-live="polite" aria-atomic="true" className="sr-only" />
           <Suspense fallback={
             <div className="flex-1 flex items-center justify-center" role="status" aria-label="Loading page">

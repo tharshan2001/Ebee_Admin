@@ -15,7 +15,9 @@ async function open(page: Page, path: string) {
   await expect(page.getByRole('main', { name: 'Page content' })).toBeVisible()
   await expect(page.getByRole('status', { name: 'Loading page' })).toHaveCount(0)
   // Pages fail on the data they load, so look only once it has arrived.
-  await page.waitForLoadState('networkidle')
+  // The app keeps a live connection open (it falls back to a long request when the socket can't
+  // connect), so the network may never go quiet: wait a while for it, then look anyway.
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {})
   const url = new URL(page.url())
   return url.pathname + url.search
 }

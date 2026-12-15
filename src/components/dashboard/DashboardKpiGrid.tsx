@@ -29,7 +29,7 @@ export default function DashboardKpiGrid({ salesSummary: s, prevSalesSummary: pr
       { label: 'Total Orders', value: s ? s.totalOrders : null, format: count, icon: ShoppingCartIcon, color: '#059669',
         ...(s ? compare(s.totalOrders, prev?.totalOrders, count) : {}) },
       { label: 'Stock Value', value: inv ? inv.totalStockValue : null, format: fmtCompact, icon: Archive, color: '#d97706' },
-      { label: 'Commission', value: s ? s.totalCommission : null, format: fmtCompact, icon: Cookie, color: '#7c3aed',
+      { label: 'Commission', value: s ? s.totalCommission : null, format: fmtCompact, icon: Cookie, color: '#dc2626',
         ...(s ? compare(s.totalCommission, prev?.totalCommission, fmtCompact) : {}) },
     ]} />
   )

@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Composer } from '@/components/ui/composer'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/lib/toast'
 import { messageService } from '@/services/messageService'
 
@@ -18,12 +16,9 @@ export interface MailDraft {
 
 /** Writes and sends a mail from info@ebee.lk. Mount it only while open, so every use starts from its draft. */
 export function ComposeMail({ draft, onClose, onSent }: { draft: MailDraft; onClose: () => void; onSent: () => void }) {
-  const [to, setTo] = useState(draft.to)
-  const [subject, setSubject] = useState(draft.subject)
-  const [body, setBody] = useState(draft.body)
   const [sending, setSending] = useState(false)
 
-  const send = async () => {
+  const send = async ({ to, subject, body }: { to: string; subject: string; body: string }) => {
     setSending(true)
     try {
       const result = await messageService.sendMail({ to: to.trim(), subject: subject.trim(), body, replyToUid: draft.replyToUid })
@@ -43,25 +38,21 @@ export function ComposeMail({ draft, onClose, onSent }: { draft: MailDraft; onCl
         <DialogHeader>
           <DialogTitle>{draft.replyToUid ? 'Reply' : 'New mail'}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="space-y-3">
           <p className="text-xs text-muted-foreground">From info@ebee.lk</p>
-          <div className="space-y-1.5">
-            <Label htmlFor="mail-to">To</Label>
-            <Input id="mail-to" type="text" inputMode="email" autoComplete="off" value={to} onChange={e => setTo(e.target.value)} placeholder="name@example.com (separate several with commas)" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="mail-subject">Subject</Label>
-            <Input id="mail-subject" value={subject} onChange={e => setSubject(e.target.value)} maxLength={200} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="mail-body">Message</Label>
-            <Textarea id="mail-body" rows={10} value={body} onChange={e => setBody(e.target.value)} className="resize-none" autoFocus={!!draft.replyToUid} />
-          </div>
-          <div className="flex justify-end gap-3">
+          <Composer
+            className="max-w-none"
+            drafts={[{ id: 'mail', label: 'Mail', subject: draft.subject, body: draft.body }]}
+            to={draft.to}
+            toEditable
+            toPlaceholder="name@example.com (separate several with commas)"
+            bodyPlaceholder="Write your message"
+            autoFocusBody={!!draft.replyToUid}
+            editable={!sending}
+            sends={[{ id: 'mail', label: sending ? 'Sending...' : 'Send mail', pending: sending, icon: <Send />, onSend: send }]}
+          />
+          <div className="flex justify-end">
             <Button variant="outline" onClick={onClose} disabled={sending}>Cancel</Button>
-            <Button className="gap-1.5" onClick={send} disabled={sending || !to.trim() || !subject.trim() || !body.trim()}>
-              <Send className="size-3.5" /> {sending ? 'Sending...' : 'Send mail'}
-            </Button>
           </div>
         </div>
       </DialogContent>

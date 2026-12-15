@@ -33,12 +33,12 @@ export default function DashboardKpiGrid({ salesSummary: s, prevSalesSummary: pr
   const stockNote = lowStockCount === null ? undefined : lowStockCount === 0 ? 'All above reorder level' : `${lowStockCount} below reorder level`
   return (
     <KpiPanels items={[
-      { label: 'Revenue', value: s ? s.totalRevenue : null, format: fmtCompact, icon: WalletIcon,
+      { label: 'Revenue', value: s ? s.totalRevenue : null, format: fmtCompact, icon: WalletIcon, color: '#2563eb',
         trend: recent(trendData, d => d.totalRevenue), ...(s ? compare(s.totalRevenue, prev?.totalRevenue, fmtCompact) : {}) },
-      { label: 'Orders', value: s ? s.totalOrders : null, format: count, icon: ShoppingCartIcon,
+      { label: 'Orders', value: s ? s.totalOrders : null, format: count, icon: ShoppingCartIcon, color: '#059669',
         trend: recent(trendData, d => d.totalOrders), ...(s ? compare(s.totalOrders, prev?.totalOrders, count) : {}) },
-      { label: 'Stock value', value: inv ? inv.totalStockValue : null, format: fmtCompact, icon: Archive, note: stockNote },
-      { label: 'Commission', value: s ? s.totalCommission : null, format: fmtCompact, icon: Cookie,
+      { label: 'Stock value', value: inv ? inv.totalStockValue : null, format: fmtCompact, icon: Archive, color: '#d97706', note: stockNote },
+      { label: 'Commission', value: s ? s.totalCommission : null, format: fmtCompact, icon: Cookie, color: '#dc2626',
         trend: recent(trendData, d => d.totalCommission), ...(s ? compare(s.totalCommission, prev?.totalCommission, fmtCompact) : {}) },
     ]} />
   )

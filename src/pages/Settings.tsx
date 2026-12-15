@@ -352,6 +352,14 @@ export default function Settings() {
           </motion.div>
 
         </motion.div>
+
+        {/* The free map services ask to be credited; the maps themselves carry no box. */}
+        <p className="mt-6 text-xs text-muted-foreground">
+          Map data ©{' '}
+          <a className="hover:underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>{' '}
+          contributors, ©{' '}
+          <a className="hover:underline" href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a>
+        </p>
       </div>
 
       {profile && (

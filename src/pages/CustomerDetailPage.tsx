@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse, type CustomerPaymentResponse, type AdvanceTransactionResponse, type LedgerEntry } from '../services'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
+import { CustomerLocation } from '@/components/customer/CustomerLocation'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import { pricingService, type PriceGroup } from '@/services/pricingService'
 import { useCustomerDuesFeed, type CustomerDuesChangedEvent } from '../hooks/useCustomerDuesFeed'
@@ -620,6 +621,8 @@ export default function CustomerDetailPage() {
                   </div>
                 )}
               </div>
+
+              <CustomerLocation customerId={customer.id} />
 
               <div className="pt-2 mt-2 border-t border-border grid grid-cols-2 gap-2">
                 <div>

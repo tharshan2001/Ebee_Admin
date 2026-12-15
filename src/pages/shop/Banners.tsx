@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ProductPicker } from '@/components/combo/ProductPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -8,9 +9,11 @@ import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/lib/toast'
 import { categoryService } from '@/services/categoryService'
-import { shopSettingsService, problemOf, type Banner } from '@/services/shopSettingsService'
+import { shopSettingsService, problemOf, type Banner, type BannerProduct } from '@/services/shopSettingsService'
 
-const blank = { title: '', link: '', sortOrder: '0', active: true, startsAt: '', endsAt: '' }
+const PICKED = '/?banner='
+const MOST = 100
+const blank = { title: '', link: '', sortOrder: '0', active: true, startsAt: '', endsAt: '', products: [] as BannerProduct[] }
 type Form = typeof blank
 const categoryLink = (name: string) => `/?category=${encodeURIComponent(name)}`
 
@@ -39,6 +42,7 @@ export default function Banners() {
     setForm(banner ? {
       title: banner.title, link: banner.link ?? '', sortOrder: String(banner.sortOrder), active: banner.active,
       startsAt: banner.startsAt?.slice(0, 16) ?? '', endsAt: banner.endsAt?.slice(0, 16) ?? '',
+      products: banner.products,
     } : blank)
     setImage(null)
     setError('')
@@ -46,14 +50,18 @@ export default function Banners() {
   }
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }))
 
+  const picking = form.link.startsWith(PICKED)
+
   const save = async (event: FormEvent) => {
     event.preventDefault()
+    if (picking && !form.products.length) return setError('Choose at least one product')
     setSaving(true)
     setError('')
     try {
       const saved = await shopSettingsService.saveBanner({
         title: form.title.trim(), link: form.link || null, sortOrder: Number(form.sortOrder) || 0, active: form.active,
         startsAt: form.startsAt || null, endsAt: form.endsAt || null,
+        productIds: picking ? form.products.map((p) => p.id) : [],
       }, editing)
       // A picture that is refused leaves the banner saved, so the next try edits it rather than adding another.
       setEditing(saved.id)
@@ -79,7 +87,8 @@ export default function Banners() {
     }
   }
 
-  const leadsTo = (link: string | null) => (!link ? 'Nowhere'
+  const leadsTo = ({ link, products }: Banner) => (!link ? 'Nowhere'
+    : link.startsWith(PICKED) ? `${products.length} chosen ${products.length === 1 ? 'product' : 'products'}`
     : link === '/?offers=true' ? 'Deals'
       : categories.find((c) => categoryLink(c) === link) ?? link)
 
@@ -98,7 +107,7 @@ export default function Banners() {
             ? <img src={b.imageUrl} alt="" className="h-12 w-28 rounded-md object-cover" />
             : <span className="text-xs text-muted-foreground">None</span>) },
           { id: 'title', header: 'Words', cell: (b) => <span className="font-medium">{b.title}</span> },
-          { id: 'link', header: 'Tapping it opens', cell: (b) => leadsTo(b.link) },
+          { id: 'link', header: 'Tapping it opens', cell: (b) => leadsTo(b) },
           { id: 'order', header: 'Order', width: 'w-[80px]', cell: (b) => <span className="tabular-nums">{b.sortOrder}</span> },
           { id: 'on', header: 'Status', width: 'w-[80px]', cell: (b) => (b.active ? 'On' : 'Off') },
           { id: 'edit', header: '', width: 'w-[90px]', cell: (b) => (
@@ -110,7 +119,7 @@ export default function Banners() {
         ]}
       />
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit banner' : 'New banner'}</DialogTitle>
             <DialogDescription>Shown at the top of the shop, lowest order first.</DialogDescription>
@@ -127,11 +136,12 @@ export default function Banners() {
             <div className="space-y-1.5">
               <Label htmlFor="b-link">Tapping it opens</Label>
               <select id="b-link" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                value={form.link} onChange={(e) => set('link', e.target.value)}>
+                value={picking ? PICKED : form.link} onChange={(e) => set('link', e.target.value)}>
                 <option value="">Nowhere</option>
                 <option value="/?offers=true">Deals</option>
+                <option value={PICKED}>Chosen products</option>
                 {categories.map((c) => <option key={c} value={categoryLink(c)}>{c}</option>)}
-                {form.link && form.link !== '/?offers=true' && !categories.some((c) => categoryLink(c) === form.link)
+                {form.link && !picking && form.link !== '/?offers=true' && !categories.some((c) => categoryLink(c) === form.link)
                   && <option value={form.link}>{form.link}</option>}
               </select>
             </div>
@@ -139,6 +149,27 @@ export default function Banners() {
               <Label htmlFor="b-order">Order</Label>
               <Input id="b-order" type="number" step="1" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} />
             </div>
+            {picking && (
+              // Enter in the search box picks a result; it must never save the banner.
+              <div className="col-span-2 space-y-2" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') e.preventDefault() }}>
+                {form.products.length < MOST ? (
+                  <ProductPicker ariaLabel="Search products to add" placeholder="Search by name or item code..."
+                    excludeIds={form.products.map((p) => p.id)}
+                    onSelect={(p) => set('products', [...form.products, { id: p.id, name: p.name, itemCode: p.itemCode }])} />
+                ) : <p className="text-xs text-muted-foreground">A banner holds up to {MOST} products.</p>}
+                {form.products.length > 0 && (
+                  <ul aria-label="Chosen products" className="max-h-40 divide-y divide-border overflow-y-auto rounded-md border border-border">
+                    {form.products.map((p) => (
+                      <li key={p.id} className="flex items-center gap-2 py-1 pl-3 pr-1 text-sm">
+                        <span className="min-w-0 flex-1 truncate">{p.name} <span className="text-xs text-muted-foreground">{p.itemCode}</span></span>
+                        <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove ${p.name}`}
+                          onClick={() => set('products', form.products.filter((other) => other.id !== p.id))}><X className="h-3.5 w-3.5" /></Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="b-from">Starts</Label>
               <Input id="b-from" type="datetime-local" value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} />

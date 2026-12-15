@@ -20,8 +20,11 @@ export interface BannerInput {
   active: boolean
   startsAt: string | null
   endsAt: string | null
+  /** Set only when the banner opens hand-picked products. */
+  productIds: string[]
 }
-export interface Banner extends BannerInput { id: string; imageUrl: string | null }
+export interface BannerProduct { id: string; name: string; itemCode: string }
+export interface Banner extends Omit<BannerInput, 'productIds'> { id: string; imageUrl: string | null; products: BannerProduct[] }
 export interface ShopReview {
   id: string
   productName: string

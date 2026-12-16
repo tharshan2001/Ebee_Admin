@@ -11,7 +11,7 @@ interface DashboardTodayOrdersProps {
 
 export default function DashboardTodayOrders({ todayOrders }: DashboardTodayOrdersProps) {
   return (
-    <Card className="h-[340px]">
+    <Card className="h-[400px]">
       <CardHeader className="shrink-0"><CardTitle>Today{'’'}s Orders</CardTitle></CardHeader>
       <CardContent className="p-0 flex min-h-0 flex-1 overflow-y-auto scrollbar-hide">
         {todayOrders.length === 0 ? (

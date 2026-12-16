@@ -65,7 +65,6 @@ export default function Dashboard() {
                 salesSummary={salesSummary}
                 prevSalesSummary={prevSalesSummary}
                 inventorySummary={inventorySummary}
-                trendData={trendData}
                 lowStockCount={detailLoading ? null : lowStockItems.length}
               />
             )}
@@ -73,7 +72,7 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-2 gap-6">
             <DashboardActiveTrips />
-            {detailLoading ? <Card className="h-[340px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} />}
+            {detailLoading ? <Card className="h-[400px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} />}
           </div>
 
           {detailLoading ? (

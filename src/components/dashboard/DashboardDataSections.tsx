@@ -109,7 +109,7 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
       )}
 
       {topSellers.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card className="relative group">
             <button
               onClick={() => handleExport(topSellers, SELLER_COLUMNS, 'Top Selling Products', `report-top-sellers-${period}`)}

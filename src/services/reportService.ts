@@ -45,6 +45,13 @@ export interface SalesByStatus {
   percentage: number
 }
 
+/** Orders placed on one day that are in one status now. */
+export interface StatusTrendPoint {
+  day: string
+  status: string
+  count: number
+}
+
 export interface OrderSummary {
   totalOrders: number
   pendingCount: number
@@ -273,6 +280,10 @@ export const reportService = {
   // #4
   getSalesByStatus: (period?: string) =>
     api.get<ApiResponse<SalesByStatus[]>>('/reports/sales/by-status', { params: { period } })
+      .then(r => r.data.data ?? []),
+
+  getSalesStatusTrend: (period?: string) =>
+    api.get<ApiResponse<StatusTrendPoint[]>>('/reports/sales/status-trend', { params: { period } })
       .then(r => r.data.data ?? []),
 
   // #5

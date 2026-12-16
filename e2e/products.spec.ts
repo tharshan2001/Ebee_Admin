@@ -31,7 +31,7 @@ test('a product can be created with its details, edited and deleted', async ({ p
   expect(Number((await apiGet(request, `/products/${productId}`)).price)).toBe(800)
 
   await page.goto('/products')
-  await page.getByPlaceholder('Search products...').fill(name)
+  await page.getByPlaceholder('Search by name or item code').fill(name)
   const row = page.getByRole('row').filter({ hasText: name })
   await expect(row).toContainText('800.00')
   await row.getByRole('button', { name: /^Delete/ }).click()

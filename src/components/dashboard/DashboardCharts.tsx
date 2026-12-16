@@ -21,8 +21,8 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
 
   return (
-    <>
-      <div className="grid grid-cols-3 gap-6">
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-4">
         <Card className="col-span-2">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-4">
@@ -117,6 +117,6 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
       </div>
 
       <StatusDepthChart points={statusTrend} byStatus={salesByStatus} />
-    </>
+    </div>
   )
 }

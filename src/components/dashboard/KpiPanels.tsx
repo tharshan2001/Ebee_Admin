@@ -50,7 +50,7 @@ function CountUp({ value, format }: { value: number | null; format: (n: number) 
  */
 export default function KpiPanels({ items }: { items: KpiPanel[] }) {
   return (
-    <div className="grid gap-3.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }} data-testid="kpi-strip">
+    <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }} data-testid="kpi-strip">
       {items.map(({ label, value, format, icon: Icon, color, change, changeTone, note }, i) => (
         <motion.div
           key={label}

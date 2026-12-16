@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { animate, motion, useReducedMotion } from 'motion/react'
 import { AlertTriangle, Check, Truck } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -58,13 +59,13 @@ export default function DashboardActiveTrips() {
   const pct = orders > 0 ? Math.round((delivered / orders) * 100) : 0
 
   return (
-    <div className="flex h-[340px] flex-col rounded-3xl border border-border bg-muted p-1.5">
-      <div className="flex min-h-0 flex-1 flex-col rounded-[18px] border border-border bg-card px-5 pb-2 pt-4">
+    <div className="flex h-[340px] flex-col rounded-xl border border-border bg-card">
+      <div className="flex min-h-0 flex-1 flex-col px-4 pb-2 pt-4">
         <div className="flex shrink-0 items-center justify-between">
           <h3 className="text-sm font-semibold">Active trips</h3>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs">
-            <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-600">
-              <span className="absolute inset-0 animate-ping rounded-full bg-emerald-600 motion-reduce:hidden" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="relative h-1.5 w-1.5 rounded-full bg-brand-green">
+              <span className="absolute inset-0 animate-ping rounded-full bg-brand-green motion-reduce:hidden" />
             </span>
             Live
           </span>
@@ -91,9 +92,9 @@ export default function DashboardActiveTrips() {
                 <p className={cn('text-xs', failed > 0 ? 'text-destructive' : 'text-muted-foreground')}>Failed</p>
               </div>
               </div>
-              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><Bar pct={pct} className="bg-foreground" delay={0.2} /></div>
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><Bar pct={pct} className="bg-brand-green" delay={0.2} /></div>
             </div>
-            <div className="scrollbar-hide -mx-1.5 min-h-0 flex-1 overflow-y-auto pt-1">
+            <div className="scrollbar-hide -mx-2 min-h-0 flex-1 overflow-y-auto pt-1">
               {activeTrips.map((trip, i) => {
                 const s = tripStatus(trip)
                 const T = TONE[s.tone]
@@ -127,9 +128,8 @@ export default function DashboardActiveTrips() {
           </>
         )}
       </div>
-      <div className="mt-1.5 grid shrink-0 grid-cols-2 gap-1.5">
-        <Link to="/trips" className="flex h-9 items-center justify-center rounded-xl border border-border bg-card text-sm hover:bg-muted">All trips</Link>
-        <Link to="/trips" className="flex h-9 items-center justify-center rounded-xl bg-foreground text-sm text-background hover:opacity-90">Manage trips</Link>
+      <div className="shrink-0 border-t border-border px-4 py-3">
+        <Button render={<Link to="/trips" />} nativeButton={false} variant="outline" size="sm" className="h-8 w-full">View all trips</Button>
       </div>
     </div>
   )

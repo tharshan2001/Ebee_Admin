@@ -26,7 +26,7 @@ export default function Dashboard() {
   const {
     period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
     salesSummary, prevSalesSummary, inventorySummary, profitLoss,
-    trendData, salesBySource, salesByStatus,
+    trendData, salesBySource, salesByStatus, statusTrend,
     deliverySummary, commissionLiability,
     topCustomers, leaderboard, activityAudit, failureReasons,
     driverPerformance, topSellers, productsByCategory, lowStockItems,
@@ -83,6 +83,7 @@ export default function Dashboard() {
                 trendData={trendData}
                 salesBySource={salesBySource}
                 salesByStatus={salesByStatus}
+                statusTrend={statusTrend}
                 chartView={chartView}
                 onChartViewChange={setChartView}
               />

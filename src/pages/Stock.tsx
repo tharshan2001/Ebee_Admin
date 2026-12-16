@@ -63,11 +63,11 @@ export default function Stock() {
         ) : (
           <DataTable
             rows={shown}
+            loading={loading && shown.length === 0}
+            frame={false}
             getRowKey={(r) => r.id}
             onRowClick={(r) => navigate(`/products/${r.productId}`)}
-            empty={
-              <div className="py-8 text-center text-sm text-muted-foreground">{loading ? 'Loading…' : 'Nothing matches.'}</div>
-            }
+            empty={<p className="py-8 text-sm text-muted-foreground">Nothing matches.</p>}
             columns={[
               { id: 'product', header: 'Product', className: 'text-sm',
                 cell: (r) => (
@@ -77,41 +77,17 @@ export default function Stock() {
                   </>
                 ) },
               { id: 'location', header: 'Location', className: 'text-sm text-muted-foreground',
-                cell: (r) => (
-                  <>
-                    {r.locationName ?? '—'}
-                  </>
-                ) },
+                cell: (r) => r.locationName ?? '—' },
               { id: 'on-hand', header: 'On hand', align: 'right', className: 'tabular-nums',
-                cell: (r) => (
-                  <>
-                    {r.quantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span>
-                  </>
-                ) },
+                cell: (r) => <>{r.quantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></> },
               { id: 'reserved', header: 'Reserved', align: 'right', className: 'tabular-nums',
-                cell: (r) => (
-                  <>
-                    {r.reservedQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span>
-                  </>
-                ) },
+                cell: (r) => <>{r.reservedQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></> },
               { id: 'available', header: 'Available', align: 'right', className: 'tabular-nums',
-                cell: (r) => (
-                  <>
-                    {r.availableQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span>
-                  </>
-                ) },
+                cell: (r) => <>{r.availableQuantity} <span className="text-xs text-muted-foreground">{unitName(r.unitId)}</span></> },
               { id: 'average-cost', header: 'Average cost', align: 'right', className: 'tabular-nums',
-                cell: (r) => (
-                  <>
-                    {money(r.averageCost ?? 0)}
-                  </>
-                ) },
+                cell: (r) => money(r.averageCost ?? 0) },
               { id: 'value', header: 'Value', align: 'right', className: 'tabular-nums',
-                cell: (r) => (
-                  <>
-                    {money((r.averageCost ?? 0) * r.quantity)}
-                  </>
-                ) },
+                cell: (r) => money((r.averageCost ?? 0) * r.quantity) },
             ]}
           />
         )}

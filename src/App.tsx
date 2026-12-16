@@ -151,7 +151,7 @@ const pageNames: Record<string, string> = {
   '/units': 'Units',
   '/variation-templates': 'Variation templates',
   '/pricing': 'Pricing',
-  '/stock': 'Stock',
+  '/stock': 'Stock on hand',
   '/products/import': 'Import products',
   '/stock/import': 'Import opening stock',
   '/customers/import': 'Import customers',

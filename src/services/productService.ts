@@ -429,6 +429,17 @@ class ProductService {
     return data.data!;
   }
 
+  async optimizeProductImages(after?: string, limit = 100): Promise<{ converted: number; unchanged: number; failed: number; next: string | null }> {
+    const params: Record<string, string | number> = { limit };
+    if (after) params.after = after;
+    const { data } = await api.post<ApiResponse<{ converted: number; unchanged: number; failed: number; next: string | null }>>(
+      '/products/images/optimize',
+      null,
+      { params }
+    );
+    return data.data!;
+  }
+
   async deleteProduct(id: string): Promise<void> {
     await api.delete<ApiResponse<void>>(`/products/${id}`);
   }

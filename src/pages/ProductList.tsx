@@ -98,6 +98,36 @@ function StockMeter({ available, low, className }: { available: number; low?: bo
   )
 }
 
+function SummaryFigure({ label, value, hint, dot, selected, onClick, divider }: {
+  label: string
+  value: string
+  hint: string
+  dot?: string
+  selected: boolean
+  onClick: () => void
+  divider?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={cn(
+        'relative flex min-w-0 flex-col items-start border-b-2 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        selected ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-muted/40',
+        divider && 'sm:border-l sm:border-border',
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+        {dot && <span className={cn('size-1.5 shrink-0 rounded-full', dot)} aria-hidden="true" />}
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="mt-1 block text-2xl font-medium tabular-nums text-foreground">{value}</span>
+      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{hint}</span>
+    </button>
+  )
+}
+
 const CATEGORY_BAR = ['bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-violet-500', 'bg-rose-500', 'bg-teal-500']
 const CATEGORY_DOT = ['bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-violet-500', 'bg-rose-500', 'bg-teal-500']
 
@@ -123,9 +153,10 @@ export default function ProductList() {
   const [searchInput, setSearchInput] = useState(search);
   const loadRequestId = useRef(0);
   const searchDebouncePrimed = useRef(false);
-  const [productStats, setProductStats] = useState<{ total: number; active: number; lowStock: number } | null>(null);
-  const [statsError, setStatsError] = useState(false);
-  const [statsToken, setStatsToken] = useState(0);
+  const [summaryCounts, setSummaryCounts] = useState<{ total: number; active: number; low: number; out: number } | null>(null);
+  const [summaryError, setSummaryError] = useState(false);
+  const [summaryToken, setSummaryToken] = useState(0);
+  const summaryRequestId = useRef(0);
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [categoriesError, setCategoriesError] = useState(false);
   const [units, setUnits] = useState<Unit[]>([]);
@@ -167,14 +198,38 @@ export default function ProductList() {
 
   useEffect(() => { loadCategories() }, [loadCategories])
 
-  const loadStats = useCallback(() => {
-    if (!isAdmin) return
-    productService.getProductStats()
-      .then(stats => { setProductStats(stats); setStatsError(false) })
-      .catch(() => { setProductStats(null); setStatsError(true) })
-  }, [isAdmin])
+  const loadSummary = useCallback(async () => {
+    const requestId = ++summaryRequestId.current
+    try {
+      let active = 0
+      let low = 0
+      let out = 0
+      let total = 0
+      let page = 0
+      for (;;) {
+        const data = await productService.getAllProductsPaginated({ page, size: 100 })
+        total = data.totalElements
+        for (const product of data.content) {
+          if (product.isActive) active += 1
+          if (!product.inventory) continue
+          const available = product.inventory.availableQuantity ?? 0
+          if (available <= 0) out += 1
+          else if (product.inventory.isLowStock) low += 1
+        }
+        if (data.last || data.content.length === 0) break
+        page += 1
+      }
+      if (requestId !== summaryRequestId.current) return
+      setSummaryCounts({ total, active, low, out })
+      setSummaryError(false)
+    } catch {
+      if (requestId !== summaryRequestId.current) return
+      setSummaryCounts(null)
+      setSummaryError(true)
+    }
+  }, [])
 
-  useEffect(() => { loadStats() }, [loadStats, statsToken])
+  useEffect(() => { void loadSummary() }, [loadSummary, summaryToken])
 
   useEffect(() => {
     pricingService.listUnits().then(setUnits).catch(() => {})
@@ -276,7 +331,10 @@ export default function ProductList() {
       bar: CATEGORY_BAR[i % CATEGORY_BAR.length],
       dot: CATEGORY_DOT[i % CATEGORY_DOT.length],
     }))
-  }, [allCategories]);
+  }, [allCategories])
+
+  const visibleCategoryMix = categoryMix.slice(0, 3)
+  const remainingCategoryCount = categoryMix.slice(3).reduce((sum, c) => sum + c.count, 0)
 
   const filteredProducts = useMemo(() => {
     let result = products;
@@ -300,6 +358,7 @@ export default function ProductList() {
 
   const totalPages = totalPagesState;
   const hasFilters = !!search || categoryFilter !== 'all' || stockFilter !== 'all' || activeFilter != null;
+  const stockStatusFiltered = stockFilter !== 'all' || activeFilter != null;
 
   const unitLabel = useCallback((product: ProductResponse) => {
     const id = product.unitId ?? product.inventory?.unitId
@@ -340,7 +399,7 @@ export default function ProductList() {
       const updated = await productService.activateProduct(product.id);
       setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
       toast.success(`“${updated.name}” activated`);
-      setStatsToken(t => t + 1)
+      setSummaryToken(t => t + 1)
       if (activeFilter === '0') await loadProducts({ silent: true })
     } catch (error) {
       toast.error(reasonOf(error) ?? "Couldn't activate product");
@@ -359,7 +418,7 @@ export default function ProductList() {
       return false
     }
     toast.success(`“${product.name}” deactivated`);
-    setStatsToken(t => t + 1)
+    setSummaryToken(t => t + 1)
     await loadProducts({ silent: true });
     setPending(null)
     return true
@@ -378,7 +437,7 @@ export default function ProductList() {
       try { await productService.activateProduct(product.id) } catch { failed += 1 }
     }
     setBatchBusy(false)
-    setStatsToken(t => t + 1)
+    setSummaryToken(t => t + 1)
     await loadProducts({ silent: true })
     if (targets.length > 0) {
       if (failed > 0) toast.error(`Couldn't activate ${failed} of ${targets.length} products`)
@@ -396,7 +455,7 @@ export default function ProductList() {
       return false
     }
     toast.success(`“${product.name}” deleted`);
-    setStatsToken(t => t + 1)
+    setSummaryToken(t => t + 1)
     await loadProducts({ silent: true });
     setPending(null)
     return true
@@ -410,7 +469,7 @@ export default function ProductList() {
       try { await productService.deactivateProduct(product.id) } catch { failed += 1 }
     }
     setBatchBusy(false)
-    setStatsToken(t => t + 1)
+    setSummaryToken(t => t + 1)
     await loadProducts({ silent: true })
     if (targets.length > 0) {
       if (failed > 0) toast.error(`Couldn't deactivate ${failed} of ${targets.length} products`)
@@ -740,76 +799,86 @@ export default function ProductList() {
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-        <Card>
-          <CardContent className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-6">
-            <div className="flex flex-col justify-between gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground">Catalog</p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold tracking-tight tabular-nums">
-                    {(productStats?.total ?? totalElements).toLocaleString('en-US')}
-                  </span>
-                  <span className="text-sm text-muted-foreground">products</span>
-                </div>
-                {statsError ? (
-                  <button type="button" onClick={() => setStatsToken(t => t + 1)} className="mt-1 cursor-pointer text-xs underline transition-colors hover:text-foreground">Couldn't load stats — Retry</button>
-                ) : !productStats ? (
-                  <p className="mt-1 text-xs text-muted-foreground">Loading stats…</p>
-                ) : null}
-              </div>
-              {productStats && (
-                <div className="flex flex-wrap gap-1.5">
-                  <Button variant={activeFilter === '1' ? 'accent' : 'outline'} size="sm" className="h-7 gap-1.5 px-2 text-xs" aria-pressed={activeFilter === '1'} onClick={() => handleFilterChange({ active: activeFilter === '1' ? undefined : '1' })}>
-                    <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                    Active <span className="font-semibold tabular-nums">{productStats.active.toLocaleString('en-US')}</span>
-                  </Button>
-                  <Button variant={activeFilter === '0' ? 'accent' : 'outline'} size="sm" className="h-7 gap-1.5 px-2 text-xs" aria-pressed={activeFilter === '0'} onClick={() => handleFilterChange({ active: activeFilter === '0' ? undefined : '0' })}>
-                    <span className="size-1.5 rounded-full bg-muted-foreground/50" aria-hidden="true" />
-                    Inactive <span className="font-semibold tabular-nums">{(productStats.total - productStats.active).toLocaleString('en-US')}</span>
-                  </Button>
-                  <Button variant={stockFilter === 'in' ? 'accent' : 'outline'} size="sm" className="h-7 gap-1.5 px-2 text-xs" aria-pressed={stockFilter === 'in'} onClick={() => handleFilterChange({ stock: stockFilter === 'in' ? undefined : 'in' })}>
-                    <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-                    Above reorder level <span className="font-semibold tabular-nums">{productStats.total > 0 ? Math.round(((productStats.total - productStats.lowStock) / productStats.total) * 100) : 0}%</span>
-                  </Button>
-                </div>
-              )}
+        <Card className="overflow-hidden">
+          <div className="grid grid-cols-2 sm:grid-cols-4">
+            <SummaryFigure
+              label="All products"
+              value={(summaryCounts?.total ?? totalElements).toLocaleString('en-US')}
+              hint={summaryCounts ? (stockStatusFiltered ? 'Filtered view' : 'Showing all') : summaryError ? 'Counts unavailable' : 'Loading totals…'}
+              selected={!stockStatusFiltered}
+              onClick={() => handleFilterChange({ active: undefined, stock: undefined })}
+            />
+            <SummaryFigure
+              label="Active"
+              value={summaryCounts?.active.toLocaleString('en-US') ?? '—'}
+              hint={summaryCounts ? `${(summaryCounts.total - summaryCounts.active).toLocaleString('en-US')} inactive` : '—'}
+              dot="bg-primary"
+              selected={activeFilter === '1'}
+              onClick={() => handleFilterChange({ active: activeFilter === '1' ? undefined : '1', stock: undefined })}
+              divider
+            />
+            <SummaryFigure
+              label="Low stock"
+              value={summaryCounts?.low.toLocaleString('en-US') ?? '—'}
+              hint={summaryCounts ? (summaryCounts.low > 0 ? 'Below reorder level' : 'All above reorder level') : '—'}
+              dot="bg-amber-500"
+              selected={stockFilter === 'low'}
+              onClick={() => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low', active: undefined })}
+              divider
+            />
+            <SummaryFigure
+              label="Out of stock"
+              value={summaryCounts?.out.toLocaleString('en-US') ?? '—'}
+              hint={summaryCounts ? (summaryCounts.out > 0 ? 'Needs restocking' : 'Nothing out of stock') : '—'}
+              dot="bg-destructive"
+              selected={stockFilter === 'out'}
+              onClick={() => handleFilterChange({ stock: stockFilter === 'out' ? undefined : 'out', active: undefined })}
+              divider
+            />
+          </div>
+          {summaryError && (
+            <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+              <button type="button" onClick={() => setSummaryToken(t => t + 1)} className="cursor-pointer underline transition-colors hover:text-foreground">
+                Couldn't load summary counts — Retry
+              </button>
             </div>
-            <div className="min-w-0 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">Category mix</h3>
-                {categoryFilter !== 'all' && (
-                  <button type="button" onClick={() => handleFilterChange({ category: undefined })} className="text-xs text-muted-foreground underline transition-colors hover:text-foreground">Reset</button>
-                )}
-              </div>
-              {categoryMix.length > 0 ? (
-                <>
-                  <div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label="Product distribution by category">
-                    {categoryMix.map(c => <span key={c.name} className={c.bar} style={{ width: `${c.pct}%` }} />)}
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {categoryMix.slice(0, 6).map(c => (
-                      <button
-                        key={c.name}
-                        type="button"
-                        aria-pressed={categoryFilter === c.name}
-                        onClick={() => handleFilterChange({ category: categoryFilter === c.name ? undefined : c.name })}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors',
-                          categoryFilter === c.name ? 'border-primary bg-primary/5 text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
-                        )}
-                      >
-                        <span className={cn('size-1.5 rounded-full', c.dot)} aria-hidden="true" />
-                        <span className="max-w-[120px] truncate">{c.name}</span>
-                        <span className="font-semibold tabular-nums text-foreground">{c.count}</span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">No category data yet.</p>
-              )}
-            </div>
-          </CardContent>
+          )}
+          <div className="border-t border-border px-4 py-3">
+            {categoryMix.length > 0 ? (
+              <>
+                <div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label="Products by category">
+                  {categoryMix.map(c => <span key={c.name} className={c.bar} style={{ width: `${c.pct}%` }} />)}
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+                  {visibleCategoryMix.map(c => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      aria-pressed={categoryFilter === c.name}
+                      onClick={() => handleFilterChange({ category: categoryFilter === c.name ? undefined : c.name })}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        categoryFilter === c.name && 'text-foreground underline underline-offset-4',
+                      )}
+                    >
+                      <span className={cn('size-1.5 rounded-full', c.dot)} aria-hidden="true" />
+                      <span className="max-w-[160px] truncate">{c.name}</span>
+                      <span className="tabular-nums">{c.count}</span>
+                    </button>
+                  ))}
+                  {remainingCategoryCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={cn('size-1.5 rounded-full', CATEGORY_DOT[3 % CATEGORY_DOT.length])} aria-hidden="true" />
+                      {categoryMix.length - visibleCategoryMix.length} more
+                      <span className="tabular-nums">{remainingCategoryCount}</span>
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">No category data yet.</p>
+            )}
+          </div>
         </Card>
 
         {selectedIds.size > 0 && (

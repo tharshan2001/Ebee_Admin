@@ -1,13 +1,13 @@
 import type { SalesByStatus, StatusTrendPoint } from '@/services/reportService'
 
 const STATUS_COLORS: Record<string, string> = {
-  DELIVERED: '#059669',
-  PENDING: '#d97706',
-  SHIPPED: '#2563eb',
-  PROCESSING: '#16a34a',
-  CANCELLED: '#dc2626',
-  RETURNED: '#9333ea',
-  CONFIRMED: '#0891b2',
+  DELIVERED: '#00b36b',
+  PENDING: '#ff8a00',
+  SHIPPED: '#1d6bff',
+  PROCESSING: '#22c55e',
+  CANCELLED: '#ff2d55',
+  RETURNED: '#a233ff',
+  CONFIRMED: '#00b8d9',
 }
 
 export const statusColor = (status: string) => STATUS_COLORS[status] ?? '#6b7280'

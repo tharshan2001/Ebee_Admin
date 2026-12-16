@@ -109,8 +109,8 @@ export default function StatusDepthChart({ points, byStatus }: { points: StatusT
         <defs>
           {layers.map(l => (
             <linearGradient key={l.status} id={`status-fill-${l.status}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={l.color} stopOpacity="0.8" />
-              <stop offset="100%" stopColor={l.color} stopOpacity="0.1" />
+              <stop offset="0%" stopColor={l.color} stopOpacity="1" />
+              <stop offset="100%" stopColor={l.color} stopOpacity="0.35" />
             </linearGradient>
           ))}
         </defs>
@@ -140,7 +140,7 @@ export default function StatusDepthChart({ points, byStatus }: { points: StatusT
           return (
             <g key={l.status}>
               <path d={`${line} L${pts[pts.length - 1][0]},${oy} L${pts[0][0]},${oy} Z`} fill={`url(#status-fill-${l.status})`} />
-              <path d={line} fill="none" stroke={l.color} strokeWidth="1.6" />
+              <path d={line} fill="none" stroke={l.color} strokeWidth="2.2" />
             </g>
           )
         })}

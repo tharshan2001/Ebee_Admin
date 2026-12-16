@@ -249,7 +249,7 @@ export default function ProductList() {
           ? { message: "You don't have permission to view products.", retryable: false }
           : status === 401
             ? { message: 'Your session has expired. Sign in again.', retryable: false }
-            : { message: 'Could not load products. Check your connection and try again.', retryable: true },
+            : { message: "Couldn't load products. Check your connection and try again.", retryable: true },
       );
     } finally {
       if (requestId === loadRequestId.current) setLoading(false);
@@ -436,8 +436,9 @@ export default function ProductList() {
     <EmptyState
       icon={Package}
       title="No products yet"
+      description="Add your first product to start selling."
       size="sm"
-      action={isAdmin ? <Button size="sm" className="h-8 gap-1.5" onClick={openCreate}><PlusIcon className="h-3.5 w-3.5" /> Add Product</Button> : undefined}
+      action={isAdmin ? <Button size="sm" className="h-8 gap-1.5" onClick={openCreate}><PlusIcon className="h-3.5 w-3.5" /> Add product</Button> : undefined}
     />
   )
 
@@ -468,7 +469,7 @@ export default function ProductList() {
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem onClick={() => setInspectId(product.id)}>
               <Eye className="size-4" />
-              Inspect
+              View
             </DropdownMenuItem>
             {isAdmin && (<>
               <DropdownMenuItem onClick={() => navigate(`/products/${product.id}/edit`)}>
@@ -516,7 +517,7 @@ export default function ProductList() {
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
           <button
             type="button"
-            aria-label={`Inspect ${product.name}`}
+            aria-label={`View ${product.name}`}
             onClick={() => setInspectId(product.id)}
             className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
@@ -553,12 +554,12 @@ export default function ProductList() {
             >
               {product.name}
             </button>
-            {product.productType === 'VARIABLE' && <Badge variant="outline" className="mt-1.5">Variable</Badge>}
+            {product.productType === 'VARIABLE' && <Badge variant="outline" className="mt-1.5">Has variations</Badge>}
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-              <span className="text-muted-foreground">Warehouse stock</span>
+              <span className="text-muted-foreground">Stock</span>
               {product.inventory ? (
                 <span className="inline-flex items-center gap-2 font-medium tabular-nums">
                   <StockMeter available={available} low={low} />
@@ -575,7 +576,7 @@ export default function ProductList() {
             <PriceCell product={product} className="text-sm font-semibold" />
             <div className="flex items-center gap-1.5">
               <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setInspectId(product.id)}>
-                Inspect
+                View
               </Button>
               {isAdmin && (
                 <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}>
@@ -619,7 +620,7 @@ export default function ProductList() {
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               aria-label="Search products"
-              placeholder="Search products..."
+              placeholder="Search by name or item code"
               value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
               className={cn('h-8 text-sm', searchInput ? 'pl-8 pr-8' : 'pl-8')}
@@ -731,7 +732,7 @@ export default function ProductList() {
               <ImportButton type="products" className="h-8 gap-1.5" />
               <Button onClick={openCreate} size="sm" className="gap-1.5 h-8" data-testid="add-product-button">
                 <PlusIcon className="h-3.5 w-3.5" />
-                Add Product
+                Add product
               </Button>
             </>)}
           </div>
@@ -743,7 +744,7 @@ export default function ProductList() {
           <CardContent className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-6">
             <div className="flex flex-col justify-between gap-4">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Total catalog</p>
+                <p className="text-xs text-muted-foreground">Catalog</p>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span className="text-3xl font-semibold tracking-tight tabular-nums">
                     {(productStats?.total ?? totalElements).toLocaleString('en-US')}
@@ -768,7 +769,7 @@ export default function ProductList() {
                   </Button>
                   <Button variant={stockFilter === 'in' ? 'accent' : 'outline'} size="sm" className="h-7 gap-1.5 px-2 text-xs" aria-pressed={stockFilter === 'in'} onClick={() => handleFilterChange({ stock: stockFilter === 'in' ? undefined : 'in' })}>
                     <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-                    Healthy stock <span className="font-semibold tabular-nums">{productStats.total > 0 ? Math.round(((productStats.total - productStats.lowStock) / productStats.total) * 100) : 0}%</span>
+                    Above reorder level <span className="font-semibold tabular-nums">{productStats.total > 0 ? Math.round(((productStats.total - productStats.lowStock) / productStats.total) * 100) : 0}%</span>
                   </Button>
                 </div>
               )}
@@ -872,7 +873,7 @@ export default function ProductList() {
                     </div>
                     <div className="flex min-w-0 items-center gap-2">
                       <button type="button" className="truncate text-left font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => setInspectId(product.id)}>{product.name}</button>
-                      {product.productType === 'VARIABLE' && <Badge variant="outline">Variable</Badge>}
+                      {product.productType === 'VARIABLE' && <Badge variant="outline">Has variations</Badge>}
                     </div>
                   </div>
                 ) },
@@ -1014,7 +1015,7 @@ export default function ProductList() {
                   </div>
                   <div className="min-w-0 space-y-1">
                     <PriceCell product={inspectProduct} className="text-base font-semibold" />
-                    {inspectProduct.productType === 'VARIABLE' && <Badge variant="outline">Variable</Badge>}
+                    {inspectProduct.productType === 'VARIABLE' && <Badge variant="outline">Has variations</Badge>}
                     {inspectProduct.notForSelling && <Badge variant="outline">Not for sale</Badge>}
                   </div>
                 </div>
@@ -1042,7 +1043,7 @@ export default function ProductList() {
                     </>
                   ) : (
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {inspectProduct.productType === 'VARIABLE' ? 'Variable product — stock is tracked on each variation.' : 'Stock is not tracked for this product.'}
+                      {inspectProduct.productType === 'VARIABLE' ? 'This product has variations. Stock is tracked on each variation.' : 'Stock is not tracked for this product.'}
                     </p>
                   )}
                 </section>

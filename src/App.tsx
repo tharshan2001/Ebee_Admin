@@ -203,7 +203,7 @@ const pageSubtitles: Record<string, string> = {
   '/customers': 'View and manage customers',
   '/orders': 'Track customer orders and status',
   '/orders/quick': 'Search products, assign a customer, place the order',
-  '/products': 'Manage your product catalog',
+  '/products': 'What you sell, with stock and price',
   '/products/new': 'Add a product to your catalog',
   '/categories': 'Organize products by categories',
   '/brands': 'Keep the list of brands your products use',

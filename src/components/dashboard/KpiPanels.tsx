@@ -60,7 +60,7 @@ export default function KpiPanels({ items }: { items: KpiPanel[] }) {
           transition={{ duration: 0.5, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-white" style={{ backgroundColor: color }}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-white" style={{ backgroundImage: `linear-gradient(145deg, color-mix(in srgb, ${color} 72%, white), ${color} 60%)`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 10px -4px ${color}` }}>
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{label}</p>

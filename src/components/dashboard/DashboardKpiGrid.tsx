@@ -28,12 +28,12 @@ export default function DashboardKpiGrid({ salesSummary: s, prevSalesSummary: pr
   const stockNote = lowStockCount === null ? undefined : lowStockCount === 0 ? 'All above reorder level' : `${lowStockCount} below reorder level`
   return (
     <KpiPanels items={[
-      { label: 'Revenue', value: s ? s.totalRevenue : null, format: fmtCompact, icon: WalletIcon, color: '#1d6bff',
+      { label: 'Revenue', value: s ? s.totalRevenue : null, format: fmtCompact, icon: WalletIcon, color: '#0a5cff',
         ...(s ? compare(s.totalRevenue, prev?.totalRevenue, fmtCompact) : {}) },
-      { label: 'Orders', value: s ? s.totalOrders : null, format: count, icon: ShoppingCartIcon, color: '#00b074',
+      { label: 'Orders', value: s ? s.totalOrders : null, format: count, icon: ShoppingCartIcon, color: '#00a86b',
         ...(s ? compare(s.totalOrders, prev?.totalOrders, count) : {}) },
-      { label: 'Stock value', value: inv ? inv.totalStockValue : null, format: fmtCompact, icon: Archive, color: '#ff9500', note: stockNote },
-      { label: 'Commission', value: s ? s.totalCommission : null, format: fmtCompact, icon: Cookie, color: '#f5174f',
+      { label: 'Stock value', value: inv ? inv.totalStockValue : null, format: fmtCompact, icon: Archive, color: '#ff8a00', note: stockNote },
+      { label: 'Commission', value: s ? s.totalCommission : null, format: fmtCompact, icon: Cookie, color: '#ff1744',
         ...(s ? compare(s.totalCommission, prev?.totalCommission, fmtCompact) : {}) },
     ]} />
   )

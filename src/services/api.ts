@@ -63,13 +63,23 @@ function isLoggedIn(): boolean {
 }
 
 let lastRateLimitToastAt = 0;
+const OFFLINE_TOAST = 'offline';
+let offline = false;
 
 api.interceptors.response.use(
-  (response: AxiosResponse) => response,
+  (response: AxiosResponse) => {
+    if (offline) {
+      offline = false;
+      toast.dismiss(OFFLINE_TOAST);
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     if (!error.response) {
       if (isLoggedIn()) {
-        toast.error("Couldn't reach server");
+        // One alert for every failed request, instead of a stack of identical toasts.
+        offline = true;
+        toast.error("Couldn't reach server", { id: OFFLINE_TOAST, description: 'Check your connection and try again.', duration: Infinity });
       } else {
         window.location.href = '/login?reason=network_error';
       }

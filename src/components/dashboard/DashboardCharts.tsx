@@ -3,34 +3,26 @@ import { TrendingUpIcon } from '@animateicons/react/lucide'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell } from 'recharts'
 import { fmt, fmtCompact, fmtDate, fmtPct } from './dashboard-utils'
-import type { SalesTrend, SalesBySource, SalesByStatus } from '@/services/reportService'
-
-const STATUS_COLORS: Record<string, string> = {
-  DELIVERED: '#059669',
-  PENDING: '#d97706',
-  SHIPPED: '#2563eb',
-  PROCESSING: '#16a34a',
-  CANCELLED: '#dc2626',
-  RETURNED: '#9333ea',
-  CONFIRMED: '#0891b2',
-}
+import StatusDepthChart from './StatusDepthChart'
+import type { SalesTrend, SalesBySource, SalesByStatus, StatusTrendPoint } from '@/services/reportService'
 
 interface DashboardChartsProps {
   trendData: SalesTrend[]
   salesBySource: SalesBySource | null
   salesByStatus: SalesByStatus[]
+  statusTrend: StatusTrendPoint[]
   chartView: string
   onChartViewChange: (v: string) => void
 }
 
-export default function DashboardCharts({ trendData, salesBySource, salesByStatus, chartView, onChartViewChange }: DashboardChartsProps) {
+export default function DashboardCharts({ trendData, salesBySource, salesByStatus, statusTrend, chartView, onChartViewChange }: DashboardChartsProps) {
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
 
   return (
-    <>
-      <div className="grid grid-cols-3 gap-6">
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-4">
         <Card className="col-span-2">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-4">
@@ -124,32 +116,7 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
         </Card>
       </div>
 
-      <Card>
-        <CardContent className="p-4">
-          <CardTitle className="mb-4">Sales by Status</CardTitle>
-          <div>
-            {salesByStatus.length === 0 ? (
-              <EmptyState icon={BarChart3} title="No status data" />
-            ) : (
-              <ResponsiveContainer width="100%" height={224}>
-                <BarChart data={salesByStatus} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="status" tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
-                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                  <YAxis tickFormatter={((v: number) => `LKR ${fmt(v)}`) as any} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
-                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                  <Tooltip formatter={((value: number) => [`LKR ${fmt(value)}`, 'Revenue']) as any} contentStyle={{ fontSize: 12, borderRadius: 8 }} />
-                  <Bar dataKey="totalRevenue" radius={[4, 4, 0, 0]}>
-                    {salesByStatus.map((e, i) => (
-                      <Cell key={i} fill={STATUS_COLORS[e.status] || '#6b7280'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </>
+      <StatusDepthChart points={statusTrend} byStatus={salesByStatus} />
+    </div>
   )
 }

@@ -218,6 +218,13 @@ export interface StockAdjustRequest {
   expiryDate?: string;
 }
 
+
+/** Axios config that reports how much of the request body has been sent, as a percentage. */
+function uploadProgress(onProgress?: (percent: number) => void) {
+  if (!onProgress) return undefined
+  return { onUploadProgress: (e: { loaded: number; total?: number }) => { if (e.total) onProgress(Math.round((e.loaded / e.total) * 100)) } }
+}
+
 class ProductService {
   async getAllProducts(): Promise<ProductResponse[]> {
     const MAX_SIZE = 100;
@@ -282,7 +289,8 @@ class ProductService {
     return data.data!;
   }
 
-  async createProduct(request: CreateProductRequest): Promise<ProductResponse> {
+  /** `onUploadProgress` receives 0 to 100 as the request body (the images) is sent. */
+  async createProduct(request: CreateProductRequest, onUploadProgress?: (percent: number) => void): Promise<ProductResponse> {
     const formData = new FormData();
     formData.append('name', request.name);
     formData.append('itemCode', request.itemCode);
@@ -292,7 +300,6 @@ class ProductService {
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description) formData.append('description', request.description);
     if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
-    // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
     if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
     if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
     if (request.subCategory !== undefined) formData.append('subCategory', request.subCategory ?? '');
@@ -326,11 +333,11 @@ class ProductService {
       });
     }
 
-    const { data } = await api.post<ApiResponse<ProductResponse>>('/products', formData);
+    const { data } = await api.post<ApiResponse<ProductResponse>>('/products', formData, uploadProgress(onUploadProgress));
     return data.data!;
   }
 
-  async updateProduct(id: string, request: UpdateProductRequest): Promise<ProductResponse> {
+  async updateProduct(id: string, request: UpdateProductRequest, onUploadProgress?: (percent: number) => void): Promise<ProductResponse> {
     console.log(`[productService] updateProduct called - id: ${id}`, {
       name: request.name,
       itemCode: request.itemCode,
@@ -353,8 +360,8 @@ class ProductService {
     if (request.costPrice !== undefined) formData.append('costPrice', String(request.costPrice));
     if (request.description !== undefined) formData.append('description', request.description);
     if (request.tags !== undefined) formData.append('tags', request.tags ?? '');
-    // The backend ignores a missing taxRateId, so a set VAT rate can be changed but not removed here.
-    if (request.taxRateId) formData.append('taxRateId', request.taxRateId);
+    // An empty value removes the VAT rate; leaving it out keeps the current one.
+    if (request.taxRateId !== undefined) formData.append('taxRateId', request.taxRateId ?? '');
     if (request.tracksExpiry !== undefined) formData.append('tracksExpiry', String(request.tracksExpiry));
     if (request.subCategory !== undefined) formData.append('subCategory', request.subCategory ?? '');
     if (request.alertQuantity != null) formData.append('alertQuantity', String(request.alertQuantity));
@@ -398,7 +405,7 @@ class ProductService {
       formDataHasImageFiles: request.images && request.images.length > 0,
     });
 
-    const { data } = await api.patch<ApiResponse<ProductResponse>>(`/products/${id}`, formData);
+    const { data } = await api.patch<ApiResponse<ProductResponse>>(`/products/${id}`, formData, uploadProgress(onUploadProgress));
 
     console.log(`[productService] updateProduct response - id: ${id}`, {
       success: data.success,
@@ -419,6 +426,17 @@ class ProductService {
     });
 
     const { data } = await api.post<ApiResponse<ProductResponse>>(`/products/${id}/images`, formData);
+    return data.data!;
+  }
+
+  async optimizeProductImages(after?: string, limit = 100): Promise<{ converted: number; unchanged: number; failed: number; next: string | null }> {
+    const params: Record<string, string | number> = { limit };
+    if (after) params.after = after;
+    const { data } = await api.post<ApiResponse<{ converted: number; unchanged: number; failed: number; next: string | null }>>(
+      '/products/images/optimize',
+      null,
+      { params }
+    );
     return data.data!;
   }
 

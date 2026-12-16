@@ -60,3 +60,41 @@ export interface SendMessageResponse {
   totalRecipients: number
   sentAt: string
 }
+
+export interface InboxSummary {
+  uid: number
+  fromName: string | null
+  fromEmail: string | null
+  /** Who the mail went to; the Outbox shows this instead of the sender. */
+  toEmails: string | null
+  subject: string | null
+  receivedAt: string | null
+  read: boolean
+}
+
+export interface InboxMail extends Omit<InboxSummary, 'read'> {
+  html: string | null
+  text: string | null
+  attachments: { name: string; contentType: string; size: number }[]
+}
+
+export interface InboxResponse {
+  content: InboxSummary[]
+  totalElements: number
+  totalPages: number
+}
+
+export type Mailbox = 'inbox' | 'sent' | 'system'
+
+export interface SendMailRequest {
+  to: string
+  subject: string
+  body: string
+  /** The inbox mail this answers, so mail apps keep the two together. */
+  replyToUid?: number
+}
+
+export interface SendMailResult {
+  /** False when the mail went out but could not be filed under Sent Mail. */
+  copySaved: boolean
+}

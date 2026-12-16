@@ -321,7 +321,7 @@ export default function AgentApplications() {
               </div>
 
               <div className="rounded-lg border border-brand-green/20 bg-brand-green/5 p-4">
-                <p className="text-sm font-medium text-brand-green mb-2">Ready to onboard this applicant?</p>
+                <p className="text-sm font-medium text-brand-green mb-2">Create an account for this applicant</p>
                 <p className="text-xs text-muted-foreground mb-4">
                   Create an agent account with their details pre-filled. The application will be auto-deleted after creation.
                 </p>

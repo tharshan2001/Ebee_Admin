@@ -6,8 +6,13 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import api from './services/api'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
+import { OfflineGate } from '@/components/layout/OfflineGate'
+import { SoundProvider } from '@/components/sound/SoundProvider'
+import SoundToggle from '@/components/layout/SoundToggle'
+import { ShopPage } from '@/components/shop/ShopPage'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import Sidebar from './components/layout/Sidebar'
+import { useSidebarPinned } from './lib/sidebarPin'
 import NotificationBell from './components/layout/NotificationBell'
 import MrBuzz from './components/assistant/MrBuzz'
 import RoleGuard from './components/layout/RoleGuard'
@@ -35,7 +40,12 @@ const ProductCostLayers = lazy(() => import('./pages/ProductCostLayers'))
 const Categories = lazy(() => import('./pages/Categories'))
 const Brands = lazy(() => import('./pages/Brands'))
 const OnlineShop = lazy(() => import('./pages/OnlineShop'))
+const ShopDeliveryFees = lazy(() => import('./pages/shop/DeliveryFees'))
+const ShopVouchers = lazy(() => import('./pages/shop/Vouchers'))
+const ShopBanners = lazy(() => import('./pages/shop/Banners'))
+const ShopReviews = lazy(() => import('./pages/shop/Reviews'))
 const Messaging = lazy(() => import('./pages/Messaging'))
+const Inbox = lazy(() => import('./pages/Inbox'))
 const QuickOrder = lazy(() => import('./pages/QuickOrder'))
 const Drivers = lazy(() => import('./pages/Drivers'))
 const DriverDetailPage = lazy(() => import('./pages/DriverDetailPage'))
@@ -132,13 +142,16 @@ const pageNames: Record<string, string> = {
   '/products/new': 'Create Product',
   '/categories': 'Categories',
   '/brands': 'Brands',
-  '/online-shop': 'Online shop',
+  '/online-shop/delivery-fees': 'Delivery fees',
+  '/online-shop/vouchers': 'Vouchers',
+  '/online-shop/banners': 'Banners',
+  '/online-shop/reviews': 'Reviews',
   '/combos': 'Combos',
   '/combos/new': 'New Combo',
   '/units': 'Units',
   '/variation-templates': 'Variation templates',
   '/pricing': 'Pricing',
-  '/stock': 'Stock',
+  '/stock': 'Stock on hand',
   '/products/import': 'Import products',
   '/stock/import': 'Import opening stock',
   '/customers/import': 'Import customers',
@@ -165,7 +178,10 @@ const pageNames: Record<string, string> = {
   '/trips': 'Trips',
   '/drivers': 'Drivers',
   '/commissions': 'Commissions',
-  '/messaging': 'Messaging',
+  '/messaging': 'Broadcasts',
+  '/inbox': 'Inbox',
+  '/outbox': 'Outbox',
+  '/outbox/system': 'System mail',
   '/settings': 'Settings',
   '/admin/users': 'Admin Management',
   '/admin/ip-whitelist': 'IP Whitelist',
@@ -187,11 +203,14 @@ const pageSubtitles: Record<string, string> = {
   '/customers': 'View and manage customers',
   '/orders': 'Track customer orders and status',
   '/orders/quick': 'Search products, assign a customer, place the order',
-  '/products': 'Manage your product catalog',
+  '/products': 'What you sell, with stock and price',
   '/products/new': 'Add a product to your catalog',
   '/categories': 'Organize products by categories',
   '/brands': 'Keep the list of brands your products use',
-  '/online-shop': 'Delivery fees, vouchers, banners and reviews for buy.ebee.lk',
+  '/online-shop/delivery-fees': 'Added to online orders. A district left at 0 is free.',
+  '/online-shop/vouchers': 'Codes customers type in the cart for money off.',
+  '/online-shop/banners': 'The pictures and messages at the top of the shop.',
+  '/online-shop/reviews': 'What buyers said. Hide one to take it off the shop.',
   '/combos': 'Manage product bundles and combo offers',
   '/combos/new': 'Bundle products into one sellable combo',
   '/units': 'Units of measure for products and stock',
@@ -224,7 +243,10 @@ const pageSubtitles: Record<string, string> = {
   '/trips': 'Manage delivery trips',
   '/drivers': 'Manage driver profiles and availability',
   '/commissions': 'Track agent commissions and payouts',
-  '/messaging': 'Send broadcasts to agents and customers',
+  '/messaging': 'Messages sent to agents and customers',
+  '/inbox': 'Mail sent to info@ebee.lk',
+  '/outbox': 'Mail sent from info@ebee.lk',
+  '/outbox/system': 'Sign-up, order and alert mail sent by the system, kept for 30 days',
   '/settings': 'Account and system settings',
   '/admin/users': 'Create and manage admin users',
   '/admin/ip-whitelist': 'Manage IP whitelist for admin access',
@@ -241,6 +263,7 @@ const pageSubtitles: Record<string, string> = {
 
 function AppLayout() {
   const location = useLocation()
+  const [pinned] = useSidebarPinned()
   // The order details panes run to the edges of the window.
   const fullBleed = /^\/orders\/(?!quick$)[^/]+$/.test(location.pathname)
   const currentPage = pageNames[location.pathname] || pageNames[Object.keys(pageNames).find(k => location.pathname.startsWith(k + '/')) as string] || ''
@@ -250,7 +273,7 @@ function AppLayout() {
     <div className="h-screen overflow-hidden">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md focus:outline-none">Skip to content</a>
       <Sidebar />
-      <div className="h-full flex flex-col min-h-0 lg:ml-20">
+      <div className={`h-full flex flex-col min-h-0 transition-[margin] duration-200 ${pinned ? 'lg:ml-[300px]' : 'lg:ml-20'}`}>
         <header className="h-14 shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm flex items-center px-6 sm:px-8 lg:pl-10">
           <div className="flex-1 min-w-0">
             <h1 className="type-page-title text-foreground">{currentPage}</h1>
@@ -259,9 +282,10 @@ function AppLayout() {
             )}
           </div>
           <MrBuzz />
+          <SoundToggle />
           <NotificationBell />
         </header>
-        <main id="main-content" className={`flex-1 flex flex-col min-h-0 ${fullBleed ? '' : 'lg:pl-8 px-4 sm:px-6 py-8 lg:pr-8'}`} role="main" aria-label="Page content">
+        <main id="main-content" className={`flex-1 flex flex-col min-h-0 ${fullBleed ? '' : 'lg:pl-8 px-4 sm:px-6 pt-8 lg:pr-8 [&>div:last-child>:last-child:not(.h-full)]:pb-8'}`} role="main" aria-label="Page content">
           <div aria-live="polite" aria-atomic="true" className="sr-only" />
           <Suspense fallback={
             <div className="flex-1 flex items-center justify-center" role="status" aria-label="Loading page">
@@ -278,6 +302,8 @@ function AppLayout() {
 
 function App() {
   return (
+    <OfflineGate>
+    <SoundProvider>
     <TooltipProvider>
       <AuthProvider>
         <BrowserRouter>
@@ -322,7 +348,11 @@ function App() {
               <Route path="/products/:productId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ProductForm /></RoleGuard>} />
               <Route path="/products" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><ProductList /></RoleGuard>} />
               <Route path="/categories" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Categories /></RoleGuard>} />
-              <Route path="/online-shop" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><OnlineShop /></RoleGuard>} />
+              <Route path="/online-shop" element={<OnlineShop />} />
+              <Route path="/online-shop/delivery-fees" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopDeliveryFees /></ShopPage></RoleGuard>} />
+              <Route path="/online-shop/vouchers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopVouchers /></ShopPage></RoleGuard>} />
+              <Route path="/online-shop/banners" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopBanners /></ShopPage></RoleGuard>} />
+              <Route path="/online-shop/reviews" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ShopPage><ShopReviews /></ShopPage></RoleGuard>} />
               <Route path="/brands" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Brands /></RoleGuard>} />
               <Route path="/combos/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />
               <Route path="/combos/:comboId/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><ComboFormPage /></RoleGuard>} />
@@ -359,6 +389,10 @@ function App() {
               <Route path="/purchase-orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PurchaseOrderDetail /></RoleGuard>} />
               <Route path="/purchase-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PurchaseOrders /></RoleGuard>} />
               <Route path="/messaging" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Messaging /></RoleGuard>} />
+              <Route path="/inbox" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="all" /></RoleGuard>} />
+              <Route path="/inbox/unread" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="unread" unreadOnly /></RoleGuard>} />
+              <Route path="/outbox" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="sent" box="sent" /></RoleGuard>} />
+              <Route path="/outbox/system" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Inbox key="system" box="system" /></RoleGuard>} />
               <Route path="/drivers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Drivers /></RoleGuard>} />
               <Route path="/drivers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><DriverDetailPage /></RoleGuard>} />
               <Route path="/customer-money" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CustomerMoney /></RoleGuard>} />
@@ -382,6 +416,8 @@ function App() {
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
+    </SoundProvider>
+    </OfflineGate>
   )
 }
 

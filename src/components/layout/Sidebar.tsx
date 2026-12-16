@@ -2,12 +2,14 @@ import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useGuardedNavigate } from '@/lib/leaveGuard'
 import { motion, AnimatePresence } from 'motion/react'
-import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Rocket, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, Globe } from 'lucide-react'
+import { Activity, BadgeCheck, SlidersHorizontal, Tags, Landmark, Truck, Handshake, Calendar, Database, Shield, Percent, Receipt, Package, Inbox, MailOpen, Send, Megaphone, Bot, Store, Factory, LayoutDashboard, Navigation, LogOut, ClipboardList, Layers, Settings, PanelLeftClose, PanelLeftOpen, CreditCard, Wallet, UserCog, ShoppingCart, Mail, Boxes, Users, UserCheck, MapPin, ShieldCheck, Scale, Clock, Route, BookOpen, ShoppingBag, ArrowLeftRight, BadgeDollarSign, Warehouse, HandCoins, ScrollText, Pin, PinOff, Search } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { profileService, type ProfileResponse } from '@/services/profileService'
 import type { Role } from '../../types'
+import { useSidebarPinned } from '@/lib/sidebarPin'
+import NavSearch, { type NavSearchPage } from './NavSearch'
 
 interface NavItem {
   name: string
@@ -52,9 +54,9 @@ function useFilteredSections() {
           name: 'Delivery',
           icon: Truck,
           children: [
-            { name: 'Delivery', href: '/delivery', icon: Truck },
+            { name: 'Deliveries', href: '/delivery', icon: Truck },
             { name: 'Trips', href: '/trips', icon: Route, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Live Tracking', href: '/tracking', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Live tracking', href: '/tracking', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
@@ -62,50 +64,79 @@ function useFilteredSections() {
     },
     {
       name: 'Products',
-      icon: Boxes,
+      icon: Package,
       items: [
         {
           name: 'Catalog',
           icon: Package,
           children: [
-            { name: 'All Products', href: '/products', icon: Package },
+            { name: 'All products', href: '/products', icon: Package },
             { name: 'Categories', href: '/categories', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Brands', href: '/brands', icon: BadgeCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Combos', href: '/combos', icon: Layers, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Units', href: '/units', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Variation templates', href: '/variation-templates', icon: SlidersHorizontal, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Pricing', href: '/pricing', icon: Tags, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Online shop', href: '/online-shop', icon: Globe, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Pricing', href: '/pricing', icon: BadgeDollarSign, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    },
+    {
+      name: 'Shop',
+      icon: ShoppingBag,
+      items: [
+        {
+          name: 'Storefront',
+          icon: ShoppingBag,
+          children: [
+            { name: 'Banners', href: '/online-shop/banners', icon: Megaphone },
+            { name: 'Reviews', href: '/online-shop/reviews', icon: BadgeCheck },
+          ],
+        },
+        {
+          name: 'Checkout',
+          icon: ShoppingCart,
+          children: [
+            { name: 'Delivery fees', href: '/online-shop/delivery-fees', icon: Truck },
+            { name: 'Vouchers', href: '/online-shop/vouchers', icon: Percent },
+          ],
+        },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
+    },
+    {
+      name: 'Inventory',
+      icon: Warehouse,
+      items: [
         {
           name: 'Stock',
           icon: Boxes,
           children: [
-            { name: 'Stock on Hand', href: '/stock', icon: Boxes, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Expiry', href: '/stock-control', icon: Clock, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Locations', href: '/locations', icon: MapPin, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Stock Transfers', href: '/stock-transfers', icon: Truck, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Stock Adjustments', href: '/stock-adjustments', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Stock on hand', href: '/stock', icon: Boxes },
+            { name: 'Expiry', href: '/stock-control', icon: Clock },
+            { name: 'Locations', href: '/locations', icon: MapPin },
+            { name: 'Transfers', href: '/stock-transfers', icon: ArrowLeftRight },
+            { name: 'Adjustments', href: '/stock-adjustments', icon: ClipboardList },
           ],
         },
         {
           name: 'Production',
           icon: Factory,
           children: [
-            { name: 'Production Runs', href: '/production', icon: Factory, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Recipes', href: '/production/recipes', icon: BookOpen, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Production runs', href: '/production', icon: Factory },
+            { name: 'Recipes', href: '/production/recipes', icon: ScrollText },
           ],
         },
         {
           name: 'Purchasing',
           icon: ClipboardList,
           children: [
-            { name: 'Purchase orders', href: '/purchase-orders', icon: ClipboardList, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Purchase orders', href: '/purchase-orders', icon: ClipboardList },
           ],
         },
       ],
-      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
     },
     {
       name: 'Accounts',
@@ -134,14 +165,14 @@ function useFilteredSections() {
           name: 'Money in',
           icon: Wallet,
           children: [
-            { name: 'Customer Balances', href: '/customer-money', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Customer balances', href: '/customer-money', icon: Wallet, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
         {
           name: 'Money out',
           icon: Receipt,
           children: [
-            { name: 'Supplier Dues', href: '/supplier-dues', icon: Store, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Supplier dues', href: '/supplier-dues', icon: HandCoins, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Expenses', href: '/expenses', icon: Receipt },
             { name: 'Commissions', href: '/commissions', icon: CreditCard },
           ],
@@ -150,31 +181,54 @@ function useFilteredSections() {
           name: 'Books',
           icon: BookOpen,
           children: [
-            { name: 'Bank & Cash', href: '/finance/accounts', icon: Landmark, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Bank and cash', href: '/finance/accounts', icon: Landmark, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Ledgers', href: '/accounting/ledgers', icon: BookOpen, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Statements', href: '/finance/statements', icon: Scale, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'VAT', href: '/finance/vat', icon: Percent, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Periods', href: '/accounting', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Balance Check', href: '/accounting/checks', icon: ShieldCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Balance check', href: '/accounting/checks', icon: ShieldCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
           ],
         },
       ],
       roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
     },
     {
-      name: 'Tools',
-      icon: Rocket,
+      name: 'Calendar',
+      icon: Calendar,
+      items: [
+        { name: 'Calendar', href: '/calendar', icon: Calendar },
+      ],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
+    },
+    {
+      name: 'Inbox',
+      icon: Inbox,
       items: [
         {
-          name: 'Tools',
-          icon: Rocket,
+          name: 'Inbox',
+          icon: Inbox,
           children: [
-            { name: 'Calendar', href: '/calendar', icon: Calendar, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Messaging', href: '/messaging', icon: Mail, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'All', href: '/inbox', icon: Mail },
+            { name: 'Unread', href: '/inbox/unread', icon: MailOpen },
+          ],
+        },
+        {
+          name: 'Outbox',
+          icon: Send,
+          children: [
+            { name: 'Sent mail', href: '/outbox', icon: Send },
+            { name: 'System mail', href: '/outbox/system', icon: Bot },
+          ],
+        },
+        {
+          name: 'Broadcasts',
+          icon: Megaphone,
+          children: [
+            { name: 'Messages', href: '/messaging', icon: Megaphone },
           ],
         },
       ],
-      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
     },
     {
       name: 'Admin',
@@ -185,10 +239,10 @@ function useFilteredSections() {
           icon: Shield,
           children: [
             { name: 'Activity', href: '/activity', icon: Activity, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'DB Backup', href: '/database-backup', icon: Database, roles: ['SUPER_ADMIN', 'ADMIN'] },
-            { name: 'Admin Mgmt', href: '/admin/users', icon: UserCog, roles: ['SUPER_ADMIN'] },
-            { name: 'IP Whitelist', href: '/admin/ip-whitelist', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
-            { name: 'Commission Config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
+            { name: 'Database backup', href: '/database-backup', icon: Database, roles: ['SUPER_ADMIN', 'ADMIN'] },
+            { name: 'Admin users', href: '/admin/users', icon: UserCog, roles: ['SUPER_ADMIN'] },
+            { name: 'IP whitelist', href: '/admin/ip-whitelist', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
+            { name: 'Commission config', href: '/admin/commission-config', icon: Percent, roles: ['SUPER_ADMIN'] },
           ],
         },
       ],
@@ -237,64 +291,48 @@ function flattenSectionItems(section: Section): { name: string; href: string; ic
   })
 }
 
+/** One calm ease-out for every sidebar highlight that moves. */
+const GLIDE = { duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const
+
 /** Short names shown under the rail icons (section keys stay as they are for routing / roles). */
 const SECTION_LABELS: Record<string, string> = { Main: 'Home' }
+
+/** Where a section with only one page goes; null when there are pages to choose between. */
+function getSectionHref(section: Section): string | null {
+  const pages = flattenSectionItems(section)
+  return pages.length === 1 ? pages[0].href : null
+}
+
+/** A real link. A plain click goes through the leave guard; Cmd/Ctrl/middle-click and "copy link" stay with the browser. */
+function GuardedLink({ href, onGo, ...props }: { href: string; onGo: (href: string) => void } & Omit<React.ComponentProps<'a'>, 'href' | 'onClick'>) {
+  return (
+    <a
+      href={href}
+      onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        onGo(href)
+      }}
+      {...props}
+    />
+  )
+}
 
 export default function Sidebar() {
   const { user, logout } = useAuth()
   const location = useLocation()
   const navigate = useGuardedNavigate()
   const sections = useFilteredSections()
+  const [pinned, setPinned] = useSidebarPinned()
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
+  const [pinnedSection, setPinnedSection] = useState<string | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [hoverHref, setHoverHref] = useState<string | null>(null)
   const [seenPath, setSeenPath] = useState(location.pathname)
   const aside = useRef<HTMLElement>(null)
   /** What opened the menu, to go back to; and whether the keyboard did, so focus should follow it in. */
   const opener = useRef<HTMLElement | null>(null)
   const focusMenu = useRef(false)
-
-  // Going to another page closes the menu.
-  if (seenPath !== location.pathname) {
-    setSeenPath(location.pathname)
-    setSelectedSection(null)
-  }
-
-  useEffect(() => {
-    if (!selectedSection) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      setSelectedSection(null)
-      opener.current?.focus()
-    }
-    const onPress = (event: PointerEvent) => {
-      if (!aside.current?.contains(event.target as Node)) setSelectedSection(null)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPress)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPress)
-    }
-  }, [selectedSection])
-  const [profile, setProfile] = useState<ProfileResponse | null>(null)
-
-  useEffect(() => {
-    profileService.getProfile()
-      .then(setProfile)
-      .catch(() => {})
-  }, [])
-
-  const initials = profile
-    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
-    : user?.name?.charAt(0).toUpperCase() || 'A'
-
-  const displayName = profile
-    ? `${profile.firstName} ${profile.lastName}`
-    : user?.name || 'Admin'
-
-  const handleLogout = async () => {
-    await logout()
-    window.location.href = '/login'
-  }
 
   const activeSection = useMemo(() => {
     for (const section of sections) {
@@ -318,11 +356,69 @@ export default function Sidebar() {
     return null
   }, [sections, location.pathname])
 
-  /** Where a section with only one page goes; null when there are pages to choose between. */
-  const getSectionHref = (section: Section): string | null => {
-    const pages = flattenSectionItems(section)
-    return pages.length === 1 ? pages[0].href : null
+  // Going to another page closes the menu.
+  if (seenPath !== location.pathname) {
+    setSeenPath(location.pathname)
+    setSelectedSection(null)
   }
+
+  // A pinned panel follows you: it shows the section of the page you are on, and keeps the last one on single-page sections.
+  const activeMenu = sections.find(s => s.name === activeSection && !getSectionHref(s))
+  if (activeMenu && pinnedSection !== activeMenu.name) setPinnedSection(activeMenu.name)
+
+  const panelSection = selectedSection
+    ?? (pinned ? pinnedSection ?? sections.find(s => !getSectionHref(s))?.name ?? sections[0]?.name ?? null : null)
+  const panelVisible = pinned || !!selectedSection
+
+  useEffect(() => {
+    if (!selectedSection || pinned) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      setSelectedSection(null)
+      opener.current?.focus()
+    }
+    const onPress = (event: PointerEvent) => {
+      if (!aside.current?.contains(event.target as Node)) setSelectedSection(null)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPress)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPress)
+    }
+  }, [selectedSection, pinned])
+  const [profile, setProfile] = useState<ProfileResponse | null>(null)
+
+  useEffect(() => {
+    profileService.getProfile()
+      .then(setProfile)
+      .catch(() => {})
+  }, [])
+
+  const initials = profile
+    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
+    : user?.name?.charAt(0).toUpperCase() || 'A'
+
+  const displayName = profile
+    ? `${profile.firstName} ${profile.lastName}`
+    : user?.name || 'Admin'
+
+  const handleLogout = async () => {
+    await logout()
+    window.location.href = '/login'
+  }
+
+  const searchPages = useMemo<NavSearchPage[]>(() => {
+    const seen = new Set<string>()
+    return sections.flatMap(section =>
+      flattenSectionItems(section).map(page => ({
+        name: page.name,
+        href: page.href,
+        icon: page.icon,
+        section: SECTION_LABELS[section.name] ?? section.name,
+      }))
+    ).filter(page => !seen.has(page.href) && !!seen.add(page.href))
+  }, [sections])
 
   const openMenu = (name: string, event: MouseEvent<HTMLButtonElement>) => {
     opener.current = event.currentTarget
@@ -332,11 +428,7 @@ export default function Sidebar() {
   }
 
   const handleSectionClick = (section: Section, event: MouseEvent<HTMLButtonElement>) => {
-    const directHref = getSectionHref(section)
-    if (directHref) {
-      navigate(directHref)
-      setSelectedSection(null)
-    } else if (selectedSection === section.name) {
+    if (selectedSection === section.name && !pinned) {
       setSelectedSection(null)
     } else {
       openMenu(section.name, event)
@@ -360,121 +452,143 @@ export default function Sidebar() {
     setSelectedSection(null)
   }
 
-  const currentSection = sections.find(s => s.name === selectedSection)
+  const currentSection = sections.find(s => s.name === panelSection)
   const currentItems = currentSection ? flattenSectionItems(currentSection) : []
-
-  const staggerContainer = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.04, delayChildren: 0.1 } },
-  }
-
-  const staggerItem = {
-    hidden: { opacity: 0, x: -12 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' as const } },
-    exit: { opacity: 0, x: -12, transition: { duration: 0.12 } },
-  }
 
   return (
     <aside ref={aside} className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
         <div className="w-[80px] h-full bg-sidebar-rail text-sidebar-rail-foreground border-r border-black/5 flex flex-col py-4 items-center shrink-0 relative z-50">
-          <button onClick={() => navigate('/settings')} className="mt-0 mb-5 shrink-0" aria-label="Ebee settings">
+          <GuardedLink href="/" onGo={handleItemClick} className="mt-0 mb-5 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ebee home">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
-              <img src="/logo.png" alt="Ebee" width="40" height="34" className="w-10 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
+              <img src="/logo.png" alt="" width="40" height="34" className="w-10 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
             </picture>
-          </button>
+          </GuardedLink>
 
-          <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
-            {/* Icon + visible name: operators shouldn't have to hover to find a section. */}
-            <nav aria-label="Main navigation" className="flex flex-col items-center gap-2">
-            {sections.map((section) => {
-              const Icon = section.icon
-              const isActive = activeSection === section.name
-              const label = SECTION_LABELS[section.name] ?? section.name
-              return (
-                <button
-                  key={section.name}
-                  type="button"
-                  onClick={event => handleSectionClick(section, event)}
-                  aria-expanded={getSectionHref(section) ? undefined : selectedSection === section.name}
-                  aria-label={label}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    isActive
-                      ? 'bg-white/70 text-sidebar-rail-foreground font-medium'
-                      : 'text-sidebar-rail-foreground hover:bg-white/25'
-                  )}
-                >
-                  <Icon className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
-                  <span className="text-xs leading-none">{label}</span>
-                </button>
-              )
-            })}
-            </nav>
+          <div className="relative flex-1 min-h-0 w-full">
+            <div className="h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
+              {/* Icon + visible name: operators shouldn't have to hover to find a section. */}
+              <nav aria-label="Main navigation" className="flex flex-col items-center gap-2 pb-6">
+              {sections.map((section) => {
+                const Icon = section.icon
+                const isActive = activeSection === section.name
+                const label = SECTION_LABELS[section.name] ?? section.name
+                const directHref = getSectionHref(section)
+                const className = cn(
+                  'relative w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  isActive
+                    ? 'text-sidebar-rail-foreground font-medium'
+                    : 'text-sidebar-rail-foreground hover:bg-white/25'
+                )
+                const content = (
+                  <>
+                    {isActive && <motion.span layoutId="rail-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-white/70" />}
+                    <Icon className="relative w-5 h-5" strokeWidth={2} aria-hidden="true" />
+                    <span className="relative text-xs leading-none">{label}</span>
+                  </>
+                )
+                return directHref ? (
+                  <GuardedLink
+                    key={section.name}
+                    href={directHref}
+                    onGo={handleItemClick}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={className}
+                  >
+                    {content}
+                  </GuardedLink>
+                ) : (
+                  <button
+                    key={section.name}
+                    type="button"
+                    onClick={event => handleSectionClick(section, event)}
+                    aria-expanded={panelVisible && panelSection === section.name}
+                    aria-label={label}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={className}
+                  >
+                    {content}
+                  </button>
+                )
+              })}
+              </nav>
+            </div>
+            {/* Shows there is more below when the window is short. */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-sidebar-rail to-transparent" />
           </div>
 
           <div className="mt-auto pt-3 border-t border-black/10 flex flex-col items-center gap-1">
-            <button
-              onClick={() => { navigate('/settings'); setSelectedSection(null) }}
-              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25"
+            <GuardedLink
+              href="/settings"
+              onGo={handleItemClick}
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Settings"
               aria-label="Settings"
             >
               <Settings className="w-5 h-5" strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={toggleMenu}
-              aria-expanded={!!selectedSection}
-              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25"
-              title={selectedSection ? 'Close panel' : 'Open panel'}
-              aria-label={selectedSection ? 'Close menu panel' : 'Open menu panel'}
-            >
-              {selectedSection ? <PanelLeftClose className="w-5 h-5" strokeWidth={2} /> : <PanelLeftOpen className="w-5 h-5" strokeWidth={2} />}
-            </button>
+            </GuardedLink>
+            {!pinned && (
+              <button
+                type="button"
+                onClick={toggleMenu}
+                aria-expanded={!!selectedSection}
+                className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25"
+                title={selectedSection ? 'Close panel' : 'Open panel'}
+                aria-label={selectedSection ? 'Close menu panel' : 'Open menu panel'}
+              >
+                {selectedSection ? <PanelLeftClose className="w-5 h-5" strokeWidth={2} /> : <PanelLeftOpen className="w-5 h-5" strokeWidth={2} />}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Sliding panel */}
-        <div inert={!selectedSection} className={cn(
-          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-panel rounded-r-xl flex flex-col overflow-y-auto transition-all duration-300 shadow-xl z-40',
-          selectedSection ? 'opacity-100 translate-x-0 delay-100' : 'opacity-0 -translate-x-4 pointer-events-none'
+        {/* Panel: slides out over the page, or stays open beside it when pinned */}
+        <div inert={!panelVisible} className={cn(
+          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-panel flex flex-col overflow-y-auto transition-all duration-200 z-40',
+          pinned ? 'border-r border-sidebar-rail/70' : 'rounded-r-xl shadow-xl',
+          panelVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
-          {/* Profile header */}
-          <div className="flex items-center gap-3 px-4 pt-5 pb-4 shrink-0">
-            <Avatar className="h-9 w-9 shrink-0">
-              <AvatarImage src={profile?.profilePictureUrl || undefined} />
-              <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
-              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-            </div>
-          </div>
-          <div className="border-t border-sidebar-rail/70 mx-4 mb-2" />
-
-          {/* Section label */}
-          <div className="px-4 pt-5 pb-2">
+          {/* Section label and pin */}
+          <div className="flex items-center justify-between px-4 pt-5 pb-2 shrink-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {selectedSection}
+              {panelSection ? (SECTION_LABELS[panelSection] ?? panelSection) : ''}
             </p>
+            <button
+              type="button"
+              onClick={() => setPinned(!pinned)}
+              aria-pressed={pinned}
+              aria-label={pinned ? 'Unpin panel' : 'Pin panel open'}
+              title={pinned ? 'Unpin panel' : 'Pin panel open'}
+              className="h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {pinned ? <PinOff className="w-4 h-4" strokeWidth={2} /> : <Pin className="w-4 h-4" strokeWidth={2} />}
+            </button>
+          </div>
+
+          <div className="px-2.5 pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="flex items-center gap-2 h-9 w-full px-3 text-sm rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Search className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              Jump to page
+              <kbd className="ml-auto text-xs border border-border rounded px-1.5">⌘K</kbd>
+            </button>
           </div>
 
           {/* Nav items */}
-          <nav className="flex-1 px-2.5 pb-4 overflow-y-auto">
+          <nav aria-label={panelSection ?? 'Section pages'} className="flex-1 px-2.5 pb-4 overflow-y-auto">
             <AnimatePresence mode="wait">
-              {selectedSection && currentItems.length > 0 ? (
+              {panelSection && currentItems.length > 0 ? (
                 <motion.div
-                  key={selectedSection}
-                  variants={staggerContainer}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
+                  key={panelSection}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: { duration: 0.16, ease: 'easeOut' } }}
+                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                  onPointerLeave={() => setHoverHref(null)}
                   className="space-y-1"
                 >
                   {currentItems.map((item, i) => {
@@ -486,23 +600,39 @@ export default function Sidebar() {
                     const groups = new Set(currentItems.map(x => x.group).filter(Boolean))
                     const heading = groups.size > 1 && item.group && item.group !== currentItems[i - 1]?.group ? item.group : null
                     return (
-                      <motion.div key={item.href} variants={staggerItem}>
+                      <div key={item.href}>
                         {heading && <p className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">{heading}</p>}
-                        <button
+                        <GuardedLink
+                          href={item.href}
+                          onGo={handleItemClick}
                           ref={i === 0 ? el => { if (el && focusMenu.current) { focusMenu.current = false; el.focus() } } : undefined}
                           aria-current={isActive ? 'page' : undefined}
-                          onClick={() => handleItemClick(item.href)}
+                          onPointerEnter={() => setHoverHref(item.href)}
                           className={cn(
-                            'flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            'relative flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'bg-sidebar-rail text-foreground font-medium'
-                              : 'text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground'
+                              ? 'text-foreground font-medium'
+                              : 'text-muted-foreground hover:text-foreground'
                           )}
                         >
-                          <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
-                          {item.name}
-                        </button>
-                      </motion.div>
+                          {isActive && <motion.span layoutId="panel-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-sidebar-rail" />}
+                          <AnimatePresence>
+                            {!isActive && hoverHref === item.href && (
+                              <motion.span
+                                layoutId="panel-hover"
+                                aria-hidden="true"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={GLIDE}
+                                className="absolute inset-0 rounded-lg bg-sidebar-rail/50"
+                              />
+                            )}
+                          </AnimatePresence>
+                          <Icon className="relative w-5 h-5 shrink-0" strokeWidth={2} />
+                          <span className="relative">{item.name}</span>
+                        </GuardedLink>
+                      </div>
                     )
                   })}
                 </motion.div>
@@ -512,7 +642,7 @@ export default function Sidebar() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="px-3 text-xs text-muted-foreground/40"
+                  className="px-3 text-xs text-muted-foreground"
                 >
                   Select a section
                 </motion.p>
@@ -520,18 +650,31 @@ export default function Sidebar() {
             </AnimatePresence>
           </nav>
 
-          {/* Logout */}
-          <div className="px-2.5 pb-4 border-t border-sidebar-rail/70 pt-3">
+          {/* Profile and log out */}
+          <div className="flex items-center gap-3 px-4 py-3 border-t border-sidebar-rail/70 shrink-0">
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarImage src={profile?.profilePictureUrl || undefined} />
+              <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
+              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+            </div>
             <button
+              type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground"
+              title="Log out"
+              aria-label="Log out"
+              className="h-8 w-8 grid place-items-center rounded-md text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <LogOut className="w-5 h-5 shrink-0" strokeWidth={2} />
-              Log out
+              <LogOut className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
         </div>
       </div>
+      <NavSearch pages={searchPages} open={searchOpen} onOpenChange={setSearchOpen} onPick={handleItemClick} />
     </aside>
   )
 }

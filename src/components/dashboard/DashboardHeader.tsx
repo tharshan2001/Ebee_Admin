@@ -34,18 +34,14 @@ export default function DashboardHeader({ period, onPeriodChange }: DashboardHea
           <h1 className="text-2xl font-bold tracking-tight leading-tight font-display">
             {(() => {
               const hour = new Date().getHours()
-              if (hour < 5)  return "Still up"
-              if (hour < 8)  return 'Good morning, early bird'
               if (hour < 12) return 'Good morning'
-              if (hour < 14) return 'Good afternoon'
-              if (hour < 18) return 'Hello again'
-              if (hour < 22) return 'Good evening'
-              return 'Hi night owl'
-            })()},{' '}
-            <span>{user?.name?.split(' ')[0] || 'there'}</span>!
+              if (hour < 18) return 'Good afternoon'
+              return 'Good evening'
+            })()}
+            {user?.name?.split(' ')[0] ? `, ${user.name.split(' ')[0]}` : ''}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {PERIOD_OPTIONS.find(o => o.value === period)?.label ?? 'This Month'} at a glance
+            Figures for {(PERIOD_OPTIONS.find(o => o.value === period)?.label ?? 'This Month').toLowerCase()}
           </p>
         </div>
         <BeeMascot className="h-28 shrink-0" />

@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DeliveryProof } from '@/components/orders/DeliveryProof'
+import { OrderLocation } from '@/components/orders/OrderLocation'
 import type { DeliveryResponse, DeliveryStatus } from '@/services/deliveryService'
 import { STATUS_CONFIG, formatDay, formatDayTime, money } from '@/lib/deliveryStatus'
 
@@ -60,6 +61,8 @@ export function DeliveryDetailDialog({ delivery: d, isAdmin, onClose, onAddToTri
           {d.driverNotes && <Row label="Driver notes">{d.driverNotes}</Row>}
           {d.deliveryFailureReason && <Row label="Failure reason"><span className="text-destructive">{d.deliveryFailureReason}</span></Row>}
         </dl>
+
+        <OrderLocation orderId={d.orderId} delivered={d.deliveredAt} />
 
         <DeliveryProof photoUrl={d.deliveryPhotoUrl} signatureUrl={d.deliverySignatureUrl} delivered={d.status === 'DELIVERED'} />
 

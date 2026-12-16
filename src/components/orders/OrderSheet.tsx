@@ -8,6 +8,7 @@ import type { CustomerResponse } from '@/services/customerService'
 import type { AgentResponse } from '@/services/agentService'
 import type { DriverResponse } from '@/services/driverService'
 import { DeliveryProof } from './DeliveryProof'
+import { OrderLocation } from './OrderLocation'
 import { formatDate, formatDateTime, formatLkr } from './format'
 
 const linkClass = 'font-medium text-emerald-700 hover:underline'
@@ -195,6 +196,8 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
           <div className="flex justify-between font-semibold"><span>Balance due</span><span>{formatLkr(order.outstandingBalance)}</span></div>
         )}
       </div>
+
+      <OrderLocation orderId={order.id} delivered={order.deliveredAt} />
 
       <DeliveryProof photoUrl={order.deliveryPhotoUrl} signatureUrl={order.deliverySignatureUrl}
         delivered={!!order.deliveredAt || order.deliveryStatus === 'DELIVERED'} />

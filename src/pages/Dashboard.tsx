@@ -65,7 +65,6 @@ export default function Dashboard() {
                 salesSummary={salesSummary}
                 prevSalesSummary={prevSalesSummary}
                 inventorySummary={inventorySummary}
-                trendData={trendData}
                 lowStockCount={detailLoading ? null : lowStockItems.length}
               />
             )}

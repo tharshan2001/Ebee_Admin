@@ -71,7 +71,7 @@ test('a message can be sent to a typed-in number and read back', async ({ page }
   await dialog.getByRole('button', { name: /add recipient/i }).click()
   await dialog.getByPlaceholder('Phone number *').fill(phone())
   await dialog.getByRole('button', { name: /^send/i }).click()
-  await expectToast(page, 'Message sent successfully')
+  await expectToast(page, 'Message sent')
 
   await page.getByText(subject).click()
   await expect(page.getByRole('main')).toContainText('We are closed on Friday.')

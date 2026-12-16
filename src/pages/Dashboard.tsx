@@ -26,7 +26,7 @@ export default function Dashboard() {
   const {
     period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
     salesSummary, prevSalesSummary, inventorySummary, profitLoss,
-    trendData, salesBySource, salesByStatus,
+    trendData, salesBySource, salesByStatus, statusTrend,
     deliverySummary, commissionLiability,
     topCustomers, leaderboard, activityAudit, failureReasons,
     driverPerformance, topSellers, productsByCategory, lowStockItems,
@@ -35,7 +35,7 @@ export default function Dashboard() {
 
   return (
     <div className="h-full overflow-hidden">
-      <div className="h-full overflow-y-auto overflow-x-hidden pt-1 pb-6 scrollbar-hide">
+      <div className="h-full overflow-y-auto overflow-x-hidden pt-1 pb-6 [body[data-buzz-button]_&]:pb-24 scrollbar-hide">
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-4">
           <DashboardHeader period={period} onPeriodChange={setPeriod} />
 
@@ -65,13 +65,14 @@ export default function Dashboard() {
                 salesSummary={salesSummary}
                 prevSalesSummary={prevSalesSummary}
                 inventorySummary={inventorySummary}
+                lowStockCount={detailLoading ? null : lowStockItems.length}
               />
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 gap-4">
             <DashboardActiveTrips />
-            {detailLoading ? <Card className="h-[340px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} />}
+            {detailLoading ? <Card className="h-[400px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} />}
           </div>
 
           {detailLoading ? (
@@ -82,6 +83,7 @@ export default function Dashboard() {
                 trendData={trendData}
                 salesBySource={salesBySource}
                 salesByStatus={salesByStatus}
+                statusTrend={statusTrend}
                 chartView={chartView}
                 onChartViewChange={setChartView}
               />

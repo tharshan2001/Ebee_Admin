@@ -426,7 +426,7 @@ export default function CustomerDues() {
             <div className="space-y-3 py-4">
               <div className="flex items-center gap-2 text-emerald-600">
                 <span className="text-lg">✓</span>
-                <p className="text-sm font-medium">Payment recorded successfully</p>
+                <p className="text-sm font-medium">Payment recorded</p>
               </div>
               <div className="rounded-lg border p-3 space-y-1 text-sm">
                 <p className="flex justify-between"><span className="text-muted-foreground">Amount paid</span><span>{formatCurrency(paymentResult.amountPaid)}</span></p>

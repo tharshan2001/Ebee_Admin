@@ -11,11 +11,11 @@ for (const role of ['agent', 'driver']) {
       await page.goto('/products')
       await page.getByPlaceholder(/search/i).first().fill(item.name)
       await expect(page.getByRole('button', { name: item.name, exact: true })).toBeVisible()
-      for (const name of ['Add Product', `Delete ${item.name}`, 'Import', `Select ${item.name}`]) {
+      for (const name of ['Add product', `Delete ${item.name}`, 'Import', `Select ${item.name}`]) {
         await expect(page.getByRole('button', { name }).or(page.getByRole('checkbox', { name }))).toHaveCount(0)
       }
       await page.getByRole('button', { name: `Actions for ${item.name}` }).click()
-      await expect(page.getByRole('menuitem')).toHaveText(['Inspect'])
+      await expect(page.getByRole('menuitem')).toHaveText(['View'])
       await page.keyboard.press('Escape')
 
       await page.goto(`/products/${item.id}?openStock=1`)

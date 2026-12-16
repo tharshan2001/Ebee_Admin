@@ -1,4 +1,5 @@
 import api from './api';
+import type { AxiosProgressEvent } from 'axios';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -70,7 +71,7 @@ export const backupService = {
     return response.data;
   },
 
-  uploadBackup: async (file: File, otp: string): Promise<UploadResult | null> => {
+  uploadBackup: async (file: File, otp: string, onProgress?: (e: AxiosProgressEvent) => void): Promise<UploadResult | null> => {
     console.log(`[backupService] uploading ${file.name}...`)
     const formData = new FormData();
     formData.append('file', file);
@@ -78,7 +79,7 @@ export const backupService = {
     const response = await api.post<ApiResponse<UploadResult>>(
       '/admin/db/backups/upload',
       formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } }
+      { headers: { 'Content-Type': 'multipart/form-data' }, onUploadProgress: onProgress }
     );
     console.log('[backupService] upload result:', response.data.data)
     return response.data.data;

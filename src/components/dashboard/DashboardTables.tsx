@@ -154,7 +154,7 @@ export default function DashboardTables({ topCustomers, leaderboard, activityAud
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="relative group">
           <button
             onClick={() => handleExport(buildExportConfig(aa?.actionBreakdown ?? [], ACTIVITY_COLUMNS, 'Activity Audit', `report-activity-audit-${period}`))}

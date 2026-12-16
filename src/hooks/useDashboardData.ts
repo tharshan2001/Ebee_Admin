@@ -1,7 +1,7 @@
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { isoDay } from '@/lib/date'
 import { useState, useEffect, useCallback } from 'react'
-import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
+import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type StatusTrendPoint, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
 
 function getPreviousPeriod(period: string): string | null {
@@ -32,6 +32,7 @@ export interface DashboardData {
   salesTrend: SalesTrend[]
   salesBySource: SalesBySource | null
   salesByStatus: SalesByStatus[]
+  statusTrend: StatusTrendPoint[]
   topCustomers: TopCustomer[]
   deliverySummary: DeliverySummary | null
   failureReasons: FailureReason[]
@@ -66,6 +67,7 @@ export function useDashboardData(): DashboardData {
   const [salesTrend, setSalesTrend] = useState<SalesTrend[]>([])
   const [salesBySource, setSalesBySource] = useState<SalesBySource | null>(null)
   const [salesByStatus, setSalesByStatus] = useState<SalesByStatus[]>([])
+  const [statusTrend, setStatusTrend] = useState<StatusTrendPoint[]>([])
   const [topCustomers, setTopCustomers] = useState<TopCustomer[]>([])
   const [deliverySummary, setDeliverySummary] = useState<DeliverySummary | null>(null)
   const [failureReasons, setFailureReasons] = useState<FailureReason[]>([])
@@ -118,6 +120,7 @@ export function useDashboardData(): DashboardData {
       reportService.getSalesTrend(period),
       reportService.getSalesBySource(period),
       reportService.getSalesByStatus(period),
+      reportService.getSalesStatusTrend(period),
       reportService.getTopCustomers(period, 5),
       reportService.getDeliveryFailureReasons(period),
       reportService.getDriverPerformance(period),
@@ -127,10 +130,11 @@ export function useDashboardData(): DashboardData {
       reportService.getActivityAuditSummary(period),
       reportService.getLeaderboard(),
       orderService.getAllOrders(),
-    ]).then(([trend, source, status, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders]) => {
+    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders]) => {
       take('Sales trend', trend, setSalesTrend)
       take('Sales by source', source, setSalesBySource)
       take('Sales by status', status, v => setSalesByStatus(v ?? []))
+      take('Orders by status per day', statusDays, v => setStatusTrend(v ?? []))
       take('Top customers', customers, v => setTopCustomers(v ?? []))
       take('Delivery failures', reasons, v => setFailureReasons(v ?? []))
       take('Driver performance', drivers, v => setDriverPerformance(v ?? []))
@@ -178,7 +182,7 @@ export function useDashboardData(): DashboardData {
 
   return {
     period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
-    salesSummary, prevSalesSummary, salesTrend, salesBySource, salesByStatus,
+    salesSummary, prevSalesSummary, salesTrend, salesBySource, salesByStatus, statusTrend,
     topCustomers, deliverySummary, failureReasons,
     driverPerformance, topSellers, productsByCategory,
     inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,

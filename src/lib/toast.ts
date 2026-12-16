@@ -7,12 +7,13 @@ function autoStyle(msg: string) {
 }
 
 export const toast = {
+  /** Errors stay longer than the default 4 seconds and can be closed. */
   error: (message: string, options?: Parameters<typeof sonnerToast.error>[1]) =>
-    sonnerToast.error(message, { ...autoStyle(message), ...options }),
+    sonnerToast.error(message, { ...autoStyle(message), duration: 8000, closeButton: true, ...options }),
   success: (message: string, options?: Parameters<typeof sonnerToast.success>[1]) =>
     sonnerToast.success(message, { ...autoStyle(message), ...options }),
   warning: (message: string, options?: Parameters<typeof sonnerToast.warning>[1]) =>
-    sonnerToast.warning(message, { ...autoStyle(message), ...options }),
+    sonnerToast.warning(message, { ...autoStyle(message), duration: 8000, closeButton: true, ...options }),
   info: (message: string, options?: Parameters<typeof sonnerToast.info>[1]) =>
     sonnerToast.info(message, { ...autoStyle(message), ...options }),
   loading: (message: string, options?: Parameters<typeof sonnerToast.loading>[1]) =>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react'
 import api from '@/services/api'
-import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { downloadBlob } from '@/lib/download'
 import { toast } from '@/lib/toast'
 
@@ -23,7 +23,7 @@ async function reasonOf(err: unknown) {
 }
 
 /**
- * Download what this page lists as CSV or Excel. {@code path} is the export under /api/exports;
+ * One Download button that offers Excel or CSV of what this page lists. {@code path} is the export under /api/exports;
  * {@code params} are the page's filters, so the file matches what is on screen.
  */
 export function DownloadButtons({ path, params, className }: { path: string; params?: Params; className?: string }) {
@@ -36,8 +36,9 @@ export function DownloadButtons({ path, params, className }: { path: string; par
       const all: Params = { ...params, format }
       const clean = Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined && v !== null && v !== ''))
       const res = await api.get(`/exports/${path}`, { params: clean, responseType: 'blob' })
-      downloadBlob(res.data as Blob, fileNameOf(res.headers['content-disposition'] as string | undefined, `${path}.${format}`))
-      toast.success('Downloaded')
+      const name = fileNameOf(res.headers['content-disposition'] as string | undefined, `${path}.${format}`)
+      downloadBlob(res.data as Blob, name)
+      toast.success('Downloaded', { description: name })
     } catch (err) {
       toast.error((await reasonOf(err)) || "Couldn't create the file")
     } finally {
@@ -46,15 +47,25 @@ export function DownloadButtons({ path, params, className }: { path: string; par
   }
 
   return (
-    <div className={`flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2 ${className ?? ''}`} role="group" aria-label="Download">
-      <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" disabled={busy !== null} onClick={() => run('csv')} data-testid={`download-${path}-csv`}>
-        {busy === 'csv' ? 'Preparing…' : 'CSV'}
-      </Button>
-      <span className="h-4 w-px bg-border" aria-hidden="true" />
-      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" disabled={busy !== null} onClick={() => run('xlsx')} data-testid={`download-${path}-xlsx`}>
-        {busy === 'xlsx' ? 'Preparing…' : 'Excel'}
-      </Button>
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={busy !== null}
+        aria-label="Download"
+        className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none ${busy ? 'text-muted-foreground' : ''} ${className ?? ''}`}
+      >
+        {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Download className="size-3.5 text-muted-foreground" aria-hidden="true" />}
+        {busy ? 'Preparing…' : 'Download'}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem onClick={() => run('xlsx')} data-testid={`download-${path}-xlsx`} className="items-start gap-2.5">
+          <FileSpreadsheet className="mt-0.5 size-4 text-muted-foreground" aria-hidden="true" />
+          <span>Excel<span className="block text-xs text-muted-foreground">Opens in Excel or Sheets</span></span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => run('csv')} data-testid={`download-${path}-csv`} className="items-start gap-2.5">
+          <FileText className="mt-0.5 size-4 text-muted-foreground" aria-hidden="true" />
+          <span>CSV<span className="block text-xs text-muted-foreground">Plain text, for other tools</span></span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

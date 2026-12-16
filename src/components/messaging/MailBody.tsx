@@ -10,9 +10,7 @@ export function MailBody({ html, text }: { html: string | null; text: string | n
 
   if (!html) {
     return (
-      <div className="flex-1 overflow-y-auto min-h-0 rounded-xl border border-border bg-card p-4">
-        <p className="text-sm whitespace-pre-wrap break-words">{text || 'This mail has no text.'}</p>
-      </div>
+      <PlainText text={text || 'This mail has no text.'} />
     )
   }
 
@@ -32,8 +30,37 @@ export function MailBody({ html, text }: { html: string | null; text: string | n
         sandbox="allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"
         srcDoc={document}
-        className="flex-1 min-h-0 w-full rounded-xl border border-border bg-white"
+        className="min-h-[360px] flex-1 w-full bg-white"
       />
+    </div>
+  )
+}
+
+/** Plain text, with the earlier mail it quotes folded away behind a button, as mail apps do. */
+function PlainText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const lines = text.split('\n')
+  const at = lines.findIndex(line => /^>/.test(line) || /^On .+ wrote:\s*$/i.test(line))
+  const folded = at > 0 && lines.slice(at).some(line => /^>/.test(line))
+  const shown = folded ? lines.slice(0, at).join('\n').trimEnd() : text
+
+  return (
+    <div className="flex-1 min-h-0 max-w-[680px] text-sm leading-relaxed">
+      <p className="whitespace-pre-wrap break-words">{shown}</p>
+      {folded && (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={open ? 'Hide earlier mail' : 'Show earlier mail'}
+            onClick={() => setOpen(!open)}
+            className="mt-3 rounded-md bg-muted px-2 text-xs leading-5 tracking-widest text-muted-foreground hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+          >
+            •••
+          </button>
+          {open && <p className="mt-2 border-l-2 border-border pl-3 text-xs text-muted-foreground whitespace-pre-wrap break-words">{lines.slice(at).join('\n')}</p>}
+        </>
+      )}
     </div>
   )
 }

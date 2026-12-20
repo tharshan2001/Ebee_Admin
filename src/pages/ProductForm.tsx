@@ -28,13 +28,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { cn } from '@/lib/utils'
-import { Package, Image, ArrowLeft, Layers, Banknote, Warehouse, Percent, ListChecks, ChevronDown, ChevronUp, Tag, X, Plus } from 'lucide-react'
+import { Package, Image, ArrowLeft, Layers, Banknote, Warehouse, Percent, ListChecks, ChevronDown, ChevronUp, Tag, X, Plus, Star, Replace, Trash2, Loader2 } from 'lucide-react'
 import { UploadIcon, PlusIcon, XIcon } from '@animateicons/react/lucide'
 
 type PendingImage = { file: File; url: string }
 type VariationRow = { name: string; price: string; cost: string; code: string }
 
 const MAX_IMAGES = 10
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 const sectionClass = 'bg-card border border-border rounded-lg'
 const sectionHeader = 'flex items-center justify-between gap-3 px-4 py-3 border-b border-border'
@@ -121,7 +122,11 @@ export default function ProductForm() {
   // Previews are created once per picked file (not on every render) and revoked when dropped.
   const [images, setImages] = useState<PendingImage[]>([])
   const imagesRef = useRef<PendingImage[]>([])
-  const [urlsToRemove, setUrlsToRemove] = useState<string[]>([])
+  // Editing: photos are saved as they are changed, so these only track what is in flight.
+  const [busyImage, setBusyImage] = useState<string | null>(null)
+  const [deleteImageId, setDeleteImageId] = useState<string | null>(null)
+  const replaceInputRef = useRef<HTMLInputElement>(null)
+  const replaceTargetRef = useRef<string | null>(null)
   const [specifications, setSpecifications] = useState<ProductSpecification[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -310,8 +315,6 @@ export default function ProductForm() {
           weight: weight ? parseFloat(weight) : null,
           notForSelling,
         }
-        if (imageFiles.length > 0) updateData.images = imageFiles
-        if (urlsToRemove.length > 0) updateData.removeImageUrls = urlsToRemove
         if (specifications.length > 0) updateData.specifications = specifications
         await productService.updateProduct(productId, updateData, onUploadProgress)
         if (hasSetup) startSetup()
@@ -341,9 +344,17 @@ export default function ProductForm() {
           // Images picked while creating used to be dropped; send them with the product.
           images: imageFiles.length > 0 ? imageFiles : undefined,
         }, onUploadProgress)
-        if (hasSetup) startSetup()
-        if (unitId) await pricingService.setBaseUnit(created.id, unitId)
-        if (isVariable) await variationService.add(created.id, toVariationInputs())
+        try {
+          if (hasSetup) startSetup()
+          if (unitId) await pricingService.setBaseUnit(created.id, unitId)
+          if (isVariable) await variationService.add(created.id, toVariationInputs())
+        } catch (setupError) {
+          // The product exists now. Pressing Save again here would create a second one, so carry on in its edit page.
+          const why = (setupError as { response?: { data?: { message?: string } } }).response?.data?.message
+          toast.error(`Product created, but its units or variations were not saved${why ? `: ${why}` : ''}. Finish them here.`)
+          navigate(`/products/${created.id}/edit`, { replace: true })
+          return
+        }
         await finish()
         toast.success('Product created')
         if (intent === 'save-and-stock' && !isVariable) {
@@ -362,21 +373,102 @@ export default function ProductForm() {
     }
   }
 
-  const existingUrls = isEdit && selectedProduct
-    ? selectedProduct.imageUrls.filter(url => !urlsToRemove.includes(url))
+  // Editing shows the stored photos (saved as they are changed); creating shows the ones picked so far.
+  const savedImages = isEdit && selectedProduct
+    ? (selectedProduct.images ?? selectedProduct.imageUrls.map((imageUrl, i) => ({ id: imageUrl, imageUrl, sortOrder: i })))
     : []
-  const existingCount = existingUrls.length
-  const totalImageCount = existingCount + images.length
+  const totalImageCount = savedImages.length + images.length
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const imageProblem = (file: File) => {
+    if (!file.type.startsWith('image/')) return `${file.name} is not an image`
+    if (file.size > MAX_IMAGE_BYTES) return `${file.name} is larger than 10 MB`
+    return null
+  }
+
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || [])
     e.target.value = ''
+    const valid = picked.filter(file => {
+      const problem = imageProblem(file)
+      if (problem) toast.error(problem)
+      return !problem
+    })
     const remaining = Math.max(MAX_IMAGES - totalImageCount, 0)
-    if (picked.length > remaining) {
-      toast.error(`Maximum ${MAX_IMAGES} images allowed. Added the first ${remaining}.`)
+    if (valid.length > remaining) {
+      toast.error(`A product can have ${MAX_IMAGES} images. Added the first ${remaining}.`)
     }
-    const accepted = picked.slice(0, remaining).map(file => ({ file, url: URL.createObjectURL(file) }))
-    if (accepted.length > 0) setImages(prev => [...prev, ...accepted])
+    const accepted = valid.slice(0, remaining)
+    if (accepted.length === 0) return
+    if (isEdit && productId) {
+      setBusyImage('add')
+      try {
+        setSelectedProduct(await productService.uploadImages(productId, accepted))
+        toast.success(accepted.length === 1 ? 'Photo added' : `${accepted.length} photos added`)
+      } catch (error) {
+        toast.error(reasonOf(error) ?? "Couldn't add the photos")
+      } finally {
+        setBusyImage(null)
+      }
+      return
+    }
+    setImages(prev => [...prev, ...accepted.map(file => ({ file, url: URL.createObjectURL(file) }))])
+  }
+
+  const reasonOf = (error: unknown) => (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+
+  const handleReplaceChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    const imageId = replaceTargetRef.current
+    e.target.value = ''
+    if (!file || !imageId || !productId) return
+    const problem = imageProblem(file)
+    if (problem) { toast.error(problem); return }
+    setBusyImage(imageId)
+    try {
+      setSelectedProduct(await productService.replaceImage(productId, imageId, file))
+      toast.success('Photo replaced')
+    } catch (error) {
+      toast.error(reasonOf(error) ?? "Couldn't replace the photo")
+    } finally {
+      setBusyImage(null)
+    }
+  }
+
+  const makeMainImage = async (imageId: string) => {
+    if (!productId) return
+    setBusyImage(imageId)
+    try {
+      setSelectedProduct(await productService.setMainImage(productId, imageId))
+      toast.success('Main photo changed')
+    } catch (error) {
+      toast.error(reasonOf(error) ?? "Couldn't change the main photo")
+    } finally {
+      setBusyImage(null)
+    }
+  }
+
+  const deleteSavedImage = async () => {
+    const imageId = deleteImageId
+    setDeleteImageId(null)
+    if (!imageId || !productId) return
+    setBusyImage(imageId)
+    try {
+      await productService.deleteImage(productId, imageId)
+      setSelectedProduct(prev => {
+        if (!prev) return prev
+        const gone = prev.images?.find(img => img.id === imageId)
+        return {
+          ...prev,
+          images: prev.images?.filter(img => img.id !== imageId).map((img, i) => ({ ...img, sortOrder: i })),
+          imageUrls: gone ? prev.imageUrls.filter(url => url !== gone.imageUrl) : prev.imageUrls,
+        }
+      })
+      toast.success('Photo deleted')
+    } catch (error) {
+      toast.error(reasonOf(error) ?? "Couldn't delete the photo")
+    } finally {
+      setBusyImage(null)
+    }
   }
 
   const removePendingImage = (index: number) => {
@@ -794,42 +886,63 @@ export default function ProductForm() {
                   <span className="text-xs text-muted-foreground tabular-nums">{totalImageCount} / {MAX_IMAGES}</span>
                 </div>
                 <div className="space-y-3 p-4">
+                  {isEdit && <p className="text-xs text-muted-foreground">Photos are saved as you change them. You don't need to press Save.</p>}
                   {totalImageCount > 0 && (
                     <div className="grid grid-cols-4 gap-2">
-                      {existingUrls.map((url, i) => (
-                        <div key={url} className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
-                          <ImageWithFallback src={url} className="h-full w-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground" />
-                          <button type="button" aria-label={`Remove saved image ${i + 1}`} onClick={() => { setUrlsToRemove([...urlsToRemove, url]); touch() }} className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-border bg-background/90 text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
+                      {savedImages.map((img, i) => {
+                        const busy = busyImage === img.id
+                        const tool = 'flex size-7 items-center justify-center rounded-md border border-border bg-background/95 text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'
+                        return (
+                          <div key={img.id} className="group relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
+                            <ImageWithFallback src={img.imageUrl} className="h-full w-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground" />
+                            {i === 0 && <span className="absolute left-1 top-1 rounded border border-border bg-background/95 px-1.5 py-0.5 text-xs text-foreground">Main</span>}
+                            {busy && (
+                              <span className="absolute inset-0 flex items-center justify-center bg-background/70" role="status" aria-label="Working on this photo">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              </span>
+                            )}
+                            <div className="absolute inset-x-1 bottom-1 flex justify-end gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                              {i > 0 && (
+                                <button type="button" disabled={busyImage !== null} aria-label={`Make photo ${i + 1} the main photo`} title="Make main" onClick={() => makeMainImage(img.id)} className={tool}>
+                                  <Star className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              <button type="button" disabled={busyImage !== null} aria-label={`Replace photo ${i + 1}`} title="Replace" onClick={() => { replaceTargetRef.current = img.id; replaceInputRef.current?.click() }} className={tool}>
+                                <Replace className="h-3.5 w-3.5" />
+                              </button>
+                              <button type="button" disabled={busyImage !== null} aria-label={`Delete photo ${i + 1}`} title="Delete" onClick={() => setDeleteImageId(img.id)} className={tool}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      })}
                       {images.map((img, i) => (
                         <div key={img.url} className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
                           <ImageWithFallback src={img.url} className="h-full w-full object-cover" fallbackClassName="w-4 h-4 text-muted-foreground" />
-                          <span className="absolute bottom-1 left-1 rounded border border-border bg-background/90 px-1.5 py-0.5 text-xs text-foreground">New</span>
+                          {i === 0 && <span className="absolute left-1 top-1 rounded border border-border bg-background/95 px-1.5 py-0.5 text-xs text-foreground">Main</span>}
                           <button type="button" aria-label={`Remove new image ${i + 1}`} onClick={() => removePendingImage(i)} className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-border bg-background/90 text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <X className="h-3 w-3" />
                           </button>
                         </div>
                       ))}
+                      {busyImage === 'add' && (
+                        <div className="flex aspect-square items-center justify-center rounded-md border border-dashed border-border bg-muted/40" role="status" aria-label="Uploading photos">
+                          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                        </div>
+                      )}
                     </div>
                   )}
                   {totalImageCount < MAX_IMAGES ? (
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <button type="button" disabled={busyImage !== null} onClick={() => fileInputRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
                       <UploadIcon className="h-4 w-4" />
                       {totalImageCount === 0 ? 'Add images' : 'Add more images'}
                     </button>
                   ) : (
-                    <p className="text-xs text-muted-foreground">Maximum of {MAX_IMAGES} images reached.</p>
-                  )}
-                  {urlsToRemove.length > 0 && (
-                    <p className="text-xs text-muted-foreground" role="status">
-                      {urlsToRemove.length} saved {urlsToRemove.length === 1 ? 'image' : 'images'} will be removed when you save.{' '}
-                      <button type="button" className="font-medium text-primary hover:underline" onClick={() => setUrlsToRemove([])}>Undo</button>
-                    </p>
+                    <p className="text-xs text-muted-foreground">Maximum of {MAX_IMAGES} images reached. Delete one to add another.</p>
                   )}
                   <input ref={fileInputRef} type="file" multiple accept="image/*" aria-label="Choose images" onChange={handleFileChange} className="hidden" />
+                  <input ref={replaceInputRef} type="file" accept="image/*" aria-label="Choose a replacement image" onChange={handleReplaceChange} className="hidden" />
                 </div>
               </section>
 
@@ -936,6 +1049,23 @@ export default function ProductForm() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={deleteImageId !== null} onOpenChange={open => { if (!open) setDeleteImageId(null) }}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this photo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It is removed from the product right away and can't be restored.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction onClick={deleteSavedImage} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete photo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={leaveTo !== null} onOpenChange={open => { if (!open) setLeaveTo(null) }}>
         <AlertDialogContent className="max-w-sm">

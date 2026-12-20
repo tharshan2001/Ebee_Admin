@@ -245,7 +245,7 @@ export default function ProductList() {
     }
   }, [stockMode, stockProductId, navigate])
 
-  const pageSize = [10, 25, 50, 100].includes(Number(searchParams.get('size'))) ? Number(searchParams.get('size')) : 10;
+  const pageSize = [10, 25, 50, 100].includes(Number(searchParams.get('size'))) ? Number(searchParams.get('size')) : 25;
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -820,7 +820,7 @@ export default function ProductList() {
             <SummaryFigure
               label="Low stock"
               value={summaryCounts?.low.toLocaleString('en-US') ?? '—'}
-              hint={summaryCounts ? (summaryCounts.low > 0 ? 'Below reorder level' : 'All above reorder level') : '—'}
+              hint={summaryCounts ? (summaryCounts.low > 0 ? 'Below reorder level' : summaryCounts.out > 0 ? 'None low. Out-of-stock items are counted separately' : 'All above reorder level') : '—'}
               dot="bg-amber-500"
               selected={stockFilter === 'low'}
               onClick={() => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low', active: undefined })}
@@ -995,7 +995,7 @@ export default function ProductList() {
                   ? 'No products'
                   : <>Showing {(currentPage - 1) * pageSize + 1}&ndash;{Math.min(currentPage * pageSize, totalElements)} of {totalElements}</>}
               </p>
-              <Select value={String(pageSize)} onValueChange={(v) => updateSearchParams({ size: v && v !== '10' ? v : undefined, page: undefined })}>
+              <Select value={String(pageSize)} onValueChange={(v) => updateSearchParams({ size: v && v !== '25' ? v : undefined, page: undefined })}>
                 <SelectTrigger aria-label="Rows per page" className="h-8 w-[110px] text-xs">{pageSize} per page</SelectTrigger>
                 <SelectContent>
                   {[10, 25, 50, 100].map(n => <SelectItem key={n} value={String(n)}>{n} per page</SelectItem>)}

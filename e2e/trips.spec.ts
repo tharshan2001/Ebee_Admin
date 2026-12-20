@@ -15,13 +15,15 @@ test('a trip can be created, edited and deleted while empty', async ({ page, req
 
   await page.goto('/trips')
   await page.getByRole('button', { name: /create trip|new trip/i }).first().click()
-  await page.getByRole('button', { name: 'Create trip', exact: true }).last().click()
-  // The empty required field keeps the form open
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByLabel('Trip name').fill(name)
-  await page.getByRole('dialog').getByLabel('Driver').click()
+  await expect(page).toHaveURL(/\/trips\/new$/)
+  await page.getByRole('button', { name: 'Create trip', exact: true }).click()
+  // No driver picked: the page says so and stays put
+  await expect(page.getByRole('alert').first()).toContainText('Pick a driver')
+  await expect(page).toHaveURL(/\/trips\/new$/)
+  await page.getByRole('textbox', { name: 'Search drivers' }).fill(driver.name)
   await page.getByRole('option', { name: new RegExp(driver.name) }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Create trip' }).click()
+  await page.getByLabel('Trip name').fill(name)
+  await page.getByRole('button', { name: 'Create trip', exact: true }).click()
   await expectToast(page, 'Trip created')
   await expect(page).toHaveURL(/\/trips\/[0-9a-f-]{36}$/)
 

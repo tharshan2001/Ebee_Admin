@@ -67,6 +67,7 @@ const VariationTemplates = lazy(() => import('./pages/VariationTemplates'))
 const Trips = lazy(() => import('./pages/Trips'))
 const TripDetail = lazy(() => import('./pages/TripDetail'))
 const AssignOrdersPage = lazy(() => import('./pages/AssignOrdersPage'))
+const PlanTripPage = lazy(() => import('./pages/PlanTripPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Accounting = lazy(() => import('./pages/Accounting'))
 const Ledgers = lazy(() => import('./pages/Ledgers'))
@@ -176,6 +177,7 @@ const pageNames: Record<string, string> = {
   '/delivery': 'Delivery',
   '/tracking': 'Live Tracking',
   '/trips': 'Trips',
+  '/trips/new': 'Plan a trip',
   '/drivers': 'Drivers',
   '/commissions': 'Commissions',
   '/messaging': 'Broadcasts',
@@ -241,6 +243,7 @@ const pageSubtitles: Record<string, string> = {
   '/delivery': 'Assign and track deliveries',
   '/tracking': 'Live driver locations on map',
   '/trips': 'Manage delivery trips',
+  '/trips/new': 'Pick a driver and the orders',
   '/drivers': 'Manage driver profiles and availability',
   '/commissions': 'Track agent commissions and payouts',
   '/messaging': 'Messages sent to agents and customers',
@@ -332,6 +335,7 @@ function App() {
               <Route path="/customers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><CustomerDetailPage /></RoleGuard>} />
               <Route path="/customers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Customers /></RoleGuard>} />
               <Route path="/delivery" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DRIVER']}><Delivery /></RoleGuard>} />
+              <Route path="/trips/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PlanTripPage /></RoleGuard>} />
               <Route path="/trips/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DRIVER']}><TripDetail /></RoleGuard>} />
               <Route path="/trips/:id/assign-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AssignOrdersPage /></RoleGuard>} />
               <Route path="/trips" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Trips /></RoleGuard>} />

@@ -6,10 +6,11 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell } from 'recharts'
 import { fmt, fmtCompact, fmtDate, fmtPct } from './dashboard-utils'
 import StatusDepthChart from './StatusDepthChart'
-import type { SalesTrend, SalesBySource, SalesByStatus, StatusTrendPoint } from '@/services/reportService'
+import type { TrendPoint } from '@/hooks/useDashboardData'
+import type { SalesBySource, SalesByStatus, StatusTrendPoint } from '@/services/reportService'
 
 interface DashboardChartsProps {
-  trendData: SalesTrend[]
+  trendData: TrendPoint[]
   salesBySource: SalesBySource | null
   salesByStatus: SalesByStatus[]
   statusTrend: StatusTrendPoint[]
@@ -19,6 +20,7 @@ interface DashboardChartsProps {
 
 export default function DashboardCharts({ trendData, salesBySource, salesByStatus, statusTrend, chartView, onChartViewChange }: DashboardChartsProps) {
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
+  const hasPrevious = trendData.some(d => d.previous !== undefined)
 
   return (
     <div className="space-y-4">
@@ -35,6 +37,12 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                 </TabsList>
               </Tabs>
             </div>
+            {hasPrevious && (
+              <div className="-mt-2 mb-2 flex items-center gap-4 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-emerald-600" />This period</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 border-t-2 border-dotted border-gray-400" />Last period</span>
+              </div>
+            )}
             <div>
               {trendData.length === 0 ? (
                 <EmptyState icon={TrendingUpIcon} title="No trend data" />
@@ -52,16 +60,20 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                     <YAxis tickFormatter={chartView === 'orders' ? (String as never) : (fmtCompact as never)} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
                     <Tooltip
                        
-                      formatter={((value: number) => {
-                        if (chartView === 'orders') return [String(value), 'Orders']
-                        if (chartView === 'profit') return [`LKR ${fmt(value)}`, 'Profit']
-                        return [`LKR ${fmt(value)}`, 'Revenue']
+                      formatter={((value: number, name: string) => {
+                        const last = name === 'previous' ? ' (last period)' : ''
+                        if (chartView === 'orders') return [String(value), `Orders${last}`]
+                        if (chartView === 'profit') return [`LKR ${fmt(value)}`, `Profit${last}`]
+                        return [`LKR ${fmt(value)}`, `Revenue${last}`]
                       }) as any}
                        
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
                       labelFormatter={((l: any) => fmtDate(l as string)) as any}
                       contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }}
                     />
+                    {hasPrevious && (
+                      <Area type="monotone" dataKey="previous" stroke="#9ca3af" strokeWidth={1.5} strokeDasharray="2 3" fill="none" dot={false} activeDot={false} />
+                    )}
                     <Area
                       type="monotone"
                       dataKey={trendKey}

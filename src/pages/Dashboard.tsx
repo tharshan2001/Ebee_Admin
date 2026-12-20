@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useDashboardData } from '@/hooks/useDashboardData'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import DashboardKpiGrid from '@/components/dashboard/DashboardKpiGrid'
+import DashboardSalesTiles from '@/components/dashboard/DashboardSalesTiles'
 import DashboardActionQueue from '@/components/dashboard/DashboardActionQueue'
 import DashboardCharts from '@/components/dashboard/DashboardCharts'
 import DashboardSummaryRow from '@/components/dashboard/DashboardSummaryRow'
@@ -26,7 +27,7 @@ export default function Dashboard() {
   const {
     period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
     salesSummary, prevSalesSummary, inventorySummary, profitLoss,
-    trendData, salesBySource, salesByStatus, statusTrend,
+    trendData, salesTrend, salesBySource, salesByStatus, statusTrend,
     deliverySummary, commissionLiability,
     topCustomers, leaderboard, activityAudit, failureReasons,
     driverPerformance, topSellers, productsByCategory, lowStockItems,
@@ -74,6 +75,16 @@ export default function Dashboard() {
             <DashboardActiveTrips />
             {detailLoading ? <Card className="h-[400px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} />}
           </div>
+
+          {!loading && (
+            <DashboardSalesTiles
+              salesSummary={salesSummary}
+              prevSalesSummary={prevSalesSummary}
+              profitLoss={profitLoss}
+              salesTrend={detailLoading ? null : salesTrend}
+              salesByStatus={detailLoading ? null : salesByStatus}
+            />
+          )}
 
           {detailLoading ? (
             <Card><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-56 w-full" /></CardContent></Card>

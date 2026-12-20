@@ -5,31 +5,22 @@ import { SearchBox } from '@/components/finance/SearchBox'
 import { TablePager } from '@/components/finance/TablePager'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useServerPage } from '@/hooks/useServerPage'
-import { isoDay } from '@/lib/date'
-import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { TRIP_STATUS } from '@/lib/tripStatus'
-import { tripService, type CreateTripRequest, type TripStatus } from '../services/tripService'
+import { tripService, type TripStatus } from '../services/tripService'
 import { driverService, type DriverResponse } from '../services/driverService'
 
 const STATUSES = Object.keys(TRIP_STATUS) as TripStatus[]
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const day = (s: string) => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s))
-const emptyTrip = (): CreateTripRequest => {
-  const date = isoDay()
-  return { name: '', driverId: '', startDate: date, endDate: date, notes: '' }
-}
 
 /** Delivery trips: filter by status or driver, see how far each has got, open one. */
 export default function Trips() {
@@ -52,9 +43,6 @@ export default function Trips() {
 
   const [drivers, setDrivers] = useState<DriverResponse[]>([])
   const [counts, setCounts] = useState<Record<TripStatus, number> | null>(null)
-  const [createOpen, setCreateOpen] = useState(false)
-  const [formData, setFormData] = useState<CreateTripRequest>(emptyTrip)
-  const [submitting, setSubmitting] = useState(false)
 
   const { ref, result, loading, pager, reload } = useServerPage(
     async (page, size) => {
@@ -89,31 +77,6 @@ export default function Trips() {
     return driver ? `${driver.firstName} ${driver.lastName}` : null
   }
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (submitting) return
-    if (!formData.name.trim()) {
-      toast.error('Trip name is required')
-      return
-    }
-    if (!formData.driverId) {
-      toast.error('Driver is required')
-      return
-    }
-    setSubmitting(true)
-    try {
-      const created = await tripService.createTrip(formData)
-      toast.success('Trip created')
-      setCreateOpen(false)
-      navigate(`/trips/${created.id}`)
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not create trip')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   const total = counts ? STATUSES.reduce((sum, s) => sum + counts[s], 0) : null
   const tabs = [
     { key: '', label: 'All trips', count: total },
@@ -133,7 +96,7 @@ export default function Trips() {
             </button>
           ))}
         </div>
-        <Button size="sm" className="h-8 gap-1.5" onClick={() => { setFormData(emptyTrip()); setCreateOpen(true) }}>
+        <Button size="sm" className="h-8 gap-1.5" onClick={() => navigate('/trips/new')}>
           <Plus className="h-4 w-4" />
           Create trip
         </Button>
@@ -230,60 +193,6 @@ export default function Trips() {
         </div>
         <TablePager {...pager} />
       </section>
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Create trip</DialogTitle>
-            <DialogDescription>Give the route a name and pick who drives it. You add the orders next.</DialogDescription>
-          </DialogHeader>
-          <form id="trip-create-form" onSubmit={handleCreate} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="trip-name" className="text-xs text-muted-foreground">Trip name</Label>
-              <Input id="trip-name" value={formData.name} onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
-                placeholder="Colombo morning route" required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="driver" className="text-xs text-muted-foreground">Driver</Label>
-              <Select value={formData.driverId || undefined} onValueChange={v => setFormData(p => ({ ...p, driverId: v ?? '' }))}>
-                <SelectTrigger id="driver" className="w-full">
-                  <SelectValue placeholder="Select a driver">
-                    {(() => { const d = drivers.find(x => x.id === formData.driverId); return d ? `${d.firstName} ${d.lastName}` : null })()}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {drivers.length === 0 ? (
-                    <SelectItem value="none" disabled>No drivers yet</SelectItem>
-                  ) : drivers.map(d => (
-                    <SelectItem key={d.id} value={d.id}>{d.firstName} {d.lastName}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="start-date" className="text-xs text-muted-foreground">Start date</Label>
-                <Input id="start-date" type="date" value={formData.startDate}
-                  onChange={e => setFormData(p => ({ ...p, startDate: e.target.value, endDate: p.endDate < e.target.value ? e.target.value : p.endDate }))} required />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="end-date" className="text-xs text-muted-foreground">End date</Label>
-                <Input id="end-date" type="date" min={formData.startDate} value={formData.endDate}
-                  onChange={e => setFormData(p => ({ ...p, endDate: e.target.value }))} required />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="notes" className="text-xs text-muted-foreground">Notes (optional)</Label>
-              <Input id="notes" value={formData.notes || ''} onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))}
-                placeholder="Anything the driver should know" />
-            </div>
-          </form>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button type="submit" form="trip-create-form" disabled={submitting}>{submitting ? 'Creating…' : 'Create trip'}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

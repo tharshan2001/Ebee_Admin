@@ -56,7 +56,7 @@ export function AddToTripDialog({ delivery, onClose, onAdded }: {
         <DialogHeader>
           <DialogTitle>Add to trip: {delivery.orderNumber}</DialogTitle>
           <DialogDescription>
-            The trip's driver gets the delivery. No suitable trip? <Link to="/trips" className="underline">Plan one</Link>.
+            The trip's driver gets the delivery. No suitable trip? <Link to="/trips/new" className="underline">Plan one</Link>.
           </DialogDescription>
         </DialogHeader>
         <Select value={tripId} onValueChange={v => setTripId(v ?? '')}>

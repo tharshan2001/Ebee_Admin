@@ -1,6 +1,14 @@
 import api from './api';
 import { extractContent } from '../lib/pageResponse';
 
+/** One stored photo of a product. The first by sortOrder is the main one. */
+export interface ProductImage {
+  id: string;
+  imageUrl: string;
+  imageName?: string | null;
+  sortOrder: number;
+}
+
 export interface ProductSpecification {
   key: string;
   value: string;
@@ -27,6 +35,8 @@ export interface ProductResponse {
   brand?: string | null;
   tags: string | null;
   imageUrls: string[];
+  /** The same photos with their ids, in order. */
+  images?: ProductImage[];
   inventory: InventoryResponse | null;
   specifications: ProductSpecification[];
   /** VAT rate charged on sales (null = no VAT). */
@@ -426,6 +436,24 @@ class ProductService {
     });
 
     const { data } = await api.post<ApiResponse<ProductResponse>>(`/products/${id}/images`, formData);
+    return data.data!;
+  }
+
+  async deleteImage(productId: string, imageId: string): Promise<void> {
+    await api.delete(`/products/${productId}/images/${imageId}`);
+  }
+
+  /** Swaps one photo for another, keeping its place. */
+  async replaceImage(productId: string, imageId: string, image: File): Promise<ProductResponse> {
+    const formData = new FormData();
+    formData.append('image', image);
+    const { data } = await api.put<ApiResponse<ProductResponse>>(`/products/${productId}/images/${imageId}`, formData);
+    return data.data!;
+  }
+
+  /** Moves a photo to the front so it is the main one. */
+  async setMainImage(productId: string, imageId: string): Promise<ProductResponse> {
+    const { data } = await api.patch<ApiResponse<ProductResponse>>(`/products/${productId}/images/${imageId}/main`);
     return data.data!;
   }
 

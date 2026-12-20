@@ -41,11 +41,13 @@ interface Props {
   advanceBalance: number
   onUseAdvance?: (amount: number) => Promise<void>
   onRecordPayment?: () => void
+  /** Present only for an admin, while the bill still has a balance. */
+  onGiveDiscount?: () => void
 }
 
 export default function OrderActionPanel({
   order, returnRequest, actionLabel, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
-  advanceBalance, onUseAdvance, onRecordPayment,
+  advanceBalance, onUseAdvance, onRecordPayment, onGiveDiscount,
 }: Props) {
   const [usingAdvance, setUsingAdvance] = useState(false)
   const current = STEPS.findIndex(s => s.status === order.status)
@@ -112,6 +114,11 @@ export default function OrderActionPanel({
         {onRecordPayment && (
           <Button variant={actionLabel || pending ? 'outline' : 'default'} className="mt-3 h-10 w-full" onClick={onRecordPayment} data-testid="header-record-payment">
             Record payment
+          </Button>
+        )}
+        {onGiveDiscount && (
+          <Button variant="outline" className="mt-2 h-10 w-full" onClick={onGiveDiscount} data-testid="give-discount">
+            Give discount
           </Button>
         )}
         {onUseAdvance && usable > 0 && (

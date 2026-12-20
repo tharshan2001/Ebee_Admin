@@ -23,6 +23,7 @@ import OrderSheet from '@/components/orders/OrderSheet'
 import OrderActionPanel from '@/components/orders/OrderActionPanel'
 import { formatLkr } from '@/components/orders/format'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
+import GiveDiscountDialog from '@/components/orders/GiveDiscountDialog'
 import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/OrderConfirmDialog'
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
@@ -55,6 +56,7 @@ export default function OrderDetailPage() {
   const [orderConfirm, setOrderConfirm] = useState<OrderConfirmState | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
+  const [discountOpen, setDiscountOpen] = useState(false)
   const [customerBalance, setCustomerBalance] = useState<CustomerBalanceResponse | null>(null)
   const [returnExchangeDialogOpen, setReturnExchangeDialogOpen] = useState(false)
   // Which of the two answers to a return request the admin is giving, if any.
@@ -356,7 +358,11 @@ export default function OrderDetailPage() {
         advanceBalance={customerBalance?.advanceBalance ?? 0}
         onUseAdvance={isAdmin ? handleUseAdvance : undefined}
         onRecordPayment={canRecordPayment ? () => setRecordPaymentOpen(true) : undefined}
+        onGiveDiscount={canRecordPayment ? () => setDiscountOpen(true) : undefined}
       />
+
+      <GiveDiscountDialog open={discountOpen} onOpenChange={setDiscountOpen} order={order}
+        onGiven={updated => { setOrder(updated); setDiscountOpen(false) }} />
 
       {/* Record Payment Dialog */}
       {order && (

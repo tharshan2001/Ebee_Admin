@@ -34,7 +34,7 @@ export function ExpenseList({ mine, version, live, onOpen }: Props) {
         <SearchBox value={search} onChange={setSearch} placeholder="Search by description or person" />
         <select aria-label="Category" className={SELECT} value={category} onChange={e => setCategory(e.target.value as ExpenseCategory | '')}>
           <option value="">All categories</option>
-          {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{EXPENSE_CATEGORY_LABELS[c]}</option>)}
+          {[...EXPENSE_CATEGORIES, 'DISCOUNT' as ExpenseCategory].map(c => <option key={c} value={c}>{EXPENSE_CATEGORY_LABELS[c]}</option>)}
         </select>
         <select aria-label="Status" className={SELECT} value={status} onChange={e => setStatus(e.target.value as ExpenseStatus | '')}>
           <option value="">All statuses</option>

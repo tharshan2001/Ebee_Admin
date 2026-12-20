@@ -13,7 +13,7 @@ export interface OrderItemRequest {
   unitId?: string;
 }
 
-export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT' | 'CHEQUE';
+export type PaymentMethod = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT' | 'CHEQUE' | 'DISCOUNT';
 export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'REFUNDED';
 
 export interface RecordPaymentRequest {
@@ -268,6 +268,12 @@ export const orderService = {
 
   recordPayment: async (id: string, data: RecordPaymentRequest): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/payment`, data);
+    return response.data.data!;
+  },
+
+  /** The office only: a flat discount on the bill, booked as an expense. */
+  giveDiscount: async (id: string, data: { amount: number; reason: string }): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/discount`, data);
     return response.data.data!;
   },
 

@@ -40,6 +40,7 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   CREDIT: 'Credit',
   CARD_PAYMENT: 'Card Payment',
   CHEQUE: 'Cheque',
+  DISCOUNT: 'Discount',
 }
 
 /** Methods where the money is received as the order is placed. Credit may take some now; COD is paid later. */

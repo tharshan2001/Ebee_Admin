@@ -1,7 +1,7 @@
 import api from './api';
 import type { AxiosProgressEvent } from 'axios';
 
-export type ExpenseCategory = 'PETROL' | 'MILEAGE' | 'TRAVEL' | 'OFFICE_SUPPLIES' | 'UTILITIES' | 'MAINTENANCE' | 'PARKING' | 'TOLL' | 'OTHER';
+export type ExpenseCategory = 'PETROL' | 'MILEAGE' | 'TRAVEL' | 'OFFICE_SUPPLIES' | 'UTILITIES' | 'MAINTENANCE' | 'PARKING' | 'TOLL' | 'OTHER' | 'DISCOUNT';
 
 export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
@@ -37,6 +37,8 @@ export interface CreateExpenseRequest {
   dateIncurred: string;
   driverId?: string | null;
   tripId?: string | null;
+  orderId?: string | null;
+  orderNumber?: string | null;
   /** Required (positive) for MILEAGE, rejected for every other category. */
   distanceKm?: number;
 }
@@ -55,6 +57,7 @@ interface PageResponse<T> {
   size: number;
 }
 
+/** The categories someone can file by hand. DISCOUNT is only made by giving a discount on an order. */
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'PETROL',
   'MILEAGE',
@@ -77,6 +80,7 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   PARKING: 'Parking',
   TOLL: 'Toll',
   OTHER: 'Other',
+  DISCOUNT: 'Discount',
 };
 
 export interface ExpenseSummary {

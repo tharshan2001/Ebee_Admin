@@ -77,7 +77,8 @@ export default function TripDetail() {
   const [addExpenseDescription, setAddExpenseDescription] = useState('')
   const [addExpenseDate, setAddExpenseDate] = useState(isoDay())
   const [addExpenseSubmitting, setAddExpenseSubmitting] = useState(false)
-  const [confirm, setConfirm] = useState<'delete' | 'cancel' | 'complete' | null>(null)
+  const [confirm, setConfirm] = useState<'delete' | 'cancel' | 'complete' | 'finish' | null>(null)
+  const [endMeter, setEndMeter] = useState('')
   const currentUser = useAuthStore(s => s.user)
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN'
 
@@ -126,10 +127,23 @@ export default function TripDetail() {
     try {
       const updated = await tripService.completeTrip(trip.id)
       setTrip(updated)
-      toast.success('Trip completed')
+      toast.success('Trip confirmed. The driver can finish it now.')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || 'Could not complete trip')
+      toast.error(axiosErr.response?.data?.message || 'Could not confirm trip')
+    }
+  }
+
+  const handleFinishTrip = async () => {
+    if (!trip) return
+    try {
+      const updated = await tripService.finishTrip(trip.id, Number(endMeter))
+      setTrip(updated)
+      setEndMeter('')
+      toast.success('Trip marked done')
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || 'Could not mark the trip done')
     }
   }
 
@@ -234,9 +248,14 @@ export default function TripDetail() {
       action: 'Cancel trip', run: handleCancelTrip,
     },
     complete: {
-      title: 'Complete this trip?',
-      body: "Failed orders that can be retried go back to unassigned. A completed trip can't be reopened.",
-      action: 'Complete trip', run: handleCompleteTrip,
+      title: 'Confirm this trip?',
+      body: 'Failed orders that can be retried go back to unassigned. After this the driver can finish the trip with the end meter reading.',
+      action: 'Confirm trip', run: handleCompleteTrip,
+    },
+    finish: {
+      title: 'Mark this trip done?',
+      body: `Enter the end meter reading${trip.startMeterKm != null ? ` (the start was ${trip.startMeterKm.toLocaleString()} km)` : ''}. A done trip can't be reopened.`,
+      action: 'Mark done', run: handleFinishTrip,
     },
   }
   const asking = confirm ? confirmCopy[confirm] : null
@@ -277,6 +296,16 @@ export default function TripDetail() {
             </p>
           </div>
         </div>
+        {isAdmin && trip.status === 'ADMIN_COMPLETED' && (
+          <div className="flex items-center gap-2 shrink-0">
+            <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setConfirm('finish')}>
+              <CheckCircle size={14} /> Mark done
+            </Button>
+            <Button variant="outline" size="sm" className="h-8 rounded-md text-destructive hover:text-destructive" onClick={() => setConfirm('cancel')}>
+              Cancel trip
+            </Button>
+          </div>
+        )}
         {isAdmin && isOpen && (
           <div className="flex items-center gap-2 shrink-0">
             {trip.status === 'PLANNED' ? (
@@ -285,7 +314,7 @@ export default function TripDetail() {
               </Button>
             ) : (
               <Button size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => setConfirm('complete')}>
-                <CheckCircle size={14} /> Complete trip
+                <CheckCircle size={14} /> Confirm trip
               </Button>
             )}
             <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-md" onClick={() => navigate(`/trips/${trip.id}/assign-orders`)}>
@@ -404,6 +433,8 @@ export default function TripDetail() {
               {[
                 ['Driver', trip.driverName || 'Not assigned'],
                 ['Dates', `${day(trip.startDate)} – ${day(trip.endDate)}`],
+                ['Start meter', trip.startMeterKm != null ? `${trip.startMeterKm.toLocaleString()} km` : '—'],
+                ['End meter', trip.endMeterKm != null ? `${trip.endMeterKm.toLocaleString()} km` : '—'],
                 ['Mileage', trip.mileageKm != null ? `${trip.mileageKm.toLocaleString()} km` : '—'],
                 ['Created', day(trip.createdAt)],
               ].map(([k, v]) => (
@@ -488,9 +519,17 @@ export default function TripDetail() {
             <DialogTitle>{asking?.title}</DialogTitle>
             <DialogDescription>{asking?.body}</DialogDescription>
           </DialogHeader>
+          {confirm === 'finish' && (
+            <div className="space-y-1.5">
+              <Label htmlFor="end-meter" className="text-xs text-muted-foreground">End meter (km)</Label>
+              <Input id="end-meter" type="number" inputMode="decimal" min={0} step="0.1" value={endMeter} onChange={e => setEndMeter(e.target.value)} />
+            </div>
+          )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(null)}>{confirm === 'complete' ? 'Not yet' : 'Keep trip'}</Button>
-            <Button variant={confirm === 'complete' ? 'default' : 'destructive'} onClick={async () => { setConfirm(null); await asking?.run() }}>
+            <Button variant="outline" onClick={() => setConfirm(null)}>{confirm === 'complete' || confirm === 'finish' ? 'Not yet' : 'Keep trip'}</Button>
+            <Button variant={confirm === 'complete' || confirm === 'finish' ? 'default' : 'destructive'}
+              disabled={confirm === 'finish' && !(endMeter !== '' && Number(endMeter) >= 0)}
+              onClick={async () => { setConfirm(null); await asking?.run() }}>
               {asking?.action}
             </Button>
           </DialogFooter>

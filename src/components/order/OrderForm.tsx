@@ -66,6 +66,16 @@ function toItem(line: OrderLine): OrderItemRequest {
   }
 }
 
+/** What is wrong with the admin discount on a line, judged against the product's own cap; undefined when fine or when the server must decide. */
+function discountProblem(line: OrderLine, product: ProductResponse | undefined): string | undefined {
+  if (line.type === 'combo' || !line.applyDiscount || !line.discountValue || !product?.maxDiscountValue) return undefined
+  // A percentage and a fixed amount cannot be compared here.
+  if ((line.discountType ?? 'PERCENTAGE') !== product.maxDiscountType) return undefined
+  if (line.discountValue <= product.maxDiscountValue) return undefined
+  const unit = product.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'
+  return `${product.name} allows up to ${product.maxDiscountValue}${unit}. Use that or less.`
+}
+
 function errorMessage(err: unknown, fallback: string): string {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback
 }
@@ -173,6 +183,10 @@ export default function OrderForm({
     return map
   }, [products])
 
+  const lineDiscountProblem = (line: OrderLine) =>
+    discountProblem(line, line.productItemCode ? productsByCode[line.productItemCode] : undefined)
+  const discountLines = orderLines.filter(l => lineDiscountProblem(l))
+
   // Where to go if the user confirms leaving; null = not asking.
   const [leaveTo, setLeaveTo] = useState<(() => void) | null>(null)
   const navigate = useNavigate()
@@ -183,7 +197,8 @@ export default function OrderForm({
     ...(!isDirectOrder && formData.agentCode ? { agentCode: formData.agentCode } : {}),
     ...(/^0\d{9}$/.test(phone) ? { customerPhoneNumber: phone } : {}),
     ...(locationId ? { locationId } : {}),
-    items: orderLines.map(toItem),
+    // A discount above the cap is not sent: the price stays valid while it is being fixed.
+    items: orderLines.map(l => toItem(lineDiscountProblem(l) ? { ...l, applyDiscount: false } : l)),
   })
   const [priced, setPriced] = useState<{
     body: string
@@ -203,7 +218,8 @@ export default function OrderForm({
           setPriced({ body: previewBody, preview, byLine: Object.fromEntries(lineIds.map((id, i) => [id, preview.lines[i]])) })
         })
         .catch(err => {
-          if (!cancelled) setPriced({ body: previewBody, byLine: {}, error: errorMessage(err, 'Could not price this order') })
+          // Keep the last good price on screen; only say that it is out of date.
+          if (!cancelled) setPriced(prev => ({ body: previewBody, preview: prev.preview, byLine: prev.byLine, error: errorMessage(err, 'Could not price this order') }))
         })
     }, 250)
     return () => { cancelled = true; clearTimeout(timer) }
@@ -214,7 +230,7 @@ export default function OrderForm({
   const pricing = !!previewBody && priced.body !== previewBody
   const preview = previewBody ? priced.preview : undefined
   const priceError = previewBody && !pricing ? priced.error : undefined
-  const total = !pricing && preview ? preview.total : undefined
+  const total = !pricing && !priceError && preview ? preview.total : undefined
   const shortages = (!pricing && preview?.shortages) || []
   const savings = preview
     ? orderLines.reduce((sum, l) => {
@@ -228,7 +244,7 @@ export default function OrderForm({
   // How money changing hands now is paid. Credit is not a way of paying, so it is asked separately.
   const paidBy = method === 'CREDIT' ? (amountReceived > 0 ? formData.paidMethod : '') : method
   const needsProof = paidBy === 'BANK_TRANSFER' || paidBy === 'CARD_PAYMENT'
-  const canSubmit = !submitting && orderLines.length > 0 && total != null && shortages.length === 0
+  const canSubmit = !submitting && orderLines.length > 0 && total != null && shortages.length === 0 && discountLines.length === 0
 
   // Load products on mount
   useEffect(() => {
@@ -776,9 +792,8 @@ export default function OrderForm({
                   )}
                 </div>
 
-                {(priceError || unplacedShortages.length > 0) && (
+                {unplacedShortages.length > 0 && (
                   <div className="text-xs text-destructive mb-2 space-y-0.5" role="alert">
-                    {priceError && <p>{priceError}</p>}
                     {unplacedShortages.map(s => <p key={s.productName}>{shortageText(s)}</p>)}
                   </div>
                 )}
@@ -1003,7 +1018,9 @@ export default function OrderForm({
                                   aria-label="Discount"
                                   className={cn(
                                     'shrink-0 h-7 w-7 flex items-center justify-center rounded-md border transition-colors',
-                                    line.applyDiscount
+                                    lineDiscountProblem(line)
+                                      ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                                      : line.applyDiscount
                                       ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700'
                                       : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
                                   )}
@@ -1052,10 +1069,24 @@ export default function OrderForm({
                                       ))
                                     }}
                                     placeholder="Value"
-                                    className="h-7 flex-1 text-xs"
+                                    aria-invalid={!!lineDiscountProblem(line)}
+                                    className={cn('h-7 flex-1 text-xs', lineDiscountProblem(line) && 'border-destructive focus-visible:ring-destructive/30')}
                                   />
                                 </div>
-                                {row && line.discountValue ? (
+                                {lineDiscountProblem(line) ? (
+                                  <div className="space-y-1.5" role="alert">
+                                    <p className="text-xs text-destructive">{lineDiscountProblem(line)}</p>
+                                    <button
+                                      type="button"
+                                      onClick={() => setOrderLines(prev => prev.map(l =>
+                                        l.id === line.id ? { ...l, discountValue: p.maxDiscountValue ?? undefined } : l
+                                      ))}
+                                      className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
+                                    >
+                                      Set to {p.maxDiscountValue}{p.maxDiscountType === 'PERCENTAGE' ? '%' : ' LKR'}
+                                    </button>
+                                  </div>
+                                ) : row && line.discountValue ? (
                                   <div className="text-xs space-y-1">
                                     <div className="flex justify-between">
                                       <span className="text-muted-foreground">Unit price</span>
@@ -1186,7 +1217,10 @@ export default function OrderForm({
 
                   {/* Totals */}
                   {orderLines.length > 0 && (
-                    <div className={cn('px-5 py-4 border-t border-border space-y-2', pricing && 'opacity-60')} aria-live="polite">
+                    <div className={cn('px-5 py-4 border-t border-border space-y-2', (pricing || priceError) && 'opacity-60')} aria-live="polite">
+                      {priceError && (
+                        <p className="text-xs text-amber-700" role="alert">Last price shown. {priceError}</p>
+                      )}
                       {preview && savings > 0 && (
                         <>
                           <div className="flex justify-between text-xs">
@@ -1215,6 +1249,8 @@ export default function OrderForm({
                     {notesField}
                     {orderLines.length > 0 && (shortages.length > 0 ? (
                       <p className="text-xs text-destructive">Not enough stock for the marked items.</p>
+                    ) : discountLines.length > 0 ? (
+                      <p className="text-xs text-destructive">Fix the discount on {discountLines.map(l => l.productName || l.productItemCode).join(', ')}.</p>
                     ) : missing.length > 0 && (
                       <p className="text-xs text-muted-foreground">Still needed: {missing.join(', ')}.</p>
                     ))}

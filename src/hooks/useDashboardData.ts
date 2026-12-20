@@ -46,8 +46,13 @@ export interface DashboardData {
   activityAudit: ActivityAuditSummary | null
   todayOrders: OrderResponse[]
   leaderboard: AgentLeaderboardEntry[]
-  trendData: SalesTrend[]
+  /** The daily trend for the previous period, to lay beside the current one. */
+  prevSalesTrend: SalesTrend[]
+  /** Days with sales, each with the same day of the previous period in `previous`. */
+  trendData: TrendPoint[]
 }
+
+export type TrendPoint = SalesTrend & { previous?: number }
 
 function todays(orders: OrderResponse[]) {
   const today = isoDay()
@@ -65,6 +70,7 @@ export function useDashboardData(): DashboardData {
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
   const [prevSalesSummary, setPrevSalesSummary] = useState<SalesSummary | null>(null)
   const [salesTrend, setSalesTrend] = useState<SalesTrend[]>([])
+  const [prevSalesTrend, setPrevSalesTrend] = useState<SalesTrend[]>([])
   const [salesBySource, setSalesBySource] = useState<SalesBySource | null>(null)
   const [salesByStatus, setSalesByStatus] = useState<SalesByStatus[]>([])
   const [statusTrend, setStatusTrend] = useState<StatusTrendPoint[]>([])
@@ -130,7 +136,10 @@ export function useDashboardData(): DashboardData {
       reportService.getActivityAuditSummary(period),
       reportService.getLeaderboard(),
       orderService.getAllOrders(),
-    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders]) => {
+      // Only a comparison line: if it fails the chart simply shows the current period.
+      prevPeriod ? reportService.getSalesTrend(prevPeriod) : Promise.resolve([] as SalesTrend[]),
+    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders, prevTrend]) => {
+      if (!cancelled) setPrevSalesTrend(prevTrend.status === 'fulfilled' ? prevTrend.value : [])
       take('Sales trend', trend, setSalesTrend)
       take('Sales by source', source, setSalesBySource)
       take('Sales by status', status, v => setSalesByStatus(v ?? []))
@@ -178,7 +187,9 @@ export function useDashboardData(): DashboardData {
   }, [live, period])
 
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
-  const trendData = salesTrend.filter(d => (trendKey === 'totalOrders' ? d.totalOrders : d.totalRevenue) > 0)
+  const trendData: TrendPoint[] = salesTrend
+    .map((d, i) => ({ ...d, previous: prevSalesTrend[i]?.[trendKey] }))
+    .filter(d => d[trendKey] > 0)
 
   return {
     period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
@@ -186,6 +197,6 @@ export function useDashboardData(): DashboardData {
     topCustomers, deliverySummary, failureReasons,
     driverPerformance, topSellers, productsByCategory,
     inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,
-    todayOrders, leaderboard, trendData,
+    todayOrders, leaderboard, trendData, prevSalesTrend,
   }
 }

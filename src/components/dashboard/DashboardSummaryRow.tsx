@@ -56,7 +56,7 @@ export default function DashboardSummaryRow({ deliverySummary: ds, inventorySumm
             <span className="text-xs font-medium text-foreground">Profit & Loss</span>
           </div>
           <div className="space-y-1 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="tabular-nums font-medium text-success-foreground">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Sales</span><span className="tabular-nums font-medium text-success-foreground">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
             <div className="flex justify-between pl-3"><span className="text-muted-foreground">Collected</span><span className="tabular-nums font-medium text-success-foreground">{pl ? fmtCompact(pl.collectedRevenue) : '0'}</span></div>
             <div className="flex justify-between pl-3"><span className="text-muted-foreground">Outstanding</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.outstandingRevenue) : '0'}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>

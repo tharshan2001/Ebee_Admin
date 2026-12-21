@@ -72,7 +72,7 @@ export default function StatusDepthChart({ points, byStatus }: { points: StatusT
       <div className="flex items-start justify-between">
         <div>
           <h3 className="text-sm font-semibold">Sales by status</h3>
-          <p className="text-xs text-muted-foreground">Orders per day by status</p>
+          <p className="text-xs text-muted-foreground">Sales per day by status</p>
         </div>
         <div className="inline-flex rounded-lg border border-border p-0.5" role="group" aria-label="Chart view">
           {(['3d', '2d'] as const).map(m => (
@@ -86,20 +86,20 @@ export default function StatusDepthChart({ points, byStatus }: { points: StatusT
 
       <div className="mt-3 flex items-start justify-between">
         <div>
-          <p className="text-2xl font-semibold tabular-nums tracking-tight">{data.total.toLocaleString('en-US')} <span className="text-sm font-normal text-muted-foreground">orders</span></p>
+          <p className="text-2xl font-semibold tabular-nums tracking-tight">{data.total.toLocaleString('en-US')} <span className="text-sm font-normal text-muted-foreground">sales</span></p>
           <p className="text-xs text-muted-foreground tabular-nums">
             {delivered ? `${Math.round(delivered.percent)}% delivered · ` : ''}{fmtCompact(data.revenue)}
           </p>
         </div>
         <div className="text-right text-xs text-muted-foreground">
-          {shown !== null ? 'Orders on' : 'Busiest day'}
+          {shown !== null ? 'Sales on' : 'Busiest day'}
           <p className="mt-1 text-sm font-medium tabular-nums text-foreground">
             {shown !== null ? `${day(days[shown])}: ${dayTotal(shown)}` : data.peak ? `${data.peak.count} on ${day(data.peak.day)}` : '—'}
           </p>
         </div>
       </div>
 
-      <svg viewBox="0 0 760 290" className="mt-1 w-full" role="img" aria-label="Orders per day, one layer for each status"
+      <svg viewBox="0 0 760 290" className="mt-1 w-full" role="img" aria-label="Sales per day, one layer for each status"
         onMouseLeave={() => setHover(null)}
         onMouseMove={e => {
           const box = e.currentTarget.getBoundingClientRect()

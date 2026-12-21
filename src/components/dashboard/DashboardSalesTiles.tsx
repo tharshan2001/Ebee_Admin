@@ -14,7 +14,7 @@ interface DashboardSalesTilesProps {
 
 const count = (n: number) => String(Math.round(n))
 
-/** The sales figures that sit under the headline cards: average order, what is still owed, returns, and the best day. */
+/** The sales figures that sit under the headline cards: average sale, what is still owed, returns, and the best day. */
 export default function DashboardSalesTiles({ salesSummary: s, prevSalesSummary: prev, profitLoss, salesTrend, salesByStatus }: DashboardSalesTilesProps) {
   const returned = salesByStatus ? salesByStatus.find(r => r.status === 'RETURNED') : null
   const best = salesTrend ? salesTrend.reduce<SalesTrend | null>((top, d) => (d.totalRevenue > (top?.totalRevenue ?? 0) ? d : top), null) : null
@@ -27,14 +27,14 @@ export default function DashboardSalesTiles({ salesSummary: s, prevSalesSummary:
 
   return (
     <KpiPanels items={[
-      { label: 'Average order', value: s ? s.averageOrderValue : null, format: fmtCompact, icon: Receipt, color: '#0a5cff',
+      { label: 'Average sale', value: s ? s.averageOrderValue : null, format: fmtCompact, icon: Receipt, color: '#0a5cff',
         note: prev?.averageOrderValue ? `${fmtCompact(prev.averageOrderValue)} last period` : undefined, ...change },
       { label: 'Outstanding', value: profitLoss ? profitLoss.outstandingRevenue : null, format: fmtCompact, icon: Clock, color: '#ff8a00',
         note: profitLoss ? `of ${fmtCompact(profitLoss.totalRevenue)} sales` : undefined },
-      { label: 'Returned orders', value: salesByStatus ? (returned?.count ?? 0) : null, format: count, icon: Undo2, color: '#7c3aed',
+      { label: 'Returned sales', value: salesByStatus ? (returned?.count ?? 0) : null, format: count, icon: Undo2, color: '#7c3aed',
         note: returned ? `${fmtCompact(returned.totalRevenue)} returned` : salesByStatus ? 'None this period' : undefined },
       { label: 'Best day', value: best ? best.totalRevenue : salesTrend ? 0 : null, format: fmtCompact, icon: CalendarCheck, color: '#00a86b',
-        note: best ? `${fmtDate(best.period)}, ${best.totalOrders} ${best.totalOrders === 1 ? 'order' : 'orders'}` : salesTrend ? 'No sales yet' : undefined },
+        note: best ? `${fmtDate(best.period)}, ${best.totalOrders} ${best.totalOrders === 1 ? 'sale' : 'sales'}` : salesTrend ? 'No sales yet' : undefined },
     ]} />
   )
 }

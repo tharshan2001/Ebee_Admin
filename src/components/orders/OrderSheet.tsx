@@ -20,6 +20,7 @@ const METHODS: Record<string, string> = {
   CREDIT: 'Customer advance',
   CARD_PAYMENT: 'Card payment',
   CHEQUE: 'Cheque',
+  DISCOUNT: 'Discount',
 }
 
 const AVAILABILITY: Record<string, string> = {

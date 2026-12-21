@@ -28,6 +28,7 @@ const METHOD_LABELS: Record<string, string> = {
   CREDIT: 'Credit (Customer Advance)',
   CARD_PAYMENT: 'Card Payment',
   CHEQUE: 'Cheque',
+  DISCOUNT: 'Discount',
 }
 
 export default function RecordPaymentDialog({

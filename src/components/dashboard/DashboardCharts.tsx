@@ -28,11 +28,11 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
         <Card className="col-span-2">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-4">
-              <CardTitle>Revenue Trend</CardTitle>
+              <CardTitle>Sales trend</CardTitle>
               <Tabs value={chartView} onValueChange={onChartViewChange}>
                 <TabsList className="h-7">
-                  <TabsTrigger value="revenue" className="px-2 py-0.5 text-xs">Revenue</TabsTrigger>
-                  <TabsTrigger value="orders" className="px-2 py-0.5 text-xs">Orders</TabsTrigger>
+                  <TabsTrigger value="revenue" className="px-2 py-0.5 text-xs">Amount</TabsTrigger>
+                  <TabsTrigger value="orders" className="px-2 py-0.5 text-xs">Count</TabsTrigger>
                   <TabsTrigger value="profit" className="px-2 py-0.5 text-xs">Profit</TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -62,9 +62,9 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                        
                       formatter={((value: number, name: string) => {
                         const last = name === 'previous' ? ' (last period)' : ''
-                        if (chartView === 'orders') return [String(value), `Orders${last}`]
+                        if (chartView === 'orders') return [String(value), `Sales made${last}`]
                         if (chartView === 'profit') return [`LKR ${fmt(value)}`, `Profit${last}`]
-                        return [`LKR ${fmt(value)}`, `Revenue${last}`]
+                        return [`LKR ${fmt(value)}`, `Sales${last}`]
                       }) as any}
                        
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,7 +106,7 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                         <Cell fill="#e5e7eb" />
                       </Pie>
                       {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                      <Tooltip formatter={((value: number) => [`LKR ${fmt(value)}`, 'Revenue']) as any} contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+                      <Tooltip formatter={((value: number) => [`LKR ${fmt(value)}`, 'Sales']) as any} contentStyle={{ fontSize: 12, borderRadius: 8 }} />
                     </PieChart>
                   </ResponsiveContainer>
                 )}

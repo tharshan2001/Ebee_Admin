@@ -66,7 +66,7 @@ export default function KpiPanels({ items }: { items: KpiPanel[] }) {
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{label}</p>
           </div>
           <div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline justify-end gap-2">
               <p className="truncate text-2xl font-semibold tabular-nums tracking-tight text-foreground">
                 <CountUp value={value} format={format} />
               </p>
@@ -74,7 +74,7 @@ export default function KpiPanels({ items }: { items: KpiPanel[] }) {
                 <span className={cn('shrink-0 text-xs font-medium tabular-nums', TONE[changeTone])}>{change}</span>
               )}
             </div>
-            <p className="mt-1 truncate text-xs text-muted-foreground">{note ?? '\u00a0'}</p>
+            <p className="mt-1 truncate text-right text-xs text-muted-foreground">{note ?? '\u00a0'}</p>
           </div>
         </motion.div>
       ))}

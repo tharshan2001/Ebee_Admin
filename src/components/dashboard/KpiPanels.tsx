@@ -45,8 +45,8 @@ function CountUp({ value, format }: { value: number | null; format: (n: number) 
 
 /**
  * The dashboard's headline numbers: one plain white card per number, with a coloured icon
- * tile and the title, a quiet line for context, then the number counting up with its change
- * against the last period beside it.
+ * tile and the title, the number counting up with its change against the last period beside it,
+ * then a quiet line for context under the number.
  */
 export default function KpiPanels({ items }: { items: KpiPanel[] }) {
   return (
@@ -66,7 +66,6 @@ export default function KpiPanels({ items }: { items: KpiPanel[] }) {
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{label}</p>
           </div>
           <div>
-            <p className="mb-1 truncate text-xs text-muted-foreground">{note ?? '\u00a0'}</p>
             <div className="flex items-baseline gap-2">
               <p className="truncate text-2xl font-semibold tabular-nums tracking-tight text-foreground">
                 <CountUp value={value} format={format} />
@@ -75,6 +74,7 @@ export default function KpiPanels({ items }: { items: KpiPanel[] }) {
                 <span className={cn('shrink-0 text-xs font-medium tabular-nums', TONE[changeTone])}>{change}</span>
               )}
             </div>
+            <p className="mt-1 truncate text-xs text-muted-foreground">{note ?? '\u00a0'}</p>
           </div>
         </motion.div>
       ))}

@@ -105,7 +105,7 @@ test('the quick order page asks before throwing away an order', async ({ page, r
   await page.getByLabel('Search products or combos').fill(order.product.name)
   await page.getByRole('option', { name: new RegExp(order.product.name) }).click()
 
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Home' }).click()
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Home' }).click()
   await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible()
   await expect(page).toHaveURL(/\/orders\/quick/)
 })

@@ -21,7 +21,8 @@ const day = (s: string | null | undefined) => s ? new Intl.DateTimeFormat('en-US
 const TRIP_STATUS: Record<TripStatus, { label: string; variant: 'info' | 'warning' | 'success' | 'error' }> = {
   PLANNED: { label: 'Planned', variant: 'info' },
   IN_PROGRESS: { label: 'In progress', variant: 'warning' },
-  COMPLETED: { label: 'Completed', variant: 'success' },
+  ADMIN_COMPLETED: { label: 'Confirmed', variant: 'info' },
+  DONE: { label: 'Done', variant: 'success' },
   CANCELLED: { label: 'Cancelled', variant: 'error' },
 }
 const SET_LABEL: Record<string, string> = { AVAILABLE: 'Mark available', OFFLINE: 'Go offline', SUSPENDED: 'Suspend' }
@@ -77,7 +78,7 @@ export default function DriverDetailPage() {
       .finally(() => { if (!cancelled) setLoading(false) })
     Promise.all([
       tripService.getTripsPaginated({ driverId: id, page: 0, size: 5, sort: 'createdAt,desc' }),
-      tripService.getTripsPaginated({ driverId: id, status: 'COMPLETED', page: 0, size: 1 }),
+      tripService.getTripsPaginated({ driverId: id, status: 'DONE', page: 0, size: 1 }),
       tripService.getTripsPaginated({ driverId: id, status: 'IN_PROGRESS', page: 0, size: 1 }),
     ]).then(([recent, completed, active]) => {
       if (cancelled) return

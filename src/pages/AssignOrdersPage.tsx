@@ -63,7 +63,7 @@ export default function AssignOrdersPage() {
   const allVisibleSelected = visible.length > 0 && visible.every(o => selectedIds.has(o.id))
 
   const blocked = !trip ? null
-    : trip.status === 'COMPLETED' || trip.status === 'CANCELLED' ? `This trip is ${trip.status.toLowerCase()}, so orders can't be added.`
+    : trip.status === 'ADMIN_COMPLETED' || trip.status === 'DONE' || trip.status === 'CANCELLED' ? `This trip is ${trip.status.toLowerCase()}, so orders can't be added.`
     : !trip.driverId ? 'Give this trip a driver before adding orders.'
     : null
 

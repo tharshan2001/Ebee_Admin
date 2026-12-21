@@ -1,7 +1,8 @@
 import api from './api';
 import type { TripOrderMarker } from '../types';
 
-export type TripStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+/** The office confirms a trip (ADMIN_COMPLETED); then the driver or the office closes it (DONE, final). */
+export type TripStatus = 'PLANNED' | 'IN_PROGRESS' | 'ADMIN_COMPLETED' | 'DONE' | 'CANCELLED';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -17,6 +18,8 @@ export interface TripResponse {
   status: TripStatus;
   notes: string | null;
   mileageKm: number | null;
+  startMeterKm: number | null;
+  endMeterKm: number | null;
   driverId: string | null;
   driverName: string | null;
   orderCount: number;
@@ -58,6 +61,7 @@ export interface ExpenseResponse {
   tripId: string | null;
   tripName: string | null;
   distanceKm: number | null;
+  litres?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -158,8 +162,15 @@ export const tripService = {
     return response.data.data!;
   },
 
+  /** The office confirms the trip; the driver can then finish it. */
   completeTrip: async (tripId: string): Promise<TripResponse> => {
     const response = await api.patch<ApiResponse<TripResponse>>(`/trips/${tripId}/complete`);
+    return response.data.data!;
+  },
+
+  /** Closes a confirmed trip with the end meter reading. DONE is final. */
+  finishTrip: async (tripId: string, endMeterKm: number): Promise<TripResponse> => {
+    const response = await api.patch<ApiResponse<TripResponse>>(`/trips/${tripId}/finish`, null, { params: { endMeterKm } });
     return response.data.data!;
   },
 

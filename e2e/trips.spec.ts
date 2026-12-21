@@ -55,14 +55,14 @@ test('orders are assigned, the trip is run and completed', async ({ page, reques
 
   await page.getByRole('button', { name: 'Start trip' }).click()
   await expectToast(page, 'Trip started')
-  await page.getByRole('button', { name: 'Complete trip' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /complete/i }).last().click()
+  await page.getByRole('button', { name: 'Confirm trip' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /confirm/i }).last().click()
   // A parcel still out keeps the trip open
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: /deliver|order|pending/i }).first()).toBeVisible()
   expect((await apiGet(request, `/trips/${trip.id}`)).status).toBe('IN_PROGRESS')
 })
 
-test('a trip with its parcels delivered can be completed', async ({ page, request }) => {
+test('a trip with its parcels delivered can be confirmed by the office', async ({ page, request }) => {
   const order = await seedShippedOrder(request)
   const { trip } = await seedTrip(request)
   await addToTrip(request, trip.id, order.id)
@@ -77,10 +77,10 @@ test('a trip with its parcels delivered can be completed', async ({ page, reques
   }
 
   await page.goto(`/trips/${trip.id}`)
-  await page.getByRole('button', { name: 'Complete trip' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /complete/i }).last().click()
-  await expectToast(page, 'Trip completed')
-  expect((await apiGet(request, `/trips/${trip.id}`)).status).toBe('COMPLETED')
+  await page.getByRole('button', { name: 'Confirm trip' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /confirm/i }).last().click()
+  await expectToast(page, 'Trip confirmed')
+  expect((await apiGet(request, `/trips/${trip.id}`)).status).toBe('ADMIN_COMPLETED')
 })
 
 test('an order can be taken off a planned trip', async ({ page, request }) => {

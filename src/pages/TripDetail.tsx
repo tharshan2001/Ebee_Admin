@@ -135,15 +135,17 @@ export default function TripDetail() {
   }
 
   const handleFinishTrip = async () => {
-    if (!trip) return
+    if (!trip) return false
     try {
       const updated = await tripService.finishTrip(trip.id, Number(endMeter))
       setTrip(updated)
       setEndMeter('')
       toast.success('Trip marked done')
+      return true
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || 'Could not mark the trip done')
+      return false
     }
   }
 
@@ -529,7 +531,12 @@ export default function TripDetail() {
             <Button variant="outline" onClick={() => setConfirm(null)}>{confirm === 'complete' || confirm === 'finish' ? 'Not yet' : 'Keep trip'}</Button>
             <Button variant={confirm === 'complete' || confirm === 'finish' ? 'default' : 'destructive'}
               disabled={confirm === 'finish' && !(endMeter !== '' && Number(endMeter) >= 0)}
-              onClick={async () => { setConfirm(null); await asking?.run() }}>
+              onClick={async () => {
+                // A refused meter keeps the dialog open so the reading can be corrected.
+                if (confirm === 'finish') { if (await handleFinishTrip()) setConfirm(null); return }
+                setConfirm(null)
+                await asking?.run()
+              }}>
               {asking?.action}
             </Button>
           </DialogFooter>

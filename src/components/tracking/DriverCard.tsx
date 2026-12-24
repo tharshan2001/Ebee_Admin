@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { OrderPlace } from '@/hooks/tracking/useOrderPlaces';
 import type { TrackedDriver } from '@/hooks/tracking/useDriverTracking';
@@ -10,16 +11,22 @@ import type { TripResponse } from '@/services/tripService';
 import type { TripOrderMarker } from '@/types';
 
 interface Props {
-  driver: TrackedDriver;
+  driverName: string;
+  /** Null when the phone has not sent a location lately. */
+  driver: TrackedDriver | null;
   trip: TripResponse | null;
   orders: TripOrderMarker[] | null;
   /** Where the orders are marked on the map. */
   places: OrderPlace[];
   now: number;
   onShow: (orderId: string) => void;
+  /** Closed, only a small tab stays docked at the edge. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-function movement(driver: TrackedDriver, now: number): string {
+function movement(driver: TrackedDriver | null, now: number): string {
+  if (!driver) return 'No location in the last 5 minutes';
   if (driver.stale) return `Last seen ${seenAgo(driver.seenAt, now)}`;
   if (driver.speed === null) return 'Seen now';
   return driver.speed > 0.5 ? `Moving, ${(driver.speed * 3.6).toFixed(0)} km/h` : 'Stopped';
@@ -55,14 +62,26 @@ function OrderList({ title, orders, places, onShow }: { title: string; orders: T
 }
 
 /** Where the picked driver is up to. Money and trip actions are on the trip's own page. */
-export function DriverCard({ driver, trip, orders, places, now, onShow }: Props) {
+export function DriverCard({ driverName, driver, trip, orders, places, now, onShow, open, onOpenChange }: Props) {
   const { left, delivered, failed } = splitOrders(orders ?? []);
   const total = orders?.length ?? 0;
 
   return (
-    <section className="absolute bottom-3 left-3 top-3 z-10 flex w-64 flex-col overflow-hidden rounded-xl border border-border bg-card">
+    <>
+    <button type="button" inert={open} aria-expanded={open} onClick={() => onOpenChange(true)} title="Open the trip panel"
+      className={cn('absolute left-0 top-3 z-10 flex items-center gap-2 rounded-r-xl border border-l-0 border-border bg-card py-2.5 pl-3 pr-4 text-sm transition-transform duration-300 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none', open && '-translate-x-[110%]')}>
+      <PanelLeftOpen className="size-4" aria-hidden="true" />
+      <span className="font-semibold">{driverName.split(' ')[0]}</span>
+      {total > 0 && <span className="text-muted-foreground">{left.length} to deliver</span>}
+    </button>
+    <section inert={!open} className={cn('absolute bottom-3 left-3 top-3 z-10 flex w-64 flex-col overflow-hidden rounded-xl border border-border bg-card transition-transform duration-300 motion-reduce:transition-none', !open && '-translate-x-[110%]')}>
       <div className="border-b border-border p-4">
-        <p className="text-base font-semibold">{driver.driverName}</p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-base font-semibold">{driverName}</p>
+          <Button variant="ghost" size="icon" className="-mr-2 -mt-1.5 size-8" aria-label="Close the trip panel" title="Close" onClick={() => onOpenChange(false)}>
+            <PanelLeftClose className="size-4" />
+          </Button>
+        </div>
         {trip && <p className="text-sm text-muted-foreground">{trip.name}</p>}
         {total > 0 && (
           <>
@@ -77,7 +96,8 @@ export function DriverCard({ driver, trip, orders, places, now, onShow }: Props)
             {failed.length > 0 && <p className="text-xs text-destructive">{failed.length} failed</p>}
           </>
         )}
-        <p className={cn('mt-1 text-sm', driver.stale ? 'text-brand-warn' : 'text-muted-foreground')}>{movement(driver, now)}</p>
+        <p className={cn('mt-1 text-sm', !driver || driver.stale ? 'text-brand-warn' : 'text-muted-foreground')}>{movement(driver, now)}</p>
+        {!driver && <p className="mt-1 text-xs text-muted-foreground">The truck shows once the phone sends its location again.</p>}
         {trip && (
           <Button variant="outline" size="sm" className="mt-3 w-full" nativeButton={false} render={<Link to={`/trips/${trip.id}`} />}>Open trip</Button>
         )}
@@ -95,5 +115,6 @@ export function DriverCard({ driver, trip, orders, places, now, onShow }: Props)
         {delivered.length > 0 && <OrderList title="Delivered, latest first" orders={[...delivered].reverse()} places={places} onShow={onShow} />}
       </div>
     </section>
+    </>
   );
 }

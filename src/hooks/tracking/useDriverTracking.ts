@@ -17,7 +17,7 @@ const TICK_MS = 5_000;
 export interface TrackedDriver extends DriverLocationUpdate {
   /** When this position was true, by this computer's clock. */
   seenAt: number;
-  /** How long the map takes to move to it: the gap since the one before. */
+  /** How long the overview takes to move to it: the gap since the one before. */
   moveMs: number;
   /** The last direction of travel; a stopped truck keeps facing it. */
   heading: number;
@@ -33,7 +33,7 @@ function merge(known: Known | undefined, loc: DriverLocationUpdate): Known {
   return {
     ...loc,
     seenAt,
-    moveMs: known ? Math.min(Math.max(seenAt - known.seenAt, 300), 2000) : 0,
+    moveMs: known ? Math.min(Math.max(seenAt - known.seenAt, 300), 6000) : 0,
     heading: moving ? loc.bearing! : known?.heading ?? loc.bearing ?? 0,
   };
 }
@@ -42,12 +42,15 @@ export function useDriverTracking() {
   const [known, setKnown] = useState<Map<string, Known>>(new Map());
   const [connected, setConnected] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  /** The server has said who is on the road, so a driver who is missing really has no location. */
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const unsubSnapshot = subscribe(STOMP_SNAPSHOT_TOPIC, (message) => {
       try {
         const batch: DriverLocationUpdate[] = JSON.parse(message.body);
         setNow(Date.now());
+        setLoaded(true);
         // The snapshot is everyone the server still knows of, so anyone missing from it goes.
         setKnown(prev => new Map(batch.map(loc => [loc.driverId, merge(prev.get(loc.driverId), loc)])));
       } catch (e) {
@@ -86,5 +89,5 @@ export function useDriverTracking() {
     .filter(d => now - d.seenAt < GONE_MS)
     .map(d => ({ ...d, stale: now - d.seenAt >= STALE_MS })), [known, now]);
 
-  return { drivers, connected, now };
+  return { drivers, connected, loaded, now };
 }

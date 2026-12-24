@@ -1,15 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStompFeed } from '@/hooks/useStompFeed';
 import { useDeliveryFeed } from '@/hooks/useDeliveryFeed';
-import { geocodeAddress, type Pin } from '@/lib/geocoding';
 import { tripService } from '@/services/tripService';
 import type { TripOrderMarker } from '@/types';
-
-export interface Stop {
-  order: TripOrderMarker;
-  /** Undefined while the address is being looked up, null if it cannot be placed. */
-  pin: Pin | null | undefined;
-}
 
 interface Loaded {
   driverId: string;
@@ -18,10 +11,9 @@ interface Loaded {
 
 const parseOrders = (body: string): { driverId: string; orderMarkers: TripOrderMarker[] } => JSON.parse(body);
 
-/** The picked driver's orders on their running trip, kept up to date. */
+/** The picked driver's orders on their running trip, kept up to date. Null while loading. */
 export function useTripOrderMarkers(driverId: string | null) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [pins, setPins] = useState<Record<string, Pin | null>>({});
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -39,22 +31,5 @@ export function useTripOrderMarkers(driverId: string | null) {
   // A delivery or a failed attempt changes what is left.
   useDeliveryFeed(useCallback(() => setVersion(v => v + 1), []));
 
-  const orders = loaded && loaded.driverId === driverId ? loaded.orders : null;
-
-  useEffect(() => {
-    let cancelled = false;
-    orders?.forEach(order => {
-      geocodeAddress(order.formattedAddress).then(pin => {
-        if (!cancelled) setPins(prev => ({ ...prev, [order.formattedAddress]: pin }));
-      });
-    });
-    return () => { cancelled = true; };
-  }, [orders]);
-
-  const stops = useMemo(
-    (): Stop[] | null => orders?.map(order => ({ order, pin: pins[order.formattedAddress] })) ?? null,
-    [orders, pins],
-  );
-
-  return stops;
+  return loaded && loaded.driverId === driverId ? loaded.orders : null;
 }

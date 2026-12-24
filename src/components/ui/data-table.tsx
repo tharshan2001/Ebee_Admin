@@ -41,6 +41,8 @@ export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLDivElement>, 
   rowProps?: (row: T, index: number) => (HTMLAttributes<HTMLTableRowElement> & { [attr: `data-${string}`]: string | undefined }) | undefined
   /** Extra content under a row, such as an expanded detail. Return null/false when the row is closed. */
   expandedRow?: (row: T, index: number) => ReactNode
+  /** A heading above a row, for the first row of each group. Return null for the others. */
+  groupHeader?: (row: T, index: number) => ReactNode
   /** Show skeleton rows under the header while the first page loads. */
   loading?: boolean
   loadingRows?: number
@@ -73,6 +75,7 @@ export function DataTable<T>({
   rowClassName,
   rowProps,
   expandedRow,
+  groupHeader,
   loading = false,
   loadingRows = 6,
   empty,
@@ -123,8 +126,15 @@ export function DataTable<T>({
           ) : (
             <>
               {bodyPrefix}
-              {rows.map((row, index) => (
+              {rows.map((row, index) => {
+                const heading = groupHeader?.(row, index)
+                return (
                 <Fragment key={getRowKey(row, index)}>
+                {heading ? (
+                  <TableRow className="bg-muted hover:bg-muted">
+                    <TableCell colSpan={visible.length} className="py-2 text-sm font-semibold">{heading}</TableCell>
+                  </TableRow>
+                ) : null}
                 <TableRow
                   {...rowProps?.(row, index)}
                   {...(onRowClick ? { onClick: activate(row), onKeyDown: onKey(row), tabIndex: 0 } : {})}
@@ -142,7 +152,8 @@ export function DataTable<T>({
                   </TableRow>
                 ) : null}
                 </Fragment>
-              ))}
+                )
+              })}
             </>
           )}
         </TableBody>

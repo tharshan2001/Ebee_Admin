@@ -25,6 +25,8 @@ export interface TripResponse {
   orderCount: number;
   deliveredOrderCount: number;
   failedOrderCount: number;
+  /** Orders that still keep the trip from being confirmed. */
+  openOrderCount: number;
   paidOrderCount: number;
   partialOrderCount: number;
   unpaidOrderCount: number;

@@ -1,28 +1,29 @@
 import { useEffect, useRef } from 'react';
+import maplibregl from 'maplibre-gl';
 import { useMap } from '@/components/ui/map';
 import type { TrackedDriver } from '@/hooks/tracking/useDriverTracking';
-import type { TrackingView } from './view';
+import type { OrderPlace } from '@/hooks/tracking/useOrderPlaces';
+import { CARD_WIDTH } from './view';
 
-/** Room the driver card takes on the left, so the truck is centred in what is left. */
-const CARD_WIDTH = 276;
-const CAMERA = {
-  chase: { pitch: 65, zoom: 17 },
-  top: { pitch: 0, zoom: 14 },
-};
+const PITCH = 40;
+/** With no orders to fit in. */
+const ZOOM = 14;
 
 interface Props {
   driver: TrackedDriver | null;
-  view: TrackingView;
+  /** Kept in sight as well as the truck. */
+  places: OrderPlace[];
+  /** False while the chase camera has the map, or after a drag. */
   following: boolean;
   onDrag: () => void;
 }
 
-/** Keeps the picked truck in the middle until the map is dragged. */
-export function FollowCamera({ driver, view, following, onDrag }: Props) {
+/** The overview: keeps the picked truck and its whole trip in sight until the map is dragged. */
+export function FollowCamera({ driver, places, following, onDrag }: Props) {
   const { map, isLoaded } = useMap();
-  /** The driver and view the camera is already set up for. */
+  /** The driver the camera is already set up for. */
   const settledOn = useRef<string | null>(null);
-  const { driverId, latitude, longitude, heading, moveMs } = driver ?? {};
+  const { driverId, latitude, longitude, moveMs } = driver ?? {};
 
   useEffect(() => {
     if (!map || !isLoaded) return;
@@ -35,17 +36,28 @@ export function FollowCamera({ driver, view, following, onDrag }: Props) {
     if (!map || !isLoaded || !following || !driverId || latitude == null || longitude == null) return;
     const target = {
       center: [longitude, latitude] as [number, number],
-      bearing: view === 'chase' ? heading ?? 0 : 0,
+      bearing: 0,
+      zoom: ZOOM,
       padding: { left: CARD_WIDTH, top: 0, right: 0, bottom: 0 },
     };
-    if (settledOn.current === `${driverId} ${view}`) {
+    if (places.length > 0) {
+      const bounds = places.reduce((b, place) => b.extend(place.at), new maplibregl.LngLatBounds(target.center, target.center));
+      map.setPadding(target.padding);
+      const whole = map.cameraForBounds(bounds, { padding: 60, maxZoom: 15, bearing: 0 });
+      if (whole?.center && whole.zoom != null) {
+        const center = maplibregl.LngLat.convert(whole.center);
+        target.center = [center.lng, center.lat];
+        target.zoom = whole.zoom;
+      }
+    }
+    if (settledOn.current === driverId) {
       map.easeTo({ ...target, duration: moveMs ?? 0, easing: t => t });
     } else {
-      // Newly picked, another view, or following again: go straight there.
-      settledOn.current = `${driverId} ${view}`;
-      map.jumpTo({ ...target, ...CAMERA[view] });
+      // Newly picked, back from chasing, or following again: go straight there.
+      settledOn.current = driverId;
+      map.jumpTo({ ...target, pitch: PITCH });
     }
-  }, [map, isLoaded, view, following, driverId, latitude, longitude, heading, moveMs]);
+  }, [map, isLoaded, following, driverId, latitude, longitude, moveMs, places]);
 
   return null;
 }

@@ -14,7 +14,7 @@ test('a trip can be created, edited and deleted while empty', async ({ page, req
   const name = `Morning ${tag()}`
 
   await page.goto('/trips')
-  await page.getByRole('button', { name: /create trip|new trip/i }).first().click()
+  await page.getByRole('button', { name: 'Plan a trip' }).click()
   await expect(page).toHaveURL(/\/trips\/new$/)
   await page.getByRole('button', { name: 'Create trip', exact: true }).click()
   // No driver picked: the page says so and stays put
@@ -34,14 +34,14 @@ test('a trip can be created, edited and deleted while empty', async ({ page, req
 
   await page.goto('/trips')
   await page.getByRole('textbox', { name: /search by trip or driver/i }).fill(name)
-  await page.getByRole('button', { name: `${name} renamed` }).click()
+  await page.getByRole('link', { name: `${name} renamed` }).click()
   await page.getByRole('button', { name: 'Delete trip' }).click()
   await confirm(page, 'Delete trip')
   await expectToast(page, 'Trip deleted')
   await expect(page).toHaveURL(/\/trips$/)
 })
 
-test('orders are assigned, the trip is run and completed', async ({ page, request }) => {
+test('orders are assigned and the trip is started', async ({ page, request }) => {
   const order = await seedShippedOrder(request, { quantity: 3 })
   const { trip } = await seedTrip(request)
 
@@ -54,15 +54,15 @@ test('orders are assigned, the trip is run and completed', async ({ page, reques
   await expect(summary(page)).toContainText('3,000.00')
 
   await page.getByRole('button', { name: 'Start trip' }).click()
+  await confirm(page, 'Start trip')
   await expectToast(page, 'Trip started')
-  await page.getByRole('button', { name: 'Confirm trip' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /confirm/i }).last().click()
   // A parcel still out keeps the trip open
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: /deliver|order|pending/i }).first()).toBeVisible()
+  await expect(page.getByText('1 order still out')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm trip' })).toBeDisabled()
   expect((await apiGet(request, `/trips/${trip.id}`)).status).toBe('IN_PROGRESS')
 })
 
-test('a trip with its parcels delivered can be confirmed by the office', async ({ page, request }) => {
+test('a delivered trip is confirmed and closed from the list', async ({ page, request }) => {
   const order = await seedShippedOrder(request)
   const { trip } = await seedTrip(request)
   await addToTrip(request, trip.id, order.id)
@@ -76,11 +76,23 @@ test('a trip with its parcels delivered can be confirmed by the office', async (
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }
 
-  await page.goto(`/trips/${trip.id}`)
-  await page.getByRole('button', { name: 'Confirm trip' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /confirm/i }).last().click()
+  await page.goto(`/trips?search=${encodeURIComponent(trip.name)}`)
+  await expect(page.getByRole('row').filter({ hasText: trip.name })).toContainText('Every stop finished')
+  await page.getByRole('button', { name: `Confirm trip: ${trip.name}` }).click()
+  await expect(page.getByRole('dialog')).toContainText('1 order delivered')
+  await confirm(page, 'Confirm trip')
   await expectToast(page, 'Trip confirmed')
   expect((await apiGet(request, `/trips/${trip.id}`)).status).toBe('ADMIN_COMPLETED')
+
+  await page.getByRole('button', { name: `Enter end meter: ${trip.name}` }).click()
+  await confirm(page, 'Close trip')
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Enter the end meter reading.')
+  await page.getByLabel('End meter (km)').fill('1200')
+  await confirm(page, 'Close trip')
+  await expectToast(page, 'Trip closed')
+  await expect(page.getByText('No matching trips')).toBeVisible()
+  await page.getByRole('tab', { name: /^Done/ }).click()
+  await expect(page.getByRole('link', { name: trip.name })).toBeVisible()
 })
 
 test('an order can be taken off a planned trip', async ({ page, request }) => {
@@ -120,5 +132,5 @@ test('an expense can be added to a running trip', async ({ page, request }) => {
   await dialog.getByPlaceholder('e.g. Fuel for delivery run').fill('Fuel for the run')
   await dialog.getByRole('button', { name: 'Add Expense' }).click()
   await expectToast(page, 'Expense added')
-  await expect(page.getByRole('row').filter({ hasText: 'Fuel for the run' })).toContainText('1,250.00')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Fuel for the run' })).toContainText('1,250.00')
 })

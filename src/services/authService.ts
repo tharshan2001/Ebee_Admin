@@ -33,25 +33,20 @@ export interface UserResponse {
 
 export const authService = {
   login: async (data: LoginRequest): Promise<AuthResponse> => {
-    console.log('[AuthService] Attempting login for:', data.email);
     const response = await api.post('/auth/login', data);
-    console.log('[AuthService] Login response:', response.data);
     return response.data.data;
   },
 
   logout: async (): Promise<void> => {
-    console.log('[AuthService] Logging out');
     await api.post('/auth/logout');
   },
 
   refreshToken: async (): Promise<AuthResponse> => {
-    console.log('[AuthService] Refreshing token');
     const response = await api.post('/auth/refresh');
     return response.data.data;
   },
 
   getCurrentUser: async (): Promise<UserProfileResponse> => {
-    console.log('[AuthService] Fetching current user');
     const response = await api.get('/users/me');
     return response.data.data;
   },

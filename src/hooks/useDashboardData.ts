@@ -1,5 +1,6 @@
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { isoDay } from '@/lib/date'
+import { previousDays } from '@/lib/previousDays'
 import { useState, useEffect, useCallback } from 'react'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type StatusTrendPoint, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
@@ -45,6 +46,8 @@ export interface DashboardData {
   commissionLiability: CommissionLiability | null
   activityAudit: ActivityAuditSummary | null
   todayOrders: OrderResponse[]
+  /** Orders waiting to be confirmed, from any day; null when not known. */
+  pendingOrders: number | null
   leaderboard: AgentLeaderboardEntry[]
   /** The daily trend for the previous period, to lay beside the current one. */
   prevSalesTrend: SalesTrend[]
@@ -54,9 +57,10 @@ export interface DashboardData {
 
 export type TrendPoint = SalesTrend & { previous?: number }
 
+/** Today's orders, newest first. */
 function todays(orders: OrderResponse[]) {
   const today = isoDay()
-  return orders.filter(o => o.createdAt?.startsWith(today)).reverse().slice(0, 10)
+  return orders.filter(o => o.createdAt?.startsWith(today)).slice(0, 10)
 }
 
 export function useDashboardData(): DashboardData {
@@ -86,15 +90,18 @@ export function useDashboardData(): DashboardData {
   const [commissionLiability, setCommissionLiability] = useState<CommissionLiability | null>(null)
   const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
   const [todayOrders, setTodayOrders] = useState<OrderResponse[]>([])
+  const [pendingOrders, setPendingOrders] = useState<number | null>(null)
   const [leaderboard, setLeaderboard] = useState<AgentLeaderboardEntry[]>([])
 
   useEffect(() => {
     let cancelled = false
     const misses: string[] = []
-    const take = <T,>(label: string, result: PromiseSettledResult<T>, apply: (value: T) => void) => {
+    // A figure that fails is emptied, so the last period's is not left standing under the new one.
+    const take = <T, E>(label: string, result: PromiseSettledResult<T>, apply: (value: T | E) => void, empty: E) => {
       if (cancelled) return
-      if (result.status === 'fulfilled') apply(result.value)
-      else misses.push(label)
+      if (result.status === 'fulfilled') { apply(result.value); return }
+      apply(empty)
+      misses.push(label)
     }
     const publish = () => { if (!cancelled) setFailed([...misses]) }
 
@@ -103,22 +110,23 @@ export function useDashboardData(): DashboardData {
     setFailed([])
 
     const prevPeriod = getPreviousPeriod(period)
+    const prevDays = previousDays(period)
 
     // The numbers at the top of the page come first, so the page is usable as soon as they arrive.
     Promise.allSettled([
       reportService.getSalesSummary(period),
-      prevPeriod ? reportService.getSalesSummary(prevPeriod) : Promise.resolve(null),
+      prevDays ? reportService.getSalesSummary(period, prevDays) : Promise.resolve(null),
       reportService.getInventorySummary(),
       reportService.getDeliverySummary(period),
       reportService.getProfitLoss(period),
       reportService.getCommissionLiability(),
     ]).then(([sales, prev, inventory, delivery, profit, liability]) => {
-      take('Sales', sales, setSalesSummary)
-      take('Previous period', prev, setPrevSalesSummary)
-      take('Stock', inventory, setInventorySummary)
-      take('Deliveries', delivery, setDeliverySummary)
-      take('Profit and loss', profit, setProfitLoss)
-      take('Commission owed', liability, setCommissionLiability)
+      take('Sales', sales, setSalesSummary, null)
+      take('Previous period', prev, setPrevSalesSummary, null)
+      take('Stock', inventory, setInventorySummary, null)
+      take('Deliveries', delivery, setDeliverySummary, null)
+      take('Profit and loss', profit, setProfitLoss, null)
+      take('Commission owed', liability, setCommissionLiability, null)
       publish()
     }).finally(() => { if (!cancelled) setLoading(false) })
 
@@ -135,26 +143,27 @@ export function useDashboardData(): DashboardData {
       reportService.getLowStockItems(5),
       reportService.getActivityAuditSummary(period),
       reportService.getLeaderboard(),
-      orderService.getAllOrders(),
+      orderService.getAllOrders({ page: 0, size: 10, sort: 'createdAt,desc' }),
       // Only a comparison line: if it fails the chart simply shows the current period.
       prevPeriod ? reportService.getSalesTrend(prevPeriod) : Promise.resolve([] as SalesTrend[]),
-    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders, prevTrend]) => {
+      // Every order still waiting, whatever day it came in.
+      reportService.getOrderSummary('all'),
+    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders, prevTrend, pending]) => {
       if (!cancelled) setPrevSalesTrend(prevTrend.status === 'fulfilled' ? prevTrend.value : [])
-      take('Sales trend', trend, setSalesTrend)
-      take('Sales by source', source, setSalesBySource)
-      take('Sales by status', status, v => setSalesByStatus(v ?? []))
-      take('Orders by status per day', statusDays, v => setStatusTrend(v ?? []))
-      take('Top customers', customers, v => setTopCustomers(v ?? []))
-      take('Delivery failures', reasons, v => setFailureReasons(v ?? []))
-      take('Driver performance', drivers, v => setDriverPerformance(v ?? []))
-      take('Top sellers', sellers, v => setTopSellers(v ?? []))
-      take('Products by category', categories, v => setProductsByCategory(v ?? []))
-      take('Low stock', lowStock, v => setLowStockItems(v ?? []))
-      take('Activity', audit, setActivityAudit)
-      take('Agent leaderboard', board, v => setLeaderboard(Array.isArray(v) ? v : []))
-      take('Today’s orders', orders, v => {
-        setTodayOrders(todays(v))
-      })
+      take('Sales trend', trend, setSalesTrend, [])
+      take('Sales by source', source, setSalesBySource, null)
+      take('Sales by status', status, v => setSalesByStatus(v ?? []), [])
+      take('Orders by status per day', statusDays, v => setStatusTrend(v ?? []), [])
+      take('Top customers', customers, v => setTopCustomers(v ?? []), [])
+      take('Delivery failures', reasons, v => setFailureReasons(v ?? []), [])
+      take('Driver performance', drivers, v => setDriverPerformance(v ?? []), [])
+      take('Top sellers', sellers, v => setTopSellers(v ?? []), [])
+      take('Products by category', categories, v => setProductsByCategory(v ?? []), [])
+      take('Low stock', lowStock, v => setLowStockItems(v ?? []), [])
+      take('Activity', audit, setActivityAudit, null)
+      take('Agent leaderboard', board, v => setLeaderboard(Array.isArray(v) ? v : []), [])
+      take('Today’s orders', orders, v => setTodayOrders(todays(v)), [])
+      take('Orders awaiting confirmation', pending, v => setPendingOrders(v?.pendingCount ?? null), null)
       publish()
     }).finally(() => { if (!cancelled) setDetailLoading(false) })
 
@@ -181,7 +190,8 @@ export function useDashboardData(): DashboardData {
       reportService.getDeliverySummary(period).then(apply(setDeliverySummary)).catch(() => {})
       reportService.getProfitLoss(period).then(apply(setProfitLoss)).catch(() => {})
       reportService.getCommissionLiability().then(apply(setCommissionLiability)).catch(() => {})
-      orderService.getAllOrders().then(apply(v => setTodayOrders(todays(v)))).catch(() => {})
+      orderService.getAllOrders({ page: 0, size: 10, sort: 'createdAt,desc' }).then(apply(v => setTodayOrders(todays(v)))).catch(() => {})
+      reportService.getOrderSummary('all').then(apply(v => setPendingOrders(v.pendingCount))).catch(() => {})
     }, 2000)
     return () => { cancelled = true; clearTimeout(wait) }
   }, [live, period])
@@ -197,6 +207,6 @@ export function useDashboardData(): DashboardData {
     topCustomers, deliverySummary, failureReasons,
     driverPerformance, topSellers, productsByCategory,
     inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,
-    todayOrders, leaderboard, trendData, prevSalesTrend,
+    todayOrders, pendingOrders, leaderboard, trendData, prevSalesTrend,
   }
 }

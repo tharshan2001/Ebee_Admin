@@ -27,11 +27,9 @@ export const useAuthStore = create<AuthState>()(
       error: null,
 
       login: async (email: string, password: string) => {
-        console.log('[AuthStore] Login started');
         set({ isLoading: true, error: null });
         try {
           const authData = await authService.login({ email, password });
-          console.log('[AuthStore] Login successful, authData:', authData);
           // Handle possibly undefined fields
           const user: UserProfileResponse = {
             id: authData.userId || '',
@@ -45,17 +43,14 @@ export const useAuthStore = create<AuthState>()(
           const token = authData.token || null;
           w.__AUTH_TOKEN__ = token;
           w.__AUTH_ROLE__ = user.role;
-          console.log('[AuthStore] Setting user state:', user);
           set({
             user,
             token,
             isAuthenticated: true,
             isLoading: false,
           });
-          console.log('[AuthStore] State updated, isAuthenticated:', true);
         } catch (error) {
           const axiosError = error as AxiosError<{message?: string}>;
-          console.error('[AuthStore] Login failed:', error);
           set({
             error: axiosError.response?.data?.message || 'Login failed',
             isLoading: false,
@@ -65,7 +60,6 @@ export const useAuthStore = create<AuthState>()(
       },
 
        logout: async () => {
-        console.log('[AuthStore] Logout started');
         try {
           await authService.logout();
         } catch {
@@ -81,14 +75,12 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
             error: null,
           });
-          console.log('[AuthStore] Logout complete');
         }
       },
 
       clearError: () => set({ error: null }),
 
       setUser: (user: UserProfileResponse | null) => {
-        console.log('[AuthStore] setUser called, user:', user);
         set({ user, isAuthenticated: !!user });
       },
     }),
@@ -96,7 +88,6 @@ export const useAuthStore = create<AuthState>()(
       name: 'auth-storage',
       partialize: (state) => ({ user: state.user, token: state.token, isAuthenticated: state.isAuthenticated }),
       onRehydrateStorage: () => (state) => {
-        console.log('[AuthStore] Rehydrating, stored user:', state?.user);
         if (state?.user) {
           const w = window as unknown as Record<string, unknown>
           w.__AUTH_TOKEN__ = state.token;

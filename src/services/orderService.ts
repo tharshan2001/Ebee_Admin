@@ -228,12 +228,15 @@ export const orderService = {
     return extractContent(response.data.data);
   },
 
-  getAllOrdersPaginated: async (params?: { page?: number; size?: number; sort?: string; status?: string }): Promise<PageResponse<OrderResponse>> => {
+  /** `search` covers order number, customer name and phone, and agent name; `from` is the first day (yyyy-mm-dd). */
+  getAllOrdersPaginated: async (params?: { page?: number; size?: number; sort?: string; status?: string; search?: string; from?: string }): Promise<PageResponse<OrderResponse>> => {
     const queryParams = new URLSearchParams();
     if (params?.page !== undefined) queryParams.set('page', String(params.page));
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.status) queryParams.set('status', params.status);
+    if (params?.search) queryParams.set('search', params.search);
+    if (params?.from) queryParams.set('from', params.from);
     const query = queryParams.toString();
     const response = await api.get<ApiResponse<PageResponse<OrderResponse> | OrderResponse[]>>(`/orders${query ? '?' + query : ''}`);
     return toPageResponse(response.data.data);

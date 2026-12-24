@@ -31,8 +31,10 @@ export default function Dashboard() {
     deliverySummary, commissionLiability,
     topCustomers, leaderboard, activityAudit, failureReasons,
     driverPerformance, topSellers, productsByCategory, lowStockItems,
-    todayOrders,
+    todayOrders, pendingOrders,
   } = useDashboardData()
+
+  const missing = (label: string) => failed.includes(label)
 
   return (
     <div className="h-full overflow-hidden">
@@ -51,9 +53,9 @@ export default function Dashboard() {
 
           <DashboardActionQueue
             loading={loading || detailLoading}
-            pendingOrders={todayOrders.filter(order => order.status === 'PENDING').length}
-            failedDeliveries={deliverySummary?.failCount ?? 0}
-            lowStockCount={lowStockItems.length}
+            pendingOrders={pendingOrders}
+            failedDeliveries={deliverySummary?.failCount ?? null}
+            lowStockCount={missing('Low stock') ? null : lowStockItems.length}
           />
 
           <div data-tour="dashboard-stats">
@@ -65,24 +67,26 @@ export default function Dashboard() {
               <DashboardKpiGrid
                 salesSummary={salesSummary}
                 prevSalesSummary={prevSalesSummary}
+                period={period}
                 inventorySummary={inventorySummary}
-                lowStockCount={detailLoading ? null : lowStockItems.length}
+                lowStockCount={detailLoading || missing('Low stock') ? null : lowStockItems.length}
               />
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <DashboardActiveTrips />
-            {detailLoading ? <Card className="h-[400px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} />}
+            {detailLoading ? <Card className="h-[400px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} failed={missing('Today’s orders')} />}
           </div>
 
           {!loading && (
             <DashboardSalesTiles
               salesSummary={salesSummary}
               prevSalesSummary={prevSalesSummary}
+              period={period}
               profitLoss={profitLoss}
-              salesTrend={detailLoading ? null : salesTrend}
-              salesByStatus={detailLoading ? null : salesByStatus}
+              salesTrend={detailLoading || missing('Sales trend') ? null : salesTrend}
+              salesByStatus={detailLoading || missing('Sales by status') ? null : salesByStatus}
             />
           )}
 

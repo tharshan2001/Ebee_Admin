@@ -37,6 +37,7 @@ export function useActiveTripsFeed() {
   const onMessage = useCallback((snapshot: ActiveTripsSnapshot) => {
     setActiveTrips(snapshot.activeTrips ?? [])
     setCount(snapshot.activeTripsCount ?? 0)
+    setError(false)
   }, [])
 
   useStompFeed('/topic/active-trips', parseSnapshot, onMessage)

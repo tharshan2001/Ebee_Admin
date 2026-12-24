@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 
 interface DashboardActionQueueProps {
-  pendingOrders: number
-  failedDeliveries: number
-  lowStockCount: number
+  /** Each is null when it could not be loaded. */
+  pendingOrders: number | null
+  failedDeliveries: number | null
+  lowStockCount: number | null
   loading?: boolean
 }
 
@@ -18,7 +19,7 @@ export default function DashboardActionQueue({ pendingOrders, failedDeliveries, 
     { label: 'Failed deliveries', count: failedDeliveries, to: '/delivery', dot: 'bg-red-500' },
     { label: 'Orders awaiting confirmation', count: pendingOrders, to: '/orders?status=PENDING', dot: 'bg-blue-500' },
     { label: 'Products below reorder level', count: lowStockCount, to: '/products', dot: 'bg-amber-500' },
-  ].filter(item => item.count > 0)
+  ].filter(item => item.count === null || item.count > 0)
 
   if (items.length === 0) {
     return (
@@ -48,7 +49,7 @@ export default function DashboardActionQueue({ pendingOrders, failedDeliveries, 
             >
               <span className={`h-2 w-2 shrink-0 rounded-full ${item.dot}`} aria-hidden="true" />
               <span className="flex-1 text-foreground">{item.label}</span>
-              <span className="text-base font-semibold tabular-nums text-foreground">{item.count}</span>
+              <span className="text-base font-semibold tabular-nums text-foreground">{item.count ?? <span className="text-xs font-normal text-muted-foreground">Couldn’t load</span>}</span>
               <span className="rounded-md border border-border px-2.5 py-1 text-xs text-foreground">Review</span>
             </Link>
           </li>

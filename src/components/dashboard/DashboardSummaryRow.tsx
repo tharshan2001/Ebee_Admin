@@ -23,10 +23,10 @@ export default function DashboardSummaryRow({ deliverySummary: ds, inventorySumm
             <span className="text-xs font-medium text-foreground">Deliveries</span>
           </div>
           <div className="space-y-1 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span className="tabular-nums font-medium">{ds?.totalDeliveries ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Success</span><span className="tabular-nums font-medium text-success-foreground">{ds?.successCount ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Failed</span><span className="tabular-nums font-medium text-destructive">{ds?.failCount ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span className="tabular-nums font-medium">{ds ? fmtPct(ds.successRate) : '0%'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span className="tabular-nums font-medium">{ds?.totalDeliveries ?? '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Success</span><span className="tabular-nums font-medium text-success-foreground">{ds?.successCount ?? '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Failed</span><span className="tabular-nums font-medium text-destructive">{ds?.failCount ?? '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span className="tabular-nums font-medium">{ds ? fmtPct(ds.successRate) : '—'}</span></div>
           </div>
         </CardContent>
       </Card>
@@ -40,9 +40,9 @@ export default function DashboardSummaryRow({ deliverySummary: ds, inventorySumm
             <span className="text-xs font-medium text-foreground">Inventory</span>
           </div>
           <div className="space-y-1 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Stock Qty</span><span className="tabular-nums font-medium">{inv?.totalStockQty ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Low Stock</span><span className="tabular-nums font-medium text-warning-foreground">{inv?.lowStockCount ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Out of Stock</span><span className="tabular-nums font-medium text-destructive">{inv?.outOfStockCount ?? 0}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Stock Qty</span><span className="tabular-nums font-medium">{inv?.totalStockQty ?? '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Low Stock</span><span className="tabular-nums font-medium text-warning-foreground">{inv?.lowStockCount ?? '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Out of Stock</span><span className="tabular-nums font-medium text-destructive">{inv?.outOfStockCount ?? '—'}</span></div>
           </div>
         </CardContent>
       </Card>
@@ -56,17 +56,17 @@ export default function DashboardSummaryRow({ deliverySummary: ds, inventorySumm
             <span className="text-xs font-medium text-foreground">Profit & Loss</span>
           </div>
           <div className="space-y-1 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Sales</span><span className="tabular-nums font-medium text-success-foreground">{pl ? fmtCompact(pl.totalRevenue) : '0'}</span></div>
-            <div className="flex justify-between pl-3"><span className="text-muted-foreground">Collected</span><span className="tabular-nums font-medium text-success-foreground">{pl ? fmtCompact(pl.collectedRevenue) : '0'}</span></div>
-            <div className="flex justify-between pl-3"><span className="text-muted-foreground">Outstanding</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.outstandingRevenue) : '0'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '0'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '0%'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalCommissions)}` : '0'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Expenses</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalExpenses)}` : '0'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Sales</span><span className="tabular-nums font-medium text-success-foreground">{pl ? fmtCompact(pl.totalRevenue) : '—'}</span></div>
+            <div className="flex justify-between pl-3"><span className="text-muted-foreground">Collected</span><span className="tabular-nums font-medium text-success-foreground">{pl ? fmtCompact(pl.collectedRevenue) : '—'}</span></div>
+            <div className="flex justify-between pl-3"><span className="text-muted-foreground">Outstanding</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.outstandingRevenue) : '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">COGS</span><span className="tabular-nums font-medium text-destructive">{pl ? fmtCompact(pl.totalCostPrice) : '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Gross Margin</span><span className="tabular-nums font-medium">{pl ? fmtPct(pl.grossMargin) : '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalCommissions)}` : '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Expenses</span><span className="tabular-nums font-medium text-destructive">{pl ? `-${fmtCompact(pl.totalExpenses)}` : '—'}</span></div>
             {pl && (pl.stockLosses ?? 0) > 0 && (
               <div className="flex justify-between"><span className="text-muted-foreground">Stock losses</span><span className="tabular-nums font-medium text-destructive">{`-${fmtCompact(pl.stockLosses ?? 0)}`}</span></div>
             )}
-            <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '0'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Net Profit</span><span className="tabular-nums font-medium">{pl ? fmtCompact(pl.netProfit) : '—'}</span></div>
           </div>
         </CardContent>
       </Card>
@@ -80,9 +80,9 @@ export default function DashboardSummaryRow({ deliverySummary: ds, inventorySumm
             <span className="text-xs font-medium text-foreground">Commission</span>
           </div>
           <div className="space-y-1 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Unpaid</span><span className="tabular-nums font-medium text-foreground">{cl ? `LKR ${fmt(cl.totalUnpaid)}` : '0'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="tabular-nums font-medium text-success-foreground">{cl ? `LKR ${fmt(cl.approvedAmount)}` : '0'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-warning-foreground">{cl ? `LKR ${fmt(cl.processingAmount)}` : '0'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Unpaid</span><span className="tabular-nums font-medium text-foreground">{cl ? `LKR ${fmt(cl.totalUnpaid)}` : '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Approved</span><span className="tabular-nums font-medium text-success-foreground">{cl ? `LKR ${fmt(cl.approvedAmount)}` : '—'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Processing</span><span className="tabular-nums font-medium text-warning-foreground">{cl ? `LKR ${fmt(cl.processingAmount)}` : '—'}</span></div>
           </div>
         </CardContent>
       </Card>

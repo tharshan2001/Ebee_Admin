@@ -143,5 +143,10 @@ export interface TripOrderMarker {
   orderStatus: string;
   totalAmount: number;
   formattedAddress: string;
+  deliveredAt: string | null;
+  outstandingBalance: number | null;
+  /** Where it was handed over, or the spot saved for it. Null when neither is known. */
+  latitude: number | null;
+  longitude: number | null;
   status: string | null;
 }

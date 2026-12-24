@@ -1,60 +1,33 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import maplibregl from 'maplibre-gl';
 import { useMap } from '@/components/ui/map';
-import { renderTruckToDataUrl } from './TruckMarker3D';
 import type { TrackedDriver } from '@/hooks/tracking/useDriverTracking';
-import type { TrackingView } from './view';
-
-interface Point { lat: number; lng: number; heading: number }
+import { Playback } from './playback';
+import { TruckPainter } from './truckPainter';
+import type { ShownTrucks } from './view';
 
 interface Truck {
   marker: maplibregl.Marker;
-  from: Point;
-  to: Point;
-  shown: Point;
-  startedAt: number;
-  moveMs: number;
+  picture: HTMLCanvasElement;
+  name: HTMLElement;
+  playback: Playback;
 }
 
-/** Chase shows the 3D truck upright; top shows it from above, turned to its heading. */
-const LOOK = {
-  chase: { picture: 'back', size: 128, alignment: 'viewport' },
-  top: { picture: 'top', size: 80, alignment: 'map' },
-} as const;
-
-function dress(truck: Truck, view: TrackingView) {
-  const { picture, size, alignment } = LOOK[view];
-  const element = truck.marker.getElement() as HTMLImageElement;
-  element.src = renderTruckToDataUrl(128, picture);
-  element.style.width = element.style.height = `${size}px`;
-  truck.marker.setRotationAlignment(alignment);
-}
-
-function place(truck: Truck, progress: number, view: TrackingView) {
-  const { from, to } = truck;
-  const turn = ((to.heading - from.heading + 540) % 360) - 180;
-  truck.shown = {
-    lat: from.lat + (to.lat - from.lat) * progress,
-    lng: from.lng + (to.lng - from.lng) * progress,
-    heading: from.heading + turn * progress,
-  };
-  // The drawing from above points up the screen, which is north.
-  truck.marker.setLngLat([truck.shown.lng, truck.shown.lat]).setRotation(view === 'top' ? truck.shown.heading : 0);
-}
-
-/** One truck per driver, sliding between positions. */
 interface Props {
   drivers: TrackedDriver[];
-  view: TrackingView;
+  /** The others carry their driver's name, so nobody takes them for this one's. */
+  pickedId: string | null;
+  /** Kept up to date with where each truck is drawn, for the chase camera. */
+  shown: RefObject<ShownTrucks>;
   onPick: (driverId: string) => void;
 }
 
-export function DriverMarkers({ drivers, view, onPick }: Props) {
+/** One truck per driver, driving from one reported position to the next. */
+export function DriverMarkers({ drivers, pickedId, shown, onPick }: Props) {
   const { map, isLoaded } = useMap();
   const trucks = useRef(new Map<string, Truck>());
-  const frame = useRef<number | null>(null);
   const pick = useRef(onPick);
-  const viewRef = useRef(view);
+  const [painter, setPainter] = useState<TruckPainter | null>(null);
 
   useEffect(() => { pick.current = onPick; }, [onPick]);
 
@@ -65,25 +38,29 @@ export function DriverMarkers({ drivers, view, onPick }: Props) {
       const to = { lat: driver.latitude, lng: driver.longitude, heading: driver.heading };
       let truck = trucks.current.get(driver.driverId);
       if (!truck) {
-        const element = document.createElement('img');
-        element.alt = driver.driverName;
-        element.style.cursor = 'pointer';
-        element.addEventListener('click', () => pick.current(driver.driverId));
-        const marker = new maplibregl.Marker({ element, anchor: 'center' })
+        // The marker is a point on the road; the picture stands on it.
+        const element = document.createElement('div');
+        const picture = document.createElement('canvas');
+        picture.setAttribute('role', 'img');
+        picture.setAttribute('aria-label', driver.driverName);
+        picture.style.position = 'absolute';
+        picture.style.cursor = 'pointer';
+        picture.addEventListener('click', () => pick.current(driver.driverId));
+        const name = document.createElement('span');
+        name.className = 'pointer-events-none absolute left-0 top-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-card px-2 py-0.5 font-sans text-xs font-medium text-foreground';
+        name.textContent = driver.driverName;
+        element.append(picture, name);
+        const marker = new maplibregl.Marker({ element, anchor: 'center', subpixelPositioning: true })
           .setLngLat([to.lng, to.lat])
           .addTo(map);
-        truck = { marker, from: to, to, shown: to, startedAt: 0, moveMs: 0 };
+        element.style.zIndex = '1';
+        truck = { marker, picture, name, playback: new Playback(to, driver.seenAt) };
         trucks.current.set(driver.driverId, truck);
-        dress(truck, viewRef.current);
-        place(truck, 1, viewRef.current);
-      } else if (truck.to.lat !== to.lat || truck.to.lng !== to.lng || truck.to.heading !== to.heading) {
-        truck.from = truck.shown;
-        truck.to = to;
-        truck.startedAt = performance.now();
-        truck.moveMs = driver.moveMs;
+        shown.current.set(driver.driverId, to);
       }
-      const element = truck.marker.getElement();
-      element.style.filter = driver.stale ? 'grayscale(1)' : '';
+      truck.name.hidden = driver.driverId === pickedId;
+      truck.playback.add(to, driver.seenAt);
+      truck.picture.style.filter = driver.stale ? 'grayscale(1)' : '';
       truck.marker.setOpacity(driver.stale ? '0.55' : '1');
     });
 
@@ -91,36 +68,49 @@ export function DriverMarkers({ drivers, view, onPick }: Props) {
       if (drivers.some(d => d.driverId === id)) return;
       truck.marker.remove();
       trucks.current.delete(id);
+      shown.current.delete(id);
     });
-
-    const animate = () => {
-      let moving = false;
-      const now = performance.now();
-      trucks.current.forEach(truck => {
-        if (truck.shown.lat === truck.to.lat && truck.shown.lng === truck.to.lng && truck.shown.heading === truck.to.heading) return;
-        const progress = truck.moveMs ? Math.min((now - truck.startedAt) / truck.moveMs, 1) : 1;
-        place(truck, progress, viewRef.current);
-        if (progress === 1) truck.shown = truck.to;
-        else moving = true;
-      });
-      frame.current = moving ? requestAnimationFrame(animate) : null;
-    };
-    if (frame.current === null) frame.current = requestAnimationFrame(animate);
-  }, [drivers, map, isLoaded]);
+  }, [drivers, pickedId, map, isLoaded, shown]);
 
   useEffect(() => {
-    viewRef.current = view;
-    trucks.current.forEach(truck => {
-      dress(truck, view);
-      place(truck, 1, view);
-    });
-  }, [view]);
+    let loaded: TruckPainter | null = null;
+    let gone = false;
+    TruckPainter.load()
+      .then(ready => {
+        if (gone) return ready.dispose();
+        loaded = ready;
+        setPainter(ready);
+      })
+      .catch(err => console.error('[DriverMarkers] Truck model failed to load:', err));
+    return () => { gone = true; loaded?.dispose(); };
+  }, []);
+
+  // Moved every frame; the picture is drawn again only when the truck or the map has turned.
+  useEffect(() => {
+    if (!map) return;
+    let next = 0;
+    const draw = () => {
+      const camera = {
+        zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), eye: map.transform.cameraToCenterDistance,
+      };
+      const now = Date.now();
+      trucks.current.forEach((truck, id) => {
+        const at = truck.playback.step(now);
+        const before = shown.current.get(id);
+        if (!before || before.lat !== at.lat || before.lng !== at.lng) truck.marker.setLngLat([at.lng, at.lat]);
+        shown.current.set(id, at);
+        const moved = before ? new maplibregl.LngLat(before.lng, before.lat).distanceTo(new maplibregl.LngLat(at.lng, at.lat)) : 0;
+        painter?.paint(truck.picture, { heading: at.heading, moved, ...camera });
+      });
+      next = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(next);
+  }, [map, painter, shown]);
 
   useEffect(() => {
     const all = trucks.current;
     return () => {
-      if (frame.current !== null) cancelAnimationFrame(frame.current);
-      frame.current = null;
       all.forEach(truck => truck.marker.remove());
       all.clear();
     };

@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { orderService, type OrderResponse, type PaymentResponse } from '@/services/orderService'
+import type { OrderResponse, PaymentResponse } from '@/services/orderService'
 import type { CustomerResponse } from '@/services/customerService'
 import type { AgentResponse } from '@/services/agentService'
 import type { DriverResponse } from '@/services/driverService'
@@ -36,32 +36,18 @@ function Party({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function usePayments(order: OrderResponse) {
-  const [loaded, setLoaded] = useState<{ orderId: string; payments: PaymentResponse[] } | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    orderService.getPaymentHistory(order.id)
-      .then(payments => { if (!cancelled) setLoaded({ orderId: order.id, payments }) })
-      .catch(() => { if (!cancelled) setLoaded({ orderId: order.id, payments: [] }) })
-    return () => { cancelled = true }
-  }, [order.id, order.paidAmount])
-
-  return loaded?.orderId === order.id ? loaded.payments : null
-}
-
 interface Props {
   order: OrderResponse
   status: { label: string; color: string }
   customer: CustomerResponse | null
   agent: AgentResponse | null
   driver: DriverResponse | null
+  /** Null while they load. */
+  payments: PaymentResponse[] | null
 }
 
 /** The order laid out as the document it is: who, what, how much, and what has been paid. */
-export default function OrderSheet({ order, status, customer, agent, driver }: Props) {
-  const payments = usePayments(order)
-
+export default function OrderSheet({ order, status, customer, agent, driver, payments }: Props) {
   const phone = order.customerPhone || customer?.phoneNumber
   const address = customer?.address
   const street = [address?.street, address?.addressLine2].filter(Boolean).join(', ')
@@ -102,13 +88,14 @@ export default function OrderSheet({ order, status, customer, agent, driver }: P
         <div className="space-y-3">
           <Party title="Delivery">
             {driverName ? <p>{driverName}</p> : <p className="text-muted-foreground">No driver assigned yet</p>}
+            {/* The driver's own details stay off the printed copy, which can go to the customer. */}
             {driver && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground print:hidden">
                 <a href={`tel:${driver.userPhone}`} className="hover:underline">{driver.userPhone}</a>
                 {` · licence ${driver.licenseNumber} · ${AVAILABILITY[driver.availability] ?? driver.availability}`}
               </p>
             )}
-            {driver?.userEmail && <p className="text-xs"><a href={`mailto:${driver.userEmail}`} className="text-muted-foreground hover:underline">{driver.userEmail}</a></p>}
+            {driver?.userEmail && <p className="text-xs print:hidden"><a href={`mailto:${driver.userEmail}`} className="text-muted-foreground hover:underline">{driver.userEmail}</a></p>}
             {order.deliveryScheduledDate && <p>Scheduled {formatDate(order.deliveryScheduledDate)}</p>}
             {!!order.failedDeliveryAttempts && <p className="font-medium text-destructive">Failed attempts: {order.failedDeliveryAttempts}</p>}
             {order.deliveryNotes && <p className="text-muted-foreground">{order.deliveryNotes}</p>}

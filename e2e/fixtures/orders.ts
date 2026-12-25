@@ -13,7 +13,7 @@ export async function setStatus(request: APIRequestContext, orderId: string, ...
   }
 }
 
-async function patch(request: APIRequestContext, path: string, data: unknown) {
+export async function patch(request: APIRequestContext, path: string, data: unknown) {
   const headers = { Authorization: `Bearer ${await loginAsAdmin(request)}` }
   const response = await request.patch(`${APP_URL}/api${path}`, { headers, data })
   if (!response.ok()) throw new Error(`PATCH ${path} failed: ${response.status()} ${await response.text()}`)

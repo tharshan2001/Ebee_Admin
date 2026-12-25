@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { test } from './fixtures/test'
-import { stockOf } from './fixtures/api'
-import { apiCancel, deliver, getOrder, seedOrder, setStatus } from './fixtures/orders'
+import { apiPost, startTrip, stockOf } from './fixtures/api'
+import { addToTrip, apiCancel, deliver, getOrder, seedOrder, seedShippedOrder, seedTrip, setStatus, patch } from './fixtures/orders'
 import { expectToast } from './utils'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
@@ -20,6 +20,40 @@ test('an order is confirmed, packed and sent from its page', async ({ page, requ
     await expectToast(page, `${order.orderNumber} is now ${status}`)
     expect((await getOrder(request, order.id)).status).toBe(status.toUpperCase())
   }
+})
+
+test('a failed delivery says why, shows the driver, and can be retried', async ({ page, request }) => {
+  const order = await seedShippedOrder(request)
+  const { trip } = await seedTrip(request)
+  await addToTrip(request, trip.id, order.id)
+  await startTrip(request, trip.id)
+  await page.goto(`/orders/${order.id}`)
+  await expect(actions(page)).toContainText('On the way')
+  const driverLine = page.getByRole('article').getByText('licence')
+  await expect(driverLine).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(driverLine).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
+
+  await patch(request, `/deliveries/${order.id}/status`, { status: 'FAILED', reason: 'Nobody at home' })
+  await page.reload()
+  await expect(actions(page)).toContainText('Delivery failed')
+  await expect(actions(page)).toContainText('Nobody at home')
+
+  await actions(page).getByRole('button', { name: 'Retry delivery' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(actions(page)).toContainText('No driver has it yet')
+  expect((await getOrder(request, order.id)).deliveryStatus).toBe('PENDING')
+})
+
+test('a discount is not counted as money paid', async ({ page, request }) => {
+  const order = await seedOrder(request)
+  await apiPost(request, `/orders/${order.id}/discount`, { amount: 500, reason: 'Regular customer' })
+  await page.goto(`/orders/${order.id}`)
+  await expect(money(page)).toContainText('Paid LKR 0.00 of LKR 2,000.00')
+  await expect(money(page)).toContainText('Discount LKR 500.00')
+  await expect(money(page)).toContainText('LKR 1,500.00')
+  await expect(money(page).getByText('Unpaid', { exact: true })).toBeVisible()
 })
 
 test('cancelling an order puts the stock back', async ({ page, request }) => {

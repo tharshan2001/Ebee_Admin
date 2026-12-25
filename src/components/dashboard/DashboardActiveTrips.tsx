@@ -53,7 +53,7 @@ function Bar({ pct, className, delay = 0 }: { pct: number; className: string; de
 }
 
 export default function DashboardActiveTrips() {
-  const { activeTrips, count, loading } = useActiveTripsFeed()
+  const { activeTrips, count, loading, error } = useActiveTripsFeed()
   const navigate = useNavigate()
   const reduce = useReducedMotion()
   const [page, setPage] = useState(0)
@@ -90,7 +90,7 @@ export default function DashboardActiveTrips() {
         {loading ? (
           <div className="mt-4 space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-10 w-full" /></div>
         ) : activeTrips.length === 0 ? (
-          <div className="flex flex-1 items-center"><div className="w-full"><EmptyState icon={Truck} title="No active trips" /></div></div>
+          <div className="flex flex-1 items-center"><div className="w-full"><EmptyState icon={Truck} title={error ? 'Couldn’t load trips' : 'No active trips'} /></div></div>
         ) : (
           <>
             <div className="mt-3 shrink-0 border-b border-border pb-3">

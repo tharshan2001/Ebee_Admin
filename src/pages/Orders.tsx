@@ -22,7 +22,7 @@ import { DownloadButtons } from '@/components/DownloadButtons'
 import { useTourStep } from '@/hooks/useTourStep'
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 import { statusLabel } from '@/lib/status'
-import { formatDate } from '@/lib/date'
+import { formatDate, isoDay } from '@/lib/date'
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
   { value: 'PENDING', label: 'Pending', variant: 'warning' },
@@ -78,6 +78,13 @@ const FULFILLMENT_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "er
   FAILED: 'error',
 };
 
+/** First day of the chosen period, or undefined for all time. */
+function periodStart(period: string): string | undefined {
+  const now = new Date();
+  const month = { this_month: now.getMonth(), this_quarter: now.getMonth() - (now.getMonth() % 3), this_year: 0 }[period];
+  return month === undefined ? undefined : isoDay(new Date(now.getFullYear(), month, 1));
+}
+
 export default function Orders() {
   useTourStep('/orders')
   const navigate = useNavigate()
@@ -89,7 +96,9 @@ export default function Orders() {
   }, [searchParams, navigate]);
 
   const [orders, setOrders] = useState<OrderResponse[]>([]);
+  // Only the first load blanks the page, so the search box keeps its focus while typing.
   const [loading, setLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
   const [currentPage, setCurrentPage] = useState(() => parseInt(searchParams.get('page') || '1'));
   const [totalElements, setTotalElements] = useState(0);
   const [totalPagesState, setTotalPagesState] = useState(1);
@@ -115,28 +124,43 @@ export default function Orders() {
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
   const fetchOrdersIdRef = useRef(0);
+  const toFirstPage = useCallback(() => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.delete('page');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   // Debounced search order filter
   useEffect(() => {
     const timer = setTimeout(() => {
-      setSearchOrder(searchOrderInput);
+      const words = searchOrderInput.trim();
+      if (words === searchOrder) return;
+      setSearchOrder(words);
+      toFirstPage();
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchOrderInput]);
+  }, [searchOrderInput, searchOrder, toFirstPage]);
 
   const pageParam = searchParams.get('page') || '1';
   const statusParam = searchParams.get('status') || '';
   const sortParam = (searchParams.get('sort') as 'asc' | 'desc') || 'desc';
 
+  const periodFrom = periodStart(periodFilter);
+
   const fetchOrders = useCallback(async (p: number, s: string, sort: string) => {
     const fetchId = ++fetchOrdersIdRef.current;
     try {
-      setLoading(true);
+      setFetching(true);
       setCurrentPage(p);
       const res = await orderService.getAllOrdersPaginated({
         page: p - 1,
         size: ITEMS_PER_PAGE,
         status: s || undefined,
         sort: `createdAt,${sort}`,
+        search: searchOrder || undefined,
+        from: periodFrom,
       });
       if (fetchId !== fetchOrdersIdRef.current) return;
       setOrders(res.content);
@@ -149,9 +173,10 @@ export default function Orders() {
     } finally {
       if (fetchId === fetchOrdersIdRef.current) {
         setLoading(false);
+        setFetching(false);
       }
     }
-  }, []);
+  }, [searchOrder, periodFrom]);
 
   useEffect(() => {
     fetchOrders(parseInt(pageParam), statusParam, sortParam); // eslint-disable-line react-hooks/set-state-in-effect
@@ -250,30 +275,6 @@ export default function Orders() {
     return s?.variant || 'neutral';
   };
 
-  const filteredOrders = orders.filter(o => {
-    if (searchOrder.trim()) {
-      const q = searchOrder.trim().toLowerCase()
-      const matches =
-        o.orderNumber.toLowerCase().includes(q) ||
-        (o.customerName ?? '').toLowerCase().includes(q) ||
-        (o.customerPhone ?? '').toLowerCase().includes(q) ||
-        (o.agentName ?? '').toLowerCase().includes(q)
-      if (!matches) return false;
-    }
-    if (periodFilter) {
-      const created = new Date(o.createdAt).getTime()
-      const now = Date.now() // eslint-disable-line react-hooks/purity
-      const ms = {
-        '1m': 30 * 24 * 60 * 60 * 1000,
-        '3m': 90 * 24 * 60 * 60 * 1000,
-        '6m': 180 * 24 * 60 * 60 * 1000,
-        '12m': 365 * 24 * 60 * 60 * 1000,
-      }[periodFilter] || 0
-      if (created < now - ms) return false;
-    }
-    return true;
-  });
-
   const getPageNumbers = () => {
     const pages: (number | string)[] = []
     if (totalPagesState <= 7) {
@@ -370,7 +371,7 @@ export default function Orders() {
               </div>
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1.5">Period</p>
-                <Select value={periodFilter} onValueChange={(v) => setPeriodFilter(v ?? '')}>
+                <Select value={periodFilter} onValueChange={(v) => { setPeriodFilter(v && v !== 'all' ? v : ''); toFirstPage(); }}>
                   <SelectTrigger className="w-full h-8 text-xs">
                     <SelectValue placeholder="All Time" />
                   </SelectTrigger>
@@ -414,7 +415,8 @@ export default function Orders() {
                 )}
               >
                 {t.label}
-                <span className="tabular-nums text-xs text-foreground/70">{t.count}</span>
+                {/* The counts are for all orders, so they are left out while a search narrows the list. */}
+                {!searchOrder && !periodFilter && <span className="tabular-nums text-xs text-foreground/70">{t.count}</span>}
               </button>
             )
           })}
@@ -422,15 +424,15 @@ export default function Orders() {
       </div>
 
       {/* Order list */}
-      <div className="flex-1 overflow-y-auto min-h-0">
-        {filteredOrders.length === 0 ? (
+      <div aria-busy={fetching} className={cn('flex-1 overflow-y-auto min-h-0 transition-opacity', fetching && 'opacity-60')}>
+        {orders.length === 0 ? (
           (searchOrder || periodFilter || searchParams.get('status'))
             ? <EmptyState icon={SearchIcon} title="No orders match your filter" description="Try another status or search." />
             : <EmptyState icon={ShoppingCartIcon} title="No orders yet" description="Orders you place appear here." />
         ) : (
           <DataTable
             data-tour="orders-status"
-            rows={filteredOrders}
+            rows={orders}
             getRowKey={order => order.id}
             rowClassName={order => cn(
               'group',

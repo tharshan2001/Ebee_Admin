@@ -7,15 +7,16 @@ import type { OrderResponse } from '@/services/orderService'
 
 interface DashboardTodayOrdersProps {
   todayOrders: OrderResponse[]
+  failed?: boolean
 }
 
-export default function DashboardTodayOrders({ todayOrders }: DashboardTodayOrdersProps) {
+export default function DashboardTodayOrders({ todayOrders, failed }: DashboardTodayOrdersProps) {
   return (
     <Card className="h-[400px]">
       <CardHeader className="shrink-0"><CardTitle>Today{'’'}s Orders</CardTitle></CardHeader>
       <CardContent className="p-0 flex min-h-0 flex-1 overflow-y-auto scrollbar-hide">
         {todayOrders.length === 0 ? (
-          <div className="w-full p-6"><EmptyState icon={ShoppingCartIcon} title="No orders today" /></div>
+          <div className="w-full p-6"><EmptyState icon={ShoppingCartIcon} title={failed ? 'Couldn’t load today’s orders' : 'No orders today'} /></div>
         ) : (
           <DataTable
             rows={todayOrders}

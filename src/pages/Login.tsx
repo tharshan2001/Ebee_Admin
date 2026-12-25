@@ -46,8 +46,8 @@ export default function Login() {
     try {
       await login(email, password);
       navigate('/');
-    } catch (err) {
-      console.error('[Login] Login failed:', err);
+    } catch {
+      // The store keeps the message, and the effect above shows it. The error itself holds the typed password.
     }
   };
 

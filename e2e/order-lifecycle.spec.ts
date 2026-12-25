@@ -98,6 +98,31 @@ test('the order list finds an order and filters by status', async ({ page, reque
   await expect(row(cancelled.orderNumber)).toHaveCount(0)
 })
 
+test('the order search finds an order that is not on the first page', async ({ page, request }) => {
+  test.slow()
+  const old = await seedOrder(request)
+  for (let i = 0; i < 10; i++) await seedOrder(request)
+  const row = page.getByRole('button', { name: `View order ${old.orderNumber}` })
+
+  await page.goto('/orders')
+  await expect(page.getByRole('button', { name: /^View order/ })).toHaveCount(10)
+  await expect(row).toHaveCount(0)
+
+  const search = page.getByRole('textbox', { name: 'Search orders' })
+  await search.fill(old.orderNumber)
+  await expect(row).toBeVisible()
+  await expect(search).toBeFocused()
+
+  // The period filter works with the search, and clearing both brings the full list back
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await page.getByRole('combobox').filter({ hasText: /all time/i }).click()
+  await page.getByRole('option', { name: 'This Month' }).click()
+  await expect(row).toBeVisible()
+  await page.keyboard.press('Escape')
+  await search.fill('no-such-order')
+  await expect(page.getByText('No orders match your filter')).toBeVisible()
+})
+
 test('the quick order page asks before throwing away an order', async ({ page, request }) => {
   const order = await seedOrder(request)
   await page.goto('/orders/quick')

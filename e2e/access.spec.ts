@@ -13,7 +13,9 @@ const SESSIONS: Record<Role, string> = {
 async function open(page: Page, path: string) {
   await page.goto(path)
   await expect(page.getByRole('main', { name: 'Page content' })).toBeVisible()
-  await expect(page.getByRole('status', { name: 'Loading page' })).toHaveCount(0)
+  // Without a graphics card, drawing the live map can freeze the page for over 10 seconds, and nothing can be
+  // checked until it is done. A page that never loads still fails.
+  await expect(page.getByRole('status', { name: 'Loading page' })).toHaveCount(0, { timeout: 30_000 })
   // Pages fail on the data they load, so look only once it has arrived.
   // The app keeps a live connection open (it falls back to a long request when the socket can't
   // connect), so the network may never go quiet: wait a while for it, then look anyway.

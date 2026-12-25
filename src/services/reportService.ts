@@ -263,8 +263,8 @@ export interface AgentLeaderboardEntry {
 
 export const reportService = {
   // #1
-  getSalesSummary: (period?: string) =>
-    api.get<ApiResponse<SalesSummary>>('/reports/sales/summary', { params: { period } })
+  getSalesSummary: (period?: string, days?: { startDate: string; endDate: string }) =>
+    api.get<ApiResponse<SalesSummary>>('/reports/sales/summary', { params: { period, ...days } })
       .then(r => r.data.data!),
 
   // #2

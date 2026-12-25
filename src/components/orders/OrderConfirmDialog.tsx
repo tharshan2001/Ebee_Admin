@@ -7,8 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import type { RefundChoice, OrderItemResponse, ReturnItemRequest } from '@/services/orderService'
 
 export interface OrderConfirmState {
-  action: 'cancel' | 'return' | 'status'
-  status?: string
+  action: 'cancel' | 'return'
   refundChoice?: RefundChoice
   notes?: string
   returnItems?: ReturnItemRequest[]
@@ -18,7 +17,7 @@ interface OrderConfirmDialogProps {
   state: OrderConfirmState | null
   onOpenChange: (open: boolean) => void
   onConfirm: (state: OrderConfirmState) => void
-  items?: OrderItemResponse[]
+  items: OrderItemResponse[]
   /** Amount already paid; cancelling then asks what to do with it. */
   paidAmount?: number
 }
@@ -188,34 +187,11 @@ export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, ite
     )
   }
 
-  if (state.action === 'return' && items) {
-    return (
-      <AlertDialog open={true} onOpenChange={onOpenChange}>
-        <ReturnForm items={items} paidAmount={paidAmount} onConfirm={handleReturnConfirm} onCancel={() => onOpenChange(false)} />
-      </AlertDialog>
-    )
-  }
-
-  if (state.action === 'cancel') {
-    return (
-      <AlertDialog open={true} onOpenChange={onOpenChange}>
-        <CancelForm paidAmount={paidAmount} onConfirm={(refundChoice) => onConfirm({ ...state, refundChoice })} />
-      </AlertDialog>
-    )
-  }
-
   return (
     <AlertDialog open={true} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Change status</AlertDialogTitle>
-          <AlertDialogDescription>{`Mark this order as ${state.status?.toLowerCase()}?`}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => onConfirm(state)}>Confirm</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      {state.action === 'return'
+        ? <ReturnForm items={items} paidAmount={paidAmount} onConfirm={handleReturnConfirm} onCancel={() => onOpenChange(false)} />
+        : <CancelForm paidAmount={paidAmount} onConfirm={(refundChoice) => onConfirm({ ...state, refundChoice })} />}
     </AlertDialog>
   )
 }

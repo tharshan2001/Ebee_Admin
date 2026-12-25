@@ -1,18 +1,18 @@
-import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { useRef, useState } from 'react'
+import { Loader2, Phone } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { OrderResponse, OrderStatus, PaymentResponse, ReturnExchangeResponse } from '@/services/orderService'
-import { formatDate, formatLkr } from './format'
+import MoneySummary from './MoneySummary'
+import PaidReceipt from './PaidReceipt'
+import { formatLkr } from './format'
+import type { Moment } from './scene/moments'
 
-const STEPS: { status: OrderStatus; label: string; heading: string; hint: string }[] = [
-  { status: 'PENDING', label: 'Pending', heading: 'Confirm this order', hint: 'Check the items first.' },
-  { status: 'CONFIRMED', label: 'Confirmed', heading: 'Start packing', hint: 'The order is confirmed.' },
-  { status: 'PROCESSING', label: 'Processing', heading: 'Send it out', hint: 'Hand it to the courier.' },
-  { status: 'SHIPPED', label: 'Shipped', heading: 'On the way', hint: 'Waiting for the driver to deliver.' },
-  { status: 'DELIVERED', label: 'Delivered', heading: 'Order complete', hint: 'Nothing left to do.' },
-]
+const STEPS: Partial<Record<OrderStatus, { heading: string; hint: string }>> = {
+  PENDING: { heading: 'Confirm this order', hint: 'Check the items first.' },
+  CONFIRMED: { heading: 'Start packing', hint: 'The order is confirmed.' },
+  PROCESSING: { heading: 'Send it out', hint: 'Pack the items, then hand it over.' },
+}
 
 const OFF_PATH: Partial<Record<OrderStatus, string>> = {
   CANCELLED: 'Cancelled',
@@ -21,22 +21,21 @@ const OFF_PATH: Partial<Record<OrderStatus, string>> = {
   FAILED: 'Delivery failed',
 }
 
-const PAYMENT_LABELS: Record<string, string> = {
-  UNPAID: 'Unpaid', PARTIALLY_PAID: 'Part paid', PAID: 'Paid', REFUNDED: 'Refunded',
-}
-
 const quietLink = 'text-sm font-medium text-destructive hover:underline'
 
 interface Props {
   order: OrderResponse
+  /** Where the goods are. Null once the order is cancelled or returned. */
+  moment: Moment | null
+  driver: { name: string; phone?: string } | null
   /** Null while they load. */
   payments: PaymentResponse[] | null
   failureReason?: string | null
   /** Present only for an admin, after a failed delivery. */
   onRetryDelivery?: () => void
   returnRequest: ReturnExchangeResponse | null
-  /** The button for the next step, when this user can take it. */
-  actionLabel: string | null
+  /** The button for the next step and the answer that confirms it, when this user can take it. */
+  action: { label: string; sure: string } | null
   busy: boolean
   onAction: () => void
   onCancel?: () => void
@@ -49,29 +48,37 @@ interface Props {
   onRecordPayment?: () => void
   /** Present only for an admin, while the bill still has a balance. */
   onGiveDiscount?: () => void
+  onDownloadReceipt: () => void
 }
 
 export default function OrderActionPanel({
-  order, payments, failureReason, onRetryDelivery, returnRequest, actionLabel, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
-  advanceBalance, onUseAdvance, onRecordPayment, onGiveDiscount,
+  order, moment, driver, payments, failureReason, onRetryDelivery, returnRequest, action, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
+  advanceBalance, onUseAdvance, onRecordPayment, onGiveDiscount, onDownloadReceipt,
 }: Props) {
   const [usingAdvance, setUsingAdvance] = useState(false)
-  const current = STEPS.findIndex(s => s.status === order.status)
+  // The question belongs to the step it was asked on, so a new status takes it away
+  const [askedAt, setAskedAt] = useState<OrderStatus | null>(null)
+  const asking = askedAt === order.status
+  const askButton = useRef<HTMLButtonElement>(null)
   const pending = returnRequest?.status === 'PENDING_REVIEW'
   const closed = order.status === 'CANCELLED' || order.status === 'RETURNED'
   const owing = closed ? 0 : order.outstandingBalance
   const usable = Math.min(owing, advanceBalance)
-  const step = current >= 0 ? STEPS[current] : null
-  const failed = order.status === 'SHIPPED' && order.deliveryStatus === 'FAILED'
+  const failed = moment === 'failed'
   const next = failed ? { heading: 'Delivery failed', hint: failureReason || 'The customer does not have it yet.' }
-    : order.status === 'SHIPPED' && !order.deliveryAssignedToId ? { heading: 'Waiting to go out', hint: 'No driver has it yet.' }
-    : step
+    : moment === 'waiting' ? { heading: 'Waiting to go out', hint: driver ? `${driver.name}’s trip has not started yet.` : 'No driver has it yet.' }
+    : moment === 'driving' ? { heading: 'On the way', hint: 'Waiting for the driver to deliver.' }
+    : moment === 'delivered' ? (owing > 0 ? { heading: 'Delivered', hint: 'Collect the rest of the money.' } : { heading: 'Order complete', hint: 'Delivered and paid.' })
+    : STEPS[order.status] ?? null
 
   // The server counts a discount as paid, but the customer never handed that money over.
   const discounts = (payments ?? []).filter(p => p.paymentMethod === 'DISCOUNT').reduce((sum, p) => sum + p.amount, 0)
   const discount = Math.min(discounts, order.paidAmount)
-  const paid = order.paidAmount - discount
-  const onlyDiscounted = discount > 0 && paid <= 0 && owing > 0
+  const paid = payments && order.paidAmount - discount
+
+  // The receipt is fed out for the payment that settles the bill, not when a paid order is opened.
+  const settled = order.paymentStatus === 'PAID' && !closed
+  const [openedSettled] = useState(settled)
 
   const useAdvance = async () => {
     if (!onUseAdvance) return
@@ -100,13 +107,24 @@ export default function OrderActionPanel({
           {onRejectReturn && <button type="button" className={cn(quietLink, 'mt-3 block')} onClick={onRejectReturn}>Reject request</button>}
         </div>
       ) : (
-        <div className={cn('border-b border-border px-5 py-5', failed ? 'bg-destructive/10' : step ? 'bg-brand-green/10' : 'bg-muted')}>
+        <div className={cn('border-b border-border px-5 py-5', failed ? 'bg-destructive/10' : next ? 'bg-brand-green/10' : 'bg-muted')}>
           <h2 className="type-page-title text-foreground">{next ? next.heading : OFF_PATH[order.status]}</h2>
           {next && <p className={cn('text-sm', failed ? 'text-foreground' : 'text-muted-foreground')}>{next.hint}</p>}
+          {failed && driver?.phone && (
+            <a href={`tel:${driver.phone}`} className={cn(buttonVariants({ variant: 'outline' }), 'mt-3.5 h-10 w-full')}><Phone /> Call {driver.name}</a>
+          )}
           {onRetryDelivery && <Button className="mt-3.5 h-11 w-full text-base" onClick={onRetryDelivery}>Retry delivery</Button>}
-          {actionLabel && <Button className="mt-3.5 h-11 w-full text-base" onClick={onAction} disabled={busy}>{actionLabel}</Button>}
+          {action && (asking ? (
+            <div className="mt-3.5 flex gap-2">
+              {/* It stands where the first button was, so the second half of a double click must not answer it. */}
+              <Button autoFocus className="h-11 flex-1 text-base" onClick={e => { if (e.detail < 2) onAction() }} disabled={busy}>{action.sure}</Button>
+              <Button variant="outline" className="h-11 text-base" onClick={() => { setAskedAt(null); requestAnimationFrame(() => askButton.current?.focus()) }} disabled={busy}>Not yet</Button>
+            </div>
+          ) : (
+            <Button ref={askButton} className="mt-3.5 h-11 w-full text-base" onClick={() => setAskedAt(order.status)} disabled={busy}>{action.label}</Button>
+          ))}
           {onReturn && <Button variant="outline" className="mt-3.5 h-11 w-full text-base" onClick={onReturn}>Return items</Button>}
-          {onCancel && <button type="button" className={cn(quietLink, 'mt-3 block')} onClick={onCancel}>Cancel order</button>}
+          {onCancel && !asking && <button type="button" className={cn(quietLink, 'mt-3 block')} onClick={onCancel}>Cancel order</button>}
         </div>
       )}
 
@@ -118,28 +136,19 @@ export default function OrderActionPanel({
       )}
 
       <div className="border-b border-border px-5 py-4" data-testid="order-payment-summary">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="type-card-title text-foreground">Money</h2>
-          {!(closed && order.paymentStatus === 'UNPAID') && (
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">{onlyDiscounted ? PAYMENT_LABELS.UNPAID : PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}</span>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">{owing > 0 ? 'Customer owes' : 'Nothing owed'}</p>
-        <p className={cn('text-2xl font-bold tabular-nums', owing > 0 ? 'text-destructive' : 'text-emerald-700')}>{formatLkr(owing)}</p>
-        {payments === null ? <Skeleton className="h-4 w-48" /> : (
-          <p className="text-xs text-muted-foreground tabular-nums">Paid {formatLkr(paid)}{!closed && ` of ${formatLkr(order.totalAmount)}`}</p>
-        )}
-        {discount > 0 && <p className="text-xs text-muted-foreground tabular-nums">Discount {formatLkr(discount)}</p>}
+        <MoneySummary order={order} owing={owing} paid={paid} discount={discount} />
         {advanceBalance > 0 && <p className="mt-1 text-xs text-muted-foreground tabular-nums">Customer has {formatLkr(advanceBalance)} in advance.</p>}
-        {onRecordPayment && (
-          <Button variant={actionLabel || pending || failed ? 'outline' : 'default'} className="mt-3 h-10 w-full" onClick={onRecordPayment} data-testid="header-record-payment">
-            Record payment
-          </Button>
-        )}
-        {onGiveDiscount && (
-          <Button variant="outline" className="mt-2 h-10 w-full" onClick={onGiveDiscount} data-testid="give-discount">
-            Give discount
-          </Button>
+        {(onRecordPayment || onGiveDiscount) && (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {onRecordPayment && (
+              <Button variant={action || pending || failed ? 'outline' : 'default'} className="h-10 px-0" onClick={onRecordPayment} data-testid="header-record-payment">
+                Record payment
+              </Button>
+            )}
+            {onGiveDiscount && (
+              <Button variant="outline" className="h-10 px-0" onClick={onGiveDiscount} data-testid="give-discount">Give discount</Button>
+            )}
+          </div>
         )}
         {onUseAdvance && usable > 0 && (
           <Button variant="outline" className="mt-2 h-10 w-full" onClick={useAdvance} disabled={usingAdvance}>
@@ -149,25 +158,8 @@ export default function OrderActionPanel({
         )}
       </div>
 
-      {step && (
-        <div className="px-5 py-4">
-          <h2 className="type-card-title mb-3 text-foreground">Progress</h2>
-          <ol className="text-sm">
-            {STEPS.map((s, i) => {
-              const reached = i <= current
-              const date = s.status === 'PENDING' ? order.createdAt : s.status === 'DELIVERED' ? order.deliveredAt : null
-              return (
-                <li key={s.status} aria-current={i === current ? 'step' : undefined} className="relative pl-6 pb-3 last:pb-0">
-                  <span className={cn('absolute left-0 top-1 size-3 rounded-full border-2', failed && i === current ? 'border-destructive bg-destructive ring-4 ring-destructive/25'
-                    : reached ? 'border-brand-green bg-brand-green' : 'border-border bg-card', i === current && !failed && 'ring-4 ring-brand-green/25')} />
-                  {i < STEPS.length - 1 && <span className={cn('absolute left-[5px] top-4 -bottom-1 w-0.5', i < current ? 'bg-brand-green' : 'bg-border')} />}
-                  <span className={cn(reached ? 'text-foreground' : 'text-muted-foreground', i === current && 'font-bold')}>{s.label}</span>
-                  {reached && date && <span className="text-xs text-muted-foreground"> · {formatDate(date)}</span>}
-                </li>
-              )
-            })}
-          </ol>
-        </div>
+      {settled && paid !== null && (
+        <PaidReceipt order={order} paid={paid} discount={discount} print={!openedSettled} onDownload={onDownloadReceipt} />
       )}
     </aside>
   )

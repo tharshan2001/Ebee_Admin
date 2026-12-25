@@ -72,6 +72,8 @@ test.describe('signing in and out', () => {
   test('a session that cannot be renewed asks to sign in again', async ({ page, context, request }) => {
     const { email } = await createAdmin(request)
     await signInFresh(page, email)
+    // The reload renews the session. Its answer, still on the way, would bring the cookie back
+    await signedIn(page)
     await context.clearCookies()
     await page.goto('/orders')
     await expect(page).toHaveURL(/\/login/)

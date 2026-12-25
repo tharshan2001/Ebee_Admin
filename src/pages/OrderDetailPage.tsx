@@ -18,6 +18,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useAuthStore } from '@/stores/authStore'
 import { downloadBlob } from '@/lib/download'
+import { deliveryService, type DeliveryResponse } from '@/services/deliveryService'
+import { useOrderPayments } from '@/hooks/useOrderPayments'
+import { DeliveryActionDialog } from '@/components/delivery/DeliveryActionDialog'
 
 import OrderSheet from '@/components/orders/OrderSheet'
 import OrderActionPanel from '@/components/orders/OrderActionPanel'
@@ -53,6 +56,8 @@ export default function OrderDetailPage() {
   const [orderAgent, setOrderAgent] = useState<AgentResponse | null>(null)
   const [orderCustomer, setOrderCustomer] = useState<CustomerResponse | null>(null)
   const [orderDriver, setOrderDriver] = useState<DriverResponse | null>(null)
+  const [failedDelivery, setFailedDelivery] = useState<DeliveryResponse | null>(null)
+  const [retrying, setRetrying] = useState(false)
   const [orderConfirm, setOrderConfirm] = useState<OrderConfirmState | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
@@ -97,9 +102,6 @@ export default function OrderDetailPage() {
         customerService.getCustomerById(orderData.customerId).then(setOrderCustomer).catch(() => {})
         customerService.getCustomerBalance(orderData.customerId).then(setCustomerBalance).catch(() => {})
       }
-      if (orderData.deliveryAssignedToId) {
-        driverService.getDriverById(orderData.deliveryAssignedToId).then(setOrderDriver).catch(() => {})
-      }
       // A request waiting for review leaves the order's own status unchanged, so always ask.
       setReturnExchange(null)
       if (['DELIVERED', 'RETURNED', 'RETURN_EXCHANGE'].includes(orderData.status)) {
@@ -110,6 +112,27 @@ export default function OrderDetailPage() {
       navigate('/orders', { replace: true })
     }).finally(() => setLoading(false))
   }, [id, navigate])
+
+  // The order names the driver by their user id, which the driver lookup does not accept.
+  const driverUserId = order?.deliveryAssignedToId
+  useEffect(() => {
+    if (!isAdmin || !driverUserId) return
+    let cancelled = false
+    driverService.getAllDrivers()
+      .then(drivers => { if (!cancelled) setOrderDriver(drivers.find(d => d.userId === driverUserId) ?? null) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [isAdmin, driverUserId])
+
+  const deliveryFailed = order?.status === 'SHIPPED' && order.deliveryStatus === 'FAILED'
+  useEffect(() => {
+    if (!isAdmin || !id || !deliveryFailed) return
+    let cancelled = false
+    deliveryService.getDeliveryDetail(id).then(d => { if (!cancelled) setFailedDelivery(d) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [isAdmin, id, deliveryFailed])
+
+  const payments = useOrderPayments(order?.id, order?.paidAmount)
 
   const handleStatusChange = async (newStatus: OrderStatus) => {
     if (!order) return
@@ -275,6 +298,7 @@ export default function OrderDetailPage() {
   if (!order) return null
 
   const statusMeta = FULFILLMENT_STYLES[order.status]
+  const failure = deliveryFailed && failedDelivery?.orderId === order.id ? failedDelivery : null
   const canConfirm = order.status === 'PENDING'
   const canProcess = order.status === 'CONFIRMED'
   const canShip = order.status === 'PROCESSING'
@@ -341,12 +365,16 @@ export default function OrderDetailPage() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 print:p-0">
-          <OrderSheet order={order} status={statusMeta} customer={orderCustomer} agent={orderAgent} driver={orderDriver} />
+          <OrderSheet order={order} status={statusMeta} customer={orderCustomer} agent={orderAgent}
+            driver={orderDriver?.userId === order.deliveryAssignedToId ? orderDriver : null} payments={payments} />
         </div>
       </div>
 
       <OrderActionPanel
         order={order}
+        payments={payments}
+        failureReason={failure?.deliveryFailureReason}
+        onRetryDelivery={failure ? () => setRetrying(true) : undefined}
         returnRequest={returnExchange?.orderId === order.id ? returnExchange : null}
         actionLabel={primaryActionLabel}
         busy={!!actionLoading}
@@ -363,6 +391,14 @@ export default function OrderDetailPage() {
 
       <GiveDiscountDialog open={discountOpen} onOpenChange={setDiscountOpen} order={order}
         onGiven={updated => { setOrder(updated); setDiscountOpen(false) }} />
+
+      {retrying && failure && (
+        <DeliveryActionDialog action={{ delivery: failure, to: 'PENDING' }} onClose={() => setRetrying(false)}
+          onDone={() => {
+            setRetrying(false)
+            orderService.getOrderById(order.id).then(setOrder).catch(() => {})
+          }} />
+      )}
 
       {/* Record Payment Dialog */}
       {order && (

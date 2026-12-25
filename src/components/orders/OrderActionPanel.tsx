@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import type { OrderResponse, OrderStatus, ReturnExchangeResponse } from '@/services/orderService'
+import type { OrderResponse, OrderStatus, PaymentResponse, ReturnExchangeResponse } from '@/services/orderService'
 import { formatDate, formatLkr } from './format'
 
 const STEPS: { status: OrderStatus; label: string; heading: string; hint: string }[] = [
@@ -28,6 +29,11 @@ const quietLink = 'text-sm font-medium text-destructive hover:underline'
 
 interface Props {
   order: OrderResponse
+  /** Null while they load. */
+  payments: PaymentResponse[] | null
+  failureReason?: string | null
+  /** Present only for an admin, after a failed delivery. */
+  onRetryDelivery?: () => void
   returnRequest: ReturnExchangeResponse | null
   /** The button for the next step, when this user can take it. */
   actionLabel: string | null
@@ -46,7 +52,7 @@ interface Props {
 }
 
 export default function OrderActionPanel({
-  order, returnRequest, actionLabel, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
+  order, payments, failureReason, onRetryDelivery, returnRequest, actionLabel, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
   advanceBalance, onUseAdvance, onRecordPayment, onGiveDiscount,
 }: Props) {
   const [usingAdvance, setUsingAdvance] = useState(false)
@@ -56,6 +62,16 @@ export default function OrderActionPanel({
   const owing = closed ? 0 : order.outstandingBalance
   const usable = Math.min(owing, advanceBalance)
   const step = current >= 0 ? STEPS[current] : null
+  const failed = order.status === 'SHIPPED' && order.deliveryStatus === 'FAILED'
+  const next = failed ? { heading: 'Delivery failed', hint: failureReason || 'The customer does not have it yet.' }
+    : order.status === 'SHIPPED' && !order.deliveryAssignedToId ? { heading: 'Waiting to go out', hint: 'No driver has it yet.' }
+    : step
+
+  // The server counts a discount as paid, but the customer never handed that money over.
+  const discounts = (payments ?? []).filter(p => p.paymentMethod === 'DISCOUNT').reduce((sum, p) => sum + p.amount, 0)
+  const discount = Math.min(discounts, order.paidAmount)
+  const paid = order.paidAmount - discount
+  const onlyDiscounted = discount > 0 && paid <= 0 && owing > 0
 
   const useAdvance = async () => {
     if (!onUseAdvance) return
@@ -84,9 +100,10 @@ export default function OrderActionPanel({
           {onRejectReturn && <button type="button" className={cn(quietLink, 'mt-3 block')} onClick={onRejectReturn}>Reject request</button>}
         </div>
       ) : (
-        <div className={cn('border-b border-border px-5 py-5', step ? 'bg-brand-green/10' : 'bg-muted')}>
-          <h2 className="type-page-title text-foreground">{step ? step.heading : OFF_PATH[order.status]}</h2>
-          {step && <p className="text-sm text-muted-foreground">{step.hint}</p>}
+        <div className={cn('border-b border-border px-5 py-5', failed ? 'bg-destructive/10' : step ? 'bg-brand-green/10' : 'bg-muted')}>
+          <h2 className="type-page-title text-foreground">{next ? next.heading : OFF_PATH[order.status]}</h2>
+          {next && <p className={cn('text-sm', failed ? 'text-foreground' : 'text-muted-foreground')}>{next.hint}</p>}
+          {onRetryDelivery && <Button className="mt-3.5 h-11 w-full text-base" onClick={onRetryDelivery}>Retry delivery</Button>}
           {actionLabel && <Button className="mt-3.5 h-11 w-full text-base" onClick={onAction} disabled={busy}>{actionLabel}</Button>}
           {onReturn && <Button variant="outline" className="mt-3.5 h-11 w-full text-base" onClick={onReturn}>Return items</Button>}
           {onCancel && <button type="button" className={cn(quietLink, 'mt-3 block')} onClick={onCancel}>Cancel order</button>}
@@ -104,15 +121,18 @@ export default function OrderActionPanel({
         <div className="mb-2 flex items-center justify-between">
           <h2 className="type-card-title text-foreground">Money</h2>
           {!(closed && order.paymentStatus === 'UNPAID') && (
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">{PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}</span>
+            <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">{onlyDiscounted ? PAYMENT_LABELS.UNPAID : PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}</span>
           )}
         </div>
         <p className="text-xs text-muted-foreground">{owing > 0 ? 'Customer owes' : 'Nothing owed'}</p>
         <p className={cn('text-2xl font-bold tabular-nums', owing > 0 ? 'text-destructive' : 'text-emerald-700')}>{formatLkr(owing)}</p>
-        <p className="text-xs text-muted-foreground tabular-nums">Paid {formatLkr(order.paidAmount)}{!closed && ` of ${formatLkr(order.totalAmount)}`}</p>
+        {payments === null ? <Skeleton className="h-4 w-48" /> : (
+          <p className="text-xs text-muted-foreground tabular-nums">Paid {formatLkr(paid)}{!closed && ` of ${formatLkr(order.totalAmount)}`}</p>
+        )}
+        {discount > 0 && <p className="text-xs text-muted-foreground tabular-nums">Discount {formatLkr(discount)}</p>}
         {advanceBalance > 0 && <p className="mt-1 text-xs text-muted-foreground tabular-nums">Customer has {formatLkr(advanceBalance)} in advance.</p>}
         {onRecordPayment && (
-          <Button variant={actionLabel || pending ? 'outline' : 'default'} className="mt-3 h-10 w-full" onClick={onRecordPayment} data-testid="header-record-payment">
+          <Button variant={actionLabel || pending || failed ? 'outline' : 'default'} className="mt-3 h-10 w-full" onClick={onRecordPayment} data-testid="header-record-payment">
             Record payment
           </Button>
         )}
@@ -138,7 +158,8 @@ export default function OrderActionPanel({
               const date = s.status === 'PENDING' ? order.createdAt : s.status === 'DELIVERED' ? order.deliveredAt : null
               return (
                 <li key={s.status} aria-current={i === current ? 'step' : undefined} className="relative pl-6 pb-3 last:pb-0">
-                  <span className={cn('absolute left-0 top-1 size-3 rounded-full border-2', reached ? 'border-brand-green bg-brand-green' : 'border-border bg-card', i === current && 'ring-4 ring-brand-green/25')} />
+                  <span className={cn('absolute left-0 top-1 size-3 rounded-full border-2', failed && i === current ? 'border-destructive bg-destructive ring-4 ring-destructive/25'
+                    : reached ? 'border-brand-green bg-brand-green' : 'border-border bg-card', i === current && !failed && 'ring-4 ring-brand-green/25')} />
                   {i < STEPS.length - 1 && <span className={cn('absolute left-[5px] top-4 -bottom-1 w-0.5', i < current ? 'bg-brand-green' : 'bg-border')} />}
                   <span className={cn(reached ? 'text-foreground' : 'text-muted-foreground', i === current && 'font-bold')}>{s.label}</span>
                   {reached && date && <span className="text-xs text-muted-foreground"> · {formatDate(date)}</span>}

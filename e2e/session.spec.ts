@@ -15,15 +15,6 @@ async function signInFresh(page: Page, email: string) {
 
 const signedIn = (page: Page) => expect(page.getByRole('main', { name: 'Page content' })).toBeVisible()
 
-async function spoilAccessToken(page: Page) {
-  await page.evaluate(() => {
-    const auth = JSON.parse(localStorage.getItem('auth-storage')!)
-    auth.state.token = 'expired'
-    localStorage.setItem('auth-storage', JSON.stringify(auth))
-    sessionStorage.clear()
-  })
-}
-
 test.describe('signing in and out', () => {
   test('a signed-out visitor is sent to sign in', async ({ page }) => {
     await page.goto('/orders')
@@ -57,19 +48,102 @@ test.describe('signing in and out', () => {
   test('an expired access token is renewed without signing in again', async ({ page, request }) => {
     const { email } = await createAdmin(request)
     await signInFresh(page, email)
-    await spoilAccessToken(page)
+    await signedIn(page)
+
+    // Send the token the page starts with as an expired one, so the server itself refuses it.
+    let first: string | undefined
+    let renewals = 0
+    await page.route('**/api/**', async route => {
+      const headers = route.request().headers()
+      if (route.request().url().endsWith('/auth/refresh')) renewals++
+      first ??= headers.authorization
+      await route.continue(headers.authorization && headers.authorization === first
+        ? { headers: { ...headers, authorization: 'Bearer expired' } } : {})
+    })
     await page.goto('/orders')
     await signedIn(page)
+    await expect.poll(() => renewals).toBe(2)
+    await expect(page.getByRole('heading', { name: 'Orders' }).first()).toBeVisible()
     await expect(page).toHaveURL(/\/orders/)
+    // Every request that was refused shared the one renewal
+    expect(renewals).toBe(2)
   })
 
   test('a session that cannot be renewed asks to sign in again', async ({ page, context, request }) => {
     const { email } = await createAdmin(request)
     await signInFresh(page, email)
-    await spoilAccessToken(page)
     await context.clearCookies()
     await page.goto('/orders')
     await expect(page).toHaveURL(/\/login/)
+  })
+})
+
+test.describe('where the access token is kept', () => {
+  /** Everything page scripts could read from the browser's storage. */
+  const stored = (page: Page) => page.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]))
+
+  test('it is never stored, and a reload stays signed in', async ({ page, request }) => {
+    const { email } = await createAdmin(request)
+    const answer = page.waitForResponse(response => response.url().endsWith('/auth/login') && response.ok())
+    await new LoginPage(page).login(email, PASSWORD)
+    const { token } = (await (await answer).json()).data
+    expect(await stored(page)).not.toContain(token)
+
+    const renewal = page.waitForResponse('**/api/auth/refresh')
+    await page.goto('/orders')
+    await signedIn(page)
+    const { data } = await (await renewal).json()
+    expect(data.token).toBeTruthy()
+    expect(data.refreshToken ?? null).toBeNull()
+    const after = await stored(page)
+    expect(after).toContain(email)
+    expect(after).not.toContain(data.token)
+  })
+
+  test('a copy kept by an earlier version is removed without signing out', async ({ page, request }) => {
+    const { email } = await createAdmin(request)
+    await signInFresh(page, email)
+    await signedIn(page)
+    await page.evaluate(() => {
+      const auth = JSON.parse(localStorage.getItem('auth-storage')!)
+      auth.state.token = 'token-from-before'
+      auth.version = 0
+      localStorage.setItem('auth-storage', JSON.stringify(auth))
+    })
+    await page.goto('/orders')
+    await signedIn(page)
+    await expect(page).toHaveURL(/\/orders/)
+    expect(await stored(page)).not.toContain('token-from-before')
+  })
+
+  test('two tabs opened together both stay signed in', async ({ page, context, request }) => {
+    const { email } = await createAdmin(request)
+    await signInFresh(page, email)
+    await signedIn(page)
+    const other = await context.newPage()
+    await Promise.all([page.goto('/orders'), other.goto('/customers')])
+    await Promise.all([signedIn(page), signedIn(other)])
+    await Promise.all([page.reload(), other.reload()])
+    await Promise.all([signedIn(page), signedIn(other)])
+  })
+
+  test('when the server cannot be reached, opening the app offers another try', async ({ page, request }) => {
+    const { email } = await createAdmin(request)
+    await signInFresh(page, email)
+    await signedIn(page)
+    await page.route('**/api/auth/refresh', route => route.abort())
+    await page.goto('/orders')
+    await expect(page.getByText('You are still signed in')).toBeVisible()
+    // An answer without a token is no session either, and must not leave the page waiting
+    await page.unroute('**/api/auth/refresh')
+    await page.route('**/api/auth/refresh', route => route.fulfill({ json: { success: true, data: null } }))
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.getByText('You are still signed in')).toBeVisible()
+    await page.unroute('**/api/auth/refresh')
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await signedIn(page)
+    await expect(page).toHaveURL(/\/orders/)
   })
 })
 

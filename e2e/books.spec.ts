@@ -1,6 +1,7 @@
 // Turning VAT on and closing the current month change how every other order behaves, so each
 // test here puts things back even when it fails.
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test } from './fixtures/test'
 import { apiGet, apiPost, loginAsAdmin, seedCustomer } from './fixtures/api'
 import { getOrder, phone, seedOrder } from './fixtures/orders'
 import { product, tag } from './fixtures/seed'

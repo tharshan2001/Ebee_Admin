@@ -79,7 +79,8 @@ known bug; remove the mark when the bug is fixed.
 
 1. Prefer labels and roles; add a `data-testid` where there is no good one.
 2. Seed through the API unless the screen that creates the data is what you are testing.
-3. Sign in with `test.use({ storageState: 'e2e/.auth/admin.json' })`.
+3. Sign in with `test.use({ storageState: 'e2e/.auth/admin.json' })`, and import `test` from
+   `fixtures/test.ts`: it gives each test its own session, because a saved one can be renewed only once.
 
 ## Troubleshooting
 

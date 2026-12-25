@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { test } from './fixtures/test'
 import { CustomersPage } from './pages/CustomersPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { loginAsAdmin, createAgent, seedProduct } from './fixtures/api'

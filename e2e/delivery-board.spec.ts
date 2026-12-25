@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './fixtures/test'
 import { stockOf } from './fixtures/api'
 import { PASSWORD, setPassword } from './fixtures/accounts'
 import { addToTrip, getOrder, seedShippedOrder, seedTrip } from './fixtures/orders'

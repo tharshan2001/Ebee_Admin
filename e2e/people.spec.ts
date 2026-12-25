@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './fixtures/test'
 import { apiGet, apiPost } from './fixtures/api'
 import { phone } from './fixtures/orders'
 import { tag } from './fixtures/seed'

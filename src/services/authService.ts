@@ -9,7 +9,6 @@ export interface LoginRequest {
 
 export interface AuthResponse {
   token?: string;
-  refreshToken?: string;
   userId?: string;
   email?: string;
   firstName?: string;
@@ -39,11 +38,6 @@ export const authService = {
 
   logout: async (): Promise<void> => {
     await api.post('/auth/logout');
-  },
-
-  refreshToken: async (): Promise<AuthResponse> => {
-    const response = await api.post('/auth/refresh');
-    return response.data.data;
   },
 
   getCurrentUser: async (): Promise<UserProfileResponse> => {

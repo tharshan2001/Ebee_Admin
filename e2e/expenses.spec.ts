@@ -1,4 +1,5 @@
-import { test, expect, type APIRequestContext, type Browser } from '@playwright/test'
+import { expect, type APIRequestContext, type Browser } from '@playwright/test'
+import { ownSession, test } from './fixtures/test'
 import { apiGet } from './fixtures/api'
 import { tag } from './fixtures/seed'
 import { expectToast } from './utils'
@@ -11,6 +12,7 @@ const find = async (request: APIRequestContext, description: string) =>
 /** Submits an expense through the form as a driver, so that it needs approval. */
 async function submit(browser: Browser, amount: string) {
   const context = await browser.newContext({ storageState: 'e2e/.auth/driver.json' })
+  await ownSession(context)
   const page = await context.newPage()
   const description = `Fuel ${tag()}`
   await page.goto('/expenses')

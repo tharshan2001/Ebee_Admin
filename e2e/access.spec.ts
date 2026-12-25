@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './fixtures/test'
 import { APP_URL } from './stack/config'
 import { MISSING_ID, REDIRECTS, ROUTES, type Role } from './fixtures/routes'
 
@@ -70,15 +71,16 @@ test.describe('the API refuses what the pages hide', () => {
       test.use({ storageState: SESSIONS[role] })
 
       test('cannot read admin data', async ({ page }) => {
+        const sent = page.waitForRequest(request => !!request.headers().authorization)
         await open(page, '/')
-        const statuses = await page.evaluate(async () => {
-          const token = JSON.parse(localStorage.getItem('auth-storage')!).state.token
+        const authorization = (await sent).headers().authorization
+        const statuses = await page.evaluate(async authorization => {
           const paths = [
             '/users', '/suppliers', '/admin/audit-logs', '/ip-whitelist',
           ]
           return Promise.all(paths.map(async path =>
-            [path, (await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${token}` } })).status]))
-        })
+            [path, (await fetch(`/api${path}`, { headers: { Authorization: authorization } })).status]))
+        }, authorization)
         for (const [path, status] of statuses) expect.soft(status, String(path)).toBe(403)
       })
     })

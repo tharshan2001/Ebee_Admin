@@ -1,6 +1,7 @@
 // Making and restoring a backup are left out: they need the machine's pg_dump to match the
 // database, and a restore replaces everything the other tests rely on.
-import { test, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './fixtures/test'
 import { plantBackupCode } from './fixtures/accounts'
 import { ADMIN } from './stack/config'
 import { tag } from './fixtures/seed'

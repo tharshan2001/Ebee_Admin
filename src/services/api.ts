@@ -1,5 +1,7 @@
-import axios, { type AxiosResponse, type AxiosError } from 'axios';
+import axios, { type AxiosResponse, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from '@/lib/toast';
+import { endSession, getToken, isSessionRejected, renewSession } from '@/lib/session';
+import { useAuthStore } from '@/stores/authStore';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 if (import.meta.env.DEV && !import.meta.env.VITE_API_URL) {
@@ -23,7 +25,7 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   // Attach Bearer token for authenticated endpoints
-  const token = (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ as string;
+  const token = getToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -36,35 +38,24 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: unknown) => void;
-  reject: (reason: unknown) => void;
-}> = [];
-
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
-
 const REASON_MAP: Record<number, string> = {
   401: 'session_expired',
   403: 'forbidden',
 };
 
 function isLoggedIn(): boolean {
-  return !!(window as unknown as Record<string, unknown>).__AUTH_TOKEN__;
+  return !!getToken();
 }
 
 let lastRateLimitToastAt = 0;
 const OFFLINE_TOAST = 'offline';
 let offline = false;
+
+/** One alert for every failed request, instead of a stack of identical toasts. */
+function showOffline() {
+  offline = true;
+  toast.error("Couldn't reach server", { id: OFFLINE_TOAST, description: 'Check your connection and try again.', duration: Infinity });
+}
 
 api.interceptors.response.use(
   (response: AxiosResponse) => {
@@ -77,9 +68,7 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     if (!error.response) {
       if (isLoggedIn()) {
-        // One alert for every failed request, instead of a stack of identical toasts.
-        offline = true;
-        toast.error("Couldn't reach server", { id: OFFLINE_TOAST, description: 'Check your connection and try again.', duration: Infinity });
+        showOffline();
       } else {
         window.location.href = '/login?reason=network_error';
       }
@@ -96,17 +85,10 @@ api.interceptors.response.use(
           toast.error('Access denied. IP not whitelisted.');
           return Promise.reject(error);
         }
-        const w = window as unknown as Record<string, unknown>
-        w.__AUTH_TOKEN__ = null;
-        w.__AUTH_ROLE__ = null;
-        localStorage.removeItem('auth-storage');
-        if (!window.location.pathname.startsWith('/login')) {
-          window.location.href = '/login?reason=forbidden';
-        }
+        endSession('forbidden');
         return Promise.reject(error);
       }
-      const role = (window as unknown as Record<string, unknown>).__AUTH_ROLE__ as string;
-      if (role === 'SUPER_ADMIN') {
+      if (useAuthStore.getState().user?.role === 'SUPER_ADMIN') {
         return Promise.reject(error);
       }
       if (isLoggedIn()) {
@@ -115,43 +97,20 @@ api.interceptors.response.use(
       }
       window.location.href = '/login?reason=forbidden';
     } else if (error.response.status === 401) {
-      const originalRequest = error.config;
-      if (originalRequest && originalRequest.url !== '/auth/refresh' && originalRequest.url !== '/auth/login') {
-        if (!isRefreshing) {
-          isRefreshing = true;
-          try {
-            const { authService } = await import('./authService');
-            const result = await authService.refreshToken();
-            const newToken = result.token;
-            if (newToken) {
-              (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ = newToken;
-              processQueue(null, newToken);
-              originalRequest.headers.Authorization = `Bearer ${newToken}`;
-              return api(originalRequest);
-            }
-          } catch (refreshError) {
-            processQueue(refreshError, null);
-            const w = window as unknown as Record<string, unknown>;
-            w.__AUTH_TOKEN__ = null;
-            w.__AUTH_ROLE__ = null;
-            localStorage.removeItem('auth-storage');
-            if (!window.location.pathname.startsWith('/login')) {
-              window.location.href = '/login?reason=session_expired';
-            }
-            return Promise.reject(refreshError);
-          } finally {
-            isRefreshing = false;
-          }
-        } else {
-          return new Promise((resolve, reject) => {
-            failedQueue.push({ resolve, reject });
-          }).then((token) => {
-            if (originalRequest) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-              return api(originalRequest);
-            }
-          });
+      const request = error.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined;
+      if (request && !request.retried && request.url !== '/auth/login') {
+        request.retried = true;
+        // Another request may have renewed the session while this one was on its way.
+        const outdated = getToken() && request.headers.Authorization !== `Bearer ${getToken()}`;
+        try {
+          if (!outdated) await renewSession();
+        } catch (refused) {
+          if (isSessionRejected(refused)) endSession('session_expired');
+          else showOffline();
+          return Promise.reject(refused);
         }
+        // Sent again through the interceptor above, which puts the new token on it.
+        return api(request);
       }
       if (isLoggedIn()) {
         return Promise.reject(error);

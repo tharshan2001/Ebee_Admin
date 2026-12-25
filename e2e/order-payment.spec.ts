@@ -1,4 +1,5 @@
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test } from './fixtures/test'
 import { seedProduct } from './fixtures/api'
 import { CustomersPage } from './pages/CustomersPage'
 import { OrdersPage } from './pages/OrdersPage'

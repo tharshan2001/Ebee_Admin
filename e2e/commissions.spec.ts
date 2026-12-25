@@ -1,4 +1,5 @@
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import { expect, type APIRequestContext } from '@playwright/test'
+import { test } from './fixtures/test'
 import { apiGet, createAgent } from './fixtures/api'
 import { deliver, seedOrder } from './fixtures/orders'
 import { tag } from './fixtures/seed'

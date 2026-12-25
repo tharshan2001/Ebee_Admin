@@ -38,7 +38,7 @@ npx playwright test -g "place an agent order"   # one test by name
 - The backend wraps every response as `{ success, message, data }`. Services unwrap and return `response.data.data`.
 - Paged endpoints return Spring `Page` (`content`, `totalPages`, …). See `src/lib/pageResponse.ts`. Most list endpoints cap `size` at 200.
 - Errors: read `err.response.data.message` for the user-facing text.
-- Auth: `src/stores/authStore.ts` (zustand, persisted) holds the JWT and mirrors it to `window.__AUTH_TOKEN__`. The axios interceptor attaches it as a Bearer header, and on 401 refreshes once while queueing other requests. The token is only ever sent as a header, so plain links or `window.open` to protected endpoints (e.g. PDFs) fail. Fetch them as a blob through `api` instead.
+- Auth: `src/stores/authStore.ts` (zustand, persisted) holds who is signed in. The JWT lives only in memory, in `src/lib/session.ts`: never put it in browser storage or on `window`. Opening the app renews it from the HttpOnly cookie (`ProtectedRoute`) before any page loads. The axios interceptor attaches it as a Bearer header, and on 401 renews once for all waiting requests. The token is only ever sent as a header, so plain links or `window.open` to protected endpoints (e.g. PDFs) fail. Fetch them as a blob through `api` instead.
 
 **Realtime**
 - STOMP over SockJS (`src/lib/websocket/stompClient.ts`). Subscribe with `useStompFeed(topic, parse, onMessage)`.

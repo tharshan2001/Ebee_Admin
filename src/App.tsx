@@ -1,9 +1,8 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { Loader2 } from 'lucide-react'
-import { AuthProvider, useAuth } from './contexts/AuthContext'
-import api from './services/api'
+import { AuthProvider } from './contexts/AuthContext'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { OfflineGate } from '@/components/layout/OfflineGate'
@@ -16,6 +15,7 @@ import { useSidebarPinned } from './lib/sidebarPin'
 import NotificationBell from './components/layout/NotificationBell'
 import MrBuzz from './components/assistant/MrBuzz'
 import RoleGuard from './components/layout/RoleGuard'
+import ProtectedRoute from './components/layout/ProtectedRoute'
 import { AnimatedPage } from './components/layout/AnimatedPage'
 import { TourProvider } from '@/contexts/TourContext'
 
@@ -96,41 +96,6 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const VerifyOtp = lazy(() => import('./pages/VerifyOtp'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 import './index.css'
-
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
-  const [verifying, setVerifying] = useState(() =>
-    isAuthenticated && !sessionStorage.getItem('av')
-  );
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setVerifying(false);
-      return;
-    }
-    if (sessionStorage.getItem('av')) {
-      setVerifying(false);
-      return;
-    }
-
-    api.get('/users/me').then(() => {
-      sessionStorage.setItem('av', '1');
-      setVerifying(false);
-    }).catch(() => {
-      setVerifying(false);
-    });
-  }, [isAuthenticated]);
-
-  if (isLoading || verifying) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
-      </div>
-    );
-  }
-
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
-}
 
 const pageNames: Record<string, string> = {
   '/': 'Dashboard',

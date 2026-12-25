@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './fixtures/test'
 import { seedOrder } from './fixtures/orders'
 import { users } from './fixtures/users'
 import { LoginPage } from './pages/LoginPage'
@@ -39,8 +40,9 @@ test.describe('signed out', () => {
     page.on('console', async m => { lines.push(m.text(), ...(await Promise.all(m.args().map(a => a.jsonValue().then(v => JSON.stringify(v) ?? '').catch(() => ''))))) })
     await new LoginPage(page).submit(users.admin.email, 'Wrong-Pass!999')
     await expect(page.locator('[data-sonner-toast], [role="alert"]').first()).toBeVisible()
+    const answer = page.waitForResponse(response => response.url().endsWith('/auth/login') && response.ok())
     await new LoginPage(page).login(users.admin.email, users.admin.password)
-    const token = await page.evaluate(() => JSON.parse(localStorage.getItem('auth-storage')!).state.token as string)
+    const token = (await (await answer).json()).data.token as string
     expect(token).toBeTruthy()
     const all = lines.join('\n')
     expect(all).not.toContain(token)

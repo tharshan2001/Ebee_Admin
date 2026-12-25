@@ -47,12 +47,10 @@ async function mockApi(page: Page) {
           status: 'active',
           createdAt: new Date().toISOString(),
         },
-        token: 'e2e-token',
         isAuthenticated: true,
       },
-      version: 0,
+      version: 1,
     }))
-    sessionStorage.setItem('av', '1')
     localStorage.setItem('ebee-tour-completed:e2e-admin', 'true')
   })
 
@@ -64,6 +62,10 @@ async function mockApi(page: Page) {
     const request = route.request()
     const url = request.url()
 
+    if (url.includes('/api/auth/refresh')) {
+      await route.fulfill(ok({ token: 'e2e-token', userId: 'e2e-admin', role: 'SUPER_ADMIN' }))
+      return
+    }
     if (url.includes('/api/tax/settings')) {
       if (request.method() === 'PUT') {
         const patch = request.postDataJSON() as Record<string, unknown>

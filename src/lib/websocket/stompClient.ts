@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/authStore';
+import { getToken } from '@/lib/session';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 
@@ -23,10 +24,6 @@ export function onConnectionChange(listener: (connected: boolean) => void): () =
   connectionListeners.add(listener);
   listener(!!client?.connected);
   return () => { connectionListeners.delete(listener); };
-}
-
-function getToken(): string | null {
-  return (window as unknown as Record<string, unknown>).__AUTH_TOKEN__ as string | null;
 }
 
 function ensureClient(): Client {

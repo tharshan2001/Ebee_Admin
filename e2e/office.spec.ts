@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './fixtures/test'
 import { createAdmin, PASSWORD } from './fixtures/accounts'
 import { phone } from './fixtures/orders'
 import { tag } from './fixtures/seed'

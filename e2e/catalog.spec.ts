@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { test } from './fixtures/test'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { ProductsPage } from './pages/ProductsPage'
 import { uniqueName } from './utils'

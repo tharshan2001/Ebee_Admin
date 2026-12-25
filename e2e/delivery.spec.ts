@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './fixtures/test'
 import { createDriver, createTrip, seedCustomer, seedProduct, startTrip } from './fixtures/api'
 import { OrdersPage } from './pages/OrdersPage'
 import { DeliveryPage } from './pages/DeliveryPage'

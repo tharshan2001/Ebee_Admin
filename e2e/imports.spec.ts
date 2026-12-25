@@ -1,4 +1,5 @@
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test } from './fixtures/test'
 import { apiGet, stockOf } from './fixtures/api'
 import { tag } from './fixtures/seed'
 

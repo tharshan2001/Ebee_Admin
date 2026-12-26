@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { ChevronRightIcon, ExternalLink, Hash, Clock, CheckCircle, XCircle, Truck, Undo2, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import PaymentStatusBadge from '@/components/orders/PaymentStatusBadge'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { SkeletonTable } from '@/components/ui/skeleton'
@@ -10,7 +11,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { EmptyState } from '@/components/ui/empty-state'
-import { orderService, type OrderResponse, type OrderStatus, type PaymentStatus } from '../services/orderService'
+import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService'
 import { customerService, type CustomerResponse } from '../services/customerService'
 import { formatDate } from '@/lib/date'
 
@@ -27,13 +28,6 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
   { value: 'RETURNED', label: 'Returned' },
   { value: 'RETURN_EXCHANGE', label: 'Return Exchange' },
   { value: 'FAILED', label: 'Failed' },
-]
-
-const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string; variant: "success" | "warning" | "error" | "neutral" }[] = [
-  { value: 'PAID', label: 'Paid', variant: 'success' },
-  { value: 'PARTIALLY_PAID', label: 'Partial', variant: 'warning' },
-  { value: 'UNPAID', label: 'Unpaid', variant: 'error' },
-  { value: 'REFUNDED', label: 'Refunded', variant: 'neutral' },
 ]
 
 const FULFILLMENT_STYLES: Record<OrderStatus, { icon: React.ComponentType<{ className?: string }>; label: string; badgeVariant: "success" | "warning" | "error" | "info" | "neutral" }> = {
@@ -260,9 +254,7 @@ export default function CustomerOrdersPage() {
               { id: 'payment', header: 'Payment',
                 cell: (order) => (
                   <>
-                    <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
-                      {order.paymentStatus.replace('_', ' ')}
-                    </Badge>
+                    <PaymentStatusBadge order={order} className="text-xs px-2 py-0.5 font-normal" />
                   </>
                 ) },
               { id: 'amount', header: 'Amount', align: 'right', className: 'font-mono tabular-nums text-sm',

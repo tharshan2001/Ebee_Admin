@@ -90,9 +90,10 @@ export interface OrderPreview {
 
 export interface OrderItemResponse {
   id: string;
-  productId: string;
-  productName: string;
-  productItemCode: string;
+  /** Null, like the name and code, on a combo line. */
+  productId: string | null;
+  productName: string | null;
+  productItemCode: string | null;
   quantity: number;
   unitPrice: number;
   originalUnitPrice: number | null;

@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { cn } from '@/lib/utils'
 import type { OrderItemResponse } from '@/services/orderService'
+import { photoKey } from '../orderItem'
 import type { Moment } from './moments'
 import { createStage } from './stage'
 import './scene.css'
@@ -28,7 +29,7 @@ const SAYS: Record<Moment, string> = {
 interface Props {
   moment: Moment
   items: OrderItemResponse[]
-  /** Product id to picture address. */
+  /** Picture addresses, by `photoKey`. */
   photos: Record<string, string>
   town: string
   /** Under the town: the street, or what happened there. */
@@ -87,7 +88,7 @@ export default function OrderScene({ moment, items, photos, town, detail, trackT
           </div>
           {cards.map(item => (
             <div key={item.id} className="card" data-part="card">
-              <ImageWithFallback key={photos[item.productId]} src={photos[item.productId]} alt="" fallbackClassName="size-10 text-muted-foreground" />
+              <ImageWithFallback key={photos[photoKey(item)]} src={photos[photoKey(item)]} alt="" fallbackClassName="size-10 text-muted-foreground" />
               {item.quantity !== 1 && <b className="count">×{item.quantity}</b>}
               <span className="check" data-part="check"><Check size={14} strokeWidth={3.5} /></span>
             </div>

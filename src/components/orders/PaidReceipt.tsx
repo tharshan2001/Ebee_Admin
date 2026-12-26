@@ -3,6 +3,7 @@ import { DownloadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { OrderResponse } from '@/services/orderService'
 import { formatDate, formatLkr } from './format'
+import { itemName } from './orderItem'
 
 const MAX_LINES = 6
 /** A torn lower edge. */
@@ -43,7 +44,7 @@ export default function PaidReceipt({ order, paid, discount, print, onDownload }
             <p className="flex justify-between text-sm font-semibold"><span>Ebee.lk</span><span>Receipt</span></p>
             <p className="flex justify-between text-muted-foreground"><span>{order.orderNumber}</span><span>{formatDate(order.paidAt ?? order.createdAt)}</span></p>
             <hr className="my-2 border-dashed border-border" />
-            {lines.map(i => <Line key={i.id} label={`${i.quantity} × ${i.productName}`} value={formatLkr(i.subtotal)} />)}
+            {lines.map(i => <Line key={i.id} label={`${i.quantity} × ${itemName(i)}`} value={formatLkr(i.subtotal)} />)}
             {rest.length > 0 && <Line label={`${rest.length} more items`} value={formatLkr(rest.reduce((sum, i) => sum + i.subtotal, 0))} />}
             <hr className="my-2 border-dashed border-border" />
             {returned > 0 && <Line label="Returned" value={`− ${formatLkr(returned)}`} />}

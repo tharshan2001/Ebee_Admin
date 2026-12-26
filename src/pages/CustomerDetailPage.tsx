@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { DataTable } from '@/components/ui/data-table'
+import { itemName } from '@/components/orders/orderItem'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Pencil, ShoppingBag, History, Loader2, ChevronRightIcon, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
@@ -379,7 +380,7 @@ export default function CustomerDetailPage() {
 
           rows.push({
             no,
-            itemCode: item.productItemCode,
+            itemCode: item.productItemCode || itemName(item),
             amount: item.subtotal,
             invoiceNo: order.orderNumber,
             cash: isCash ? item.subtotal : 0,

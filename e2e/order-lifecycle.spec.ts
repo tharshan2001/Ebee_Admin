@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 import { test } from './fixtures/test'
-import { apiPost, startTrip, stockOf } from './fixtures/api'
-import { addToTrip, apiCancel, deliver, getOrder, seedOrder, seedShippedOrder, seedTrip, setStatus, patch } from './fixtures/orders'
+import { apiPost, seedCustomer, startTrip, stockOf } from './fixtures/api'
+import { addToTrip, apiCancel, deliver, getOrder, phone, seedOrder, seedShippedOrder, seedTrip, setStatus, patch } from './fixtures/orders'
+import { product, tag } from './fixtures/seed'
 import { OrdersPage } from './pages/OrdersPage'
 import { expectToast } from './utils'
 
@@ -73,6 +74,33 @@ test('a discount is not counted as money paid', async ({ page, request }) => {
   await expect(money(page).getByTestId('amount-discount')).toContainText('LKR 500.00')
   await expect(money(page).getByTestId('amount-owed')).toHaveText('LKR 1,500.00')
   await expect(money(page).getByTestId('payment-status')).toHaveText('Unpaid')
+})
+
+test('a combo is named on the order, its receipt and the return', async ({ page, request }) => {
+  const customer = { phone: phone(), firstName: `Buyer ${tag()}` }
+  await seedCustomer(request, customer)
+  const inside = await product(request, 'In combo')
+  const name = `Sale ${tag()}`
+  const combo = await apiPost(request, '/admin/combos', { name, items: [{ productId: inside.id, quantity: 1 }] }) as { id: string }
+  const order = await apiPost(request, '/orders', {
+    customerPhoneNumber: customer.phone, paymentMethod: 'CASH', paidAmount: 1000, items: [{ comboId: combo.id, quantity: 1 }],
+  }) as { id: string }
+  await deliver(request, order.id)
+  // The test stack stores no pictures
+  await page.route(`**/api/products/${inside.id}`, async route => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.data.imageUrls = ['/logo-192x192.png']
+    await route.fulfill({ response, json })
+  })
+
+  await page.goto(`/orders/${order.id}`)
+  const line = page.getByRole('article').getByRole('row').filter({ hasText: name })
+  await expect(line).toBeVisible()
+  await expect(line.locator('img')).toBeVisible()
+  await expect(page.getByTestId('paid-receipt')).toContainText(`1 × ${name}`)
+  await actions(page).getByRole('button', { name: 'Return items' }).click()
+  await expect(confirmDialog(page).getByRole('checkbox', { name })).toBeVisible()
 })
 
 test('cancelling an order puts the stock back', async ({ page, request }) => {

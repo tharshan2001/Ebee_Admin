@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import RefundChoiceField from '@/components/orders/RefundChoiceField'
 import { Checkbox } from '@/components/ui/checkbox'
+import { itemName } from '@/components/orders/orderItem'
 import type { RefundChoice, OrderItemResponse, ReturnItemRequest } from '@/services/orderService'
 
 export interface OrderConfirmState {
@@ -121,7 +122,7 @@ function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderIt
                     id={`ret-${item.id}`}
                   />
                   <div className="flex-1 min-w-0">
-                    <Label htmlFor={`ret-${item.id}`} className="text-sm font-medium cursor-pointer truncate block">{item.productName}</Label>
+                    <Label htmlFor={`ret-${item.id}`} className="text-sm font-medium cursor-pointer truncate block">{itemName(item)}</Label>
                     <p className="text-xs text-muted-foreground">{item.productItemCode} · {item.returnableQuantity} available</p>
                   </div>
                   {sel?.selected && (

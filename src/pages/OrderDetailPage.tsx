@@ -1,5 +1,5 @@
 import { useLiveSignal } from '@/hooks/useLiveSignal'
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -22,7 +22,8 @@ import { cn } from '@/lib/utils'
 import { downloadBlob } from '@/lib/download'
 import { deliveryService, type DeliveryResponse } from '@/services/deliveryService'
 import { useOrderPayments } from '@/hooks/useOrderPayments'
-import { useProductPhotos } from '@/hooks/useProductPhotos'
+import { useOrderItemPhotos } from '@/hooks/useOrderItemPhotos'
+import { itemName } from '@/components/orders/orderItem'
 import { DeliveryActionDialog } from '@/components/delivery/DeliveryActionDialog'
 
 import OrderSheet from '@/components/orders/OrderSheet'
@@ -145,8 +146,7 @@ export default function OrderDetailPage() {
   }, [isAdmin, id, deliveryFailed])
 
   const payments = useOrderPayments(order?.id, order?.paidAmount)
-  const items = order?.items
-  const photos = useProductPhotos(useMemo(() => items?.map(i => i.productId) ?? [], [items]))
+  const photos = useOrderItemPhotos(order?.items)
 
   const handleStatusChange = async (newStatus: OrderStatus) => {
     if (!order) return
@@ -475,8 +475,8 @@ export default function OrderDetailPage() {
                       }))}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{item.productName}</p>
-                      <p className="text-xs text-muted-foreground">{item.productItemCode} · {item.returnableQuantity} available · LKR {item.unitPrice.toLocaleString()}</p>
+                      <p className="text-sm font-medium truncate">{itemName(item)}</p>
+                      <p className="text-xs text-muted-foreground">{item.productItemCode && `${item.productItemCode} · `}{item.returnableQuantity} available · LKR {item.unitPrice.toLocaleString()}</p>
                     </div>
                     {sel?.selected && (
                       <div className="flex items-center gap-1">

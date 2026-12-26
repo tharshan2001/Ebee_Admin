@@ -10,6 +10,7 @@ import type { DriverResponse } from '@/services/driverService'
 import { DeliveryProof } from './DeliveryProof'
 import { OrderLocation } from './OrderLocation'
 import { formatDate, formatDateTime, formatLkr } from './format'
+import { itemName, photoKey } from './orderItem'
 
 const linkClass = 'font-medium text-emerald-700 hover:underline'
 
@@ -45,7 +46,7 @@ interface Props {
   tripTo?: string
   /** Null while they load. */
   payments: PaymentResponse[] | null
-  /** Product id to picture address. */
+  /** Picture addresses, by `photoKey`. */
   photos: Record<string, string>
 }
 
@@ -147,12 +148,12 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
                 <td className="py-2 pr-3">
                   <div className="flex items-center gap-3">
                     <div className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-card print:hidden">
-                      <ImageWithFallback key={photos[item.productId]} src={photos[item.productId]} alt="" className="size-10 object-contain" fallbackClassName="size-5 text-muted-foreground" />
+                      <ImageWithFallback key={photos[photoKey(item)]} src={photos[photoKey(item)]} alt="" className="size-10 object-contain" fallbackClassName="size-5 text-muted-foreground" />
                     </div>
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
-                        {item.productName}
-                        {item.comboName && <Badge variant="outline" className="text-xs font-normal">{item.comboName}</Badge>}
+                        {itemName(item)}
+                        {item.comboName && <Badge variant="outline" className="text-xs font-normal">{item.productName ? item.comboName : 'Combo'}</Badge>}
                         {item.isFreeProduct && <Badge variant="outline" className="text-xs font-normal border-emerald-500/30 text-emerald-700">Free</Badge>}
                       </p>
                       <p className="text-xs text-muted-foreground">

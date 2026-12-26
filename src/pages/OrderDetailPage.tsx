@@ -24,6 +24,11 @@ import { deliveryService, type DeliveryResponse } from '@/services/deliveryServi
 import { useOrderPayments } from '@/hooks/useOrderPayments'
 import { useOrderItemPhotos } from '@/hooks/useOrderItemPhotos'
 import { itemName } from '@/components/orders/orderItem'
+import ReturnMoneyBox from '@/components/orders/ReturnMoneyBox'
+import { returnMoney } from '@/components/orders/returnMoney'
+import UndoDiscountDialog from '@/components/orders/UndoDiscountDialog'
+import { useOrderDiscounts } from '@/hooks/useOrderDiscounts'
+import type { ExpenseResponse } from '@/services/expenseService'
 import { DeliveryActionDialog } from '@/components/delivery/DeliveryActionDialog'
 
 import OrderSheet from '@/components/orders/OrderSheet'
@@ -75,6 +80,7 @@ export default function OrderDetailPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [discountOpen, setDiscountOpen] = useState(false)
+  const [undoing, setUndoing] = useState<ExpenseResponse | null>(null)
   const [customerBalance, setCustomerBalance] = useState<CustomerBalanceResponse | null>(null)
   const [returnExchangeDialogOpen, setReturnExchangeDialogOpen] = useState(false)
   // Which of the two answers to a return request the admin is giving, if any.
@@ -147,6 +153,7 @@ export default function OrderDetailPage() {
 
   const payments = useOrderPayments(order?.id, order?.paidAmount)
   const photos = useOrderItemPhotos(order?.items)
+  const discounts = useOrderDiscounts(isAdmin ? order : null)
 
   const handleStatusChange = async (newStatus: OrderStatus) => {
     if (!order) return
@@ -401,7 +408,8 @@ export default function OrderDetailPage() {
         order={order}
         moment={moment}
         driver={driverName ? { name: driverName, phone: driver?.userPhone } : null}
-        payments={payments}
+        discounts={discounts}
+        onUndoDiscount={setUndoing}
         failureReason={failure?.deliveryFailureReason}
         onRetryDelivery={failure ? () => setRetrying(true) : undefined}
         returnRequest={returnExchange?.orderId === order.id ? returnExchange : null}
@@ -421,6 +429,7 @@ export default function OrderDetailPage() {
 
       <GiveDiscountDialog open={discountOpen} onOpenChange={setDiscountOpen} order={order}
         onGiven={updated => { setOrder(updated); setDiscountOpen(false) }} />
+      {undoing && <UndoDiscountDialog discount={undoing} onClose={() => setUndoing(null)} onUndone={updated => { setOrder(updated); setUndoing(null) }} />}
 
       {retrying && failure && (
         <DeliveryActionDialog action={{ delivery: failure, to: 'PENDING' }} onClose={() => setRetrying(false)}
@@ -445,10 +454,9 @@ export default function OrderDetailPage() {
       {/* Confirmation dialog */}
       <OrderConfirmDialog
         state={orderConfirm}
-        paidAmount={order.paidAmount}
         onOpenChange={(open) => { if (!open) setOrderConfirm(null) }}
         onConfirm={handleConfirmAction}
-        items={order.items}
+        order={order}
       />
 
       {/* Request Return Exchange Dialog */}
@@ -528,7 +536,7 @@ export default function OrderDetailPage() {
           <DialogHeader>
             <DialogTitle>{reviewMode === 'reject' ? 'Reject return request' : 'Approve return'}</DialogTitle>
             <DialogDescription>
-              {!returnExchange ? '' : reviewMode === 'reject' ? 'Nothing changes on the order or the customer’s balance.' : `Approving gives the customer back ${formatLkr(returnExchange.requestedAmount)}. To refund less, reject and ask for a new request.`}
+              {!returnExchange ? '' : reviewMode === 'reject' ? 'Nothing changes on the order or the customer’s balance.' : 'To give back less, reject and ask for a new request.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2 max-h-80 overflow-y-auto">
@@ -550,7 +558,8 @@ export default function OrderDetailPage() {
                 ))}
               </div>
             )}
-            {reviewMode === 'approve' && (
+            {reviewMode === 'approve' && returnExchange && <ReturnMoneyBox order={order} goods={returnExchange.requestedAmount} />}
+            {reviewMode === 'approve' && returnExchange && returnMoney(order, returnExchange.requestedAmount).giveBack > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="review-resolution">Resolution</Label>
                 <Select value={reviewResolution} onValueChange={v => setReviewResolution(v as ReturnExchangeResolution)}>

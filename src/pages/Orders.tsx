@@ -644,7 +644,7 @@ export default function Orders() {
                   : `Change order status to ${statusLabel(orderConfirm.status!)}?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            {orderConfirm.action === 'cancel' && (orders.find(x => x.id === orderConfirm.orderId)?.paidAmount ?? 0) > 0 && (
+            {orderConfirm.action === 'cancel' && orders.some(x => x.id === orderConfirm.orderId && x.paidAmount > x.billDiscount) && (
               <RefundChoiceField value={cancelRefundChoice} onChange={setCancelRefundChoice} />
             )}
             <AlertDialogFooter>

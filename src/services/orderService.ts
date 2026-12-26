@@ -1,4 +1,5 @@
 import api from './api';
+import type { ExpenseResponse } from './expenseService';
 import { extractContent, toPageResponse } from '../lib/pageResponse';
 
 export interface OrderItemRequest {
@@ -122,6 +123,8 @@ export interface OrderResponse {
   paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
   paidAmount: number;
+  /** The part of paidAmount that is a bill discount, not money the customer paid. */
+  billDiscount: number;
   paidAt: string | null;
   outstandingBalance: number;
   notes: string | null;
@@ -278,6 +281,18 @@ export const orderService = {
   /** The office only: a flat discount on the bill, booked as an expense. */
   giveDiscount: async (id: string, data: { amount: number; reason: string }): Promise<OrderResponse> => {
     const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/discount`, data);
+    return response.data.data!;
+  },
+
+  /** The order's discounts that still count, with their reasons (admin only). */
+  getDiscounts: async (id: string): Promise<ExpenseResponse[]> => {
+    const response = await api.get<ApiResponse<ExpenseResponse[]>>(`/orders/${id}/discounts`);
+    return response.data.data ?? [];
+  },
+
+  /** Takes a discount back: the customer owes it again (admin only). */
+  undoDiscount: async (id: string, discountId: string, reason: string): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/discounts/${discountId}/undo`, { reason });
     return response.data.data!;
   },
 

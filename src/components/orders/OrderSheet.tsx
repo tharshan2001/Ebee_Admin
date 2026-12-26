@@ -190,6 +190,12 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
           <div className="flex justify-between text-muted-foreground"><span>Returned</span><span>− {formatLkr(returned)}</span></div>
         )}
         <div className="flex justify-between border-t border-border pt-2 text-lg font-bold text-foreground"><span>Total</span><span>{formatLkr(order.totalAmount)}</span></div>
+        {!closed && order.billDiscount > 0 && (
+          <div className="flex justify-between"><span>Bill discount</span><span>− {formatLkr(order.billDiscount)}</span></div>
+        )}
+        {!closed && order.paidAmount > order.billDiscount && (
+          <div className="flex justify-between"><span>Paid</span><span>− {formatLkr(order.paidAmount - order.billDiscount)}</span></div>
+        )}
         {!closed && (
           <div className="flex justify-between font-semibold"><span>Balance due</span><span>{formatLkr(order.outstandingBalance)}</span></div>
         )}

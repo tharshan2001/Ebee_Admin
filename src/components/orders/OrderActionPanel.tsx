@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { Loader2, Phone } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { discountIn } from '@/hooks/useOrderPayments'
 import { cn } from '@/lib/utils'
-import type { OrderResponse, OrderStatus, PaymentResponse, ReturnExchangeResponse } from '@/services/orderService'
+import type { OrderResponse, OrderStatus, ReturnExchangeResponse } from '@/services/orderService'
+import type { ExpenseResponse } from '@/services/expenseService'
 import MoneySummary from './MoneySummary'
 import PaidReceipt from './PaidReceipt'
 import { formatLkr } from './format'
@@ -29,8 +29,9 @@ interface Props {
   /** Where the goods are. Null once the order is cancelled or returned. */
   moment: Moment | null
   driver: { name: string; phone?: string } | null
-  /** Null while they load. */
-  payments: PaymentResponse[] | null
+  /** Each discount with its reason. Empty for users who may not undo one. */
+  discounts: ExpenseResponse[]
+  onUndoDiscount: (discount: ExpenseResponse) => void
   failureReason?: string | null
   /** Present only for an admin, after a failed delivery. */
   onRetryDelivery?: () => void
@@ -53,7 +54,7 @@ interface Props {
 }
 
 export default function OrderActionPanel({
-  order, moment, driver, payments, failureReason, onRetryDelivery, returnRequest, action, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
+  order, moment, driver, discounts, onUndoDiscount, failureReason, onRetryDelivery, returnRequest, action, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
   advanceBalance, onUseAdvance, onRecordPayment, onGiveDiscount, onDownloadReceipt,
 }: Props) {
   const [usingAdvance, setUsingAdvance] = useState(false)
@@ -72,8 +73,8 @@ export default function OrderActionPanel({
     : moment === 'delivered' ? (owing > 0 ? { heading: 'Delivered', hint: 'Collect the rest of the money.' } : { heading: 'Order complete', hint: 'Delivered and paid.' })
     : STEPS[order.status] ?? null
 
-  const discount = discountIn(payments ?? [], order.paidAmount)
-  const paid = payments && order.paidAmount - discount
+  const discount = order.billDiscount
+  const paid = order.paidAmount - discount
 
   // The receipt is fed out for the payment that settles the bill, not when a paid order is opened.
   const settled = order.paymentStatus === 'PAID' && !closed
@@ -135,7 +136,7 @@ export default function OrderActionPanel({
       )}
 
       <div className="border-b border-border px-5 py-4" data-testid="order-payment-summary">
-        <MoneySummary order={order} owing={owing} paid={paid} discount={discount} />
+        <MoneySummary order={order} owing={owing} paid={paid} discount={discount} discounts={discounts} onUndo={onUndoDiscount} />
         {advanceBalance > 0 && <p className="mt-1 text-xs text-muted-foreground tabular-nums">Customer has {formatLkr(advanceBalance)} in advance.</p>}
         {(onRecordPayment || onGiveDiscount) && (
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -157,7 +158,7 @@ export default function OrderActionPanel({
         )}
       </div>
 
-      {settled && paid !== null && (
+      {settled && (
         <PaidReceipt order={order} paid={paid} discount={discount} print={!openedSettled} onDownload={onDownloadReceipt} />
       )}
     </aside>

@@ -4,6 +4,7 @@ import { toast } from '@/lib/toast';
 import { customerService, type CustomerResponse, type CustomerRequest, type CustomerUpdateRequest } from '../services/customerService';
 import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService';
 import { Button } from '@/components/ui/button';
+import PaymentStatusBadge from '@/components/orders/PaymentStatusBadge';
 import { KpiStrip } from '@/components/ui/kpi-strip';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -580,13 +581,7 @@ export default function Customers() {
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <Badge variant={
-                              order.paymentStatus === 'PAID' ? 'success' :
-                              order.paymentStatus === 'PARTIALLY_PAID' ? 'warning' :
-                              order.paymentStatus === 'UNPAID' ? 'error' : 'neutral'
-                            } className="text-xs px-1.5 py-0 font-medium">
-                              {order.paymentStatus === 'PARTIALLY_PAID' ? 'Partial' : order.paymentStatus}
-                            </Badge>
+                            <PaymentStatusBadge order={order} className="text-xs px-1.5 py-0 font-medium" />
                             <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-1.5 py-0 font-medium">
                               {statusLabel(order.status)}
                             </Badge>

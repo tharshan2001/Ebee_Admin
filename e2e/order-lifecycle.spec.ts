@@ -73,6 +73,11 @@ test('a discount is not counted as money paid', async ({ page, request }) => {
   await expect(money(page).getByTestId('amount-discount')).toContainText('LKR 500.00')
   await expect(money(page).getByTestId('amount-owed')).toHaveText('LKR 1,500.00')
   await expect(money(page).getByTestId('payment-status')).toHaveText('Unpaid')
+
+  await page.goto('/orders')
+  const row = page.getByRole('row').filter({ has: page.getByRole('button', { name: `View order ${order.orderNumber}` }) })
+  await expect(row.getByText('Unpaid', { exact: true })).toBeVisible()
+  await expect(row).toContainText('LKR 1,500 due')
 })
 
 test('cancelling an order puts the stock back', async ({ page, request }) => {

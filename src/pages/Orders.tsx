@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
-import { orderService, type OrderResponse, type OrderStatus, type PaymentStatus, type RefundChoice } from '../services/orderService';
+import { orderService, type OrderResponse, type OrderStatus, type RefundChoice } from '../services/orderService';
 import { reportService, type OrderSummary } from '../services/reportService';
 import RefundChoiceField from '@/components/orders/RefundChoiceField';
+import PaymentStatusBadge from '@/components/orders/PaymentStatusBadge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -34,13 +35,6 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string; variant: "success" | 
   { value: 'FAILED', label: 'Failed', variant: 'error' },
   { value: 'RETURNED', label: 'Returned', variant: 'neutral' },
   { value: 'RETURN_EXCHANGE', label: 'Return Exchange', variant: 'warning' },
-];
-
-const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string; variant: "success" | "warning" | "error" | "info" | "neutral" }[] = [
-  { value: 'PAID', label: 'Paid', variant: 'success' },
-  { value: 'PARTIALLY_PAID', label: 'Partial', variant: 'warning' },
-  { value: 'UNPAID', label: 'Unpaid', variant: 'error' },
-  { value: 'REFUNDED', label: 'Refunded', variant: 'neutral' },
 ];
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -480,9 +474,7 @@ export default function Orders() {
                 cell: order => (
                   <>
                     <div className="flex items-center gap-1.5">
-                                            <Badge variant={PAYMENT_STATUS_OPTIONS.find(p => p.value === order.paymentStatus)?.variant || 'neutral'} className="text-xs px-2 py-0.5 font-normal">
-                                              {statusLabel(order.paymentStatus)}
-                                            </Badge>
+                                            <PaymentStatusBadge order={order} className="text-xs px-2 py-0.5 font-normal" />
                                             {order.paymentStatus === 'PARTIALLY_PAID' && order.outstandingBalance > 0 && (
                                               <span className="text-xs text-muted-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString()} due</span>
                                             )}

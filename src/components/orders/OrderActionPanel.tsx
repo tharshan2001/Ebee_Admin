@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Loader2, Phone } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { discountIn } from '@/hooks/useOrderPayments'
 import { cn } from '@/lib/utils'
 import type { OrderResponse, OrderStatus, PaymentResponse, ReturnExchangeResponse } from '@/services/orderService'
 import MoneySummary from './MoneySummary'
@@ -71,9 +72,7 @@ export default function OrderActionPanel({
     : moment === 'delivered' ? (owing > 0 ? { heading: 'Delivered', hint: 'Collect the rest of the money.' } : { heading: 'Order complete', hint: 'Delivered and paid.' })
     : STEPS[order.status] ?? null
 
-  // The server counts a discount as paid, but the customer never handed that money over.
-  const discounts = (payments ?? []).filter(p => p.paymentMethod === 'DISCOUNT').reduce((sum, p) => sum + p.amount, 0)
-  const discount = Math.min(discounts, order.paidAmount)
+  const discount = discountIn(payments ?? [], order.paidAmount)
   const paid = payments && order.paidAmount - discount
 
   // The receipt is fed out for the payment that settles the bill, not when a paid order is opened.

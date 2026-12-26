@@ -112,9 +112,9 @@ export class OrdersPage extends BasePage {
   /** The "Money" panel of the open order. */
   async expectMoney(expected: { status: string; paid: string; owes?: string }) {
     const money = this.page.getByTestId('order-payment-summary')
-    await expect(money.getByText(expected.status, { exact: true })).toBeVisible()
-    await expect(money).toContainText(`Paid LKR ${expected.paid} of`)
-    if (expected.owes) await expect(money.getByText(`LKR ${expected.owes}`, { exact: true })).toBeVisible()
+    await expect(money.getByTestId('payment-status')).toHaveText(expected.status)
+    await expect(money.getByTestId('amount-paid')).toContainText(`LKR ${expected.paid}`)
+    if (expected.owes) await expect(money.getByTestId('amount-owed')).toHaveText(`LKR ${expected.owes}`)
     else await expect(money.getByText('Nothing owed')).toBeVisible()
   }
 

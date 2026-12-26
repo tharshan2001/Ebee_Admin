@@ -1,12 +1,13 @@
 import { useLiveSignal } from '@/hooks/useLiveSignal'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronRightIcon, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
+import { ChevronLeft, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice, type ReturnItemRequest } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse } from '../services/customerService'
 import { driverService, type DriverResponse } from '../services/driverService'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -17,14 +18,18 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useAuthStore } from '@/stores/authStore'
+import { cn } from '@/lib/utils'
 import { downloadBlob } from '@/lib/download'
 import { deliveryService, type DeliveryResponse } from '@/services/deliveryService'
 import { useOrderPayments } from '@/hooks/useOrderPayments'
+import { useProductPhotos } from '@/hooks/useProductPhotos'
 import { DeliveryActionDialog } from '@/components/delivery/DeliveryActionDialog'
 
 import OrderSheet from '@/components/orders/OrderSheet'
 import OrderActionPanel from '@/components/orders/OrderActionPanel'
-import { formatLkr } from '@/components/orders/format'
+import OrderScene from '@/components/orders/scene/OrderScene'
+import { momentOf } from '@/components/orders/scene/moments'
+import { formatDate, formatDateTime, formatLkr } from '@/components/orders/format'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import GiveDiscountDialog from '@/components/orders/GiveDiscountDialog'
 import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/OrderConfirmDialog'
@@ -40,6 +45,13 @@ const FULFILLMENT_STYLES: Record<OrderStatus, { label: string; color: string }> 
   RETURNED:     { label: 'Returned', color: 'border-gray-500/30 text-gray-600' },
   RETURN_EXCHANGE: { label: 'Return Exchange', color: 'border-amber-500/30 text-amber-600' },
   FAILED:       { label: 'Failed', color: 'border-destructive/30 text-destructive' },
+}
+
+/** What moves an order on, and the answer that confirms it. */
+const NEXT_STEP: Partial<Record<OrderStatus, { to: OrderStatus; label: string; sure: string }>> = {
+  PENDING: { to: 'CONFIRMED', label: 'Confirm order', sure: 'Yes, confirm' },
+  CONFIRMED: { to: 'PROCESSING', label: 'Start processing', sure: 'Yes, start' },
+  PROCESSING: { to: 'SHIPPED', label: 'Mark shipped', sure: 'Yes, ship it' },
 }
 
 const errorMessage = (e: unknown, fallback: string) =>
@@ -133,6 +145,8 @@ export default function OrderDetailPage() {
   }, [isAdmin, id, deliveryFailed])
 
   const payments = useOrderPayments(order?.id, order?.paidAmount)
+  const items = order?.items
+  const photos = useProductPhotos(useMemo(() => items?.map(i => i.productId) ?? [], [items]))
 
   const handleStatusChange = async (newStatus: OrderStatus) => {
     if (!order) return
@@ -267,8 +281,6 @@ export default function OrderDetailPage() {
       await handleCancelOrder(state.refundChoice ?? 'REFUND')
     } else if (state.action === 'return') {
       await handleReturnOrder(state.refundChoice ?? 'REFUND', state.notes, state.returnItems)
-    } else if (state.action === 'status' && state.status) {
-      await handleStatusChange(state.status as OrderStatus)
     }
     setOrderConfirm(null)
   }
@@ -297,11 +309,12 @@ export default function OrderDetailPage() {
 
   if (!order) return null
 
-  const statusMeta = FULFILLMENT_STYLES[order.status]
+  const statusMeta = deliveryFailed ? { ...FULFILLMENT_STYLES.FAILED, label: 'Delivery failed' } : FULFILLMENT_STYLES[order.status]
   const failure = deliveryFailed && failedDelivery?.orderId === order.id ? failedDelivery : null
-  const canConfirm = order.status === 'PENDING'
-  const canProcess = order.status === 'CONFIRMED'
-  const canShip = order.status === 'PROCESSING'
+  const moment = momentOf(order)
+  const driver = orderDriver?.userId === order.deliveryAssignedToId ? orderDriver : null
+  const driverName = driver ? `${driver.firstName} ${driver.lastName}` : order.deliveryAssignedToName
+  const address = orderCustomer?.id === order.customerId ? orderCustomer?.address : undefined
   // These mirror the server's rules, so the page never offers an action that will be refused.
   const returnPending = returnExchange?.orderId === order.id && returnExchange.status === 'PENDING_REVIEW'
   const canCancel = isAdmin && (['PENDING', 'CONFIRMED', 'PROCESSING', 'FAILED'].includes(order.status)
@@ -310,17 +323,21 @@ export default function OrderDetailPage() {
   const canReturn = isAdmin && order.status === 'DELIVERED' && !returnPending
   const canRequestReturnExchange = order.status === 'DELIVERED' && !returnPending && (isAdmin || currentUser?.role === 'AGENT')
   const canRecordPayment = isAdmin && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED' && order.status !== 'RETURNED'
-  const primaryAction = !isAdmin ? null : canConfirm ? 'CONFIRMED' : canProcess ? 'PROCESSING' : canShip ? 'SHIPPED' : null
-  const primaryActionLabel = !primaryAction ? null : canConfirm ? 'Confirm order' : canProcess ? 'Start processing' : 'Mark shipped'
+  const step = isAdmin ? NEXT_STEP[order.status] ?? null : null
 
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_360px] grid-rows-[minmax(0,1fr)] print:block print:h-auto" data-print-page>
       <div className="flex min-h-0 flex-col bg-card print:block">
         {/* Outside the scrolling area, so these stay in reach on a long order. */}
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-6 py-3" data-print-hide>
-          <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-card" onClick={() => navigate('/orders')} aria-label="Back to orders">
-            <ChevronRightIcon size={16} className="rotate-180" /> Orders
-          </Button>
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-6 py-3" data-print-hide>
+          <Button size="icon-lg" variant="outline" onClick={() => navigate('/orders')} aria-label="Back to orders"><ChevronLeft /></Button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <h1 className="type-title truncate text-foreground">{order.orderNumber}</h1>
+              <Badge variant="outline" className={cn('text-xs font-semibold', statusMeta.color)} data-testid="order-status">{statusMeta.label}</Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">Placed {formatDate(order.createdAt)} · {order.agentId ? 'Agent order' : 'Direct order'}</p>
+          </div>
           <div className="ml-auto flex items-center gap-2">
             <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-card" onClick={() => window.print()}>
               <Printer size={14} /> Print
@@ -364,21 +381,33 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 print:p-0">
-          <OrderSheet order={order} status={statusMeta} customer={orderCustomer} agent={orderAgent}
-            driver={orderDriver?.userId === order.deliveryAssignedToId ? orderDriver : null} payments={payments} />
+        <div className="min-h-0 flex-1 overflow-y-auto pb-4 print:p-0">
+          <div className="mx-auto max-w-5xl px-6 print:max-w-none print:p-0">
+            {moment && (
+              <OrderScene key={order.id} moment={moment} items={order.items} photos={photos}
+                town={address?.city || address?.district || order.district || order.customerName || 'Customer'}
+                detail={moment === 'delivered' ? order.deliveredAt && `Delivered ${formatDateTime(order.deliveredAt)}`
+                  : moment === 'failed' ? failure?.deliveryFailureReason || 'Not delivered' : address?.street}
+                trackTo={moment === 'driving' && driver ? `/tracking?driver=${driver.id}` : undefined} />
+            )}
+            <OrderSheet order={order} customer={orderCustomer} agent={orderAgent}
+              driver={driver} tripTo={isAdmin && order.tripId ? `/trips/${order.tripId}` : undefined} payments={payments} photos={photos} />
+          </div>
         </div>
       </div>
 
       <OrderActionPanel
+        key={order.id}
         order={order}
+        moment={moment}
+        driver={driverName ? { name: driverName, phone: driver?.userPhone } : null}
         payments={payments}
         failureReason={failure?.deliveryFailureReason}
         onRetryDelivery={failure ? () => setRetrying(true) : undefined}
         returnRequest={returnExchange?.orderId === order.id ? returnExchange : null}
-        actionLabel={primaryActionLabel}
+        action={step}
         busy={!!actionLoading}
-        onAction={() => primaryAction && setOrderConfirm({ action: 'status', status: primaryAction })}
+        onAction={() => step && handleStatusChange(step.to)}
         onCancel={canCancel ? () => setOrderConfirm({ action: 'cancel' }) : undefined}
         onReturn={canReturn ? () => setOrderConfirm({ action: 'return' }) : undefined}
         onApproveReturn={isAdmin ? () => { setReviewResolution('ADVANCE'); setReviewMode('approve') } : undefined}
@@ -387,6 +416,7 @@ export default function OrderDetailPage() {
         onUseAdvance={isAdmin ? handleUseAdvance : undefined}
         onRecordPayment={canRecordPayment ? () => setRecordPaymentOpen(true) : undefined}
         onGiveDiscount={canRecordPayment ? () => setDiscountOpen(true) : undefined}
+        onDownloadReceipt={handleDownloadReceipt}
       />
 
       <GiveDiscountDialog open={discountOpen} onOpenChange={setDiscountOpen} order={order}

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import type { OrderResponse, PaymentResponse } from '@/services/orderService'
 import type { CustomerResponse } from '@/services/customerService'
 import type { AgentResponse } from '@/services/agentService'
@@ -38,16 +38,19 @@ function Party({ title, children }: { title: string; children: ReactNode }) {
 
 interface Props {
   order: OrderResponse
-  status: { label: string; color: string }
   customer: CustomerResponse | null
   agent: AgentResponse | null
   driver: DriverResponse | null
+  /** The trip's page, for a user who may open it. */
+  tripTo?: string
   /** Null while they load. */
   payments: PaymentResponse[] | null
+  /** Product id to picture address. */
+  photos: Record<string, string>
 }
 
 /** The order laid out as the document it is: who, what, how much, and what has been paid. */
-export default function OrderSheet({ order, status, customer, agent, driver, payments }: Props) {
+export default function OrderSheet({ order, customer, agent, driver, tripTo, payments, photos }: Props) {
   const phone = order.customerPhone || customer?.phoneNumber
   const address = customer?.address
   const street = [address?.street, address?.addressLine2].filter(Boolean).join(', ')
@@ -62,13 +65,11 @@ export default function OrderSheet({ order, status, customer, agent, driver, pay
   const closed = order.status === 'CANCELLED' || order.status === 'RETURNED'
 
   return (
-    <article className="mx-auto min-h-full max-w-5xl px-4 py-2 text-sm break-words print:min-h-0 print:max-w-none print:p-0">
-      <div className="flex items-start justify-between gap-4">
+    <article className="px-2 pb-2 text-sm break-words print:p-0">
+      {/* On screen the page's own header says this. */}
+      <div className="hidden items-start justify-between gap-4 print:flex">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="type-title text-foreground">{order.orderNumber}</h1>
-            <Badge variant="outline" className={cn('text-xs font-semibold', status.color)}>{status.label}</Badge>
-          </div>
+          <h1 className="type-title text-foreground">{order.orderNumber}</h1>
           <p className="text-xs text-muted-foreground">Placed {formatDate(order.createdAt)} · {order.agentId ? 'Agent order' : 'Direct order'}</p>
         </div>
         <div className="text-right">
@@ -77,7 +78,7 @@ export default function OrderSheet({ order, status, customer, agent, driver, pay
         </div>
       </div>
 
-      <div className="my-4 grid grid-cols-2 gap-6 border-y border-border py-4">
+      <div className="mb-4 grid grid-cols-2 gap-6 border-b border-border py-4 print:mt-4 print:border-t">
         <Party title="Customer">
           {customer ? <Link to={`/customers/${customer.id}`} className={linkClass}>{order.customerName}</Link> : <p className="font-medium">{order.customerName || '—'}</p>}
           {phone && <p><a href={`tel:${phone}`} className="hover:underline">{phone}</a></p>}
@@ -96,6 +97,7 @@ export default function OrderSheet({ order, status, customer, agent, driver, pay
               </p>
             )}
             {driver?.userEmail && <p className="text-xs print:hidden"><a href={`mailto:${driver.userEmail}`} className="text-muted-foreground hover:underline">{driver.userEmail}</a></p>}
+            {tripTo && <p className="print:hidden"><Link to={tripTo} className={linkClass}>Open trip</Link></p>}
             {order.deliveryScheduledDate && <p>Scheduled {formatDate(order.deliveryScheduledDate)}</p>}
             {!!order.failedDeliveryAttempts && <p className="font-medium text-destructive">Failed attempts: {order.failedDeliveryAttempts}</p>}
             {order.deliveryNotes && <p className="text-muted-foreground">{order.deliveryNotes}</p>}
@@ -143,15 +145,22 @@ export default function OrderSheet({ order, status, customer, agent, driver, pay
             return (
               <tr key={item.id} className="border-b border-border">
                 <td className="py-2 pr-3">
-                  <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
-                    {item.productName}
-                    {item.comboName && <Badge variant="outline" className="text-xs font-normal">{item.comboName}</Badge>}
-                    {item.isFreeProduct && <Badge variant="outline" className="text-xs font-normal border-emerald-500/30 text-emerald-700">Free</Badge>}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {item.productItemCode}
-                    {item.returnedQuantity > 0 && <span className="font-medium text-amber-700"> · {item.returnedQuantity} returned</span>}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <div className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-card print:hidden">
+                      <ImageWithFallback key={photos[item.productId]} src={photos[item.productId]} alt="" className="size-10 object-contain" fallbackClassName="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+                        {item.productName}
+                        {item.comboName && <Badge variant="outline" className="text-xs font-normal">{item.comboName}</Badge>}
+                        {item.isFreeProduct && <Badge variant="outline" className="text-xs font-normal border-emerald-500/30 text-emerald-700">Free</Badge>}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.productItemCode}
+                        {item.returnedQuantity > 0 && <span className="font-medium text-amber-700"> · {item.returnedQuantity} returned</span>}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="py-2 text-right">{item.quantity}</td>
                 <td className="py-2 text-right">{formatLkr(item.unitPrice)}</td>

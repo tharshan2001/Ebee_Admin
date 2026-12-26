@@ -2,21 +2,34 @@ import { expect, type Page } from '@playwright/test'
 import { test } from './fixtures/test'
 import { apiPost, startTrip, stockOf } from './fixtures/api'
 import { addToTrip, apiCancel, deliver, getOrder, seedOrder, seedShippedOrder, seedTrip, setStatus, patch } from './fixtures/orders'
+import { OrdersPage } from './pages/OrdersPage'
 import { expectToast } from './utils'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
 const actions = (page: Page) => page.getByRole('complementary', { name: 'Order actions' })
 const confirmDialog = (page: Page) => page.getByRole('alertdialog')
+const scene = (page: Page, says: string) => page.getByRole('img', { name: says })
 const money = (page: Page) => page.getByTestId('order-payment-summary')
 
 test('an order is confirmed, packed and sent from its page', async ({ page, request }) => {
   const order = await seedOrder(request)
   await page.goto(`/orders/${order.id}`)
 
-  for (const [button, status] of [['Confirm order', 'confirmed'], ['Start processing', 'processing'], ['Mark shipped', 'shipped']]) {
+  await expect(scene(page, 'The ordered items, not checked yet')).toBeVisible()
+  // A double click asks the question without answering it
+  await actions(page).getByRole('button', { name: 'Confirm order' }).dblclick()
+  await actions(page).getByRole('button', { name: 'Not yet' }).click()
+  expect((await getOrder(request, order.id)).status).toBe('PENDING')
+
+  for (const [button, answer, status, says] of [
+    ['Confirm order', 'Yes, confirm', 'confirmed', 'The items are checked'],
+    ['Start processing', 'Yes, start', 'processing', 'The items are packed in a carton'],
+    ['Mark shipped', 'Yes, ship it', 'shipped', 'The carton is waiting for a truck'],
+  ]) {
     await actions(page).getByRole('button', { name: button }).click()
-    await confirmDialog(page).getByRole('button', { name: 'Confirm', exact: true }).click()
+    await actions(page).getByRole('button', { name: answer }).click()
+    await expect(scene(page, says)).toBeVisible()
     await expectToast(page, `${order.orderNumber} is now ${status}`)
     expect((await getOrder(request, order.id)).status).toBe(status.toUpperCase())
   }
@@ -24,11 +37,17 @@ test('an order is confirmed, packed and sent from its page', async ({ page, requ
 
 test('a failed delivery says why, shows the driver, and can be retried', async ({ page, request }) => {
   const order = await seedShippedOrder(request)
-  const { trip } = await seedTrip(request)
+  const { trip, driver } = await seedTrip(request)
   await addToTrip(request, trip.id, order.id)
-  await startTrip(request, trip.id)
   await page.goto(`/orders/${order.id}`)
+  // On a planned trip it has a driver, but the truck has not left
+  await expect(actions(page)).toContainText('trip has not started yet')
+  await expect(page.getByRole('link', { name: 'Track live' })).toHaveCount(0)
+
+  await startTrip(request, trip.id)
   await expect(actions(page)).toContainText('On the way')
+  await expect(scene(page, 'The truck is on its way to the customer')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Track live' })).toHaveAttribute('href', `/tracking?driver=${driver.id}`)
   const driverLine = page.getByRole('article').getByText('licence')
   await expect(driverLine).toBeVisible()
   await page.emulateMedia({ media: 'print' })
@@ -36,9 +55,9 @@ test('a failed delivery says why, shows the driver, and can be retried', async (
   await page.emulateMedia({ media: 'screen' })
 
   await patch(request, `/deliveries/${order.id}/status`, { status: 'FAILED', reason: 'Nobody at home' })
-  await page.reload()
   await expect(actions(page)).toContainText('Delivery failed')
   await expect(actions(page)).toContainText('Nobody at home')
+  await expect(actions(page).getByRole('link', { name: `Call ${driver.name}` })).toBeVisible()
 
   await actions(page).getByRole('button', { name: 'Retry delivery' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Retry', exact: true }).click()
@@ -50,10 +69,10 @@ test('a discount is not counted as money paid', async ({ page, request }) => {
   const order = await seedOrder(request)
   await apiPost(request, `/orders/${order.id}/discount`, { amount: 500, reason: 'Regular customer' })
   await page.goto(`/orders/${order.id}`)
-  await expect(money(page)).toContainText('Paid LKR 0.00 of LKR 2,000.00')
-  await expect(money(page)).toContainText('Discount LKR 500.00')
-  await expect(money(page)).toContainText('LKR 1,500.00')
-  await expect(money(page).getByText('Unpaid', { exact: true })).toBeVisible()
+  await expect(money(page).getByTestId('amount-paid')).toContainText('LKR 0.00')
+  await expect(money(page).getByTestId('amount-discount')).toContainText('LKR 500.00')
+  await expect(money(page).getByTestId('amount-owed')).toHaveText('LKR 1,500.00')
+  await expect(money(page).getByTestId('payment-status')).toHaveText('Unpaid')
 })
 
 test('cancelling an order puts the stock back', async ({ page, request }) => {
@@ -96,6 +115,20 @@ test('some of a delivered order can be returned', async ({ page, request }) => {
   await expectToast(page, `${order.orderNumber} returned`)
 
   expect(await stockOf(request, order.product.id)).toBe(97)
+})
+
+test('the payment that settles the bill prints a receipt', async ({ page, request }) => {
+  const order = await seedOrder(request)
+  await apiPost(request, `/orders/${order.id}/discount`, { amount: 500, reason: 'Regular customer' })
+  await page.goto(`/orders/${order.id}`)
+  const receipt = page.getByTestId('paid-receipt')
+  await expect(receipt).toHaveCount(0)
+
+  await new OrdersPage(page).recordPayment('1500')
+  await expect(receipt).toContainText('PaidLKR 1,500.00')
+  await expect(receipt).toContainText('Discount− LKR 500.00')
+  const [download] = await Promise.all([page.waitForEvent('download'), receipt.getByRole('button', { name: 'Download receipt' }).click()])
+  expect(download.suggestedFilename()).toBe(`receipt-${order.orderNumber}.pdf`)
 })
 
 test('the invoice and receipt download as PDFs', async ({ page, request }) => {

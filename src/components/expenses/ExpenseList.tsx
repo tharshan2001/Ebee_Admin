@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { FileText, Receipt } from 'lucide-react'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { TablePager } from '@/components/finance/TablePager'
@@ -9,7 +10,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useServerPage } from '@/hooks/useServerPage'
 import { expenseService, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, type ExpenseCategory, type ExpenseStatus } from '@/services/expenseService'
-import { day, money, statusVariant } from './expenseFormat'
+import { day, isUndone, money, statusVariant } from './expenseFormat'
 
 const SELECT = 'h-8 rounded-md border border-border bg-background px-2 text-sm'
 
@@ -31,7 +32,7 @@ export function ExpenseList({ mine, version, live, onOpen }: Props) {
   return (
     <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-        <SearchBox value={search} onChange={setSearch} placeholder="Search by description or person" />
+        <SearchBox value={search} onChange={setSearch} placeholder="Search order, person or description" />
         <select aria-label="Category" className={SELECT} value={category} onChange={e => setCategory(e.target.value as ExpenseCategory | '')}>
           <option value="">All categories</option>
           {[...EXPENSE_CATEGORIES, 'DISCOUNT' as ExpenseCategory].map(c => <option key={c} value={c}>{EXPENSE_CATEGORY_LABELS[c]}</option>)}
@@ -62,7 +63,12 @@ export function ExpenseList({ mine, version, live, onOpen }: Props) {
                   </>
                 ) },
               { id: 'expense', header: 'Expense',
-                cell: (e) => (
+                cell: (e) => e.orderId ? (
+                  <>
+                    <Link to={`/orders/${e.orderId}`} onClick={ev => ev.stopPropagation()} className="text-sm font-medium text-emerald-700 hover:underline">{e.orderNumber}</Link>
+                    <button type="button" onClick={() => onOpen(e.id)} className="block max-w-md truncate text-left text-xs text-muted-foreground hover:underline">{[e.customerName, e.correctsId ? e.description.split(` on ${e.orderNumber}`).join('') : e.discountNote].filter(Boolean).join(' · ')}</button>
+                  </>
+                ) : (
                   <>
                     <button type="button" onClick={() => onOpen(e.id)} className="block max-w-md truncate text-left text-sm font-medium hover:underline">{e.description}</button>
                     <span className="text-xs text-muted-foreground">{e.driverName || e.createdByName}</span>
@@ -83,7 +89,7 @@ export function ExpenseList({ mine, version, live, onOpen }: Props) {
               { id: 'status', header: 'Status',
                 cell: (e) => (
                   <>
-                    <Badge variant={statusVariant(e.status)} className="capitalize">{e.status.toLowerCase()}</Badge>
+                    {isUndone(e) ? <Badge variant="neutral">Undone</Badge> : <Badge variant={statusVariant(e.status)} className="capitalize">{e.status.toLowerCase()}</Badge>}
                   </>
                 ) },
               { id: 'receipt', header: 'Receipt', width: 'w-[1%]',

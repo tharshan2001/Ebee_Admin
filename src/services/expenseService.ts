@@ -20,6 +20,22 @@ export interface ExpenseResponse {
   createdByName: string;
   driverId: string | null;
   driverName: string | null;
+  /** The order fields are set on a DISCOUNT only. */
+  orderId: string | null;
+  orderNumber: string | null;
+  orderStatus: string | null;
+  customerName: string | null;
+  orderTotal: number | null;
+  /** Money received on the order, without its discount. */
+  orderPaid: number | null;
+  orderDiscount: number | null;
+  orderOutstanding: number | null;
+  /** Why the discount was given, or taken back. */
+  discountNote: string | null;
+  /** What still counts of a discount after the parts taken back. */
+  discountLeft: number | null;
+  /** Set when this takes back (part of) the discount with this id; the amount is then negative. */
+  correctsId: string | null;
   approvedById: string | null;
   approvedByName: string | null;
   approvedAt: string | null;
@@ -37,8 +53,6 @@ export interface CreateExpenseRequest {
   dateIncurred: string;
   driverId?: string | null;
   tripId?: string | null;
-  orderId?: string | null;
-  orderNumber?: string | null;
   /** Required (positive) for MILEAGE, rejected for every other category. */
   distanceKm?: number;
 }

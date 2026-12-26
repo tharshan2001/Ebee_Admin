@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { PlusIcon, ExternalLinkIcon, UploadIcon, XIcon } from '@animateicons/react/lucide'
 import { ApprovalQueue, PayFromSelect } from '@/components/expenses/ApprovalQueue'
+import { DiscountDetails } from '@/components/expenses/DiscountDetails'
 import { ExpenseList } from '@/components/expenses/ExpenseList'
 import { day, money, statusVariant } from '@/components/expenses/expenseFormat'
 import { useExpenseAccounts } from '@/components/expenses/useExpenseAccounts'
@@ -336,12 +337,14 @@ export default function Expenses() {
       <Dialog open={mode === 'view' && !!selectedExpense} onOpenChange={(open) => !open && closeModal()}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Expense Details</DialogTitle>
+            <DialogTitle>{!selectedExpense?.orderId ? 'Expense Details' : selectedExpense.correctsId ? 'Discount taken back' : 'Discount'}</DialogTitle>
           </DialogHeader>
           {detailLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
+          ) : selectedExpense?.orderId ? (
+            <DiscountDetails key={selectedExpense.id} expense={selectedExpense} canUndo={isAdmin} onUndone={changed} />
           ) : selectedExpense ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">

@@ -5,7 +5,9 @@ import { Input } from '@/components/ui/input'
 import RefundChoiceField from '@/components/orders/RefundChoiceField'
 import { Checkbox } from '@/components/ui/checkbox'
 import { itemName } from '@/components/orders/orderItem'
-import type { RefundChoice, OrderItemResponse, ReturnItemRequest } from '@/services/orderService'
+import ReturnMoneyBox from '@/components/orders/ReturnMoneyBox'
+import { returnMoney } from '@/components/orders/returnMoney'
+import type { RefundChoice, OrderResponse, ReturnItemRequest } from '@/services/orderService'
 
 export interface OrderConfirmState {
   action: 'cancel' | 'return'
@@ -18,9 +20,7 @@ interface OrderConfirmDialogProps {
   state: OrderConfirmState | null
   onOpenChange: (open: boolean) => void
   onConfirm: (state: OrderConfirmState) => void
-  items: OrderItemResponse[]
-  /** Amount already paid; cancelling then asks what to do with it. */
-  paidAmount?: number
+  order: OrderResponse
 }
 
 function CancelForm({ paidAmount, onConfirm }: { paidAmount: number; onConfirm: (choice: RefundChoice) => void }) {
@@ -41,7 +41,8 @@ function CancelForm({ paidAmount, onConfirm }: { paidAmount: number; onConfirm: 
   )
 }
 
-function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderItemResponse[]; paidAmount: number; onConfirm: (choice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => void; onCancel: () => void }) {
+function ReturnForm({ order, onConfirm, onCancel }: { order: OrderResponse; onConfirm: (choice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => void; onCancel: () => void }) {
+  const { items } = order
   const [refundChoice, setRefundChoice] = useState<RefundChoice>('REFUND')
   const [notes, setNotes] = useState('')
   const [selectedItems, setSelectedItems] = useState<Record<string, { selected: boolean; quantity: number }>>({})
@@ -59,6 +60,9 @@ function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderIt
   const returnableItems = items.filter(i => i.returnableQuantity > 0)
   const allSelected = returnableItems.length > 0 && returnableItems.every(i => selectedItems[i.id]?.selected)
   const selectedCount = Object.values(selectedItems).filter(v => v.selected).length
+
+  const goods = returnableItems.reduce((sum, i) => sum + (selectedItems[i.id]?.selected ? Math.round(i.unitPrice * selectedItems[i.id].quantity * 100) / 100 : 0), 0)
+  const { giveBack } = returnMoney(order, goods)
 
   const toggleAll = () => {
     const newVal = !allSelected
@@ -101,11 +105,11 @@ function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderIt
       <AlertDialogHeader>
         <AlertDialogTitle>Return Order</AlertDialogTitle>
         <AlertDialogDescription>
-          {paidAmount > 0 ? 'Select items to return and choose how to handle the refund.' : 'Select items to return.'}
+          Select items to return.
         </AlertDialogDescription>
       </AlertDialogHeader>
 
-      <div className="space-y-3 py-2 max-h-80 overflow-y-auto">
+      <div className="space-y-3 p-1 max-h-[60vh] overflow-y-auto">
         {returnableItems.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-2 pb-1 border-b">
@@ -123,7 +127,7 @@ function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderIt
                   />
                   <div className="flex-1 min-w-0">
                     <Label htmlFor={`ret-${item.id}`} className="text-sm font-medium cursor-pointer truncate block">{itemName(item)}</Label>
-                    <p className="text-xs text-muted-foreground">{item.productItemCode} · {item.returnableQuantity} available</p>
+                    <p className="text-xs text-muted-foreground">{item.productItemCode && `${item.productItemCode} · `}{item.returnableQuantity} available</p>
                   </div>
                   {sel?.selected && (
                     <div className="flex items-center gap-1">
@@ -148,11 +152,8 @@ function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderIt
           <p className="text-sm text-muted-foreground text-center py-4">No items available for return.</p>
         )}
 
-        {paidAmount > 0 && (
-          <div className="pt-2 border-t">
-            <RefundChoiceField value={refundChoice} onChange={setRefundChoice} />
-          </div>
-        )}
+        {selectedCount > 0 && <ReturnMoneyBox order={order} goods={goods} />}
+        {giveBack > 0 && <RefundChoiceField value={refundChoice} onChange={setRefundChoice} />}
         <div className="space-y-1.5">
           <Label htmlFor="returnNotes">Notes (optional)</Label>
           <Input
@@ -174,7 +175,7 @@ function ReturnForm({ items, paidAmount, onConfirm, onCancel }: { items: OrderIt
   )
 }
 
-export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, items, paidAmount = 0 }: OrderConfirmDialogProps) {
+export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, order }: OrderConfirmDialogProps) {
   const handleReturnConfirm = (choice: RefundChoice, notes?: string, returnItems?: ReturnItemRequest[]) => {
     if (!state) return
     onConfirm({ ...state, refundChoice: choice, notes, returnItems })
@@ -191,8 +192,8 @@ export default function OrderConfirmDialog({ state, onOpenChange, onConfirm, ite
   return (
     <AlertDialog open={true} onOpenChange={onOpenChange}>
       {state.action === 'return'
-        ? <ReturnForm items={items} paidAmount={paidAmount} onConfirm={handleReturnConfirm} onCancel={() => onOpenChange(false)} />
-        : <CancelForm paidAmount={paidAmount} onConfirm={(refundChoice) => onConfirm({ ...state, refundChoice })} />}
+        ? <ReturnForm order={order} onConfirm={handleReturnConfirm} onCancel={() => onOpenChange(false)} />
+        : <CancelForm paidAmount={order.paidAmount - order.billDiscount} onConfirm={(refundChoice) => onConfirm({ ...state, refundChoice })} />}
     </AlertDialog>
   )
 }

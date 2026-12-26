@@ -74,11 +74,62 @@ test('a discount is not counted as money paid', async ({ page, request }) => {
   await expect(money(page).getByTestId('amount-discount')).toContainText('LKR 500.00')
   await expect(money(page).getByTestId('amount-owed')).toHaveText('LKR 1,500.00')
   await expect(money(page).getByTestId('payment-status')).toHaveText('Unpaid')
+  await expect(page.getByRole('article')).toContainText('Bill discount− LKR 500.00')
 
   await page.goto('/orders')
   const row = page.getByRole('row').filter({ has: page.getByRole('button', { name: `View order ${order.orderNumber}` }) })
   await expect(row.getByText('Unpaid', { exact: true })).toBeVisible()
   await expect(row).toContainText('LKR 1,500 due')
+})
+
+test('a discount is undone from the order', async ({ page, request }) => {
+  const order = await seedOrder(request)
+  for (const [amount, reason] of [[300, 'Late delivery'], [200, 'Regular customer']]) {
+    await apiPost(request, `/orders/${order.id}/discount`, { amount, reason })
+  }
+  await page.goto(`/orders/${order.id}`)
+  await expect(money(page).getByTestId('discount-reason')).toHaveCount(2)
+  await money(page).getByRole('button', { name: 'Undo discount: Late delivery' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Customer will oweLKR 1,800.00')
+  await dialog.getByLabel('Reason').fill('Given twice')
+  await dialog.getByRole('button', { name: 'Undo discount' }).click()
+  await expectToast(page, 'Discount undone. The customer owes LKR 1,800.00')
+  await expect(money(page).getByTestId('amount-discount')).toContainText('LKR 200.00')
+  await expect(money(page).getByTestId('discount-reason')).toHaveText(/Regular customer/)
+})
+
+test('a return gives back only the money paid', async ({ page, request }) => {
+  const order = await seedOrder(request, { quantity: 4 })
+  await apiPost(request, `/orders/${order.id}/discount`, { amount: 1000, reason: 'Regular customer' })
+  await apiPost(request, `/orders/${order.id}/payment`, { amount: 3000, paymentMethod: 'CASH' })
+  await deliver(request, order.id)
+  await page.goto(`/orders/${order.id}`)
+  await actions(page).getByRole('button', { name: 'Return items' }).click()
+  const dialog = confirmDialog(page)
+  const sum = dialog.getByTestId('return-money')
+  await expect(sum).toContainText('Give back to customerLKR 3,000.00')
+  await dialog.getByLabel('Qty:').fill('1')
+  await expect(sum).toContainText('Goods coming backLKR 1,000.00')
+  await expect(sum).toContainText('Their share of the discount− LKR 250.00')
+  await expect(sum).toContainText('Give back to customerLKR 750.00')
+  await dialog.getByRole('button', { name: 'Return 1 item' }).click()
+  await expectToast(page, `${order.orderNumber} returned`)
+
+  const after = await getOrder(request, order.id)
+  expect(after).toMatchObject({ totalAmount: 3000, billDiscount: 750, paidAmount: 3000, outstandingBalance: 0 })
+  await expect(money(page).getByTestId('amount-paid')).toContainText('LKR 2,250.00')
+})
+
+test('cancelling an order with only a discount asks about no refund', async ({ page, request }) => {
+  const order = await seedOrder(request)
+  await apiPost(request, `/orders/${order.id}/discount`, { amount: 500, reason: 'Regular customer' })
+  await page.goto(`/orders/${order.id}`)
+  await actions(page).getByRole('button', { name: 'Cancel order' }).click()
+  await expect(confirmDialog(page).getByLabel('Refund Method')).toHaveCount(0)
+  await confirmDialog(page).getByRole('button', { name: 'Cancel Order' }).click()
+  await expectToast(page, `${order.orderNumber} cancelled`)
+  expect((await getOrder(request, order.id)).billDiscount).toBe(0)
 })
 
 test('a combo is named on the order, its receipt and the return', async ({ page, request }) => {

@@ -322,7 +322,7 @@ export default function PurchaseOrderNew() {
               </div>
               <div>
                 <Label className="mb-1.5 block text-sm">Paid now (LKR)</Label>
-                <Input type="number" min="0" step="0.01" value={paidAmount}
+                <Input aria-label="Paid now (LKR)" type="number" min="0" step="0.01" value={paidAmount}
                   onChange={e => setPaidAmount(parseFloat(e.target.value) || 0)} className="h-9 text-sm" placeholder="0.00" />
               </div>
               {askPaidMethod && (
@@ -342,7 +342,7 @@ export default function PurchaseOrderNew() {
               )}
               <div className="col-span-4">
                 <Label className="mb-1.5 block text-sm">Notes (optional)</Label>
-                <Input value={poNotes} onChange={e => setPoNotes(e.target.value)} className="h-9 text-sm" placeholder="Anything to remember about this order" />
+                <Input aria-label="Notes (optional)" value={poNotes} onChange={e => setPoNotes(e.target.value)} className="h-9 text-sm" placeholder="Anything to remember about this order" />
               </div>
             </div>
           </section>

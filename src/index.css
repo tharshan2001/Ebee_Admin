@@ -23,7 +23,7 @@
   --steel: oklch(0.45 0 0);
   --stone: oklch(0.58 0 0);
   --brand-green: oklch(0.78 0.18 165);
-  --brand-green-deep: oklch(0.72 0.17 165);
+  --brand-green-deep: oklch(0.5 0.12 165);
   --brand-tag: oklch(0.52 0.14 260);
   --brand-warn: oklch(0.68 0.12 75);
   --hairline-soft: oklch(0.935 0 0);
@@ -42,7 +42,7 @@
   --muted-foreground: var(--steel);
   --accent: var(--surface-soft);
   --accent-foreground: oklch(0.145 0 0);
-  --destructive: oklch(0.577 0.17 27);
+  --destructive: oklch(0.54 0.18 27);
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.914 0 0);
   --input: oklch(0.914 0 0);

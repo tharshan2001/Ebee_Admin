@@ -82,7 +82,7 @@ export default function FinancialStatements() {
         <div className="flex items-end gap-2">
           <div>
             <Label className="text-xs text-muted-foreground mb-1 block">As of</Label>
-            <Input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className="h-8" />
+            <Input aria-label="As of" type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className="h-8" />
           </div>
           <Button size="sm" variant="outline" onClick={() => loadSheet(asOf)}>Show</Button>
         </div>
@@ -124,11 +124,11 @@ export default function FinancialStatements() {
         <div className="flex flex-wrap items-end gap-2">
           <div>
             <Label className="text-xs text-muted-foreground mb-1 block">From</Label>
-            <Input type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" />
+            <Input aria-label="From" type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1 block">To</Label>
-            <Input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" />
+            <Input aria-label="To" type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" />
           </div>
           <Button size="sm" variant="outline" onClick={() => loadFlow(range.from, range.to)}>Show</Button>
         </div>

@@ -231,7 +231,7 @@ export default function VatSettings() {
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-full">
                   <Label className="text-xs text-muted-foreground mb-1 block">VAT registration number</Label>
-                  <Input value={regNumber} onChange={e => setRegNumber(e.target.value)} placeholder="e.g. 123456789-7000" data-testid="vat-reg-number" />
+                  <Input aria-label="VAT registration number" value={regNumber} onChange={e => setRegNumber(e.target.value)} placeholder="e.g. 123456789-7000" data-testid="vat-reg-number" />
                 </div>
                 {regNumber.trim() !== (settings.vatRegistrationNumber ?? '') && (
                   <Button size="sm" variant="outline" disabled={savingSettings} onClick={() => saveSettings({}, 'Registration number saved')}>Save number</Button>
@@ -347,11 +347,11 @@ export default function VatSettings() {
           <div className="flex flex-wrap items-end gap-2 print:hidden">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">From</Label>
-              <Input type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" data-testid="vat-report-from" />
+              <Input aria-label="From" type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" data-testid="vat-report-from" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">To</Label>
-              <Input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" data-testid="vat-report-to" />
+              <Input aria-label="To" type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" data-testid="vat-report-to" />
             </div>
             <Button size="sm" variant="ghost" onClick={() => setRange(lastMonth())}>Last month</Button>
             <Button size="sm" variant="outline" onClick={() => void loadReport(range.from, range.to)} data-testid="vat-report-show">Show</Button>
@@ -392,7 +392,7 @@ export default function VatSettings() {
                 <Line label="VAT on purchase returns" value={report.purchaseReturnsTax} muted credit />
                 <Line label="Input VAT" value={report.inputTax} strong />
               </div>
-              <p className="md:col-span-2 text-xs text-muted-foreground">Contra entries use a minus sign and neutral styling; they are not errors.</p>
+              <p className="md:col-span-2 text-xs text-muted-foreground">Amounts with a minus sign are returns and corrections, not errors.</p>
             </div>
           ) : null}
         </CardContent>

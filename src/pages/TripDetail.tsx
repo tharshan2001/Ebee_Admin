@@ -1,3 +1,4 @@
+import { isServerFailure, usePageFailed } from '@/lib/pageLoad'
 import { formatTime, isoDay } from '@/lib/date'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
@@ -79,6 +80,7 @@ export default function TripDetail() {
   const currentUser = useAuthStore(s => s.user)
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN'
 
+  const failed = usePageFailed()
   // The markers carry each order's number, customer, district, amount and delivery state in one request.
   const loadTrip = useCallback(async () => {
     if (!id) return
@@ -86,7 +88,9 @@ export default function TripDetail() {
       const [data, markers] = await Promise.all([tripService.getTripById(id), tripService.getTripOrderMarkers(id)])
       setTrip(data)
       setOrders(markers)
-    } catch {
+    } catch (err: unknown) {
+      // The page says so itself and can be tried again.
+      if (isServerFailure(err)) return
       toast.error("Couldn't load trip")
       // A failed refresh keeps what is on screen; only a trip that never loaded sends you back.
       setTrip(current => {
@@ -186,6 +190,7 @@ export default function TripDetail() {
       .sort((a, b) => known.indexOf(a.order!) - known.indexOf(b.order!))
   }, [orders, trip])
 
+  if (!trip && failed) return null
   if (!trip || trip.id !== id) {
     return (
       <div className="h-full flex flex-col">
@@ -250,7 +255,7 @@ export default function TripDetail() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="type-page-title text-foreground truncate">{trip.name}</h1>
+              <h2 className="type-page-title text-foreground truncate">{trip.name}</h2>
               <StatusBadge status={trip.status} />
             </div>
             <p className="text-xs">
@@ -487,7 +492,7 @@ export default function TripDetail() {
             </div>
             <div className="space-y-2">
               <Label>Amount (Rs.)</Label>
-              <Input
+              <Input aria-label="Amount (Rs.)"
                 type="number"
                 min="0"
                 step="0.01"
@@ -512,7 +517,7 @@ export default function TripDetail() {
             )}
             <div className="space-y-2">
               <Label>Description</Label>
-              <Input
+              <Input aria-label="Description"
                 value={addExpenseDescription}
                 onChange={e => setAddExpenseDescription(e.target.value)}
                 placeholder="e.g. Fuel for delivery run"
@@ -520,7 +525,7 @@ export default function TripDetail() {
             </div>
             <div className="space-y-2">
               <Label>Date</Label>
-              <Input
+              <Input aria-label="Date"
                 type="date"
                 value={addExpenseDate}
                 onChange={e => setAddExpenseDate(e.target.value)}

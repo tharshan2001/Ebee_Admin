@@ -120,6 +120,12 @@ export const agentService = {
     } as AgentResponse;
   },
 
+  /** The signed-in agent. */
+  getMe: async (): Promise<AgentResponse> => {
+    const response = await api.get<ApiResponse<AgentResponse>>('/agents/me');
+    return response.data.data!;
+  },
+
   getAgentById: async (id: string): Promise<AgentResponse> => {
     const response = await api.get<ApiResponse<AgentResponse>>(`/agents/${id}`);
     return response.data.data!;

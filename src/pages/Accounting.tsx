@@ -62,6 +62,7 @@ export default function Accounting() {
 
   const [year, setYear] = useState(thisYear)
   const [periods, setPeriods] = useState<AccountingPeriod[] | null>(null)
+  const [periodsFailed, setPeriodsFailed] = useState(false)
   const [month, setMonth] = useState(thisMonth)
   const [summary, setSummary] = useState<PeriodSummary | null | 'unavailable'>(null)
   const [checks, setChecks] = useState<Check[] | null>(null)
@@ -73,8 +74,8 @@ export default function Accounting() {
   useEffect(() => {
     let cancelled = false
     accountingService.getPeriodsByYear(year)
-      .then(p => { if (!cancelled) setPeriods(p) })
-      .catch(err => { if (!cancelled) { setPeriods([]); toast.error(errorMessage(err, "Couldn't load periods")) } })
+      .then(p => { if (!cancelled) { setPeriods(p); setPeriodsFailed(false) } })
+      .catch(err => { if (!cancelled) { setPeriods([]); setPeriodsFailed(true); toast.error(errorMessage(err, "Couldn't load periods")) } })
     return () => { cancelled = true }
   }, [year, reloadKey])
 
@@ -196,14 +197,14 @@ export default function Accounting() {
                 {MONTHS[month - 1]} {year} {period && <Badge variant={STATUS[period.status].variant}>{STATUS[period.status].label}</Badge>}
               </h3>
               <p className="text-xs text-muted-foreground">
-                {!period ? 'No period yet. It opens by itself with the first posting of the month.'
+                {!period && periodsFailed ? "Couldn't load the periods of this year." : !period ? 'No period yet. It opens by itself with the first posting of the month.'
                   : period.status === 'OPEN' ? `Open since ${day(period.openedAt)}.${isCurrent(period) ? ' Sales, payments and bills are being recorded here.' : ''}`
                   : period.status === 'CLOSED' ? `Closed ${day(period.closedAt)}.${isCurrent(period) ? ' Nothing can be recorded until it is reopened.' : ''}`
                   : 'Archived. It can no longer be reopened.'}
               </p>
             </div>
             <div className="flex gap-2 shrink-0">
-              {!period && canOpen(month) && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'open', month })}>Open period</Button>}
+              {!period && !periodsFailed && canOpen(month) && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'open', month })}>Open period</Button>}
               {period?.status === 'OPEN' && <Button size="sm" onClick={() => setAction({ kind: 'close', period })} data-testid="close-month">Close month</Button>}
               {period?.status === 'CLOSED' && isSuper && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'reopen', period })}>Reopen</Button>}
               {period?.status === 'CLOSED' && isSuper && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'archive', period })}>Archive</Button>}
@@ -222,7 +223,7 @@ export default function Accounting() {
                 <ul className="divide-y divide-border">
                   {[...open, ...checks.filter(c => c.ok)].map(c => (
                     <li key={c.key} className="flex items-center gap-3 px-4 py-3">
-                      {c.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : <CircleAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />}
+                      {c.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" /> : <CircleAlert className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />}
                       <div className="min-w-0 flex-1">
                         <p className={cn('text-sm', c.ok ? 'text-muted-foreground' : 'font-medium text-foreground')}>{c.title}</p>
                         <p className="text-xs text-muted-foreground">{c.detail}</p>
@@ -326,7 +327,7 @@ export default function Accounting() {
               )}
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Reason</Label>
-                <Input value={reason} onChange={e => setReason(e.target.value)} placeholder={action.kind === 'close' ? 'e.g. Month end, books checked' : 'Why?'} />
+                <Input aria-label="Reason" value={reason} onChange={e => setReason(e.target.value)} placeholder={action.kind === 'close' ? 'e.g. Month end, books checked' : 'Why?'} />
               </div>
             </>
           )}

@@ -77,7 +77,7 @@ export default function ComboDetailPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="type-page-title text-foreground">Combo</h1>
+            <h2 className="type-page-title text-foreground">Combo</h2>
             <p className="text-sm text-muted-foreground">The combo could not be loaded.</p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function ComboDetailPage() {
           </button>
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="type-page-title truncate text-foreground">{combo.name}</h1>
+              <h2 className="type-page-title truncate text-foreground">{combo.name}</h2>
               <ActiveBadge active={combo.isActive} />
             </div>
             <p className="truncate text-sm text-muted-foreground">

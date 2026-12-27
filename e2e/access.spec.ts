@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { test } from './fixtures/test'
 import { APP_URL } from './stack/config'
-import { MISSING_ID, REDIRECTS, ROUTES, type Role } from './fixtures/routes'
+import { HOME, MISSING_ID, REDIRECTS, ROUTES, type Role } from './fixtures/routes'
 
 const SESSIONS: Record<Role, string> = {
   SUPER_ADMIN: 'e2e/.auth/admin.json',
@@ -10,7 +10,7 @@ const SESSIONS: Record<Role, string> = {
   DRIVER: 'e2e/.auth/driver.json',
 }
 
-/** Where the app settles after opening an address: a refused route sends you to the dashboard. */
+/** Where the app settles after opening an address: a refused route sends you to the role's first page. */
 async function open(page: Page, path: string) {
   await page.goto(path)
   await expect(page.getByRole('main', { name: 'Page content' })).toBeVisible()
@@ -25,7 +25,7 @@ async function open(page: Page, path: string) {
   return url.pathname + url.search
 }
 
-/** A missing trip sends you to the trip list, which drivers may not open, so they end at the dashboard. */
+/** A missing trip sends you to the trip list, which drivers may not open, so they end at their first page. */
 const bouncesHome = (role: Role, path: string) => role === 'DRIVER' && path === `/trips/${MISSING_ID}`
 
 for (const role of Object.keys(SESSIONS) as Role[]) {
@@ -37,11 +37,12 @@ for (const role of Object.keys(SESSIONS) as Role[]) {
       const crashes: string[] = []
       page.on('pageerror', error => crashes.push(`${new URL(page.url()).pathname}: ${error.message}`))
 
+      const home = HOME[role]
       for (const [path, roles] of ROUTES) {
         const landed = (await open(page, path)).split('?')[0]
-        // Refused pages go to the dashboard. An allowed page may still move on (no such record).
-        if (!roles.includes(role)) expect.soft(landed, `${path} should be refused`).toBe('/')
-        else if (path !== '/' && !bouncesHome(role, path)) expect.soft(landed, `${path} should open`).not.toBe('/')
+        // Refused pages go to the role's first page. An allowed page may still move on (no such record).
+        if (!roles.includes(role)) expect.soft(landed, `${path} should be refused`).toBe(home)
+        else if (path !== home && path !== `/orders/${MISSING_ID}` && !bouncesHome(role, path)) expect.soft(landed, `${path} should open`).not.toBe(home)
         await expect.soft(page.getByText('Something went wrong'), `${path} crashed`).toHaveCount(0)
       }
       expect(crashes).toEqual([])

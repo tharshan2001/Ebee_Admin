@@ -85,6 +85,17 @@ export const commissionService = {
     return response.data.data!;
   },
 
+  /** The signed-in agent's own commissions and what is waiting to be paid to them. */
+  getMyCommissions: async (): Promise<CommissionResponse[]> => {
+    const response = await api.get<ApiResponse<CommissionResponse[]>>('/commissions/my');
+    return response.data.data ?? [];
+  },
+
+  getMyPendingPayment: async (): Promise<PendingPaymentResponse> => {
+    const response = await api.get<ApiResponse<PendingPaymentResponse>>('/commissions/my/pending-payment');
+    return response.data.data!;
+  },
+
   getCommissionsByAgent: async (agentId: string): Promise<CommissionResponse[]> => {
     const response = await api.get<ApiResponse<CommissionResponse[]>>(`/commissions/agent/${agentId}`);
     return response.data.data ?? [];

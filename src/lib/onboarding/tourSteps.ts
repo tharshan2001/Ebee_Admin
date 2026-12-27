@@ -19,7 +19,7 @@ const fullTour: TourPage[] = [
   {
     path: '/',
     title: 'Dashboard',
-    roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+    roles: ['SUPER_ADMIN', 'ADMIN'],
     steps: [
       {
         id: 'dashboard-welcome',
@@ -182,26 +182,6 @@ const fullTour: TourPage[] = [
 
 const agentTour: TourPage[] = [
   {
-    path: '/',
-    title: 'Dashboard',
-    roles: ['AGENT'],
-    steps: [
-      {
-        id: 'dashboard-welcome',
-        title: 'Welcome to Ebee',
-        description: 'A short tour of your dashboard: your performance and pending tasks.',
-        panelPosition: 'center',
-      },
-      {
-        id: 'dashboard-stats',
-        title: 'Your numbers',
-        description: 'Orders placed, customers acquired and commissions earned.',
-        highlight: '[data-tour="dashboard-stats"]',
-        panelPosition: 'bottom',
-      },
-    ],
-  },
-  {
     path: '/orders',
     title: 'Orders',
     roles: ['AGENT'],
@@ -215,7 +195,7 @@ const agentTour: TourPage[] = [
       {
         id: 'orders-new',
         title: 'Place an order',
-        description: 'Click "New Order" to create an order for a customer with the quick order form.',
+        description: 'Click "Create Order" to create an order for a customer with the quick order form.',
         highlight: '[data-tour="orders-new"]',
         panelPosition: 'bottom',
       },
@@ -263,26 +243,6 @@ const agentTour: TourPage[] = [
 ]
 
 const driverTour: TourPage[] = [
-  {
-    path: '/',
-    title: 'Dashboard',
-    roles: ['DRIVER'],
-    steps: [
-      {
-        id: 'dashboard-welcome',
-        title: 'Welcome to Ebee',
-        description: 'A short tour of your dashboard: delivery stats and new assignments.',
-        panelPosition: 'center',
-      },
-      {
-        id: 'dashboard-stats',
-        title: 'Your stats',
-        description: 'Delivery count, completed trips and pending pickups.',
-        highlight: '[data-tour="dashboard-stats"]',
-        panelPosition: 'bottom',
-      },
-    ],
-  },
   {
     path: '/delivery',
     title: 'Deliveries',

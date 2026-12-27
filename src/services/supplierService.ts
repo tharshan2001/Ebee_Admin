@@ -161,6 +161,10 @@ class SupplierService {
     await api.patch<ApiResponse<void>>(`/suppliers/${id}/deactivate`);
   }
 
+  async activateSupplier(id: string): Promise<void> {
+    await api.patch<ApiResponse<void>>(`/suppliers/${id}/activate`);
+  }
+
   async getDuesPage(params: { search?: string; page: number; size: number }): Promise<SupplierDuesPage> {
     const { data } = await api.get<ApiResponse<SupplierDuesPage>>('/suppliers/dues', { params });
     return data.data!;

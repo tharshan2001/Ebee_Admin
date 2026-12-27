@@ -229,7 +229,7 @@ export default function ImportPage({ type }: { type: ImportType }) {
 
       {done && (
         <div className={cn('flex flex-wrap items-center gap-3 rounded-xl border p-4', done.status === 'APPLIED' ? 'border-border bg-card' : 'border-destructive bg-destructive/5')} role="status" data-testid="import-done">
-          {done.status === 'APPLIED' ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <AlertCircle className="h-5 w-5 text-destructive" />}
+          {done.status === 'APPLIED' ? <CheckCircle2 className="h-5 w-5 text-emerald-700" /> : <AlertCircle className="h-5 w-5 text-destructive" />}
           <div className="mr-auto">
             <p className="text-sm font-semibold">
               {done.status === 'APPLIED' ? `Imported ${rowsText(done.totalRows - (done.invalidRows ?? 0))}` : 'Nothing was imported'}

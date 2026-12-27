@@ -572,10 +572,10 @@ export default function Customers() {
                             <div className="min-w-0 flex-1">
                               <p className="text-sm font-mono font-medium truncate">{order.orderNumber}</p>
                               <p className="text-sm text-muted-foreground">
-                              LKR {order.totalAmount.toLocaleString()}
+                              LKR {order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               {order.outstandingBalance > 0 && (
                                 <span className="text-destructive ml-2">
-                                  · Due: LKR {order.outstandingBalance.toLocaleString()}
+                                  · Due: LKR {order.outstandingBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                               )}
                             </p>
@@ -640,7 +640,7 @@ export default function Customers() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-sm text-muted-foreground">First Name *</Label>
-                <Input
+                <Input aria-label="First Name"
                   value={formData.firstName}
                   onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                   required
@@ -650,7 +650,7 @@ export default function Customers() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-sm text-muted-foreground">Last Name *</Label>
-                <Input
+                <Input aria-label="Last Name"
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                   required
@@ -663,7 +663,7 @@ export default function Customers() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="flex h-5 items-center text-sm text-muted-foreground">Phone Number *</Label>
-                <Input
+                <Input aria-label="Phone Number"
                   value={formData.phoneNumber}
                   onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
                   placeholder="0712345678"
@@ -700,7 +700,7 @@ export default function Customers() {
 
             <div className="space-y-1.5">
               <Label className="text-sm text-muted-foreground">Email (optional)</Label>
-              <Input
+              <Input aria-label="Email (optional)"
                 type="email"
                 value={formData.email || ''}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -725,7 +725,7 @@ export default function Customers() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-sm text-muted-foreground">Street</Label>
-                  <Input
+                  <Input aria-label="Street"
                     value={formData.address?.street || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, street: e.target.value } })}
                     className="h-8 text-sm"
@@ -734,7 +734,7 @@ export default function Customers() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-sm text-muted-foreground">Address Line 2</Label>
-                  <Input
+                  <Input aria-label="Address Line 2"
                     value={formData.address?.addressLine2 || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, addressLine2: e.target.value } })}
                     className="h-8 text-sm"
@@ -743,7 +743,7 @@ export default function Customers() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-sm text-muted-foreground">City</Label>
-                  <Input
+                  <Input aria-label="City"
                     value={formData.address?.city || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, city: e.target.value } })}
                     className="h-8 text-sm"
@@ -765,7 +765,7 @@ export default function Customers() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-sm text-muted-foreground">Postal Code</Label>
-                  <Input
+                  <Input aria-label="Postal Code"
                     value={formData.address?.postalCode || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, postalCode: e.target.value } })}
                     className="h-8 text-sm"
@@ -774,7 +774,7 @@ export default function Customers() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-sm text-muted-foreground">Country</Label>
-                  <Input
+                  <Input aria-label="Country"
                     value={formData.address?.country || ''}
                     onChange={(e) => setFormData({ ...formData, address: { ...formData.address!, country: e.target.value } })}
                     className="h-8 text-sm"

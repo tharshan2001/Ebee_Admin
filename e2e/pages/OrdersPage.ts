@@ -31,6 +31,12 @@ export class OrdersPage extends BasePage {
     await this.fillOrder(data)
   }
 
+  /** Signed in as an agent, who is not asked whose order it is. */
+  async createOwnOrder(data: OrderData) {
+    await this.openOrderForm()
+    await this.fillOrder(data)
+  }
+
   async createAgentOrder(data: OrderData & { agentCode: string }) {
     await this.openOrderForm()
     // Agent mode is the default.

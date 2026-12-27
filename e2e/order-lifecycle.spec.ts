@@ -36,6 +36,25 @@ test('an order is confirmed, packed and sent from its page', async ({ page, requ
   }
 })
 
+test('a step asked for while the last one is still being saved is not lost', async ({ page, request }) => {
+  const order = await seedOrder(request)
+  const row = page.getByRole('row', { name: new RegExp(order.customer.phone) })
+  // The live feed shows the new status before the slow answer to the click is back.
+  await page.route('**/api/orders/*/status**', async route => {
+    const response = await route.fetch()
+    await new Promise(done => setTimeout(done, 2500))
+    await route.fulfill({ response })
+  })
+  await page.goto('/orders')
+  await row.getByTestId('row-confirm-button').click()
+  await page.getByTestId('order-confirm-status').click()
+  await row.getByTestId('row-process-button').click({ timeout: 2000 })
+  await expect(confirmDialog(page)).toContainText('Processing')
+  await expect(page.getByTestId('order-confirm-status')).toBeEnabled()
+  await page.getByTestId('order-confirm-status').click()
+  await expect(row.getByTestId('row-ship-button')).toBeVisible()
+})
+
 test('a failed delivery says why, shows the driver, and can be retried', async ({ page, request }) => {
   const order = await seedShippedOrder(request)
   const { trip, driver } = await seedTrip(request)
@@ -79,7 +98,7 @@ test('a discount is not counted as money paid', async ({ page, request }) => {
   await page.goto('/orders')
   const row = page.getByRole('row').filter({ has: page.getByRole('button', { name: `View order ${order.orderNumber}` }) })
   await expect(row.getByText('Unpaid', { exact: true })).toBeVisible()
-  await expect(row).toContainText('LKR 1,500 due')
+  await expect(row).toContainText('LKR 1,500.00 due')
 })
 
 test('a discount is undone from the order', async ({ page, request }) => {
@@ -96,6 +115,7 @@ test('a discount is undone from the order', async ({ page, request }) => {
   await dialog.getByRole('button', { name: 'Undo discount' }).click()
   await expectToast(page, 'Discount undone. The customer owes LKR 1,800.00')
   await expect(money(page).getByTestId('amount-discount')).toContainText('LKR 200.00')
+  await expect(money(page).getByTestId('discount-reason')).toHaveCount(1)
   await expect(money(page).getByTestId('discount-reason')).toHaveText(/Regular customer/)
 })
 

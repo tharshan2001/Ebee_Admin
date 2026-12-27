@@ -7,13 +7,17 @@ export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'AGENT' | 'DRIVER'
 const EVERYONE: Role[] = ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']
 const ADMINS: Role[] = ['SUPER_ADMIN', 'ADMIN']
 const SUPER: Role[] = ['SUPER_ADMIN']
+const SELLERS: Role[] = ['SUPER_ADMIN', 'ADMIN', 'AGENT']
+
+/** Where each role starts, and where a page it may not open sends it. */
+export const HOME: Record<Role, string> = { SUPER_ADMIN: '/', ADMIN: '/', AGENT: '/orders', DRIVER: '/delivery' }
 
 export const ROUTES: [path: string, roles: Role[]][] = [
-  ['/', EVERYONE],
-  ['/orders', EVERYONE], ['/orders/quick', EVERYONE], [`/orders/${MISSING_ID}`, EVERYONE],
-  ['/customers', EVERYONE], [`/customers/${MISSING_ID}`, EVERYONE], [`/customers/${MISSING_ID}/orders`, EVERYONE],
+  ['/', ADMINS],
+  ['/orders', SELLERS], ['/orders/quick', SELLERS], [`/orders/${MISSING_ID}`, SELLERS],
+  ['/customers', SELLERS], [`/customers/${MISSING_ID}`, SELLERS], [`/customers/${MISSING_ID}/orders`, SELLERS],
   ['/products', EVERYONE], [`/products/${MISSING_ID}`, EVERYONE],
-  ['/commissions', EVERYONE], [`/commissions/${MISSING_ID}`, EVERYONE],
+  ['/commissions', SELLERS], [`/commissions/${MISSING_ID}`, SELLERS],
   ['/expenses', EVERYONE], ['/settings', EVERYONE],
   ['/delivery', ['SUPER_ADMIN', 'ADMIN', 'DRIVER']],
   [`/trips/${MISSING_ID}`, ['SUPER_ADMIN', 'ADMIN', 'DRIVER']],

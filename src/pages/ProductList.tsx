@@ -232,8 +232,8 @@ export default function ProductList() {
   useEffect(() => { void loadSummary() }, [loadSummary, summaryToken])
 
   useEffect(() => {
-    pricingService.listUnits().then(setUnits).catch(() => {})
-  }, [])
+    if (isAdmin || user?.role === 'AGENT') pricingService.listUnits().then(setUnits).catch(() => {})
+  }, [isAdmin, user?.role])
 
   useEffect(() => {
     setSearchInput(search)
@@ -820,7 +820,7 @@ export default function ProductList() {
             <SummaryFigure
               label="Low stock"
               value={summaryCounts?.low.toLocaleString('en-US') ?? '—'}
-              hint={summaryCounts ? (summaryCounts.low > 0 ? 'Below reorder level' : summaryCounts.out > 0 ? 'None low. Out-of-stock items are counted separately' : 'All above reorder level') : '—'}
+              hint={summaryCounts ? (summaryCounts.low > 0 ? 'Below reorder level' : summaryCounts.out > 0 ? 'None low' : 'All above reorder level') : '—'}
               dot="bg-amber-500"
               selected={stockFilter === 'low'}
               onClick={() => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low', active: undefined })}

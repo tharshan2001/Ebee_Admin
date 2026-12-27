@@ -195,7 +195,7 @@ export default function AdminManagement() {
                 cell: ({ admin }) => (
                   <>
                     <Badge variant="outline" className="text-xs uppercase tracking-wider">
-                      {admin.role}
+                      {admin.role.replace('_', ' ')}
                     </Badge>
                   </>
                 ) },
@@ -222,6 +222,7 @@ export default function AdminManagement() {
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button
+                        aria-label={admin.status === 'active' ? `Deactivate ${admin.email}` : `Activate ${admin.email}`}
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => setDeactivatingAdmin(admin)}
@@ -229,7 +230,7 @@ export default function AdminManagement() {
                         {admin.status === 'active' ? (
                           <ShieldOff className="h-4 w-4 text-destructive" />
                         ) : (
-                          <Shield className="h-4 w-4 text-green-600" />
+                          <Shield className="h-4 w-4 text-green-700" />
                         )}
                       </Button>
                     </div>

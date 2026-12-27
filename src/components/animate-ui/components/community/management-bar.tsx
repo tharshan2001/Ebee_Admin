@@ -119,7 +119,7 @@ function ManagementBar() {
 
             <motion.button
               {...BUTTON_MOTION_CONFIG}
-              className="flex h-10 items-center space-x-2 overflow-hidden whitespace-nowrap rounded-lg bg-green-200/60 dark:bg-green-800/80 px-2.5 py-2 text-green-600 dark:text-green-300"
+              className="flex h-10 items-center space-x-2 overflow-hidden whitespace-nowrap rounded-lg bg-green-200/60 dark:bg-green-800/80 px-2.5 py-2 text-green-700 dark:text-green-300"
               aria-label="Hire"
             >
               <IdCard size={20} className="shrink-0" />

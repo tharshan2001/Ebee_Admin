@@ -1,3 +1,4 @@
+import { isServerFailure } from '@/lib/pageLoad'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useEffect, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
@@ -70,8 +71,8 @@ export default function DriverDetailPage() {
     let cancelled = false
     driverService.getDriverById(id)
       .then(d => { if (!cancelled) setDriver(d) })
-      .catch(() => {
-        if (cancelled) return
+      .catch((err: unknown) => {
+        if (cancelled || isServerFailure(err)) return
         toast.error("Couldn't load driver")
         navigate('/drivers', { replace: true })
       })
@@ -149,7 +150,7 @@ export default function DriverDetailPage() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="type-page-title text-foreground truncate">{name}</h1>
+              <h2 className="type-page-title text-foreground truncate">{name}</h2>
               <Badge variant={av.variant} className="gap-1.5"><span className={`h-1.5 w-1.5 rounded-full ${av.dot}`} />{av.label}</Badge>
               {!driver.isActive && <Badge variant="error">Inactive</Badge>}
             </div>

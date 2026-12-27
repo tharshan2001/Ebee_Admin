@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { isServerFailure } from '@/lib/pageLoad'
 import { Edit3, Package, ChevronRightIcon, ArrowUpRight, ArrowDownRight, ExternalLink, BarChart3, Lock, Unlock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -49,6 +50,8 @@ export default function ProductDetailPage() {
   const { user } = useAuth()
   // Changing a product, its stock and its cost history are admin only
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+  // Stock movements are not for drivers.
+  const isDriver = user?.role === 'DRIVER'
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
 
@@ -120,8 +123,9 @@ export default function ProductDetailPage() {
     setLoading(true)
     productService.getProductById(id)
       .then(setProduct)
-      .catch(() => {
+      .catch((err: unknown) => {
         toast.error("Couldn't load product")
+        if (isServerFailure(err)) return
         navigate('/products', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -134,7 +138,7 @@ export default function ProductDetailPage() {
   }, [searchParams, product, isAdmin])
 
   useEffect(() => {
-    if (!id || product?.inventory == null) return
+    if (!id || product?.inventory == null || isDriver) return
 
     setStockLoading(true)
     productService.getStockHistory(id, 0, STOCK_PAGE_SIZE)
@@ -145,7 +149,7 @@ export default function ProductDetailPage() {
         setStockHistory([])
       })
       .finally(() => setStockLoading(false))
-  }, [id, product?.inventory])
+  }, [id, product?.inventory, isDriver])
 
   if (loading) {
     return (
@@ -175,7 +179,7 @@ export default function ProductDetailPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <h1 className="type-page-title text-foreground truncate">{product.name}</h1>
+            <h2 className="type-page-title text-foreground truncate">{product.name}</h2>
             <button
               type="button"
               onClick={() => { navigator.clipboard.writeText(product.itemCode); toast.success('Item code copied'); }}
@@ -205,7 +209,7 @@ export default function ProductDetailPage() {
       <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-hidden">
         <div className="grid grid-cols-3 md:grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4">
           <div className="flex flex-col border-r border-border pr-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Eff. Price</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Selling price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
           </div>
           {isAdmin && (
@@ -221,7 +225,7 @@ export default function ProductDetailPage() {
             </div>
           )}
           <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Base Price</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">List price</span>
             <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>
           </div>
           <div className="flex flex-col border-r border-border px-2">
@@ -233,7 +237,7 @@ export default function ProductDetailPage() {
             </span>
           </div>
           <div className="flex flex-col border-r border-border px-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Max Disc.</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">Max discount</span>
             <span className="text-lg font-semibold text-foreground">
               {product.maxDiscountValue != null && product.maxDiscountType != null
                 ? formatDiscount(product.maxDiscountType, product.maxDiscountValue)
@@ -299,7 +303,7 @@ export default function ProductDetailPage() {
                   <div className="p-4 space-y-5 flex-1">
                     <div>
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Description</p>
-                      <p className="text-xs text-foreground">{product.description?.trim() ? product.description.trim() : <span className="text-muted-foreground/40">—</span>}</p>
+                      <p className="text-xs text-foreground">{product.description?.trim() ? product.description.trim() : <span className="text-muted-foreground">—</span>}</p>
                     </div>
 
                     <div>
@@ -314,18 +318,18 @@ export default function ProductDetailPage() {
                           ))}
                         </div>
                       ) : (
-                        <p className="text-xs text-muted-foreground/40">—</p>
+                        <p className="text-xs text-muted-foreground">—</p>
                       )}
                     </div>
 
                     <div>
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Category</p>
-                      <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground/40">—</span>}</p>
+                      <p className="text-xs text-foreground">{product.category?.trim() ? product.category.trim() : <span className="text-muted-foreground">—</span>}</p>
                     </div>
 
                     <div>
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Brand</p>
-                      <p className="text-xs text-foreground">{product.brand?.trim() ? product.brand.trim() : <span className="text-muted-foreground/40">—</span>}</p>
+                      <p className="text-xs text-foreground">{product.brand?.trim() ? product.brand.trim() : <span className="text-muted-foreground">—</span>}</p>
                     </div>
 
                     <div>
@@ -339,7 +343,7 @@ export default function ProductDetailPage() {
                             ))}
                           </div>
                         ) : (
-                          <p className="text-xs text-muted-foreground/40">—</p>
+                          <p className="text-xs text-muted-foreground">—</p>
                         )
                       })()}
                     </div>
@@ -391,10 +395,10 @@ export default function ProductDetailPage() {
                     <p className="font-semibold text-foreground">{inv?.reservedQuantity ?? 0}</p>
                   </div>
                 </div>
-                <div className="pt-4 border-t border-border">
+                {!isDriver && <div className="pt-4 border-t border-border">
                   <h3 className="text-xs font-semibold text-foreground">Activity</h3>
-                </div>
-                <div className="mt-3">
+                </div>}
+                <div className={cn('mt-3', isDriver && 'hidden')}>
                   {stockLoading ? (
                     <div className="space-y-1.5">
                       {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
@@ -424,7 +428,7 @@ export default function ProductDetailPage() {
                               <div className="flex items-center justify-between">
                                 <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
                                 <span className={cn('text-xs font-mono font-medium shrink-0 ml-2',
-                                  isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600')}>
+                                  isReservedMovement ? 'text-amber-700' : isIn ? 'text-emerald-700' : 'text-red-600')}>
                                   {displayChange}
                                 </span>
                               </div>

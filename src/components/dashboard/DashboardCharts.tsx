@@ -11,6 +11,7 @@ import type { SalesBySource, SalesByStatus, StatusTrendPoint } from '@/services/
 
 interface DashboardChartsProps {
   trendData: TrendPoint[]
+  chartDays: string[]
   salesBySource: SalesBySource | null
   salesByStatus: SalesByStatus[]
   statusTrend: StatusTrendPoint[]
@@ -18,7 +19,7 @@ interface DashboardChartsProps {
   onChartViewChange: (v: string) => void
 }
 
-export default function DashboardCharts({ trendData, salesBySource, salesByStatus, statusTrend, chartView, onChartViewChange }: DashboardChartsProps) {
+export default function DashboardCharts({ trendData, chartDays, salesBySource, salesByStatus, statusTrend, chartView, onChartViewChange }: DashboardChartsProps) {
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
   const hasPrevious = trendData.some(d => d.previous !== undefined)
 
@@ -33,7 +34,6 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                 <TabsList className="h-7">
                   <TabsTrigger value="revenue" className="px-2 py-0.5 text-xs">Amount</TabsTrigger>
                   <TabsTrigger value="orders" className="px-2 py-0.5 text-xs">Count</TabsTrigger>
-                  <TabsTrigger value="profit" className="px-2 py-0.5 text-xs">Profit</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -48,7 +48,7 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                 <EmptyState icon={TrendingUpIcon} title="No trend data" />
               ) : (
                 <ResponsiveContainer width="100%" height={256}>
-                  <AreaChart data={trendData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <AreaChart data={trendData} margin={{ top: 5, right: 10, left: 4, bottom: 0 }}>
                     <defs>
                       <linearGradient id="spotGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#059669" stopOpacity={0.15} />
@@ -57,13 +57,12 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                     <XAxis dataKey="period" tickFormatter={fmtDate} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                    <YAxis tickFormatter={chartView === 'orders' ? (String as never) : (fmtCompact as never)} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={chartView === 'orders' ? (String as never) : (fmtCompact as never)} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} width={chartView === 'orders' ? 32 : 76} allowDecimals={chartView !== 'orders'} />
                     <Tooltip
                        
                       formatter={((value: number, name: string) => {
                         const last = name === 'previous' ? ' (last period)' : ''
-                        if (chartView === 'orders') return [String(value), `Sales made${last}`]
-                        if (chartView === 'profit') return [`LKR ${fmt(value)}`, `Profit${last}`]
+                        if (chartView === 'orders') return [String(value), `Number of sales${last}`]
                         return [`LKR ${fmt(value)}`, `Sales${last}`]
                       }) as any}
                        
@@ -128,7 +127,7 @@ export default function DashboardCharts({ trendData, salesBySource, salesByStatu
         </Card>
       </div>
 
-      <StatusDepthChart points={statusTrend} byStatus={salesByStatus} />
+      <StatusDepthChart points={statusTrend} byStatus={salesByStatus} days={chartDays} />
     </div>
   )
 }

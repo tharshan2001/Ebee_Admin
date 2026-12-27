@@ -424,7 +424,7 @@ export default function CustomerDues() {
           </DialogHeader>
           {paymentResult ? (
             <div className="space-y-3 py-4">
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2 text-emerald-700">
                 <span className="text-lg">✓</span>
                 <p className="text-sm font-medium">Payment recorded</p>
               </div>
@@ -558,7 +558,7 @@ export default function CustomerDues() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-600' : 'text-destructive')}>
+                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-700' : 'text-destructive')}>
                       {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}
                     </p>
                     <p className="text-xs text-muted-foreground">Bal: {formatCurrency(tx.balanceAfter)}</p>

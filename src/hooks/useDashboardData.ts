@@ -1,6 +1,7 @@
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { isoDay } from '@/lib/date'
 import { previousDays } from '@/lib/previousDays'
+import { periodDays } from '@/lib/periodDays'
 import { useState, useEffect, useCallback } from 'react'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type StatusTrendPoint, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
 import { orderService, type OrderResponse } from '@/services/orderService'
@@ -51,8 +52,10 @@ export interface DashboardData {
   leaderboard: AgentLeaderboardEntry[]
   /** The daily trend for the previous period, to lay beside the current one. */
   prevSalesTrend: SalesTrend[]
-  /** Days with sales, each with the same day of the previous period in `previous`. */
+  /** Every day of the period, each with the same day of the previous period in `previous`. */
   trendData: TrendPoint[]
+  /** The same days, for charts that need to show the quiet ones too. */
+  chartDays: string[]
 }
 
 export type TrendPoint = SalesTrend & { previous?: number }
@@ -61,6 +64,17 @@ export type TrendPoint = SalesTrend & { previous?: number }
 function todays(orders: OrderResponse[]) {
   const today = isoDay()
   return orders.filter(o => o.createdAt?.startsWith(today)).slice(0, 10)
+}
+
+/** One point per day, with nothing sold shown as zero. No sales at all gives no points, so the chart can say so. */
+function fillTrend(days: string[], trend: SalesTrend[], previousDays: string[], previous: SalesTrend[], key: 'totalOrders' | 'totalRevenue'): TrendPoint[] {
+  if (trend.length === 0) return []
+  const byDay = new Map(trend.map(d => [d.period, d]))
+  const before = new Map(previous.map(d => [d.period, d]))
+  return days.map((day, i) => ({
+    ...(byDay.get(day) ?? { period: day, totalOrders: 0, totalRevenue: 0, totalCommission: 0 }),
+    previous: previousDays[i] ? before.get(previousDays[i])?.[key] ?? 0 : undefined,
+  }))
 }
 
 export function useDashboardData(): DashboardData {
@@ -197,9 +211,9 @@ export function useDashboardData(): DashboardData {
   }, [live, period])
 
   const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
-  const trendData: TrendPoint[] = salesTrend
-    .map((d, i) => ({ ...d, previous: prevSalesTrend[i]?.[trendKey] }))
-    .filter(d => d[trendKey] > 0)
+  const prevPeriod = getPreviousPeriod(period)
+  const chartDays = periodDays(period, [...salesTrend.map(d => d.period), ...statusTrend.map(p => p.day)])
+  const trendData = fillTrend(chartDays, salesTrend, prevPeriod && prevSalesTrend.length > 0 ? periodDays(prevPeriod, prevSalesTrend.map(d => d.period)) : [], prevSalesTrend, trendKey)
 
   return {
     period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
@@ -207,6 +221,6 @@ export function useDashboardData(): DashboardData {
     topCustomers, deliverySummary, failureReasons,
     driverPerformance, topSellers, productsByCategory,
     inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,
-    todayOrders, pendingOrders, leaderboard, trendData, prevSalesTrend,
+    todayOrders, pendingOrders, leaderboard, trendData, chartDays, prevSalesTrend,
   }
 }

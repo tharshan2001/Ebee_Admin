@@ -1,3 +1,4 @@
+import { isServerFailure } from '@/lib/pageLoad'
 import { useState, useEffect, useRef, type ChangeEvent, type FormEvent } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { pricingService, type Unit } from '@/services/pricingService'
@@ -67,6 +68,7 @@ export default function ProductForm() {
   const [quickError, setQuickError] = useState('')
   const [quickSaving, setQuickSaving] = useState(false)
   const [loadingProduct, setLoadingProduct] = useState(isEdit)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [saveTasks, setSaveTasks] = useState<TaskItem[] | null>(null)
   const submitIntentRef = useRef<'save' | 'save-and-stock'>('save')
@@ -196,8 +198,10 @@ export default function ProductForm() {
       setWeight(prod.weight != null ? String(prod.weight) : '')
       setNotForSelling(!!prod.notForSelling)
       if (prod.discountType || prod.maxDiscountType) setShowDiscounts(true)
-    }).catch(() => {
-      if (!cancelled) toast.error("Couldn't find product")
+    }).catch((err: unknown) => {
+      if (cancelled) return
+      if (isServerFailure(err)) { setLoadFailed(true); return }
+      toast.error("Couldn't find product")
       navigate('/products', { replace: true })
     }).finally(() => {
       if (!cancelled) setLoadingProduct(false)
@@ -482,6 +486,9 @@ export default function ProductForm() {
     if (dirty) setLeaveTo(path)
     else navigate(path)
   }
+
+  // An empty form here could be saved over the real product.
+  if (loadFailed) return null
 
   if (loadingProduct) {
     return (

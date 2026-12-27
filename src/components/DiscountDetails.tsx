@@ -60,7 +60,7 @@ export function DiscountDetails({
         <span
           className={cn(
             'text-sm font-semibold',
-            savings > 0 ? 'text-emerald-600' : 'text-foreground'
+            savings > 0 ? 'text-emerald-700' : 'text-foreground'
           )}
         >
           LKR {fmt(sellingPrice)}

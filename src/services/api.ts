@@ -2,6 +2,14 @@ import axios, { type AxiosResponse, type AxiosError, type InternalAxiosRequestCo
 import { toast } from '@/lib/toast';
 import { endSession, getToken, isSessionRejected, renewSession } from '@/lib/session';
 import { useAuthStore } from '@/stores/authStore';
+import { isPageRequest, isServerFailure, requestName, usePageLoad } from '@/lib/pageLoad';
+
+declare module 'axios' {
+  export interface InternalAxiosRequestConfig {
+    /** The page that was open when the request was sent. */
+    page?: string;
+  }
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 if (import.meta.env.DEV && !import.meta.env.VITE_API_URL) {
@@ -35,6 +43,7 @@ api.interceptors.request.use((config) => {
     delete config.headers['Content-Type'];
   }
 
+  config.page ??= window.location.pathname;
   return config;
 });
 
@@ -63,9 +72,14 @@ api.interceptors.response.use(
       offline = false;
       toast.dismiss(OFFLINE_TOAST);
     }
+    if (isPageRequest(response.config.url, response.config.method)) usePageLoad.getState().recover(requestName(response.config.url));
     return response;
   },
   async (error: AxiosError) => {
+    const { url, method, page } = (error.config ?? {}) as Partial<InternalAxiosRequestConfig>;
+    if (page && page === window.location.pathname && isPageRequest(url, method) && isServerFailure(error)) {
+      usePageLoad.getState().fail(requestName(url), page);
+    }
     if (!error.response) {
       if (isLoggedIn()) {
         showOffline();

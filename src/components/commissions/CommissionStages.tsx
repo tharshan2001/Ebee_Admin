@@ -202,7 +202,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           </DialogHeader>
           <div>
             <Label className="text-xs text-muted-foreground mb-1 block">Reason</Label>
-            <Input value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Order was a duplicate" />
+            <Input aria-label="Reason" value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Order was a duplicate" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRejecting(null); setReason('') }}>Cancel</Button>

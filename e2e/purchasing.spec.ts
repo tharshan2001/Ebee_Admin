@@ -34,7 +34,7 @@ async function receive(page: Page, productName: string, quantity: string) {
   await expect(dialog).toHaveCount(0)
 }
 
-test('a supplier can be added and deactivated', async ({ page }) => {
+test('a supplier can be added, deactivated and activated again', async ({ page }) => {
   const name = `New Supplier ${tag()}`
   await page.goto('/suppliers')
   await page.getByRole('button', { name: 'Add Supplier' }).click()
@@ -47,9 +47,12 @@ test('a supplier can be added and deactivated', async ({ page }) => {
   await expectToast(page, 'Supplier created')
 
   await page.getByRole('textbox', { name: 'Search suppliers' }).fill(name)
-  await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Deactivate' }).click()
+  await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: `Deactivate ${name}` }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Deactivate', exact: true }).click()
   await expectToast(page, 'Supplier deactivated')
+  await expect(page.getByRole('button', { name: `Edit ${name}` })).toBeVisible()
+  await page.getByRole('button', { name: `Activate ${name}` }).click()
+  await expectToast(page, 'is active again')
 })
 
 test('a purchase order is placed through the form', async ({ page, request }) => {

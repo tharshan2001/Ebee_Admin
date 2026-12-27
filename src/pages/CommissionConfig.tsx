@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react'
 import { toast } from '@/lib/toast'
-import { Percent, Save, Loader2, Calendar, Tag, FileText } from 'lucide-react'
-import { CheckIcon, ActivityIcon, InfoIcon } from '@animateicons/react/lucide'
+import { Percent, Save, Loader2 } from 'lucide-react'
+import { CheckIcon, InfoIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
+import { EmptyState } from '@/components/ui/empty-state'
 import { SkeletonStat } from '@/components/ui/skeleton'
 import { KpiStrip } from '@/components/ui/kpi-strip'
 import { commissionConfigService, type CommissionConfigResponse } from '../services'
-import { formatDate, formatDateTime } from '@/lib/date'
+import { formatDateTime } from '@/lib/date'
 
 const PRESETS = [5, 10, 15, 20]
 
@@ -71,7 +71,11 @@ export default function CommissionConfig() {
     )
   }
 
-  const hasChanges = config && parseFloat(commissionRate) !== config.commissionRate
+  if (!config) {
+    return <EmptyState icon={Percent} title="Couldn’t load the commission rate" description="It can’t be changed until it loads." action={<Button variant="outline" size="sm" onClick={() => window.location.reload()}>Try again</Button>} />
+  }
+
+  const hasChanges = parseFloat(commissionRate) !== config.commissionRate
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -87,15 +91,14 @@ export default function CommissionConfig() {
             </p>
           </div>
         </div>
-        <Badge variant="success" className="gap-1">
-          <CheckIcon className="h-3 w-3" />
-          Active
-        </Badge>
+        {config.isActive
+          ? <Badge variant="success" className="gap-1"><CheckIcon className="h-3 w-3" /> Active</Badge>
+          : <Badge variant="neutral">Inactive</Badge>}
       </div>
 
       <KpiStrip
         className="max-w-sm"
-        items={[{ label: 'Current default rate', value: `${config?.commissionRate ?? 0}%`, icon: Percent, tone: 'info', hint: hasChanges ? 'Unsaved changes' : undefined, hintTone: 'warning' }]}
+        items={[{ label: 'Current default rate', value: `${config.commissionRate}%`, icon: Percent, tone: 'info', hint: hasChanges ? 'Unsaved changes' : undefined, hintTone: 'warning' }]}
       />
 
       <Card>
@@ -145,7 +148,7 @@ export default function CommissionConfig() {
                 </div>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Example: a 10% rate means an agent earns Rs. 100 on a Rs. 1,000 order.
+                Example: a 10% rate means an agent earns LKR 100 on an LKR 1,000 order.
               </p>
               <div className="mt-3 flex items-start gap-2 rounded-md bg-amber-50 p-2.5 text-amber-800 border border-amber-200">
                 <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -155,51 +158,11 @@ export default function CommissionConfig() {
               </div>
             </div>
           </form>
-
-          <Separator />
-
-          <div className="space-y-3">
-            <h4 className="type-card-title text-muted-foreground">Configuration details</h4>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex items-start gap-3 rounded-lg border p-3">
-                <FileText className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Name</p>
-                  <p className="text-sm font-medium">{config?.name ?? '—'}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 rounded-lg border p-3">
-                <Tag className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Applies to</p>
-                  <p className="text-sm font-medium">{config?.appliesTo ?? '—'}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 rounded-lg border p-3">
-                <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Effective from</p>
-                  <p className="text-sm font-medium">
-                    {config?.effectiveFrom
-                      ? formatDate(config.effectiveFrom)
-                      : '—'}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 rounded-lg border p-3">
-                <ActivityIcon className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Status</p>
-                  <p className="text-sm font-medium">{config?.isActive ? 'Active' : 'Inactive'}</p>
-                </div>
-              </div>
-            </div>
-          </div>
         </CardContent>
         <CardFooter className="flex items-center justify-between border-t bg-muted/50 px-6 py-4">
           <p className="text-xs text-muted-foreground">
             Last updated{' '}
-            {config?.updatedAt ? formatDateTime(config.updatedAt) : '—'}
+            {config.updatedAt ? formatDateTime(config.updatedAt) : '—'}
           </p>
           <Button
             type="submit"

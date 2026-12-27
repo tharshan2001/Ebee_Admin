@@ -150,7 +150,7 @@ export default function Pricing() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2 max-w-md">
-            <Input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') search() }} placeholder="Product name or item code" data-testid="pricing-product-search" />
+            <Input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') search() }} aria-label="Product name or item code" placeholder="Product name or item code" data-testid="pricing-product-search" />
             <Button aria-label="Search" size="sm" variant="outline" onClick={search}><Search className="h-3.5 w-3.5" /></Button>
           </div>
           {results.length > 0 && (
@@ -209,8 +209,8 @@ export default function Pricing() {
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>{editing === 'new' ? 'New price group' : 'Edit price group'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label className="text-xs text-muted-foreground mb-1 block">Name</Label><Input value={groupForm.name} onChange={e => setGroupForm({ ...groupForm, name: e.target.value })} placeholder="Wholesale" /></div>
-            <div><Label className="text-xs text-muted-foreground mb-1 block">Description</Label><Input value={groupForm.description} onChange={e => setGroupForm({ ...groupForm, description: e.target.value })} placeholder="Optional" /></div>
+            <div><Label className="text-xs text-muted-foreground mb-1 block">Name</Label><Input aria-label="Name" value={groupForm.name} onChange={e => setGroupForm({ ...groupForm, name: e.target.value })} placeholder="Wholesale" /></div>
+            <div><Label className="text-xs text-muted-foreground mb-1 block">Description</Label><Input aria-label="Description" value={groupForm.description} onChange={e => setGroupForm({ ...groupForm, description: e.target.value })} placeholder="Optional" /></div>
             {editing !== 'new' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={groupForm.active} onChange={e => setGroupForm({ ...groupForm, active: e.target.checked })} /> Active</label>}
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={saveGroup}>Save</Button></DialogFooter>

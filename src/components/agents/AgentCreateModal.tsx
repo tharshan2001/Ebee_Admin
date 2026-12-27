@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import { FileText } from 'lucide-react'
 import { UploadIcon, XIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { toast } from '@/lib/toast'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -48,6 +49,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
   })
   const [nicDocument, setNicDocument] = useState<File | null>(null)
   const [bankPassbook, setBankPassbook] = useState<File | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const hasUnsavedChanges = useMemo(() => {
@@ -111,17 +113,19 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
     }
   }
 
+  const close = () => { if (hasUnsavedChanges) setLeaving(true); else onClose() }
+
   if (!isOpen) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } } }}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) close() }}>
       <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <DialogTitle>Create New Agent</DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Fill in the agent details below</p>
           </div>
-          <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={() => { if (hasUnsavedChanges) { if (window.confirm('You have unsaved changes. Are you sure you want to close?')) onClose(); } else { onClose(); } }}>
+          <Button aria-label="Close" variant="ghost" size="icon" className="size-7" onClick={close}>
             <XIcon className="h-4 w-4" />
           </Button>
         </div>
@@ -220,7 +224,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">NIC Document</Label>
-                <input ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
+                <input aria-label="NIC Document" ref={nicRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNicDocument(e.target.files?.[0] || null)} className="hidden" />
                 <Button type="button" variant="outline" className="h-8 w-full text-xs gap-1.5" onClick={() => nicRef.current?.click()}>
                   <UploadIcon className="h-3.5 w-3.5" />
                   {nicDocument ? 'Change' : 'Upload'}
@@ -270,6 +274,18 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess, initialDa
           </div>
         </form>
       </DialogContent>
+    <AlertDialog open={!!leaving} onOpenChange={(on) => { if (!on) setLeaving(false) }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Close without saving?</AlertDialogTitle>
+          <AlertDialogDescription>What you typed for this agent will be lost.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onClose}>Close</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     </Dialog>
   )
 }

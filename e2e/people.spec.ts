@@ -33,6 +33,9 @@ test('an agent can be added, edited, deactivated and reactivated', async ({ page
   await page.getByRole('button', { name: `Open Nila ${id}` }).click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByLabel('City *').fill('Nallur')
+  // Agents who applied online may have neither.
+  await page.getByLabel('Phone Number').fill('')
+  await page.getByLabel('Postal Code').fill('')
   await page.getByRole('button', { name: 'Save Changes' }).click()
   await expectToast(page, 'updated')
   await expect(page.getByRole('main')).toContainText('Nallur')

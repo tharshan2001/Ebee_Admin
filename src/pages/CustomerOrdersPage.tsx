@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { isServerFailure } from '@/lib/pageLoad'
 import { ChevronRightIcon, ExternalLink, Hash, Clock, CheckCircle, XCircle, Truck, Undo2, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import PaymentStatusBadge from '@/components/orders/PaymentStatusBadge'
@@ -63,8 +64,9 @@ export default function CustomerOrdersPage() {
     setLoading(true)
     customerService.getCustomerById(id)
       .then(setCustomer)
-      .catch(() => {
+      .catch((err: unknown) => {
         toast.error("Couldn't load customer")
+        if (isServerFailure(err)) return
         navigate('/customers', { replace: true })
       })
   }, [id, navigate])
@@ -144,9 +146,9 @@ export default function CustomerOrdersPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <h1 className="type-page-title text-foreground truncate">
+            <h2 className="type-page-title text-foreground truncate">
               {customer.firstName} {customer.lastName} - Orders
-            </h1>
+            </h2>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="cursor-pointer hover:text-foreground transition-colors" onClick={() => navigate('/customers')}>Customers</span>
               <ChevronRightIcon size={12} />
@@ -295,7 +297,7 @@ export default function CustomerOrdersPage() {
               onClick={() => setCurrentPage(p => p - 1)}
               className="h-8"
             >
-              Prev
+              Previous
             </Button>
             {getPageNumbers().map((p, i) =>
               typeof p === 'string' ? (

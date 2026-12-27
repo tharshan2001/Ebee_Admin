@@ -24,9 +24,9 @@ function tripStatus(t: TripResponse): { tone: Tone; label: string } {
 }
 
 const TONE = {
-  done: { icon: Check, ring: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-600', badge: 'border-emerald-600/25 bg-emerald-50 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300' },
+  done: { icon: Check, ring: 'text-emerald-700 dark:text-emerald-400', bar: 'bg-emerald-600', badge: 'border-emerald-600/25 bg-emerald-50 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300' },
   route: { icon: Truck, ring: 'text-blue-600 dark:text-blue-400', bar: 'bg-blue-600', badge: 'border-blue-600/25 bg-blue-50 text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-300' },
-  watch: { icon: AlertTriangle, ring: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-600', badge: 'border-amber-600/25 bg-amber-50 text-amber-700 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-300' },
+  watch: { icon: AlertTriangle, ring: 'text-amber-700 dark:text-amber-400', bar: 'bg-amber-600', badge: 'border-amber-600/25 bg-amber-50 text-amber-700 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-300' },
 }
 
 function CountUp({ value }: { value: number }) {
@@ -97,7 +97,7 @@ export default function DashboardActiveTrips() {
               <div className="grid grid-cols-3 gap-3">
               <div>
                 <p className="text-xl font-semibold tabular-nums"><CountUp value={count} /></p>
-                <p className="text-xs text-muted-foreground">On the road</p>
+                <p className="text-xs text-muted-foreground">Trips open</p>
               </div>
               <div>
                 <p className="text-xl font-semibold tabular-nums"><CountUp value={delivered} /><span className="text-xs font-normal text-muted-foreground"> of {orders}</span></p>

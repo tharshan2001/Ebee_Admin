@@ -27,7 +27,7 @@ export default function Dashboard() {
   const {
     period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
     salesSummary, prevSalesSummary, inventorySummary, profitLoss,
-    trendData, salesTrend, salesBySource, salesByStatus, statusTrend,
+    trendData, chartDays, salesTrend, salesBySource, salesByStatus, statusTrend,
     deliverySummary, commissionLiability,
     topCustomers, leaderboard, activityAudit, failureReasons,
     driverPerformance, topSellers, productsByCategory, lowStockItems,
@@ -96,6 +96,7 @@ export default function Dashboard() {
             <div data-tour="dashboard-charts">
               <DashboardCharts
                 trendData={trendData}
+                chartDays={chartDays}
                 salesBySource={salesBySource}
                 salesByStatus={salesByStatus}
                 statusTrend={statusTrend}

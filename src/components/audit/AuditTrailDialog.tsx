@@ -15,13 +15,13 @@ function getActionMeta(action: string) {
   const upper = action.toUpperCase()
   if (['LOGIN'].includes(upper)) return { icon: LogIn, color: 'text-blue-600 bg-blue-100' }
   if (['LOGOUT'].includes(upper)) return { icon: LogOut, color: 'text-gray-600 bg-gray-100' }
-  if (['CREATE', 'DRIVER_CREATE', 'AGENT_APPROVE', 'AGENT_ACTIVATE'].includes(upper)) return { icon: PlusIcon, color: 'text-green-600 bg-green-100' }
+  if (['CREATE', 'DRIVER_CREATE', 'AGENT_APPROVE', 'AGENT_ACTIVATE'].includes(upper)) return { icon: PlusIcon, color: 'text-green-700 bg-green-100' }
   if (['DELETE', 'AGENT_REJECT', 'AGENT_DEACTIVATE'].includes(upper)) return { icon: XCircle, color: 'text-red-600 bg-red-100' }
   if (['UPDATE', 'DRIVER_UPDATE'].includes(upper)) return { icon: RefreshCw, color: 'text-indigo-600 bg-indigo-100' }
-  if (['STATUS_CHANGE', 'DELIVERY_STATUS_CHANGE', 'DRIVER_AVAILABILITY_CHANGE'].includes(upper)) return { icon: Truck, color: 'text-amber-600 bg-amber-100' }
+  if (['STATUS_CHANGE', 'DELIVERY_STATUS_CHANGE', 'DRIVER_AVAILABILITY_CHANGE'].includes(upper)) return { icon: Truck, color: 'text-amber-700 bg-amber-100' }
   if (['DELIVERY_ASSIGN'].includes(upper)) return { icon: Truck, color: 'text-purple-600 bg-purple-100' }
   if (['PASSWORD_RESET', 'PASSWORD_CHANGE', 'FORGOT_PASSWORD'].includes(upper)) return { icon: RotateCcw, color: 'text-orange-600 bg-orange-100' }
-  if (['COMMISSION_APPROVE', 'COMMISSION_PROCESS', 'COMMISSION_PAY'].includes(upper)) return { icon: Coins, color: 'text-emerald-600 bg-emerald-100' }
+  if (['COMMISSION_APPROVE', 'COMMISSION_PROCESS', 'COMMISSION_PAY'].includes(upper)) return { icon: Coins, color: 'text-emerald-700 bg-emerald-100' }
   if (['COMMISSION_CANCEL', 'COMMISSION_REJECT'].includes(upper)) return { icon: Ban, color: 'text-rose-600 bg-rose-100' }
   return { icon: ActivityIcon, color: 'text-gray-600 bg-gray-100' }
 }

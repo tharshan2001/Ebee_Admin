@@ -29,8 +29,8 @@ function curve(p: [number, number][]) {
  * Orders per day for each status, drawn as layers on a floor: the biggest status at the back, the
  * smallest in front. Flip to 2D to lay the layers over each other on one flat chart.
  */
-export default function StatusDepthChart({ points, byStatus }: { points: StatusTrendPoint[]; byStatus: SalesByStatus[] }) {
-  const data = useMemo(() => buildStatusChart(points, byStatus), [points, byStatus])
+export default function StatusDepthChart({ points, byStatus, days: period }: { points: StatusTrendPoint[]; byStatus: SalesByStatus[]; days: string[] }) {
+  const data = useMemo(() => buildStatusChart(points, byStatus, period), [points, byStatus, period])
   const reduce = useReducedMotion()
   const [mode, setMode] = useState<'3d' | '2d'>('3d')
   const [depth, setDepth] = useState(1)
@@ -135,7 +135,10 @@ export default function StatusDepthChart({ points, byStatus }: { points: StatusT
           const k = n - 1 - i
           const ox = X0 + k * stepX
           const oy = Y0 - k * stepY
-          const pts = l.values.map((v, j) => [ox + px(j), oy - rise(v)] as [number, number])
+          // A single day has no line to draw, so it is shown as a level across the chart.
+          const pts = l.values.length === 1
+            ? [[ox, oy - rise(l.values[0])], [ox + W, oy - rise(l.values[0])]] as [number, number][]
+            : l.values.map((v, j) => [ox + px(j), oy - rise(v)] as [number, number])
           const line = curve(pts)
           return (
             <g key={l.status}>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { isServerFailure } from '@/lib/pageLoad'
 import { Banknote, ExternalLink, Pencil, FileText, UserCheck, UserX, KeyRound } from 'lucide-react'
 import { ChevronRightIcon, UserIcon, MapPinIcon, CreditCardIcon } from '@animateicons/react/lucide'
 import { Badge } from '@/components/ui/badge'
@@ -52,8 +53,9 @@ export default function AgentDetailPage() {
     setLoading(true)
     agentService.getAgentById(id)
       .then(setAgent)
-      .catch(() => {
+      .catch((err: unknown) => {
         toast.error("Couldn't load agent")
+        if (isServerFailure(err)) return
         navigate('/agents', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -106,7 +108,7 @@ export default function AgentDetailPage() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="type-page-title text-foreground truncate">{agent.fullName}</h1>
+              <h2 className="type-page-title text-foreground truncate">{agent.fullName}</h2>
               <Badge variant={agent.isActive ? 'success' : 'error'}>{agent.isActive ? 'Active' : 'Suspended'}</Badge>
             </div>
             <p className="text-xs font-medium cursor-pointer hover:text-foreground transition-colors" onClick={() => { navigator.clipboard.writeText(agent.agentCode); toast.success('Agent code copied') }}>

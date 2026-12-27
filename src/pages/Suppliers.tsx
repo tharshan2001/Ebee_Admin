@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { Pencil, Handshake, Ban } from 'lucide-react'
+import { Pencil, Handshake, Ban, Power } from 'lucide-react'
 import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -150,6 +150,17 @@ export default function Suppliers() {
     }
   }
 
+  const handleActivate = async (supplier: SupplierResponse) => {
+    try {
+      await supplierService.activateSupplier(supplier.id)
+      toast.success(`${supplier.name} is active again`)
+      await loadSuppliers()
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || "Couldn't activate supplier")
+    }
+  }
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0 pb-5 space-y-4">
@@ -177,13 +188,7 @@ export default function Suppliers() {
             getRowKey={(supplier) => supplier.id}
             loading={loading}
             empty={
-              <div className="flex flex-col items-center justify-center py-14 text-center">
-                <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                  <Handshake className="h-7 w-7 text-muted-foreground" />
-                </div>
-                <EmptyState icon={Handshake} title="No suppliers yet" size="sm" />
-                <p className="text-xs text-muted-foreground mt-1">Add your first supplier above</p>
-              </div>
+              <EmptyState icon={Handshake} title="No suppliers yet" description="Add your first supplier above" />
             }
             columns={[
               { id: 'c0', header: '#', width: 'w-[50px]', className: 'text-xs tabular-nums text-muted-foreground',
@@ -234,27 +239,24 @@ export default function Suppliers() {
                 cell: (supplier) => (
                   <>
                     <div className="flex items-center justify-end gap-0.5">
-                      {supplier.isActive && (
-                        <>
-                          <Button aria-label="Edit"
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => openEdit(supplier)}
-                            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label="Deactivate"
-                            onClick={() => setDeactivateTarget(supplier)}
-                            className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
-                          >
-                            <Ban className="h-3.5 w-3.5" />
-                          </Button>
-                        </>
-                      )}
+                      <Button aria-label={`Edit ${supplier.name}`}
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openEdit(supplier)}
+                        className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title={supplier.isActive ? 'Deactivate supplier' : 'Activate supplier'}
+                        aria-label={`${supplier.isActive ? 'Deactivate' : 'Activate'} ${supplier.name}`}
+                        onClick={() => supplier.isActive ? setDeactivateTarget(supplier) : handleActivate(supplier)}
+                        className={`size-7 rounded-lg text-muted-foreground ${supplier.isActive ? 'hover:text-destructive' : 'hover:text-foreground'}`}
+                      >
+                        {supplier.isActive ? <Ban className="h-3.5 w-3.5" /> : <Power className="h-3.5 w-3.5" />}
+                      </Button>
                     </div>
                   </>
                 ) },
@@ -429,7 +431,7 @@ export default function Suppliers() {
           <DialogHeader>
             <DialogTitle>Deactivate Supplier</DialogTitle>
             <DialogDescription>
-              Are you sure you want to deactivate <strong>{deactivateTarget?.name}</strong>? It will no longer appear in purchase order forms. Existing orders referencing it will continue to work.
+              Are you sure you want to deactivate <strong>{deactivateTarget?.name}</strong>? It will no longer appear in purchase order forms. Existing orders keep working, and you can activate it again later.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

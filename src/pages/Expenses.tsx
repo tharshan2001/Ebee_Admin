@@ -55,7 +55,7 @@ export default function Expenses() {
   const [rejectReason, setRejectReason] = useState('')
   const [cancelReason, setCancelReason] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
-  const { accounts, defaultId } = useExpenseAccounts()
+  const { accounts, defaultId } = useExpenseAccounts(isAdmin)
   const [payFrom, setPayFrom] = useState<string | null>(null)
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
@@ -221,7 +221,7 @@ export default function Expenses() {
       </div>
 
       {view === 'approve'
-        ? <ApprovalQueue live={live} version={version} onChanged={changed} onOpen={open} />
+        ? <ApprovalQueue accounts={accounts} defaultId={defaultId} live={live} version={version} onChanged={changed} onOpen={open} />
         : <ExpenseList mine={!isAdmin} live={live} version={version} onOpen={open} />}
 
       {/* Create Expense Dialog */}
@@ -252,7 +252,7 @@ export default function Expenses() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Amount (LKR) *</Label>
-                <Input
+                <Input aria-label="Amount (LKR)"
                   type="number" min="0" step="0.01"
                   value={createForm.amount}
                   onChange={(e) => setCreateForm({ ...createForm, amount: e.target.value })}
@@ -262,7 +262,7 @@ export default function Expenses() {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Date *</Label>
-                <Input
+                <Input aria-label="Date"
                   type="date"
                   value={createForm.dateIncurred}
                   onChange={(e) => setCreateForm({ ...createForm, dateIncurred: e.target.value })}
@@ -285,7 +285,7 @@ export default function Expenses() {
             )}
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Description *</Label>
-              <Textarea
+              <Textarea aria-label="Description"
                 value={createForm.description}
                 onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
                 placeholder="Explain this expense..."
@@ -484,7 +484,7 @@ export default function Expenses() {
                     </div>
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1.5 block">Rejection Reason</Label>
-                      <Textarea
+                      <Textarea aria-label="Rejection Reason"
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
                         placeholder="Why is this expense being rejected?"

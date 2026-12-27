@@ -34,7 +34,7 @@ export default function DashboardKpiGrid({ salesSummary: s, prevSalesSummary: pr
     <KpiPanels items={[
       { label: 'Sales', value: s ? s.totalRevenue : null, format: fmtCompact, icon: WalletIcon, color: '#0a5cff',
         ...(s ? compare(s.totalRevenue, prev?.totalRevenue, fmtCompact, period) : {}) },
-      { label: 'Sales made', value: s ? s.totalOrders : null, format: count, icon: ShoppingCartIcon, color: '#00a86b',
+      { label: 'Number of sales', value: s ? s.totalOrders : null, format: count, icon: ShoppingCartIcon, color: '#00a86b',
         ...(s ? compare(s.totalOrders, prev?.totalOrders, count, period) : {}) },
       { label: 'Stock value', value: inv ? inv.totalStockValue : null, format: fmtCompact, icon: Archive, color: '#ff8a00', note: stockNote },
       { label: 'Commission', value: s ? s.totalCommission : null, format: fmtCompact, icon: Cookie, color: '#ff1744',

@@ -205,7 +205,7 @@ export default function Settings() {
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">{profile?.email}</p>
                 <Badge variant="secondary" className="mt-2 capitalize">
-                  {profile?.role?.toLowerCase()}
+                  {profile?.role?.toLowerCase().replace('_', ' ')}
                 </Badge>
 
                 {profile?.phoneNumber && (
@@ -347,6 +347,7 @@ export default function Settings() {
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Login alerts"
                     aria-checked={loginAlerts}
                     onClick={() => handleToggleAlerts(!loginAlerts)}
                     className={cn(

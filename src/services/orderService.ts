@@ -246,6 +246,25 @@ export const orderService = {
     return toPageResponse(response.data.data);
   },
 
+  /** An agent's own orders. The server has no filters for these, so they are applied here. */
+  getMyOrdersFiltered: async (params: { page: number; size: number; sort?: string; status?: string; search?: string; from?: string }) => {
+    const response = await api.get<ApiResponse<OrderResponse[]>>('/orders/my');
+    const all = response.data.data ?? [];
+    const words = params.search?.toLowerCase();
+    const found = all
+      .filter(o => (!params.status || o.status === params.status)
+        && (!params.from || (o.createdAt ?? '') >= params.from)
+        && (!words || [o.orderNumber, o.customerName, o.customerPhone].some(v => v?.toLowerCase().includes(words))))
+      .sort((a, b) => (params.sort?.endsWith('asc') ? 1 : -1) * (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+    const count = (status: string) => all.filter(o => o.status === status).length;
+    return {
+      content: found.slice(params.page * params.size, (params.page + 1) * params.size),
+      totalElements: found.length,
+      totalPages: Math.max(1, Math.ceil(found.length / params.size)),
+      counts: { totalOrders: all.length, pendingCount: count('PENDING'), deliveredCount: count('DELIVERED'), cancelledCount: count('CANCELLED') },
+    };
+  },
+
   getUnassignedOrders: async (params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<OrderResponse>> => {
     const searchParams = new URLSearchParams();
     if (params?.page !== undefined) searchParams.set('page', String(params.page));

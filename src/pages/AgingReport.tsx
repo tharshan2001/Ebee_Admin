@@ -45,7 +45,7 @@ export default function AgingReport() {
   const getBucketColor = (bucket: keyof typeof BUCKET_LABELS, value: number) => {
     if (value === 0) return ''
     if (bucket === 'days90Plus') return 'text-destructive font-semibold'
-    if (bucket === 'days90') return 'text-amber-600 font-medium'
+    if (bucket === 'days90') return 'text-amber-700 font-medium'
     if (bucket === 'days60') return 'text-amber-500'
     return ''
   }

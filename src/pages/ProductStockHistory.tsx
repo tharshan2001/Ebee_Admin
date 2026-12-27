@@ -1,3 +1,4 @@
+import { isServerFailure } from '@/lib/pageLoad'
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Package, ChevronRightIcon } from 'lucide-react'
@@ -32,7 +33,7 @@ function PaginationBar({ page, totalPages, onPageChange }: { page: number; total
       <p>Page {page + 1} of {totalPages}</p>
       <div className="flex items-center gap-1">
         <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPageChange(page - 1)} className="h-8">
-          Prev
+          Previous
         </Button>
         <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => onPageChange(page + 1)} className="h-8">
           Next
@@ -58,7 +59,7 @@ export default function ProductStockHistoryPage() {
     setLoading(true)
     productService.getProductById(id)
       .then((product) => setProductName(product.name))
-      .catch(() => navigate('/products', { replace: true }))
+      .catch((err: unknown) => { if (!isServerFailure(err)) navigate('/products', { replace: true }) })
       .finally(() => setLoading(false))
   }, [id, navigate])
 
@@ -94,7 +95,7 @@ export default function ProductStockHistoryPage() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex items-center justify-between gap-3 pb-4 shrink-0">
         <div className="flex items-center gap-1.5">
-          <button aria-label="Open" onClick={() => navigate(`/products/${id}`)} className="flex items-center justify-center size-7 rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
+          <button aria-label="Back to product" onClick={() => navigate(`/products/${id}`)} className="flex items-center justify-center size-7 rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
             <ChevronRightIcon size={12} className="rotate-180" />
           </button>
           <div className="flex items-center gap-1 text-sm">
@@ -137,7 +138,7 @@ export default function ProductStockHistoryPage() {
                     {formatDate(movement.createdAt)}
                   </>
                 ) },
-              { id: 'quantity', header: 'Quantity', align: 'right', className: ({ isReservedMovement, isIn }) => cn('px-5 py-3 text-sm font-semibold tabular-nums text-right', isReservedMovement ? 'text-amber-600' : isIn ? 'text-emerald-600' : 'text-red-600'),
+              { id: 'quantity', header: 'Quantity', align: 'right', className: ({ isReservedMovement, isIn }) => cn('px-5 py-3 text-sm font-semibold tabular-nums text-right', isReservedMovement ? 'text-amber-700' : isIn ? 'text-emerald-700' : 'text-red-600'),
                 cell: ({ displayChange }) => (
                   <>
                     {displayChange}

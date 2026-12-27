@@ -62,10 +62,10 @@ export default function StockControl() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-end gap-2">
-            <div><Label className="text-xs text-muted-foreground mb-1 block">Within days</Label><Input type="number" min="0" className="h-8 w-24" value={days} onChange={e => setDays(e.target.value)} /></div>
+            <div><Label className="text-xs text-muted-foreground mb-1 block">Within days</Label><Input aria-label="Within days" type="number" min="0" className="h-8 w-24" value={days} onChange={e => setDays(e.target.value)} /></div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Location</Label>
-              <select className="h-8 rounded-md border border-border bg-background px-2 text-sm" value={locationId} onChange={e => setLocationId(e.target.value)}>
+              <select aria-label="Location" className="h-8 rounded-md border border-border bg-background px-2 text-sm" value={locationId} onChange={e => setLocationId(e.target.value)}>
                 <option value="">All locations</option>
                 {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>

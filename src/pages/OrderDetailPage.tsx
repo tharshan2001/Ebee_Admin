@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
+import { isServerFailure } from '@/lib/pageLoad'
 import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice, type ReturnItemRequest } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse } from '../services/customerService'
@@ -42,14 +43,14 @@ import OrderConfirmDialog, { type OrderConfirmState } from '@/components/orders/
 import { useOrderFeed, type OrderStatusChangedEvent } from '@/hooks/useOrderFeed'
 
 const FULFILLMENT_STYLES: Record<OrderStatus, { label: string; color: string }> = {
-  PENDING:      { label: 'Pending', color: 'border-amber-500/30 text-amber-600' },
-  CONFIRMED:    { label: 'Confirmed', color: 'border-teal-500/30 text-teal-600' },
+  PENDING:      { label: 'Pending', color: 'border-amber-500/30 text-amber-700' },
+  CONFIRMED:    { label: 'Confirmed', color: 'border-teal-500/30 text-teal-700' },
   PROCESSING:   { label: 'Processing', color: 'border-indigo-500/30 text-indigo-600' },
   SHIPPED:      { label: 'Shipped', color: 'border-blue-500/30 text-blue-600' },
-  DELIVERED:    { label: 'Delivered', color: 'border-emerald-500/30 text-emerald-600' },
+  DELIVERED:    { label: 'Delivered', color: 'border-emerald-500/30 text-emerald-700' },
   CANCELLED:    { label: 'Cancelled', color: 'border-destructive/30 text-destructive' },
   RETURNED:     { label: 'Returned', color: 'border-gray-500/30 text-gray-600' },
-  RETURN_EXCHANGE: { label: 'Return Exchange', color: 'border-amber-500/30 text-amber-600' },
+  RETURN_EXCHANGE: { label: 'Return Exchange', color: 'border-amber-500/30 text-amber-700' },
   FAILED:       { label: 'Failed', color: 'border-destructive/30 text-destructive' },
 }
 
@@ -82,6 +83,10 @@ export default function OrderDetailPage() {
   const [discountOpen, setDiscountOpen] = useState(false)
   const [undoing, setUndoing] = useState<ExpenseResponse | null>(null)
   const [customerBalance, setCustomerBalance] = useState<CustomerBalanceResponse | null>(null)
+  // Agents may not see what a customer owes.
+  const loadBalance = useCallback((customerId: string) => {
+    if (isAdmin) customerService.getCustomerBalance(customerId).then(setCustomerBalance).catch(() => {})
+  }, [isAdmin])
   const [returnExchangeDialogOpen, setReturnExchangeDialogOpen] = useState(false)
   // Which of the two answers to a return request the admin is giving, if any.
   const [reviewMode, setReviewMode] = useState<'approve' | 'reject' | null>(null)
@@ -98,7 +103,7 @@ export default function OrderDetailPage() {
     if (!id || !event.ids.includes(id)) return
     orderService.getOrderById(id).then(updated => {
       setOrder(updated)
-      if (updated.customerId) customerService.getCustomerBalance(updated.customerId).then(setCustomerBalance).catch(() => {})
+      if (updated.customerId) loadBalance(updated.customerId)
     }).catch(() => {})
   })
 
@@ -115,22 +120,23 @@ export default function OrderDetailPage() {
     orderService.getOrderById(id).then(orderData => {
       setOrder(orderData)
       if (orderData.agentId) {
-        agentService.getAgentById(orderData.agentId).then(setOrderAgent).catch(() => {})
+        (isAdmin ? agentService.getAgentById(orderData.agentId) : agentService.getMe()).then(setOrderAgent).catch(() => {})
       }
       if (orderData.customerId) {
         customerService.getCustomerById(orderData.customerId).then(setOrderCustomer).catch(() => {})
-        customerService.getCustomerBalance(orderData.customerId).then(setCustomerBalance).catch(() => {})
+        loadBalance(orderData.customerId)
       }
       // A request waiting for review leaves the order's own status unchanged, so always ask.
       setReturnExchange(null)
       if (['DELIVERED', 'RETURNED', 'RETURN_EXCHANGE'].includes(orderData.status)) {
         orderService.getReturnExchangeByOrder(orderData.id).then(setReturnExchange).catch(() => {})
       }
-    }).catch(() => {
+    }).catch((err: unknown) => {
       toast.error("Couldn't load order")
+      if (isServerFailure(err)) return
       navigate('/orders', { replace: true })
     }).finally(() => setLoading(false))
-  }, [id, navigate])
+  }, [id, navigate, isAdmin, loadBalance])
 
   // The order names the driver by their user id, which the driver lookup does not accept.
   const driverUserId = order?.deliveryAssignedToId
@@ -199,7 +205,7 @@ export default function OrderDetailPage() {
       const updated = await orderService.returnOrder(order.id, { items: returnItems ?? null, refundChoice, notes })
       setOrder(updated)
       if (order.customerId) {
-        customerService.getCustomerBalance(order.customerId).then(setCustomerBalance).catch(() => {})
+        loadBalance(order.customerId)
       }
       toast.success(`${updated.orderNumber} returned`)
     } catch (e) {
@@ -217,7 +223,7 @@ export default function OrderDetailPage() {
       const updated = await orderService.recordPayment(order.id, { amount, paymentMethod: method, chequeNumber, proofFileUrl, accountId })
       setOrder(updated)
       setRecordPaymentOpen(false)
-      toast.success(`LKR ${amount.toLocaleString()} recorded`)
+      toast.success(`LKR ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded`)
     } catch (e) {
       toast.error(errorMessage(e, "Couldn't record payment"))
     }
@@ -229,9 +235,9 @@ export default function OrderDetailPage() {
       const updated = await orderService.useAdvance(order.id, amount)
       setOrder(updated)
       if (order.customerId) {
-        customerService.getCustomerBalance(order.customerId).then(setCustomerBalance).catch(() => {})
+        loadBalance(order.customerId)
       }
-      toast.success(`LKR ${amount.toLocaleString()} applied from advance`)
+      toast.success(`LKR ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} applied from advance`)
     } catch (e: unknown) {
       toast.error(errorMessage(e, "Couldn't use advance"))
     }
@@ -274,7 +280,7 @@ export default function OrderDetailPage() {
       // Approving changes the order's items, total and balance.
       orderService.getOrderById(order.id).then(setOrder).catch(() => {})
       if (order.customerId) {
-        customerService.getCustomerBalance(order.customerId).then(setCustomerBalance).catch(() => {})
+        loadBalance(order.customerId)
       }
     } catch (e) {
       toast.error(errorMessage(e, "Couldn't review the return request"))
@@ -340,7 +346,7 @@ export default function OrderDetailPage() {
           <Button size="icon-lg" variant="outline" onClick={() => navigate('/orders')} aria-label="Back to orders"><ChevronLeft /></Button>
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <h1 className="type-title truncate text-foreground">{order.orderNumber}</h1>
+              <h2 className="type-title truncate text-foreground">{order.orderNumber}</h2>
               <Badge variant="outline" className={cn('text-xs font-semibold', statusMeta.color)} data-testid="order-status">{statusMeta.label}</Badge>
             </div>
             <p className="text-xs text-muted-foreground">Placed {formatDate(order.createdAt)} · {order.agentId ? 'Agent order' : 'Direct order'}</p>
@@ -484,12 +490,12 @@ export default function OrderDetailPage() {
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{itemName(item)}</p>
-                      <p className="text-xs text-muted-foreground">{item.productItemCode && `${item.productItemCode} · `}{item.returnableQuantity} available · LKR {item.unitPrice.toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground">{item.productItemCode && `${item.productItemCode} · `}{item.returnableQuantity} available · LKR {item.unitPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                     </div>
                     {sel?.selected && (
                       <div className="flex items-center gap-1">
                         <Label className="text-xs text-muted-foreground">Qty:</Label>
-                        <Input step="any"
+                        <Input aria-label="Qty" step="any"
                           type="number"
                           min={1}
                           max={item.returnableQuantity}
@@ -553,7 +559,7 @@ export default function OrderDetailPage() {
                       <p className="text-sm">{item.productName}</p>
                       <p className="text-xs text-muted-foreground">{item.productItemCode} · qty {item.quantity}</p>
                     </div>
-                    <span className="text-sm font-medium tabular-nums">LKR {item.subtotal.toLocaleString()}</span>
+                    <span className="text-sm font-medium tabular-nums">LKR {item.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                 ))}
               </div>

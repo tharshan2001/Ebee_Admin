@@ -1,5 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { useKnownValue } from '@/hooks/useKnownValue'
 
 type Tone = 'info' | 'success' | 'warning' | 'danger' | 'purple' | 'neutral'
 
@@ -20,17 +21,17 @@ export interface KpiItem {
 
 const TILE: Record<Tone, string> = {
   info: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300',
-  success: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
-  warning: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  warning: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   danger: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300',
   purple: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300',
   neutral: 'bg-muted text-muted-foreground',
 }
 
 const HINT = {
-  up: 'text-emerald-600 dark:text-emerald-400',
+  up: 'text-emerald-700 dark:text-emerald-400',
   down: 'text-red-600 dark:text-red-400',
-  warning: 'text-amber-600 dark:text-amber-400',
+  warning: 'text-amber-700 dark:text-amber-400',
 }
 
 /**
@@ -38,6 +39,7 @@ const HINT = {
  * icon to say what kind of number it is. Replaces the gradient KPI cards.
  */
 export function KpiStrip({ items, className }: { items: KpiItem[]; className?: string }) {
+  const known = useKnownValue()
   return (
     <dl
       className={cn('grid overflow-hidden rounded-xl border border-border bg-card', className)}
@@ -51,7 +53,7 @@ export function KpiStrip({ items, className }: { items: KpiItem[]; className?: s
               type="button"
               onClick={onClick}
               aria-pressed={pressed}
-              aria-label={`${label}: ${value}${hint != null && typeof hint === 'string' ? `, ${hint}` : ''}`}
+              aria-label={`${label}: ${known(value)}${hint != null && typeof hint === 'string' ? `, ${hint}` : ''}`}
               className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             />
           )}
@@ -60,7 +62,7 @@ export function KpiStrip({ items, className }: { items: KpiItem[]; className?: s
           </span>
           <div className="min-w-0">
             <dt className="truncate text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
-            <dd className="truncate text-xl font-semibold tabular-nums text-foreground">{value}</dd>
+            <dd className="truncate text-xl font-semibold tabular-nums text-foreground">{known(value)}</dd>
             {hint != null && <p className={cn('truncate text-xs', hintTone ? HINT[hintTone] : 'text-muted-foreground')}>{hint}</p>}
           </div>
         </div>

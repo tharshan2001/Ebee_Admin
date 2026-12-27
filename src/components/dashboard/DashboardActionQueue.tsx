@@ -24,7 +24,7 @@ export default function DashboardActionQueue({ pendingOrders, failedDeliveries, 
   if (items.length === 0) {
     return (
       <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-4 py-2.5" data-testid="needs-attention-clear">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
           <Check className="h-4 w-4" aria-hidden="true" />
         </span>
         <p className="text-sm text-foreground">All clear. Nothing needs attention right now.</p>

@@ -15,6 +15,8 @@ export function useServerPage<R extends Paged>(load: (page: number, size: number
   const [position, setPosition] = useState({ key: filterKey, page: 0 })
   const page = position.key === filterKey ? position.page : 0
   const [reloads, setReloads] = useState(0)
+  const request = `${filterKey}|${page}|${size}|${reloads}`
+  const [failedRequest, setFailedRequest] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<{ result: R; key: string } | null>(null)
 
   useEffect(() => {
@@ -26,21 +28,28 @@ export function useServerPage<R extends Paged>(load: (page: number, size: number
         // The last row of the last page may have gone (paid, approved): step back.
         if (result.page.totalPages > 0 && page >= result.page.totalPages) setPosition({ key: filterKey, page: result.page.totalPages - 1 })
       })
-      .catch(err => { if (!cancelled) toast.error(err.response?.data?.message || errorText) })
+      .catch(err => {
+        if (cancelled) return
+        setFailedRequest(request)
+        toast.error(err.response?.data?.message || errorText)
+      })
     return () => { cancelled = true }
     // `load` is recreated on every render; filterKey says when what it fetches has changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, size, filterKey, reloads, errorText])
 
   const reload = useCallback(() => setReloads(n => n + 1), [])
-  const result = loaded?.result ?? null
+  // Rows of an earlier search are not the answer to this one.
+  const result = failedRequest === request && loaded?.key !== filterKey ? null : loaded?.result ?? null
+  const failed = failedRequest === request
   const total = result?.page.totalElements ?? 0
   const pages = Math.max(result?.page.totalPages ?? 1, 1)
 
   return {
     ref,
     result,
-    loading: !loaded || loaded.key !== filterKey,
+    failed,
+    loading: !failed && (!loaded || loaded.key !== filterKey),
     reload,
     pager: {
       page, pages, total,

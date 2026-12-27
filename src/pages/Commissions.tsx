@@ -1,5 +1,7 @@
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react';
+import { useAuthStore } from '@/stores/authStore'
+import { useKnownValue } from '@/hooks/useKnownValue'
 import { useTourStep } from '@/hooks/useTourStep'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
@@ -32,12 +34,21 @@ const STATUS_BADGES: Record<string, { variant: "success" | "warning" | "error" |
   CANCELLED: { variant: 'neutral', label: 'Cancelled' },
 };
 
+/** Stands for the signed-in agent, who may not look anyone up by id. */
+const OWN = 'me';
+const loadHistory = (agentId: string) => Promise.all(agentId === OWN
+  ? [agentService.getMe(), commissionService.getMyCommissions(), commissionService.getMyPendingPayment()] as const
+  : [agentService.getAgentById(agentId), commissionService.getCommissionsByAgent(agentId), commissionService.getPendingPayment(agentId)] as const);
+
 const AGENTS_PER_PAGE = 10;
 const COMMISSIONS_PER_PAGE = 10;
 
 export default function Commissions() {
   useTourStep('/commissions')
-  const { agentId: agentIdParam } = useParams();
+  const { agentId } = useParams();
+  // Agents see their own commissions, whatever the address says, and only to read.
+  const isAgent = useAuthStore(st => st.user?.role === 'AGENT');
+  const agentIdParam = isAgent ? OWN : agentId;
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -76,26 +87,20 @@ export default function Commissions() {
   const [payResult, setPayResult] = useState<PayBatchResponse | null>(null);
   const [batchPaying, setBatchPaying] = useState(false);
 
+  const known = useKnownValue();
   const [live, setLive] = useState(0);
   useLiveSignal('/topic/commissions', () => {
     setLive(n => n + 1);
     if (!agentIdParam) loadStageCounts();
-    commissionService.getAllCommissions().then(setAllCommissions).catch(() => {});
-    if (agentIdParam) {
-      commissionService.getCommissionsByAgent(agentIdParam).then(setAgentCommissions).catch(() => {});
-      commissionService.getPendingPayment(agentIdParam).then(setPendingPayment).catch(() => {});
-    }
+    if (!isAgent) commissionService.getAllCommissions().then(setAllCommissions).catch(() => {});
+    if (agentIdParam) loadHistory(agentIdParam).then(([, commissions, pending]) => { setAgentCommissions(commissions); setPendingPayment(pending); }).catch(() => {});
   });
 
   const loadAgentHistory = async (agentId: string) => {
     setCommissionsLoading(true);
     setPendingPaymentLoading(true);
     try {
-      const [agent, commissions, pending] = await Promise.all([
-        agentService.getAgentById(agentId),
-        commissionService.getCommissionsByAgent(agentId),
-        commissionService.getPendingPayment(agentId),
-      ]);
+      const [agent, commissions, pending] = await loadHistory(agentId);
       setSelectedAgent(agent);
       setAgentCommissions(commissions);
       setPendingPayment(pending);
@@ -110,6 +115,7 @@ export default function Commissions() {
   };
 
   useEffect(() => {
+    if (isAgent) return;
     let cancelled = false;
     const loadAgents = async () => {
       try {
@@ -136,7 +142,7 @@ export default function Commissions() {
     loadAgents();
     loadCommissions();
     return () => { cancelled = true; };
-  }, []);
+  }, [isAgent]);
 
   useEffect(() => {
     if (!agentIdParam) return;
@@ -147,11 +153,7 @@ export default function Commissions() {
         setPendingPaymentLoading(true);
       }
     });
-    Promise.all([
-      agentService.getAgentById(agentIdParam),
-      commissionService.getCommissionsByAgent(agentIdParam),
-      commissionService.getPendingPayment(agentIdParam),
-    ]).then(([agent, commissions, pending]) => {
+    loadHistory(agentIdParam).then(([agent, commissions, pending]) => {
       if (cancelled) return;
       setSelectedAgent(agent);
       setAgentCommissions(commissions);
@@ -333,7 +335,7 @@ export default function Commissions() {
                   className="pl-8 h-8 text-sm"
                 />
               </div>
-              <p className="text-xs text-muted-foreground">{agents.length} agents · {totalActive} active · {`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} earned in total</p>
+              <p className="text-xs text-muted-foreground">{known(agents.length)} agents · {known(totalActive)} active · {known(`LKR ${totalAgentsCommission.toLocaleString(undefined, { minimumFractionDigits: 2 })}`)} earned in total</p>
             </div>
           )}
         </div>
@@ -357,10 +359,11 @@ export default function Commissions() {
               <EmptyState icon={UsersIcon} title="No agents found" size="sm" />
             }
             columns={[
-              { id: 'agent-code', header: 'Agent Code', className: 'font-semibold text-primary',
+              { id: 'agent-code', header: 'Agent',
                 cell: (agent) => (
                   <>
-                    {agent.agentCode}
+                    <p className="text-sm font-medium text-foreground">{agent.fullName || agent.agentCode}</p>
+                    <p className="text-xs text-muted-foreground">{agent.agentCode}</p>
                   </>
                 ) },
               { id: 'rate', header: 'Rate', align: 'right', className: 'tabular-nums',
@@ -372,7 +375,7 @@ export default function Commissions() {
               { id: 'total-sales', header: 'Total Sales', align: 'right', className: 'tabular-nums',
                 cell: (agent) => (
                   <>
-                    LKR {(agentSalesMap.get(agent.id) ?? agent.totalSales).toLocaleString()}
+                    LKR {(agentSalesMap.get(agent.id) ?? agent.totalSales).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </>
                 ) },
               { id: 'total-commission', header: 'Total Commission', align: 'right', className: 'tabular-nums font-medium',
@@ -464,15 +467,15 @@ export default function Commissions() {
       <div className="shrink-0 pb-4 space-y-3 border-b border-border">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
+            {!isAgent && <Button variant="ghost" size="sm" onClick={backToList} className="-ml-2">
               <ArrowLeft className="size-4 mr-1" /> All Agents
-            </Button>
+            </Button>}
             <div className="text-sm">
               <span className="font-semibold text-primary">{selectedAgent?.agentCode}</span>
-              {/* name & district comment out */}
+              {selectedAgent?.fullName && <span className="text-muted-foreground"> · {selectedAgent.fullName}</span>}
             </div>
           </div>
-          {(pendingPayment?.processingCount ?? 0) > 0 && (
+          {!isAgent && (pendingPayment?.processingCount ?? 0) > 0 && (
             <Button variant="outline" size="sm" onClick={() => { setSelectedPayIds([]); setDialogView('select'); setPayResult(null); setPayDialogOpen(true); }} className="gap-1">
               <CreditCardIcon className="size-3.5" /> Pay Batch
             </Button>
@@ -509,7 +512,7 @@ export default function Commissions() {
               { id: 'order-amount', header: 'Order Amount', align: 'right', className: 'tabular-nums',
                 cell: ({ c }) => (
                   <>
-                    LKR {c.orderAmount.toLocaleString()}
+                    LKR {c.orderAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </>
                 ) },
               { id: 'rate', header: 'Rate', align: 'right', className: 'tabular-nums',
@@ -536,7 +539,7 @@ export default function Commissions() {
                     {formatDate(c.createdAt)}
                   </>
                 ) },
-              { id: 'action', header: 'Action', align: 'right', width: 'w-24',
+              { id: 'action', header: 'Action', align: 'right', width: 'w-24', hidden: isAgent,
                 cell: ({ c }) => (
                   <>
                     <div className="flex items-center justify-end gap-0.5">
@@ -554,8 +557,8 @@ export default function Commissions() {
                       )}
                       {c.status === 'PROCESSING' && (
                         <Button variant="ghost" size="sm" aria-label={`Pay commission for ${c.orderNumber}`} onClick={() => openCommissionAction('pay', c)} disabled={actionLoading} className="h-auto flex-col gap-0.5 px-1.5 py-1">
-                          <CreditCardIcon className="size-3.5 text-emerald-600" />
-                          <span className="text-xs leading-none text-emerald-600 font-medium">Pay</span>
+                          <CreditCardIcon className="size-3.5 text-emerald-700" />
+                          <span className="text-xs leading-none text-emerald-700 font-medium">Pay</span>
                         </Button>
                       )}
                     </div>
@@ -718,7 +721,7 @@ export default function Commissions() {
                     <Card>
                       <CardContent className="p-4 text-center">
                         <p className="text-sm text-muted-foreground">Total Paid</p>
-                        <p className="text-xl font-semibold tabular-nums text-emerald-600">
+                        <p className="text-xl font-semibold tabular-nums text-emerald-700">
                           LKR {payResult.totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </p>
                       </CardContent>

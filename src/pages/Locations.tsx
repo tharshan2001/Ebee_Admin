@@ -174,7 +174,7 @@ export default function Locations() {
         <CardContent className="space-y-3">
           <div className="flex gap-2 max-w-md">
             <Input value={productQuery} onChange={e => setProductQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') searchProducts() }}
-              placeholder="Product name or item code" data-testid="stock-product-search" />
+              aria-label="Product name or item code" placeholder="Product name or item code" data-testid="stock-product-search" />
             <Button aria-label="Search" size="sm" variant="outline" onClick={searchProducts}><Search className="h-3.5 w-3.5" /></Button>
           </div>
           {productResults.length > 0 && (
@@ -261,7 +261,7 @@ export default function Locations() {
               { id: 'ships-from', header: 'Ships from', width: 'w-64',
                 cell: (a) => (
                   <>
-                    <select className={selectClass} value={a.locationId ?? ''} onChange={e => setAgentHome(a, e.target.value)}>
+                    <select aria-label={`Ships from, for ${a.fullName ?? a.agentCode}`} className={selectClass} value={a.locationId ?? ''} onChange={e => setAgentHome(a, e.target.value)}>
                       <option value="">Default location</option>
                       {active.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
                     </select>
@@ -281,29 +281,29 @@ export default function Locations() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Code *</Label>
-                <Input value={form.code} maxLength={20} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="JF" />
+                <Input aria-label="Code" value={form.code} maxLength={20} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="JF" />
               </div>
               <div className="col-span-2">
                 <Label className="text-xs text-muted-foreground mb-1 block">Name *</Label>
-                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Jaffna shop" />
+                <Input aria-label="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Jaffna shop" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
-                <select className={selectClass} value={form.type} onChange={e => setForm({ ...form, type: e.target.value as LocationType })}>
+                <select aria-label="Type" className={selectClass} value={form.type} onChange={e => setForm({ ...form, type: e.target.value as LocationType })}>
                   <option value="SHOP">Shop</option>
                   <option value="WAREHOUSE">Warehouse</option>
                 </select>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">District</Label>
-                <Input value={form.district} onChange={e => setForm({ ...form, district: e.target.value })} placeholder="Optional" />
+                <Input aria-label="District" value={form.district} onChange={e => setForm({ ...form, district: e.target.value })} placeholder="Optional" />
               </div>
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Address</Label>
-              <Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Optional" />
+              <Input aria-label="Address" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Optional" />
             </div>
             {!(editing !== 'new' && editing?.isDefault) && (
               <label className="flex items-center gap-2 text-sm">

@@ -322,7 +322,7 @@ export default function DatabaseBackup() {
           </Card></motion.div>
           <motion.div><Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                 <Clock className="h-5 w-5" />
               </div>
               <div>
@@ -335,7 +335,7 @@ export default function DatabaseBackup() {
           </Card></motion.div>
           <motion.div><Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                 <Database className="h-5 w-5" />
               </div>
               <div>
@@ -355,11 +355,7 @@ export default function DatabaseBackup() {
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : backups.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-            <Database className="h-12 w-12" />
-            <EmptyState icon={Database} title="No backups yet" size="sm" />
-            <p className="text-sm">Click {'\u201C'}Backup Now{'\u201D'} to create your first backup</p>
-          </div>
+          <EmptyState icon={Database} title="No backups yet" description="Click “Backup Now” to create your first backup" />
         ) : (
           <DataTable
             rows={paginatedBackups}
@@ -493,7 +489,7 @@ export default function DatabaseBackup() {
                 >
                   <div className="mt-0.5 shrink-0">
                     {ACTION_ICON_MAP[log.action] === 'create' && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-600">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-700">
                         <PlusIcon className="h-3.5 w-3.5" />
                       </div>
                     )}
@@ -508,7 +504,7 @@ export default function DatabaseBackup() {
                       </div>
                     )}
                     {ACTION_ICON_MAP[log.action] === 'restore' && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-700">
                         <RotateCcw className="h-3.5 w-3.5" />
                       </div>
                     )}
@@ -555,7 +551,7 @@ export default function DatabaseBackup() {
           {restoreStep === 'confirm' ? (
             <>
               <DialogHeader>
-                <div className="flex items-center gap-2 text-amber-600">
+                <div className="flex items-center gap-2 text-amber-700">
                   <TriangleAlertIcon className="h-5 w-5" />
                   <DialogTitle>Restore Backup</DialogTitle>
                 </div>

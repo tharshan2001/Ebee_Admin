@@ -101,7 +101,7 @@ export default function Orders() {
   const [searchOrderInput, setSearchOrderInput] = useState('');
   const [searchOrder, setSearchOrder] = useState('');
   
-  const [aggregateStats, setAggregateStats] = useState<OrderSummary | null>(null);
+  const [aggregateStats, setAggregateStats] = useState<Pick<OrderSummary, 'totalOrders' | 'pendingCount' | 'deliveredCount' | 'cancelledCount'> | null>(null);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
   const [orderConfirming, setOrderConfirming] = useState(false);
   const [cancelRefundChoice, setCancelRefundChoice] = useState<RefundChoice>('REFUND');
@@ -148,15 +148,18 @@ export default function Orders() {
     try {
       setFetching(true);
       setCurrentPage(p);
-      const res = await orderService.getAllOrdersPaginated({
+      const wanted = {
         page: p - 1,
         size: ITEMS_PER_PAGE,
         status: s || undefined,
         sort: `createdAt,${sort}`,
         search: searchOrder || undefined,
         from: periodFrom,
-      });
+      };
+      const mine = isAdmin ? null : await orderService.getMyOrdersFiltered(wanted);
+      const res = mine ?? await orderService.getAllOrdersPaginated(wanted);
       if (fetchId !== fetchOrdersIdRef.current) return;
+      if (mine) setAggregateStats(mine.counts);
       setOrders(res.content);
       setTotalElements(res.totalElements);
       setTotalPagesState(res.totalPages);
@@ -170,7 +173,7 @@ export default function Orders() {
         setFetching(false);
       }
     }
-  }, [searchOrder, periodFrom]);
+  }, [searchOrder, periodFrom, isAdmin]);
 
   useEffect(() => {
     fetchOrders(parseInt(pageParam), statusParam, sortParam); // eslint-disable-line react-hooks/set-state-in-effect
@@ -221,12 +224,13 @@ export default function Orders() {
   }, [fetchOrders, currentPage, searchParams, sortOrder]));
 
   useEffect(() => {
+    if (!isAdmin) return;
     let cancelled = false;
     reportService.getOrderSummary('all').then(r => {
       if (!cancelled) setAggregateStats(r);
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [statusParam]);
+  }, [statusParam, isAdmin]);
 
   const handleStatusChange = (orderId: string, status: OrderStatus) => {
     setOrderConfirm({ action: 'status', orderId, status });
@@ -239,6 +243,7 @@ export default function Orders() {
 
   const handleOrderConfirm = async () => {
     if (!orderConfirm || orderConfirming) return;
+    const answered = orderConfirm;
     setOrderConfirming(true);
     try {
       if (orderConfirm.action === 'status' && orderConfirm.status) {
@@ -254,7 +259,8 @@ export default function Orders() {
         ));
         toast.success('Order cancelled');
       }
-      setOrderConfirm(null);
+      // The live feed can show the next step before this answer is back. A box opened for that step stays open.
+      setOrderConfirm(open => open === answered ? null : open);
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update order';
       toast.error(message);
@@ -383,7 +389,7 @@ export default function Orders() {
             <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
           ) : null}
           {isAdmin && <DownloadButtons path="orders" params={{ status: statusParam }} className="ml-auto" />}
-          <Button onClick={() => navigate('/orders/quick')} size="sm" className={`gap-1.5 h-8 ${isAdmin ? 'ml-2' : 'ml-auto'}`} data-testid="create-order-button">
+          <Button onClick={() => navigate('/orders/quick')} size="sm" className={`gap-1.5 h-8 ${isAdmin ? 'ml-2' : 'ml-auto'}`} data-testid="create-order-button" data-tour="orders-new">
             <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>
@@ -465,7 +471,7 @@ export default function Orders() {
                 id: 'total', header: 'Total', align: 'right',
                 cell: order => (
                   <>
-                    LKR {order.totalAmount.toLocaleString()}
+                    LKR {order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </>
                 ),
               },
@@ -476,7 +482,7 @@ export default function Orders() {
                     <div className="flex items-center gap-1.5">
                                             <PaymentStatusBadge order={order} className="text-xs px-2 py-0.5 font-normal" />
                                             {order.paymentStatus === 'PARTIALLY_PAID' && order.outstandingBalance > 0 && (
-                                              <span className="text-xs text-muted-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString()} due</span>
+                                              <span className="text-xs text-muted-foreground tabular-nums">LKR {order.outstandingBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} due</span>
                                             )}
                                           </div>
                   </>
@@ -522,7 +528,7 @@ export default function Orders() {
                 cell: order => (
                   <>
                     <div className="flex items-center justify-end gap-2">
-                                            {order.status === 'PENDING' && (
+                                            {isAdmin && order.status === 'PENDING' && (
                                               <>
                                                 <div className="flex flex-col items-center gap-0.5">
                                                   <Button size="icon-sm" aria-label={`Confirm order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
@@ -538,7 +544,7 @@ export default function Orders() {
                                                 </div>
                                               </>
                                             )}
-                                            {order.status === 'CONFIRMED' && (
+                                            {isAdmin && order.status === 'CONFIRMED' && (
                                               <div className="flex flex-col items-center gap-0.5">
                                                 <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as processing`} onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
                                                   <PlayIcon className="size-3.5" />
@@ -546,7 +552,7 @@ export default function Orders() {
                                                 <span className="text-xs text-muted-foreground">Process</span>
                                               </div>
                                             )}
-                                            {order.status === 'PROCESSING' && (
+                                            {isAdmin && order.status === 'PROCESSING' && (
                                               <div className="flex flex-col items-center gap-0.5">
                                                 <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as shipped`} onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
                                                   <Truck className="size-3.5" />

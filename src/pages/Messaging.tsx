@@ -54,11 +54,11 @@ const targetTypeLabels: Record<TargetType, string> = {
 }
 
 const targetIcons: Record<TargetType, { icon: typeof UsersIcon; label: string; bg: string; text: string }> = {
-  ALL_AGENTS: { icon: UsersIcon, label: 'All Agents', bg: 'bg-emerald-500/10', text: 'text-emerald-600' },
+  ALL_AGENTS: { icon: UsersIcon, label: 'All Agents', bg: 'bg-emerald-500/10', text: 'text-emerald-700' },
   ALL_CUSTOMERS: { icon: UsersIcon, label: 'All Customers', bg: 'bg-blue-500/10', text: 'text-blue-600' },
   SELECTED_AGENTS: { icon: UserCheckIcon, label: 'Selected Agents', bg: 'bg-purple-500/10', text: 'text-purple-600' },
   SELECTED_CUSTOMERS: { icon: UserCheckIcon, label: 'Selected Customers', bg: 'bg-indigo-500/10', text: 'text-indigo-600' },
-  MANUAL_ENTRY: { icon: PhoneIcon, label: 'Manual Entry', bg: 'bg-amber-500/10', text: 'text-amber-600' },
+  MANUAL_ENTRY: { icon: PhoneIcon, label: 'Manual Entry', bg: 'bg-amber-500/10', text: 'text-amber-700' },
 }
 
 export default function Messaging() {
@@ -511,7 +511,7 @@ export default function Messaging() {
 
               <div className="space-y-2">
                 <Label className="text-xs text-muted-foreground">Subject *</Label>
-                <Input
+                <Input aria-label="Subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Message subject"
@@ -521,7 +521,7 @@ export default function Messaging() {
 
               <div className="space-y-2">
                 <Label className="text-xs text-muted-foreground">Body *</Label>
-                <Textarea
+                <Textarea aria-label="Body"
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Message body text"
@@ -598,7 +598,7 @@ export default function Messaging() {
               <Card>
                 <CardContent className="p-3 flex items-center gap-2.5">
                   <div className="rounded-lg bg-emerald-500/10 p-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">SMS Delivered</p>
@@ -669,7 +669,7 @@ export default function Messaging() {
                 cell: (r) => (
                   <>
                     {r.sentSms ? (
-                      <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
+                      <CheckCircle2 className="inline-block h-4 w-4 text-emerald-700" />
                     ) : (
                       <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
                     )}
@@ -679,7 +679,7 @@ export default function Messaging() {
                 cell: (r) => (
                   <>
                     {r.sentEmail ? (
-                      <CheckCircle2 className="inline-block h-4 w-4 text-emerald-600" />
+                      <CheckCircle2 className="inline-block h-4 w-4 text-emerald-700" />
                     ) : (
                       <XCircle className="inline-block h-4 w-4 text-muted-foreground" />
                     )}

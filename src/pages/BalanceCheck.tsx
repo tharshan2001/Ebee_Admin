@@ -16,19 +16,20 @@ const errorMessage = (err: unknown, fallback: string) =>
  */
 export default function BalanceCheck() {
   const [rows, setRows] = useState<ReconciliationRow[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [mismatchesOnly, setMismatchesOnly] = useState(true)
 
   useEffect(() => {
     let cancelled = false
     stockControlService.reconcileCustomers(true).then(r => { if (!cancelled) setRows(r) })
-      .catch(err => { if (!cancelled) { setRows([]); toast.error(errorMessage(err, "Couldn't run the balance check")) } })
+      .catch(err => { if (!cancelled) { setRows([]); setFailed(true); toast.error(errorMessage(err, "Couldn't run the balance check")) } })
     return () => { cancelled = true }
   }, [])
 
   const reload = async (only: boolean) => {
-    setMismatchesOnly(only); setRows(null)
+    setMismatchesOnly(only); setRows(null); setFailed(false)
     try { setRows(await stockControlService.reconcileCustomers(only)) }
-    catch (err) { setRows([]); toast.error(errorMessage(err, "Couldn't run the balance check")) }
+    catch (err) { setRows([]); setFailed(true); toast.error(errorMessage(err, "Couldn't run the balance check")) }
   }
 
   return (
@@ -40,7 +41,7 @@ export default function BalanceCheck() {
         <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
           <h3 className="type-card-title text-foreground flex items-center gap-1.5">
             <ShieldCheck size={14} className="text-muted-foreground" /> Customers
-            {rows && <span className="text-xs font-normal text-muted-foreground">· {rows.length} {mismatchesOnly ? 'not agreeing' : 'checked'}</span>}
+            {rows && !failed && <span className="text-xs font-normal text-muted-foreground">· {rows.length} {mismatchesOnly ? 'not agreeing' : 'checked'}</span>}
           </h3>
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" checked={mismatchesOnly} onChange={e => reload(e.target.checked)} /> Only customers that don't agree
@@ -52,7 +53,7 @@ export default function BalanceCheck() {
             rowProps={() => ({ 'data-testid': 'recon-row' })}
             loading={!!(rows === null)}
             empty={
-              <div className="py-8 text-center text-sm text-muted-foreground" data-testid="recon-ok">{mismatchesOnly ? 'All customer balances agree.' : 'No customers yet.'}</div>
+              <div className="py-8 text-center text-sm text-muted-foreground" data-testid={failed ? 'recon-failed' : 'recon-ok'}>{failed ? "The balance check didn't run." : mismatchesOnly ? 'All customer balances agree.' : 'No customers yet.'}</div>
             }
             columns={[
               { id: 'customer', header: 'Customer', className: 'text-sm',
@@ -90,7 +91,7 @@ export default function BalanceCheck() {
           />
       </div>
       <p className="text-xs text-muted-foreground">
-        To correct one customer, use Adjust on their row in Customer Dues: it posts a proper ledger entry.
+        To correct one customer, use Adjust on their row in Customer Balances: it posts a proper ledger entry.
       </p>
     </div>
   )

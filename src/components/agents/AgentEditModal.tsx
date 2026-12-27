@@ -125,11 +125,11 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
             <div className="grid grid-cols-4 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">First Name</Label>
-                <Input value={agent.firstName} readOnly className="h-8 text-sm bg-muted/30" />
+                <Input aria-label="First Name" value={agent.firstName} readOnly className="h-8 text-sm bg-muted/30" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Last Name</Label>
-                <Input value={agent.lastName} readOnly className="h-8 text-sm bg-muted/30" />
+                <Input aria-label="Last Name" value={agent.lastName} readOnly className="h-8 text-sm bg-muted/30" />
               </div>
               <div>
                 <Label htmlFor="phoneNumber" className="text-xs text-muted-foreground mb-1.5 block">Phone Number *</Label>
@@ -137,7 +137,7 @@ export default function AgentEditModal({ isOpen, onClose, onSuccess, agent }: Pr
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
-                <Input value={agent.email} readOnly className="h-8 text-sm bg-muted/30" />
+                <Input aria-label="Email" value={agent.email} readOnly className="h-8 text-sm bg-muted/30" />
               </div>
             </div>
           </section>

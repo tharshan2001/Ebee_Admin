@@ -101,6 +101,11 @@ export default function FinanceOverview() {
     })
   }
   const open = tasks.filter(t => !t.done)
+  // A check that couldn't run must not read as "all clear".
+  const unknown = data ? [
+    !data.expenses && 'expenses', !data.processing && !data.approved && 'commissions', !data.aging && 'overdue payments',
+    data.mismatches === undefined && 'balances', data.period === undefined && 'this month’s period',
+  ].filter((x): x is string => !!x) : []
 
   const s = data?.sheet
   const vatOn = data?.tax?.vatRegistered
@@ -119,17 +124,23 @@ export default function FinanceOverview() {
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
           <h3 className="type-card-title text-foreground">Needs attention</h3>
-          {data && <span className="text-xs text-muted-foreground">{open.length ? `${open.length} of ${tasks.length}` : 'All clear'}</span>}
+          {data && <span className="text-xs text-muted-foreground">{open.length ? `${open.length} of ${tasks.length}` : unknown.length ? 'Not complete' : 'All clear'}</span>}
         </div>
         {!data ? (
           <div className="p-4 space-y-2">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-12" />)}</div>
         ) : (
           <ul className="divide-y divide-border" data-testid="finance-tasks">
+            {unknown.length > 0 && (
+              <li className="flex items-center gap-3 px-4 py-3">
+                <CircleAlert className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                <p className="text-sm font-medium text-foreground">Couldn’t check: {unknown.join(', ')}.</p>
+              </li>
+            )}
             {[...open, ...tasks.filter(t => t.done)].map(t => (
               <li key={t.key} className="flex items-center gap-3 px-4 py-3">
                 {t.done
-                  ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                  : <CircleAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />}
+                  ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                  : <CircleAlert className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />}
                 <div className="min-w-0 flex-1">
                   <p className={cn('text-sm', t.done ? 'text-muted-foreground' : 'font-medium text-foreground')}>{t.title}</p>
                   <p className="text-xs text-muted-foreground">{t.detail}</p>
@@ -147,7 +158,7 @@ export default function FinanceOverview() {
 
       {/* Where the business stands */}
       <div className="grid grid-cols-4 gap-3 bg-card border border-border rounded-xl p-4" data-testid="finance-position">
-        {!s ? [0, 1, 2, 3].map(i => <Skeleton key={i} className="h-14" />) : position.map((p, i) => (
+        {data && !s ? <p className="col-span-4 text-sm text-muted-foreground">Couldn’t load the balance sheet figures.</p> : !s ? [0, 1, 2, 3].map(i => <Skeleton key={i} className="h-14" />) : position.map((p, i) => (
           <Link key={p.label} to={p.href} className={cn('flex flex-col hover:opacity-80', i < 3 && 'border-r border-border pr-2', i > 0 && 'pl-2')}>
             <span className="text-xs text-muted-foreground uppercase tracking-wider">{p.label}</span>
             <span className="text-lg font-semibold text-foreground tabular-nums">{money(p.value)}</span>

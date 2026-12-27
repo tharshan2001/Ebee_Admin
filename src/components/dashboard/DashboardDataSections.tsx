@@ -84,7 +84,7 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
                     {d.deliveriesAssigned}
                   </>
                 ) },
-              { id: 'completed', header: 'Completed', align: 'right', className: 'text-xs tabular-nums text-emerald-600',
+              { id: 'completed', header: 'Completed', align: 'right', className: 'text-xs tabular-nums text-emerald-700',
                 cell: (d) => (
                   <>
                     {d.deliveriesCompleted}
@@ -165,7 +165,7 @@ export default function DashboardDataSections({ driverPerformance, topSellers, p
               <DownloadIcon className="h-3.5 w-3.5" />
             </button>
             <CardHeader><CardTitle>Products by Category</CardTitle></CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="p-0 [&_td]:px-3 [&_th]:px-3">
               <DataTable
             rows={productsByCategory}
             getRowKey={(c) => c.category}

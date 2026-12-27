@@ -150,7 +150,7 @@ export function ProductPicker({ ariaLabel, placeholder, onSelect, excludeIds = [
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-foreground">{product.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {product.itemCode} &middot; LKR {product.price.toLocaleString()}
+                        {product.itemCode} &middot; LKR {product.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </span>
                     {stock != null && (

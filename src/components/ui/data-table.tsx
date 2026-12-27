@@ -1,5 +1,6 @@
 import { Fragment, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { usePageFailed } from '@/lib/pageLoad'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -87,6 +88,7 @@ export function DataTable<T>({
   className,
   ...rest
 }: DataTableProps<T>) {
+  const failed = usePageFailed()
   const visible = columns.filter(c => !c.hidden)
   const showEmpty = !loading && rows.length === 0 && !!empty
 
@@ -120,7 +122,7 @@ export function DataTable<T>({
           ) : showEmpty ? (
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={visible.length} className="px-6 py-8 text-center">
-                {empty}
+                {failed ? <p className="text-sm text-muted-foreground">Couldn’t load this</p> : empty}
               </TableCell>
             </TableRow>
           ) : (

@@ -1,3 +1,4 @@
+import { isServerFailure } from '@/lib/pageLoad'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -64,8 +65,9 @@ export default function AgentEditPage() {
         bankBranch: a.bankBranch || '',
         bankAccountNumber: a.bankAccountNumber || '',
       })
-    }).catch(() => {
-      if (!cancelled) toast.error("Couldn't find agent")
+    }).catch((err: unknown) => {
+      if (cancelled || isServerFailure(err)) return
+      toast.error("Couldn't find agent")
       navigate('/agents', { replace: true })
     }).finally(() => {
       if (!cancelled) setLoading(false)
@@ -92,10 +94,10 @@ export default function AgentEditPage() {
           addressLine1: formData.addressLine1,
           addressLine2: formData.addressLine2 || undefined,
           city: formData.city,
-          postalCode: formData.postalCode,
+          postalCode: formData.postalCode || undefined,
           district: formData.district,
           country: formData.country || undefined,
-          phoneNumber: formData.phoneNumber,
+          phoneNumber: formData.phoneNumber || undefined,
           nicNumber: formData.nicNumber || undefined,
           bankName: formData.bankName || undefined,
           bankBranch: formData.bankBranch || undefined,
@@ -132,13 +134,13 @@ export default function AgentEditPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="type-page-title text-foreground">Edit Agent</h1>
+          <h2 className="type-page-title text-foreground">Edit Agent</h2>
           <p className="text-xs text-muted-foreground mt-0.5">{agent.fullName} &middot; {agent.agentCode}</p>
         </div>
       </div>
 
       {/* Scrollable form body */}
-      <div className="flex-1 overflow-y-auto min-h-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
+      <div className="flex-1 overflow-y-auto min-h-0">
         <form id="agent-edit-form" onSubmit={handleSubmit} className="space-y-4 pb-4">
           {/* Personal Information (read-only) */}
           <section className="bg-card border border-border rounded-lg p-5">
@@ -149,19 +151,19 @@ export default function AgentEditPage() {
             <div className="grid grid-cols-4 gap-3">
               <div>
                 <Label className="text-sm text-foreground mb-1.5 block">First Name</Label>
-                <Input value={agent.firstName} readOnly className="h-9 text-sm bg-muted/30" />
+                <Input aria-label="First Name" value={agent.firstName} readOnly className="h-9 text-sm bg-muted/30" />
               </div>
               <div>
                 <Label className="text-sm text-foreground mb-1.5 block">Last Name</Label>
-                <Input value={agent.lastName} readOnly className="h-9 text-sm bg-muted/30" />
+                <Input aria-label="Last Name" value={agent.lastName} readOnly className="h-9 text-sm bg-muted/30" />
               </div>
               <div>
-                <Label htmlFor="phoneNumber" className="text-sm text-foreground mb-1.5 block">Phone Number *</Label>
-                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} required placeholder="0771234567" className="h-9 text-sm" />
+                <Label htmlFor="phoneNumber" className="text-sm text-foreground mb-1.5 block">Phone Number</Label>
+                <Input id="phoneNumber" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} pattern="0[0-9]{9}" title="10 digits, starting with 0" placeholder="0771234567" className="h-9 text-sm" />
               </div>
               <div>
                 <Label className="text-sm text-foreground mb-1.5 block">Email</Label>
-                <Input value={agent.email} readOnly className="h-9 text-sm bg-muted/30" />
+                <Input aria-label="Email" value={agent.email} readOnly className="h-9 text-sm bg-muted/30" />
               </div>
             </div>
           </section>
@@ -188,7 +190,7 @@ export default function AgentEditPage() {
               <div>
                 <Label htmlFor="district" className="text-sm text-foreground mb-1.5 block">District *</Label>
                 <Select value={formData.district} onValueChange={(v) => setFormData(prev => ({ ...prev, district: v ?? '' }))}>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger id="district" className="h-9 text-sm">
                     <SelectValue placeholder="Select District" />
                   </SelectTrigger>
                   <SelectContent>
@@ -199,8 +201,8 @@ export default function AgentEditPage() {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="postalCode" className="text-sm text-foreground mb-1.5 block">Postal Code *</Label>
-                <Input id="postalCode" name="postalCode" value={formData.postalCode} onChange={handleChange} required placeholder="40000" className="h-9 text-sm" />
+                <Label htmlFor="postalCode" className="text-sm text-foreground mb-1.5 block">Postal Code</Label>
+                <Input id="postalCode" name="postalCode" value={formData.postalCode} onChange={handleChange} placeholder="40000" className="h-9 text-sm" />
               </div>
               <div>
                 <Label htmlFor="country" className="text-sm text-foreground mb-1.5 block">Country</Label>

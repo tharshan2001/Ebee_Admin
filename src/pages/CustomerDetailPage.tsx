@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { DataTable } from '@/components/ui/data-table'
 import { itemName } from '@/components/orders/orderItem'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useAuthStore } from '@/stores/authStore'
 import { toast } from '@/lib/toast'
+import { isServerFailure } from '@/lib/pageLoad'
 import { Pencil, ShoppingBag, History, Loader2, ChevronRightIcon, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -48,6 +50,8 @@ const ORDER_BADGE: Record<string, { label: string; variant: 'success' | 'warning
 export default function CustomerDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
+  const role = useAuthStore(st => st.user?.role)
+  const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN'
   const [customer, setCustomer] = useState<CustomerResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [balance, setBalance] = useState<CustomerBalanceResponse | null>(null)
@@ -85,8 +89,9 @@ export default function CustomerDetailPage() {
   const [priceGroups, setPriceGroups] = useState<PriceGroup[]>([])
   const [savingGroup, setSavingGroup] = useState(false)
   useEffect(() => {
+    if (!isAdmin) return
     pricingService.listGroups().then(gs => setPriceGroups(gs.filter(g => g.active))).catch(() => {})
-  }, [])
+  }, [isAdmin])
   const [savingLimit, setSavingLimit] = useState(false)
 
   // Adjust tabs
@@ -98,8 +103,9 @@ export default function CustomerDetailPage() {
     setLoading(true)
     customerService.getCustomerById(id)
       .then(setCustomer)
-      .catch(() => {
+      .catch((err: unknown) => {
         toast.error("Couldn't load customer")
+        if (isServerFailure(err)) return
         navigate('/customers', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -109,23 +115,25 @@ export default function CustomerDetailPage() {
     if (!id) return
     setOrdersLoading(true)
     
-    Promise.all([
-      customerService.getCustomerBalance(id),
-      customerService.getAdvanceHistory(id),
-      customerService.getCustomerLedger(id),
-      orderService.getCustomerOrdersPaginated(id, { page: ordersPage, size: 5, sort: 'createdAt,desc' })
-    ])
-      .then(([bal, hist, ledger, ordersRes]) => {
-        setBalance(bal)
-        setAdvanceHistory(hist.content)
-        setLedgerEntries(ledger.content)
+    // Agents may see the orders of their customer, but not the account behind them.
+    const orders = orderService.getCustomerOrdersPaginated(id, { page: ordersPage, size: 5, sort: 'createdAt,desc' })
+    const account = isAdmin
+      ? Promise.all([customerService.getCustomerBalance(id), customerService.getAdvanceHistory(id), customerService.getCustomerLedger(id)])
+      : Promise.resolve(null)
+    Promise.all([account, orders])
+      .then(([acc, ordersRes]) => {
+        if (acc) {
+          setBalance(acc[0])
+          setAdvanceHistory(acc[1].content)
+          setLedgerEntries(acc[2].content)
+        }
         setOrders(ordersRes.content)
         setOrdersTotalPages(ordersRes.totalPages)
         setOrdersTotalElements(ordersRes.totalElements)
       })
       .catch(() => toast.error("Couldn't load customer data"))
       .finally(() => setOrdersLoading(false))
-  }, [id, ordersPage])
+  }, [id, ordersPage, isAdmin])
 
 
   const handlePriceGroupChange = async (groupId: string | null) => {
@@ -274,21 +282,21 @@ export default function CustomerDetailPage() {
 
   const refreshData = useCallback(async () => {
     if (!id) return
-    const [cust, bal, hist, ledger, ordersRes] = await Promise.all([
+    const [cust, acc, ordersRes] = await Promise.all([
       customerService.getCustomerById(id),
-      customerService.getCustomerBalance(id),
-      customerService.getAdvanceHistory(id),
-      customerService.getCustomerLedger(id),
+      isAdmin ? Promise.all([customerService.getCustomerBalance(id), customerService.getAdvanceHistory(id), customerService.getCustomerLedger(id)]) : null,
       orderService.getCustomerOrdersPaginated(id, { page: ordersPage, size: 5, sort: 'createdAt,desc' }),
     ])
     setCustomer(cust)
-    setBalance(bal)
-    setAdvanceHistory(hist.content)
-    setLedgerEntries(ledger.content)
+    if (acc) {
+      setBalance(acc[0])
+      setAdvanceHistory(acc[1].content)
+      setLedgerEntries(acc[2].content)
+    }
     setOrders(ordersRes.content)
     setOrdersTotalPages(ordersRes.totalPages)
     setOrdersTotalElements(ordersRes.totalElements)
-  }, [id, ordersPage])
+  }, [id, ordersPage, isAdmin])
 
   // One dated list of what happened. The ledger already records each order, payment and advance,
   // so an order or advance is only added when the ledger has no matching line for it.
@@ -556,7 +564,7 @@ export default function CustomerDetailPage() {
             <ChevronRightIcon size={16} className="rotate-180" />
           </button>
           <div className="min-w-0 space-y-0.5">
-            <h1 className="type-page-title text-foreground truncate">{customer.firstName} {customer.lastName}</h1>
+            <h2 className="type-page-title text-foreground truncate">{customer.firstName} {customer.lastName}</h2>
             <p className="text-xs font-medium cursor-pointer hover:text-foreground transition-colors"><span className="text-muted-foreground">Code: </span><span className="text-foreground">{customer.customerCode}</span></p>
           </div>
         </div>
@@ -578,7 +586,7 @@ export default function CustomerDetailPage() {
             <span className={cn('text-lg font-semibold', hasDues ? 'text-destructive' : 'text-foreground')}>
               {currency(outstandingBalance)}
             </span>
-            {hasDues && (
+            {isAdmin && hasDues && (
               <button
                 onClick={() => { setBulkPayAmount(String(outstandingBalance)); setBulkPayResult(null); setShowBulkPayment(true) }}
                 className="text-destructive hover:text-destructive/80 font-medium text-xs underline mt-0.5 text-left"
@@ -588,6 +596,7 @@ export default function CustomerDetailPage() {
             )}
           </div>
 
+          {isAdmin && (<>
           <div className="flex flex-col border-r border-border px-2">
             <span className="text-xs text-muted-foreground uppercase tracking-wider">Advance</span>
             <span className="text-lg font-semibold text-foreground">
@@ -618,20 +627,22 @@ export default function CustomerDetailPage() {
               {currency(advanceBalance - outstandingBalance)}
             </span>
           </div>
+          </>)}
 
           <div className="flex flex-col pl-2">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit limit</span>
-              <button
+              {isAdmin && <button
                 onClick={() => { setCreditLimitValue(String(customer.creditLimit)); setShowCreditLimit(true) }}
                 className="text-muted-foreground hover:text-foreground transition-colors"
                 title="Edit credit limit"
+                aria-label="Edit credit limit"
               >
                 <Pencil size={10} />
-              </button>
+              </button>}
             </div>
             <span className="text-lg font-semibold text-foreground">
-              {currency(customer.creditLimit)}
+              {customer.creditLimit > 0 ? currency(customer.creditLimit) : 'No limit'}
             </span>
           </div>
         </div>
@@ -727,6 +738,7 @@ export default function CustomerDetailPage() {
               ) : (
                 <div className="flex-1 min-h-0">
                   <DataTable
+                    tableClassName="[&_td]:px-3 [&_th]:px-3"
                     rows={orders.slice(0, 5)}
                     getRowKey={(order) => order.id}
                     onRowClick={(order) => navigate(`/orders/${order.id}`)}
@@ -754,12 +766,12 @@ export default function CustomerDetailPage() {
                         ),
                       },
                       {
-                        id: 'pay', header: 'Pay', srOnlyHeader: true, width: 'w-14', align: 'right',
+                        id: 'pay', header: 'Pay', srOnlyHeader: true, width: 'w-16', align: 'right',
                         cell: (order) => order.outstandingBalance > 0 && order.status !== 'CANCELLED' && order.status !== 'RETURNED' ? (
                           <Button
                             size="sm"
-                            variant="ghost"
-                            className="h-5 px-1.5 text-xs text-destructive hover:text-destructive"
+                            variant="outline"
+                            className="h-7 px-2.5 text-xs"
                             onClick={() => { setPayingOrder(order); setShowSinglePayment(true) }}
                           >
                             Pay
@@ -776,7 +788,7 @@ export default function CustomerDetailPage() {
                 <PiggyBank size={14} className="text-muted-foreground" />
                 Account status
               </h3>
-              <div className="mb-3">
+              {customer.creditLimit > 0 ? <div className="mb-3">
                 <div className="flex justify-between items-end mb-1.5">
                   <span className="text-xs text-muted-foreground uppercase tracking-wider">Credit used</span>
                   <span className={cn('text-xs font-semibold', creditUsage > 100 ? 'text-destructive' : 'text-foreground')}>{creditUsage.toFixed(0)}%</span>
@@ -793,7 +805,9 @@ export default function CustomerDetailPage() {
                     ? <span className="text-destructive font-medium">{currency(outstandingBalance - customer.creditLimit)} over limit</span>
                     : <span>{currency(customer.creditLimit - outstandingBalance)} available</span>}
                 </div>
-              </div>
+              </div> : (
+                <p className="mb-3 text-xs text-muted-foreground">{currency(outstandingBalance)} owed. No credit limit is set.</p>
+              )}
               <div className="pt-2 border-t border-border">
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -959,7 +973,7 @@ export default function CustomerDetailPage() {
           </DialogHeader>
           {bulkPayResult ? (
             <div className="space-y-3 py-4">
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2 text-emerald-700">
                 <CheckCircle size={18} />
                 <p className="text-sm font-medium">Payment recorded</p>
               </div>
@@ -1057,7 +1071,7 @@ export default function CustomerDetailPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-600' : 'text-destructive')}>
+                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-700' : 'text-destructive')}>
                       {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
                     </p>
                     <p className="text-xs text-muted-foreground">Bal: {currency(tx.balanceAfter)}</p>

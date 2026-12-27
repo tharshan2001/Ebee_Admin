@@ -75,12 +75,16 @@ export default function BankAccounts() {
   const [statement, setStatement] = useState<AccountStatement | null>(null)
   const [statementLoading, setStatementLoading] = useState(false)
 
+  const [loadFailed, setLoadFailed] = useState(false)
+
   const load = useCallback(async () => {
+    setLoadFailed(false)
     try {
       const [list, defs] = await Promise.all([financeService.listAccounts(), financeService.getDefaults()])
       setAccounts(list)
       setDefaults(defs)
     } catch (err) {
+      setLoadFailed(true)
       toast.error(errorMessage(err, "Couldn't load accounts"))
     } finally {
       setLoading(false)
@@ -92,7 +96,7 @@ export default function BankAccounts() {
     let cancelled = false
     Promise.all([financeService.listAccounts(), financeService.getDefaults()])
       .then(([list, defs]) => { if (!cancelled) { setAccounts(list); setDefaults(defs) } })
-      .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load accounts")) })
+      .catch(err => { if (!cancelled) { setLoadFailed(true); toast.error(errorMessage(err, "Couldn't load accounts")) } })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [])
@@ -215,7 +219,7 @@ export default function BankAccounts() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs text-muted-foreground">Money in all active accounts</p>
-          <p className="text-2xl font-semibold tabular-nums" data-testid="accounts-total">{loading ? '—' : money(total)}</p>
+          <p className="text-2xl font-semibold tabular-nums" data-testid="accounts-total">{loading || loadFailed ? '—' : money(total)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => openMove('transfer')}><ArrowLeftRight className="h-3.5 w-3.5 mr-1" /> Transfer</Button>
@@ -297,9 +301,9 @@ export default function BankAccounts() {
           {ACCOUNT_PURPOSES.map(p => (
             <div key={p.key}>
               <Label className="text-xs text-muted-foreground mb-1 block">{p.label}</Label>
-              <select className={selectClass} value={defaults[p.key] ?? ''} data-testid={`default-${p.key}`}
+              <select aria-label={`Default account: ${p.label}`} disabled={loadFailed} className={selectClass} value={defaults[p.key] ?? ''} data-testid={`default-${p.key}`}
                 onChange={e => e.target.value && changeDefault(p.key, e.target.value)}>
-                {!defaults[p.key] && <option value="">Not set</option>}
+                {!defaults[p.key] && <option value="">{loadFailed ? 'Couldn’t load' : 'Not set'}</option>}
                 {accountOptions(active)}
               </select>
             </div>
@@ -316,33 +320,33 @@ export default function BankAccounts() {
           <div className="space-y-3">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Name *</Label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Sampath current account" />
+              <Input aria-label="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Sampath current account" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
-                <select className={selectClass} value={form.type} onChange={e => setForm({ ...form, type: e.target.value as PaymentAccountType })}>
+                <select aria-label="Type" className={selectClass} value={form.type} onChange={e => setForm({ ...form, type: e.target.value as PaymentAccountType })}>
                   {(Object.keys(TYPE_LABEL) as PaymentAccountType[]).map(t => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
                 </select>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Bank</Label>
-                <Input value={form.bankName} onChange={e => setForm({ ...form, bankName: e.target.value })} placeholder="Optional" />
+                <Input aria-label="Bank" value={form.bankName} onChange={e => setForm({ ...form, bankName: e.target.value })} placeholder="Optional" />
               </div>
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Account number</Label>
-              <Input value={form.accountNumber} onChange={e => setForm({ ...form, accountNumber: e.target.value })} placeholder="Optional" />
+              <Input aria-label="Account number" value={form.accountNumber} onChange={e => setForm({ ...form, accountNumber: e.target.value })} placeholder="Optional" />
             </div>
             {editing === 'new' ? (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1 block">Opening balance</Label>
-                  <Input type="number" step="0.01" value={form.openingBalance} onChange={e => setForm({ ...form, openingBalance: e.target.value })} placeholder="0.00" />
+                  <Input aria-label="Opening balance" type="number" step="0.01" value={form.openingBalance} onChange={e => setForm({ ...form, openingBalance: e.target.value })} placeholder="0.00" />
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1 block">As of</Label>
-                  <Input type="date" value={form.openingDate} onChange={e => setForm({ ...form, openingDate: e.target.value })} />
+                  <Input aria-label="As of" type="date" value={form.openingDate} onChange={e => setForm({ ...form, openingDate: e.target.value })} />
                 </div>
               </div>
             ) : (
@@ -372,11 +376,11 @@ export default function BankAccounts() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Amount (LKR)</Label>
-              <Input type="number" step="0.01" value={openingAmount} onChange={e => setOpeningAmount(e.target.value)} placeholder="0.00" data-testid="opening-amount" autoFocus />
+              <Input aria-label="Amount (LKR)" type="number" step="0.01" value={openingAmount} onChange={e => setOpeningAmount(e.target.value)} placeholder="0.00" data-testid="opening-amount" autoFocus />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">As of</Label>
-              <Input type="date" value={openingDate} onChange={e => setOpeningDate(e.target.value)} />
+              <Input aria-label="As of" type="date" value={openingDate} onChange={e => setOpeningDate(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
@@ -407,7 +411,7 @@ export default function BankAccounts() {
                   {MOVE_LABEL[move].needsTo && (
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1 block">To</Label>
-                      <select className={selectClass} value={moveForm.toAccountId} onChange={e => setMoveForm({ ...moveForm, toAccountId: e.target.value })}>
+                      <select aria-label="To" className={selectClass} value={moveForm.toAccountId} onChange={e => setMoveForm({ ...moveForm, toAccountId: e.target.value })}>
                         <option value="">Choose…</option>
                         {accountOptions(moveToList.filter(a => a.id !== moveForm.fromAccountId))}
                       </select>
@@ -417,16 +421,16 @@ export default function BankAccounts() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1 block">Amount (LKR)</Label>
-                    <Input type="number" min="0" step="0.01" value={moveForm.amount} onChange={e => setMoveForm({ ...moveForm, amount: e.target.value })} />
+                    <Input aria-label="Amount (LKR)" type="number" min="0" step="0.01" value={moveForm.amount} onChange={e => setMoveForm({ ...moveForm, amount: e.target.value })} />
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1 block">Date</Label>
-                    <Input type="date" value={moveForm.date} onChange={e => setMoveForm({ ...moveForm, date: e.target.value })} />
+                    <Input aria-label="Date" type="date" value={moveForm.date} onChange={e => setMoveForm({ ...moveForm, date: e.target.value })} />
                   </div>
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1 block">Note</Label>
-                  <Input value={moveForm.note} onChange={e => setMoveForm({ ...moveForm, note: e.target.value })} placeholder="Optional" />
+                  <Input aria-label="Note" value={moveForm.note} onChange={e => setMoveForm({ ...moveForm, note: e.target.value })} placeholder="Optional" />
                 </div>
               </div>
               <DialogFooter>
@@ -447,11 +451,11 @@ export default function BankAccounts() {
           <div className="flex flex-wrap items-end gap-2">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">From</Label>
-              <Input type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" />
+              <Input aria-label="From" type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} className="h-8" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">To</Label>
-              <Input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" />
+              <Input aria-label="To" type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" />
             </div>
             <Button size="sm" variant="outline" onClick={() => statementFor && loadStatement(statementFor, range.from, range.to)}>Show</Button>
           </div>

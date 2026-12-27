@@ -186,7 +186,7 @@ export default function Categories() {
               <Input
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
-                placeholder="Category name"
+                aria-label="Category name" placeholder="Category name"
                 className="h-9 text-sm rounded-xl"
                 disabled={creating}
                 data-testid="category-name-input"
@@ -213,13 +213,7 @@ export default function Categories() {
             getRowKey={(cat) => cat.id}
             loading={loading}
             empty={
-              <div className="flex flex-col items-center justify-center py-14 text-center">
-                <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                  <Tags className="h-7 w-7 text-muted-foreground" />
-                </div>
-                <EmptyState icon={Tags} title="No categories yet" size="sm" />
-                <p className="text-xs text-muted-foreground mt-1">Create your first category above</p>
-              </div>
+              <EmptyState icon={Tags} title="No categories yet" description="Create your first category above" />
             }
             columns={[
               { id: 'c0', header: '#', width: 'w-[60px]', className: 'text-xs tabular-nums text-muted-foreground',
@@ -250,7 +244,7 @@ export default function Categories() {
                             variant="ghost"
                             onClick={() => handleRename(cat.id)}
                             disabled={savingId === cat.id || !editName.trim() || !!editDuplicate}
-                            className="size-7 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                            className="size-7 rounded-lg text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50"
                           >
                             {savingId === cat.id ? (
                               <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />

@@ -3,6 +3,7 @@ import { TableCell, TableRow } from '@/components/ui/table'
 import { DataTable } from '@/components/ui/data-table'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { isServerFailure } from '@/lib/pageLoad'
 import { ArrowLeft, Loader2, Pencil } from 'lucide-react'
 import { UploadIcon, Trash2Icon, ExternalLinkIcon, DollarSignIcon, BoxIcon, ReplyIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
@@ -88,8 +89,9 @@ export default function PurchaseOrderDetail() {
     setLoading(true)
     purchaseOrderService.getPurchaseOrderById(id)
       .then(setOrder)
-      .catch(() => {
+      .catch((err: unknown) => {
         toast.error("Couldn't load purchase order")
+        if (isServerFailure(err)) return
         navigate('/purchase-orders', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -346,7 +348,7 @@ export default function PurchaseOrderDetail() {
           </button>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="type-page-title text-foreground truncate">{order.poNumber}</h1>
+              <h2 className="type-page-title text-foreground truncate">{order.poNumber}</h2>
               <Badge variant={STATUS_VARIANTS[order.status]}>{STATUS_LABELS[order.status]}</Badge>
             </div>
             <p className="text-xs"><span className="text-muted-foreground">Supplier: </span><span className="text-foreground font-medium">{order.supplierName}</span></p>
@@ -420,6 +422,7 @@ export default function PurchaseOrderDetail() {
               </h3>
             </div>
             <DataTable
+            tableClassName="[&_td]:px-3 [&_th]:px-3"
             rows={order.items}
             getRowKey={(item) => item.id}
             footer={
@@ -591,7 +594,7 @@ export default function PurchaseOrderDetail() {
           </DialogHeader>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Reason (optional)</Label>
-            <Input value={closeShortReason} onChange={e => setCloseShortReason(e.target.value)} placeholder="Supplier out of stock" />
+            <Input aria-label="Reason (optional)" value={closeShortReason} onChange={e => setCloseShortReason(e.target.value)} placeholder="Supplier out of stock" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCloseShortOpen(false)}>Cancel</Button>
@@ -638,15 +641,15 @@ export default function PurchaseOrderDetail() {
                     <div className="grid grid-cols-3 gap-2" data-testid={`lot-fields-${item.id}`}>
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Batch no.</Label>
-                        <Input className="h-8 text-xs" value={lot.lotNumber} onChange={e => setLot({ lotNumber: e.target.value })} placeholder="Optional" />
+                        <Input aria-label="Batch no." className="h-8 text-xs" value={lot.lotNumber} onChange={e => setLot({ lotNumber: e.target.value })} placeholder="Optional" />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Expiry date</Label>
-                        <Input type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
+                        <Input aria-label="Expiry date" type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Made on</Label>
-                        <Input type="date" className="h-8 text-xs" value={lot.manufacturedDate} onChange={e => setLot({ manufacturedDate: e.target.value })} />
+                        <Input aria-label="Made on" type="date" className="h-8 text-xs" value={lot.manufacturedDate} onChange={e => setLot({ manufacturedDate: e.target.value })} />
                       </div>
                     </div>
                   )}
@@ -695,7 +698,7 @@ export default function PurchaseOrderDetail() {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Reason (optional)</Label>
-            <Input value={returnReason} onChange={e => setReturnReason(e.target.value)} placeholder="Damaged goods" />
+            <Input aria-label="Reason (optional)" value={returnReason} onChange={e => setReturnReason(e.target.value)} placeholder="Damaged goods" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReturnDialogOpen(false)}>Cancel</Button>
@@ -716,7 +719,7 @@ export default function PurchaseOrderDetail() {
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Amount received</Label>
-              <Input type="number" min="0" step="0.01" max={refundDue} value={refundAmount}
+              <Input aria-label="Amount received" type="number" min="0" step="0.01" max={refundDue} value={refundAmount}
                 onChange={e => setRefundAmount(parseFloat(e.target.value) || 0)} placeholder="0.00" />
             </div>
             <div className="space-y-1.5">
@@ -750,7 +753,7 @@ export default function PurchaseOrderDetail() {
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Amount</Label>
-              <Input type="number" min="0" step="0.01" value={paymentAmount}
+              <Input aria-label="Amount" type="number" min="0" step="0.01" value={paymentAmount}
                 onChange={e => setPaymentAmount(parseFloat(e.target.value) || 0)} placeholder="0.00" />
             </div>
             <div className="space-y-1.5">

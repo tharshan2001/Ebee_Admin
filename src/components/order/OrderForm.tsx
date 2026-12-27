@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { useAuthStore } from '@/stores/authStore'
 import { useLeaveGuard } from '@/lib/leaveGuard'
 import { orderService, type CreateOrderRequest, type PaymentMethod, type OrderPreview, type OrderItemRequest } from '@/services/orderService'
 import { agentService, type AgentResponse } from '@/services/agentService'
@@ -127,6 +128,9 @@ export default function OrderForm({
   initialPaymentMethod,
   showDiscounts = false,
 }: OrderFormProps) {
+  const user = useAuthStore(s => s.user)
+  // The server puts an agent's own orders in their name, so there is no agent to choose.
+  const isAgent = user?.role === 'AGENT'
   const [formData, setFormData] = useState({
     agentCode: initialAgentCode || '',
     customerPhoneNumber: initialCustomerPhone || '',
@@ -265,8 +269,8 @@ export default function OrderForm({
 
   useEffect(() => {
     locationService.list().then(ls => setLocations(ls.filter(l => l.active))).catch(() => {})
-    financeService.listAccounts().then(list => setAccounts(list.filter(a => a.active))).catch(() => {})
-  }, [])
+    if (!isAgent) financeService.listAccounts().then(list => setAccounts(list.filter(a => a.active))).catch(() => {})
+  }, [isAgent])
 
   const clearFieldError = (field: string) => setFieldErrors(prev => ({ ...prev, [field]: '' }))
 
@@ -402,7 +406,7 @@ export default function OrderForm({
     if (!canSubmit || total == null) return
     const errors: Record<string, string> = {}
 
-    if (!isDirectOrder && !formData.agentCode) errors.agent = 'Select an agent from the list'
+    if (!isAgent && !isDirectOrder && !formData.agentCode) errors.agent = 'Select an agent from the list'
     if (!method) errors.paymentMethod = 'Select a payment method'
     if (method === 'CREDIT' && amountReceived > 0 && !formData.paidMethod) errors.paidMethod = 'Choose how the money was paid'
     if (needsProof && !proofFile) {
@@ -434,7 +438,7 @@ export default function OrderForm({
         proofFileUrl = await orderService.uploadPaymentProof(proofFile)
       }
       const request: CreateOrderRequest = {
-        ...(isDirectOrder ? {} : { agentCode: formData.agentCode }),
+        ...(isDirectOrder ? {} : { agentCode: formData.agentCode || undefined }),
         customerPhoneNumber: phone,
         paymentMethod: method as PaymentMethod,
         ...(amountReceived > 0 ? { paidAmount: amountReceived } : {}),
@@ -529,7 +533,7 @@ export default function OrderForm({
         <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleBack}>
           <ArrowLeft className="h-4 w-4" /> Back
         </Button>
-        {directOrderSwitch}
+        {!isAgent && directOrderSwitch}
       </div>
 
       {/* Scrollable body */}
@@ -555,7 +559,13 @@ export default function OrderForm({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {/* Agent */}
-                  {!isDirectOrder && (
+                  {isAgent && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1.5 leading-none font-medium">Agent</p>
+                      <p className="flex h-9 items-center text-sm">{user?.name || 'You'}</p>
+                    </div>
+                  )}
+                  {!isAgent && !isDirectOrder && (
                     <div ref={agentRef}>
                       <Label className="text-xs text-muted-foreground mb-1.5 block">Agent *</Label>
                       <div className="relative">
@@ -598,7 +608,7 @@ export default function OrderForm({
                       </div>
                     </div>
                   )}
-                  {isDirectOrder && (
+                  {!isAgent && isDirectOrder && (
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1.5 block">Agent</Label>
                       <div className="flex h-9 items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 text-xs text-muted-foreground">
@@ -690,7 +700,7 @@ export default function OrderForm({
                   {locations.length > 1 && (
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1.5 block">Ship from</Label>
-                      <select data-testid="order-location-select" value={locationId} onChange={(e) => setLocationId(e.target.value)}
+                      <select aria-label="Ship from" data-testid="order-location-select" value={locationId} onChange={(e) => setLocationId(e.target.value)}
                         className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm">
                         <option value="">Agent's location, else default</option>
                         {locations.map(l => <option key={l.id} value={l.id}>{l.name}{l.isDefault ? ' (default)' : ''}</option>)}
@@ -700,7 +710,7 @@ export default function OrderForm({
                   {accounts.length > 0 && amountReceived > 0 && (
                     <div>
                       <Label className="text-xs text-muted-foreground mb-1.5 block">Money goes into</Label>
-                      <select data-testid="order-account-select" value={accountId} onChange={(e) => setAccountId(e.target.value)}
+                      <select aria-label="Money goes into" data-testid="order-account-select" value={accountId} onChange={(e) => setAccountId(e.target.value)}
                         className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm">
                         <option value="">Default account for this method</option>
                         {accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.bankName ? ` — ${a.bankName}` : ''}</option>)}
@@ -757,7 +767,7 @@ export default function OrderForm({
                 {needsProof && (
                   <div className="mt-3 max-w-xs">
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Payment Proof (Slip/Receipt) *</Label>
-                    <input ref={proofFileInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => {
+                    <input aria-label="Payment Proof (Slip/Receipt)" ref={proofFileInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => {
                       const file = e.target.files?.[0]
                       if (!file) return
                       setProofFile(file)
@@ -845,7 +855,7 @@ export default function OrderForm({
                                     <span className="text-xs text-muted-foreground">{r.subtitle}</span>
                                   </div>
                                   <span className="text-muted-foreground tabular-nums shrink-0">{(r.stock ?? 0) > 0 ? `Stock: ${r.stock}` : 'Out of stock'}</span>
-                                  <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString()}</span>
+                                  <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                 </button>
                               ))}
                             </>
@@ -873,7 +883,7 @@ export default function OrderForm({
                                     <span className="font-medium truncate block">{r.name}</span>
                                     <span className="text-xs text-muted-foreground">{r.subtitle}</span>
                                   </div>
-                                  <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString()}</span>
+                                  <span className="text-muted-foreground tabular-nums shrink-0">LKR {r.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                   {r.combo?.rule && (
                                     <Badge variant="outline" className="text-xs shrink-0">
                                       {r.combo.rule.ruleType === 'FREE_PRODUCT' ? 'Free' : 'Discount'}
@@ -917,7 +927,7 @@ export default function OrderForm({
                             </div>
                             <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 bg-blue-50 shrink-0">{line.comboName}</Badge>
                             <span className="text-xs text-muted-foreground shrink-0">{line.comboItems?.length} items</span>
-                            <span className="text-xs font-semibold tabular-nums shrink-0">LKR {(line.comboPrice ?? 0).toLocaleString()}</span>
+                            <span className="text-xs font-semibold tabular-nums shrink-0">LKR {(line.comboPrice ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                             <div className="ml-auto flex items-center gap-3 shrink-0">
                               <QuantityStepper whole quantity={line.quantity} onChange={q => setQuantity(line.id, q)} />
                               <span className="text-xs tabular-nums text-muted-foreground w-20 text-right">
@@ -935,7 +945,7 @@ export default function OrderForm({
                                     : 'border-border text-muted-foreground hover:text-foreground'
                                 )}
                               >
-                                {line.applyFreeProductAsDiscount ? `Deduct LKR ${(line.freeProductPrice ?? 0).toLocaleString()}` : 'Use free product'}
+                                {line.applyFreeProductAsDiscount ? `Deduct LKR ${(line.freeProductPrice ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Use free product'}
                               </button>
                             )}
                             <button
@@ -1095,7 +1105,7 @@ export default function OrderForm({
                                     </div>
                                     <div className="flex justify-between">
                                       <span className="text-muted-foreground">Line saving</span>
-                                      <span className="tabular-nums text-emerald-600">−{money(row.listUnitPrice * line.quantity - row.subtotal)}</span>
+                                      <span className="tabular-nums text-emerald-700">−{money(row.listUnitPrice * line.quantity - row.subtotal)}</span>
                                     </div>
                                   </div>
                                 ) : (
@@ -1206,7 +1216,7 @@ export default function OrderForm({
                               <span className="truncate">{line.productName || line.productItemCode}</span>
                               <span className="text-muted-foreground shrink-0">&times;{line.quantity}</span>
                               {line.applyDiscount && (
-                                <Tag className="h-2.5 w-2.5 text-emerald-600 shrink-0" />
+                                <Tag className="h-2.5 w-2.5 text-emerald-700 shrink-0" />
                               )}
                             </div>
                             <span className="font-medium tabular-nums shrink-0">{rowTotal}</span>

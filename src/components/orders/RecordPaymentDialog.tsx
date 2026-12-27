@@ -198,9 +198,9 @@ export default function RecordPaymentDialog({
           {isCredit && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
               <p className="text-emerald-700 font-medium">Customer Advance Balance</p>
-              <p className="text-emerald-600 text-lg font-bold">LKR {customerAdvanceBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+              <p className="text-emerald-700 text-lg font-bold">LKR {customerAdvanceBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
               {customerAdvanceBalance < order.outstandingBalance && (
-                <p className="text-xs text-amber-600 mt-1">Note: Advance balance is less than outstanding amount</p>
+                <p className="text-xs text-amber-700 mt-1">Note: Advance balance is less than outstanding amount</p>
               )}
             </div>
           )}
@@ -208,7 +208,7 @@ export default function RecordPaymentDialog({
           {isProofRequired && (
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Bank Transfer Proof (Slip/Receipt) *</Label>
-              <input
+              <input aria-label="Bank Transfer Proof (Slip/Receipt)"
                 ref={fileInputRef}
                 type="file"
                 accept="image/*,.pdf"
@@ -279,7 +279,7 @@ export default function RecordPaymentDialog({
             {isCredit && customerAdvanceBalance > 0 && (
               <div className="flex gap-2 mt-2">
                 <Button variant="outline" size="sm" className="text-xs h-7" onClick={() => setAmount(String(Math.min(order.outstandingBalance, customerAdvanceBalance)))}>
-                  Max ({Math.min(order.outstandingBalance, customerAdvanceBalance).toLocaleString()})
+                  Max ({Math.min(order.outstandingBalance, customerAdvanceBalance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                 </Button>
               </div>
             )}

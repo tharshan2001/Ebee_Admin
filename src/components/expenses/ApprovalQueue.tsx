@@ -13,7 +13,6 @@ import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { expenseService, EXPENSE_CATEGORY_LABELS, type ExpenseResponse } from '@/services/expenseService'
 import type { PaymentAccount } from '@/services/financeService'
-import { useExpenseAccounts } from './useExpenseAccounts'
 
 /** Account picker for where an approved expense is paid from. */
 export function PayFromSelect({ accounts, value, onChange, defaultId }: { accounts: PaymentAccount[]; value: string; onChange: (v: string) => void; defaultId: string }) {
@@ -28,7 +27,7 @@ export function PayFromSelect({ accounts, value, onChange, defaultId }: { accoun
 }
 
 /** Pending expenses, oldest first, a server page at a time; approve from one chosen account or reject with a reason. */
-export function ApprovalQueue({ version, live, onChanged, onOpen }: { version: number; live: number; onChanged: () => void; onOpen: (id: string) => void }) {
+export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, onOpen }: { accounts: PaymentAccount[]; defaultId: string; version: number; live: number; onChanged: () => void; onOpen: (id: string) => void }) {
   const { ref, result, loading, pager, reload: refetch } = useServerPage(
     async (page, size) => ({ page: await expenseService.search({ page, size, status: 'PENDING', oldestFirst: true }, false) }),
     `${version}`, "Couldn't load expenses to approve")
@@ -36,7 +35,6 @@ export function ApprovalQueue({ version, live, onChanged, onOpen }: { version: n
   const rows = result?.page.content ?? []
   // Kept as whole expenses so a selection survives turning the page.
   const [selected, setSelected] = useState<Map<string, ExpenseResponse>>(new Map())
-  const { accounts, defaultId } = useExpenseAccounts()
   const [chosen, setChosen] = useState<string | null>(null)
   const accountId = chosen ?? defaultId
   const [confirm, setConfirm] = useState<ExpenseResponse[] | null>(null)
@@ -167,7 +165,7 @@ export function ApprovalQueue({ version, live, onChanged, onOpen }: { version: n
           </DialogHeader>
           <div>
             <Label className="text-xs text-muted-foreground mb-1 block">Reason</Label>
-            <Input value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. No receipt attached" />
+            <Input aria-label="Reason" value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. No receipt attached" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRejecting(null); setReason('') }}>Cancel</Button>

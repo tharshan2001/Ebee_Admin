@@ -76,6 +76,17 @@ export default function Combos() {
   const openCombo = (combo: ComboResponse) => navigate(`/combos/${combo.id}`)
   const editCombo = (combo: ComboResponse) => navigate(`/combos/${combo.id}/edit`)
 
+  const handleActivate = async (combo: ComboResponse) => {
+    try {
+      await comboService.activateCombo(combo.id)
+      toast.success(`${combo.name} is on sale again`)
+      await loadCombos()
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message || "Couldn't activate the combo")
+    }
+  }
+
   const handleDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
@@ -91,7 +102,7 @@ export default function Combos() {
       toast.success('Combo deactivated')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
-      const message = axiosErr.response?.data?.message || 'Failed to delete combo'
+      const message = axiosErr.response?.data?.message || "Couldn't deactivate the combo"
       setLoadError(message)
       toast.error(message)
     } finally {
@@ -243,11 +254,12 @@ export default function Combos() {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        onClick={e => { e.stopPropagation(); setDeleteTarget(combo) }}
-                        disabled={!combo.isActive}
-                        className="size-8 rounded-lg text-muted-foreground hover:text-destructive disabled:opacity-40"
-                        title={combo.isActive ? 'Deactivate combo' : 'Already inactive'}
-                        aria-label={combo.isActive ? `Deactivate ${combo.name}` : `${combo.name} is already inactive`}
+                        onClick={e => { e.stopPropagation(); if (combo.isActive) setDeleteTarget(combo); else handleActivate(combo) }}
+                        // An older version has given its code to the one that replaced it.
+                        disabled={!combo.isActive && !combo.itemCode}
+                        className="size-8 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-40"
+                        title={combo.isActive ? 'Deactivate combo' : combo.itemCode ? 'Activate combo' : 'Replaced by a newer version'}
+                        aria-label={combo.isActive ? `Deactivate ${combo.name}` : combo.itemCode ? `Activate ${combo.name}` : `${combo.name} was replaced by a newer version`}
                       >
                         <Power className="h-3.5 w-3.5" />
                       </Button>
@@ -318,7 +330,7 @@ export default function Combos() {
           <AlertDialogHeader>
             <AlertDialogTitle>Deactivate combo</AlertDialogTitle>
             <AlertDialogDescription>
-              Deactivate <strong>{deleteTarget?.name}</strong>? It will be hidden from new orders. Existing orders keep working, and you can re-create it later.
+              Deactivate <strong>{deleteTarget?.name}</strong>? It will be hidden from new orders. Existing orders keep working, and you can activate it again later.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

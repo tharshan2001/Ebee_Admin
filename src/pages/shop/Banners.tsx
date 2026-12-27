@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { ProductPicker } from '@/components/combo/ProductPicker'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,6 +26,7 @@ export default function Banners() {
   const [editing, setEditing] = useState<string>()
   const [form, setForm] = useState<Form>(blank)
   const [image, setImage] = useState<File | null>(null)
+  const [removing, setRemoving] = useState<Banner | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -76,8 +78,10 @@ export default function Banners() {
     }
   }
 
-  const remove = async (banner: Banner) => {
-    if (!window.confirm(`Remove the banner “${banner.title}”?`)) return
+  const remove = async () => {
+    if (!removing) return
+    const banner = removing
+    setRemoving(null)
     try {
       await shopSettingsService.removeBanner(banner.id)
       await load()
@@ -113,7 +117,7 @@ export default function Banners() {
           { id: 'edit', header: '', width: 'w-[90px]', cell: (b) => (
             <div className="flex gap-1">
               <Button size="icon-sm" variant="ghost" aria-label={`Edit ${b.title}`} onClick={() => start(b)}><Pencil className="h-3.5 w-3.5" /></Button>
-              <Button size="icon-sm" variant="ghost" aria-label={`Remove ${b.title}`} onClick={() => remove(b)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              <Button size="icon-sm" variant="ghost" aria-label={`Remove ${b.title}`} onClick={() => setRemoving(b)}><Trash2 className="h-3.5 w-3.5" /></Button>
             </div>
           ) },
         ]}
@@ -186,6 +190,18 @@ export default function Banners() {
           </form>
         </DialogContent>
       </Dialog>
+      <AlertDialog open={!!removing} onOpenChange={(on) => { if (!on) setRemoving(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove banner</AlertDialogTitle>
+            <AlertDialogDescription>Remove “{removing?.title}”? Shoppers will no longer see it.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={remove}>Remove</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

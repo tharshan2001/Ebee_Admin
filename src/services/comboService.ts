@@ -50,6 +50,10 @@ class ComboService {
   async deleteCombo(id: string): Promise<void> {
     await api.delete<ApiResponse<null>>(`/admin/combos/${id}`)
   }
+
+  async activateCombo(id: string): Promise<void> {
+    await api.patch<ApiResponse<void>>(`/admin/combos/${id}/activate`)
+  }
 }
 
 export const comboService = new ComboService()

@@ -286,7 +286,7 @@ export default function CustomerAdvance() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-600' : 'text-destructive')}>
+                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-700' : 'text-destructive')}>
                       {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}
                     </p>
                     <p className="text-xs text-muted-foreground">Bal: {formatCurrency(tx.balanceAfter)}</p>
@@ -387,7 +387,7 @@ export default function CustomerAdvance() {
               </div>
               <div className="flex justify-between text-sm font-semibold border-t pt-3">
                 <span>Amount to Pay</span>
-                <span className="text-emerald-600">
+                <span className="text-emerald-700">
                   {formatCurrency(Math.min(payingOrder.outstandingBalance, selectedBalance?.advanceBalance ?? 0))}
                 </span>
               </div>

@@ -306,7 +306,7 @@ export default function SupplierDues() {
           </DialogHeader>
           {paymentResult ? (
             <div className="space-y-3 py-4">
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2 text-emerald-700">
                 <span className="text-lg">✓</span>
                 <p className="text-sm font-medium">Payment recorded</p>
               </div>

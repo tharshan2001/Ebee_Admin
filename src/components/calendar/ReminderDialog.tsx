@@ -161,7 +161,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
         <div className="px-10 py-6 space-y-6">
           <div className="space-y-1.5">
             <Label>Title</Label>
-            <Input
+            <Input aria-label="Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Reminder title"
@@ -171,7 +171,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label>Date</Label>
-              <Input
+              <Input aria-label="Date"
                 type="date"
                 value={reminderDate}
                 onChange={(e) => setReminderDate(e.target.value)}
@@ -179,7 +179,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
             </div>
             <div className="space-y-1.5">
               <Label>Time</Label>
-              <Input
+              <Input aria-label="Time"
                 type="time"
                 value={reminderTime}
                 onChange={(e) => setReminderTime(e.target.value)}
@@ -203,7 +203,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
             </div>
             <div className="space-y-1.5">
               <Label>Category</Label>
-              <Input
+              <Input aria-label="Category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="e.g. meeting"
@@ -213,7 +213,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
 
           <div className="space-y-1.5">
             <Label>Description</Label>
-            <Textarea
+            <Textarea aria-label="Description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional details"

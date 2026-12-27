@@ -46,7 +46,7 @@ test('a price group can be given its own price and pack for a product', async ({
   await expect(panel).toContainText('11,000.00')
 })
 
-test('a combo can be built, repriced and deactivated', async ({ page, request }) => {
+test('a combo can be built, repriced, deactivated and put back on sale', async ({ page, request }) => {
   const first = await product(request, 'Combo A')
   const second = await product(request, 'Combo B')
   const name = `Bundle ${tag()}`
@@ -76,4 +76,7 @@ test('a combo can be built, repriced and deactivated', async ({ page, request })
   await page.getByRole('button', { name: `Deactivate ${name}` }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Deactivate' }).click()
   await expectToast(page, 'Combo deactivated')
+  await page.getByRole('button', { name: `Activate ${name}` }).click()
+  await expectToast(page, 'on sale again')
+  await expect(page.getByRole('button', { name: `Deactivate ${name}` })).toBeVisible()
 })

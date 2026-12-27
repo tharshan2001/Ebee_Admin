@@ -37,6 +37,7 @@ function useFilteredSections() {
       items: [
         { name: 'Dashboard', href: '/', icon: LayoutDashboard },
       ],
+      roles: ['SUPER_ADMIN', 'ADMIN'],
     },
     {
       name: 'Orders',
@@ -44,7 +45,7 @@ function useFilteredSections() {
       items: [
         { name: 'Orders', href: '/orders', icon: ShoppingCart },
       ],
-      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER'],
+      roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT'],
     },
     {
       name: 'Delivery',
@@ -146,7 +147,7 @@ function useFilteredSections() {
           name: 'Accounts',
           icon: Users,
           children: [
-            { name: 'Customers', href: '/customers', icon: Handshake },
+            { name: 'Customers', href: '/customers', icon: Handshake, roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT'] },
             { name: 'Suppliers', href: '/suppliers', icon: Store, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Agents', href: '/agents', icon: UserCheck, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Drivers', href: '/drivers', icon: Navigation, roles: ['SUPER_ADMIN', 'ADMIN'] },
@@ -174,7 +175,7 @@ function useFilteredSections() {
           children: [
             { name: 'Supplier dues', href: '/supplier-dues', icon: HandCoins, roles: ['SUPER_ADMIN', 'ADMIN'] },
             { name: 'Expenses', href: '/expenses', icon: Receipt },
-            { name: 'Commissions', href: '/commissions', icon: CreditCard },
+            { name: 'Commissions', href: '/commissions', icon: CreditCard, roles: ['SUPER_ADMIN', 'ADMIN', 'AGENT'] },
           ],
         },
         {
@@ -470,7 +471,7 @@ export default function Sidebar() {
           <div className="relative flex-1 min-h-0 w-full">
             <div className="h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
               {/* Icon + visible name: operators shouldn't have to hover to find a section. */}
-              <nav aria-label="Main navigation" className="flex flex-col items-center gap-2 pb-6">
+              <nav aria-label="Main navigation" className="flex flex-col items-center gap-1 pb-6">
               {sections.map((section) => {
                 const Icon = section.icon
                 const isActive = activeSection === section.name

@@ -257,14 +257,14 @@ export default function StockTransfers() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">From</Label>
-                <select className={selectClass} value={draft.fromLocationId} onChange={e => setDraft({ ...draft, fromLocationId: e.target.value })}>
+                <select aria-label="From" className={selectClass} value={draft.fromLocationId} onChange={e => setDraft({ ...draft, fromLocationId: e.target.value })}>
                   <option value="">Choose…</option>
                   {activeLocations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">To</Label>
-                <select className={selectClass} value={draft.toLocationId} onChange={e => setDraft({ ...draft, toLocationId: e.target.value })}>
+                <select aria-label="To" className={selectClass} value={draft.toLocationId} onChange={e => setDraft({ ...draft, toLocationId: e.target.value })}>
                   <option value="">Choose…</option>
                   {activeLocations.filter(l => l.id !== draft.fromLocationId).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
@@ -298,7 +298,7 @@ export default function StockTransfers() {
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
-              <Input value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} placeholder="Optional" />
+              <Input aria-label="Notes" value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} placeholder="Optional" />
             </div>
           </div>
           <DialogFooter>

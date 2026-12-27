@@ -448,7 +448,7 @@ export default function ComboFormPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="type-page-title text-foreground">Edit Combo</h1>
+            <h2 className="type-page-title text-foreground">Edit Combo</h2>
             <p className="text-xs text-muted-foreground mt-0.5">The combo could not be loaded.</p>
           </div>
         </div>

@@ -24,7 +24,7 @@ export interface StatusLayer {
 }
 
 export interface StatusChartData {
-  /** ISO dates, every day from the first to the last order, so quiet days show as zero. */
+  /** ISO dates, every day of the period, so quiet days show as zero. */
   days: string[]
   /** Biggest status first. */
   layers: StatusLayer[]
@@ -38,9 +38,9 @@ const DAY_MS = 86_400_000
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 
 /** Turns the per-day, per-status rows into one series per status over a continuous run of days. */
-export function buildStatusChart(points: StatusTrendPoint[], byStatus: SalesByStatus[]): StatusChartData | null {
+export function buildStatusChart(points: StatusTrendPoint[], byStatus: SalesByStatus[], period: string[] = []): StatusChartData | null {
   if (points.length === 0) return null
-  const times = points.map(p => Date.parse(p.day))
+  const times = [...points.map(p => p.day), ...period].map(d => Date.parse(d))
   const first = Math.min(...times)
   const last = Math.max(...times)
   const days: string[] = []

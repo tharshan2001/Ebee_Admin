@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { Loader2 } from 'lucide-react'
@@ -17,6 +17,7 @@ import MrBuzz from './components/assistant/MrBuzz'
 import RoleGuard from './components/layout/RoleGuard'
 import ProtectedRoute from './components/layout/ProtectedRoute'
 import { AnimatedPage } from './components/layout/AnimatedPage'
+import { PageLoadAlert } from './components/layout/PageLoadAlert'
 import { TourProvider } from '@/contexts/TourContext'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -237,6 +238,8 @@ function AppLayout() {
   const currentPage = pageNames[location.pathname] || pageNames[Object.keys(pageNames).find(k => location.pathname.startsWith(k + '/')) as string] || ''
   const currentSubtitle = pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
 
+  useEffect(() => { document.title = currentPage ? `${currentPage} · Ebee` : 'Ebee' }, [currentPage])
+
   return (
     <div className="h-screen overflow-hidden">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md focus:outline-none">Skip to content</a>
@@ -260,6 +263,7 @@ function AppLayout() {
               <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
             </div>
           }>
+            <PageLoadAlert className={fullBleed ? 'm-4' : ''} />
             <AnimatedPage key={location.pathname}><Outlet /></AnimatedPage>
           </Suspense>
         </main>
@@ -289,24 +293,24 @@ function App() {
             <Route path="/verify-otp" element={<VerifyOtp />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Dashboard /></RoleGuard>} />
               <Route path="/agents/:id/edit" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgentEditPage /></RoleGuard>} />
               <Route path="/agents/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AgentDetailPage /></RoleGuard>} />
               <Route path="/agents" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Agents /></RoleGuard>} />
-              <Route path="/orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><OrderDetailPage /></RoleGuard>} />
-              <Route path="/orders/quick" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><QuickOrder /></RoleGuard>} />
-              <Route path="/orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Orders /></RoleGuard>} />
-              <Route path="/customers/:id/orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><CustomerOrdersPage /></RoleGuard>} />
-              <Route path="/customers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><CustomerDetailPage /></RoleGuard>} />
-              <Route path="/customers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Customers /></RoleGuard>} />
+              <Route path="/orders/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><OrderDetailPage /></RoleGuard>} />
+              <Route path="/orders/quick" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><QuickOrder /></RoleGuard>} />
+              <Route path="/orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><Orders /></RoleGuard>} />
+              <Route path="/customers/:id/orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><CustomerOrdersPage /></RoleGuard>} />
+              <Route path="/customers/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><CustomerDetailPage /></RoleGuard>} />
+              <Route path="/customers" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><Customers /></RoleGuard>} />
               <Route path="/delivery" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DRIVER']}><Delivery /></RoleGuard>} />
               <Route path="/trips/new" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PlanTripPage /></RoleGuard>} />
               <Route path="/trips/:id" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DRIVER']}><TripDetail /></RoleGuard>} />
               <Route path="/trips/:id/assign-orders" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><AssignOrdersPage /></RoleGuard>} />
               <Route path="/trips" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Trips /></RoleGuard>} />
               <Route path="/tracking" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Tracking /></RoleGuard>} />
-              <Route path="/commissions/:agentId" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Commissions /></RoleGuard>} />
-              <Route path="/commissions" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Commissions /></RoleGuard>} />
+              <Route path="/commissions/:agentId" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><Commissions /></RoleGuard>} />
+              <Route path="/commissions" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT']}><Commissions /></RoleGuard>} />
               <Route path="/expenses" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Expenses /></RoleGuard>} />
               <Route path="/calendar" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Calendar /></RoleGuard>} />
               <Route path="/settings" element={<RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'AGENT', 'DRIVER']}><Settings /></RoleGuard>} />

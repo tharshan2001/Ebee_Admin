@@ -15,6 +15,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { AxiosError } from 'axios'
 import { backupService, type BackupInfo, type BackupAuditLogEntry } from '../services/backupService'
 import { formatDateTime } from '@/lib/date'
+import { useAuthStore } from '@/stores/authStore'
 
 const ACTION_ICON_MAP: Record<string, string> = {
   CREATE: 'create',
@@ -57,6 +58,8 @@ function formatDate(timestamp: number): string {
 
 const ITEMS_PER_PAGE = 10
 export default function DatabaseBackup() {
+  // The server lets only the super admin take a whole copy of the database, or replace it.
+  const isSuperAdmin = useAuthStore(s => s.user?.role) === 'SUPER_ADMIN'
   const [backups, setBackups] = useState<BackupInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
@@ -273,21 +276,25 @@ export default function DatabaseBackup() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".dump"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-            {uploading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <UploadIcon className="mr-2 h-4 w-4" />
-            )}
-            Upload
-          </Button>
+          {isSuperAdmin && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".dump"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+              <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                {uploading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <UploadIcon className="mr-2 h-4 w-4" />
+                )}
+                Upload
+              </Button>
+            </>
+          )}
           <Button onClick={handleCreateBackup} disabled={creating}>
             {creating ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -385,24 +392,28 @@ export default function DatabaseBackup() {
                 cell: (backup) => (
                   <>
                     <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={() => handleDownload(backup.name)}
-                      >
-                        <DownloadIcon className="mr-1 h-3.5 w-3.5" />
-                        Download
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={() => handleRestoreClick(backup.name)}
-                      >
-                        <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                        Restore
-                      </Button>
+                      {isSuperAdmin && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => handleDownload(backup.name)}
+                          >
+                            <DownloadIcon className="mr-1 h-3.5 w-3.5" />
+                            Download
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => handleRestoreClick(backup.name)}
+                          >
+                            <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                            Restore
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </>
                 ) },

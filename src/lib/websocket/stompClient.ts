@@ -114,7 +114,6 @@ function allowed(topic: string): boolean {
   if (!topic.startsWith('/topic/')) return true;
   const role = useAuthStore.getState().user?.role;
   if (role === 'ADMIN' || role === 'SUPER_ADMIN') return true;
-  if (topic === '/topic/deliveries') return role === 'AGENT' || role === 'DRIVER';
   if (topic === '/topic/trips' || topic.startsWith('/topic/trip-orders/')) return role === 'DRIVER';
   return false;
 }

@@ -31,7 +31,11 @@ export interface BalanceSheet {
   customerReceivables: number; stockAtCost: number; agentClawbacksReceivable: number; supplierAdvances: number
   vatRefundable: number; totalAssets: number; supplierPayables: number; commissionPayable: number
   customerAdvances: number; customerCredits: number; vatPayable: number; totalLiabilities: number
-  equity: number; stockValuedAtCurrentCost: boolean
+  equity: number
+  /** Stock moved after the date without a recorded cost, so the stock figure is an estimate. */
+  stockValuedAtCurrentCost: boolean
+  /** Equity worked out from the profit and the owner's money instead. Only given for today. */
+  equityCheck?: { ownerMoney: number; openingBalances: number; profit: number; stockCorrections: number; expected: number; difference: number } | null
 }
 export interface CashFlowLine { label: string; amount: number }
 export interface CashFlow {

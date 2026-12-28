@@ -92,6 +92,8 @@ export default function Agents() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      // Someone who has already clicked through to another page must not be pulled back here.
+      if (window.location.pathname !== '/agents') return
       if (searchInput !== search) updateSearchParams({ search: searchInput || undefined, page: undefined })
     }, 300)
     return () => clearTimeout(timer)

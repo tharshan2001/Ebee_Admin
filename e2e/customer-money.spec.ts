@@ -8,7 +8,10 @@ test.use({ storageState: 'e2e/.auth/admin.json' })
 
 async function find(page: Page, url: string, name: string) {
   await page.goto(url)
+  // The results replace the whole list, closing any menu opened from it before they arrive.
+  const results = page.waitForResponse(response => response.url().includes(`search=${encodeURIComponent(name).replaceAll('%20', '+')}`))
   await page.getByPlaceholder(/search/i).first().fill(name)
+  await results
   return page.getByRole('row').filter({ hasText: name })
 }
 

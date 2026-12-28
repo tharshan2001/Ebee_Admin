@@ -439,7 +439,7 @@ export default function VatSettings() {
             </div>
             {editingRate !== 'new' && (
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                <input type="checkbox"
                   checked={rateForm.active} onChange={e => setRateForm({ ...rateForm, active: e.target.checked })} data-testid="vat-rate-active" />
                 Active
               </label>

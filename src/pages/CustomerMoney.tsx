@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BalanceMismatchBanner } from '@/components/finance/BalanceCheck'
 import { cn } from '@/lib/utils'
@@ -29,8 +30,9 @@ export default function CustomerMoney() {
           {TABS.map(t => (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
               onClick={() => setParams(t.key === 'owes' ? {} : { tab: t.key }, { replace: true })}
-              className={cn('h-7 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                tab === t.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+              className={cn('relative isolate h-7 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                tab === t.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+              {tab === t.key && <GlideHighlight group="customer-money" />}
               {t.label}
             </button>
           ))}

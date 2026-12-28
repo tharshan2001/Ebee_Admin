@@ -1,3 +1,4 @@
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -30,8 +31,9 @@ export function ImportRowsTable({ columns, rows }: Props) {
         {tabs.map(([key, label, n]) => (
           <button key={key} type="button" role="tab" aria-selected={filter === key} disabled={n === 0}
             onClick={() => { setFilter(key); setPage(0) }}
-            className={cn('rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-50',
-              filter === key ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted')}>
+            className={cn('relative isolate rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-50',
+              filter === key ? 'text-foreground' : 'text-muted-foreground hover:bg-muted')}>
+            {filter === key && <GlideHighlight group="import-rows" className="bg-muted shadow-none" />}
             {label} <span className="tabular-nums">{n}</span>
           </button>
         ))}

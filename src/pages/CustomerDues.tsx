@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { WalletIcon } from '@animateicons/react/lucide'
 import { MoreHorizontal } from 'lucide-react'
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { CustomerCell } from '@/components/finance/CustomerCell'
 import { SearchBox } from '@/components/finance/SearchBox'
@@ -256,8 +257,9 @@ export default function CustomerDues() {
           <div className="inline-flex gap-1 rounded-lg bg-muted p-1">
             {(['all', 'advance'] as const).map(f => (
               <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-                className={cn('rounded-md px-3 py-1 text-xs font-medium transition-colors',
-                  filter === f ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                className={cn('relative isolate rounded-md px-3 py-1 text-xs font-medium transition-colors',
+                  filter === f ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                {filter === f && <GlideHighlight group="dues-filter" />}
                 {f === 'all' ? 'All who owe' : 'With advance too'}
               </button>
             ))}

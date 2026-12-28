@@ -1,4 +1,5 @@
 import { RollingCount } from '@/components/ui/rolling-count'
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from '@/stores/authStore'
@@ -318,8 +319,9 @@ export default function Commissions() {
               return (
                 <button key={t.key} type="button" role="tab" aria-selected={view === t.key}
                   onClick={() => updateSearchParams({ view: t.key === 'agents' ? undefined : t.key, search: undefined, page: undefined })}
-                  className={cn('h-8 px-3 rounded-lg border text-sm transition-colors whitespace-nowrap',
-                    view === t.key ? 'border-primary/40 bg-primary/8 text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50')}>
+                  className={cn('relative isolate h-8 px-3 rounded-lg border text-sm transition-colors whitespace-nowrap',
+                    view === t.key ? 'border-transparent text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50')}>
+                  {view === t.key && <GlideHighlight group="commissions" radius={12} className="-inset-px border border-primary/40 bg-primary/8 shadow-none" />}
                   {t.label}{c && c.n > 0 && <span className="ml-1.5 text-xs tabular-nums"><RollingCount value={c.n} /></span>}
                 </button>
               );
@@ -637,9 +639,10 @@ export default function Commissions() {
             <Button
               variant={commissionAction?.action === 'reject' ? 'destructive' : 'default'}
               onClick={confirmCommissionAction}
-              disabled={actionLoading || (commissionAction?.action === 'reject' && !rejectReason.trim())}
+              disabled={commissionAction?.action === 'reject' && !rejectReason.trim()}
+              mark={actionLoading && 'busy'}
             >
-              {actionLoading ? 'Working…' : 'Confirm'}
+              Confirm
             </Button>
           </div>
         </DialogContent>
@@ -670,7 +673,6 @@ export default function Commissions() {
                       type="checkbox"
                       checked={selectedPayIds.includes(c.id)}
                       onChange={() => togglePaySelection(c.id)}
-                      className="accent-brand-green size-4"
                     />
                   </>
                 ) },

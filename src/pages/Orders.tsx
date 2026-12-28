@@ -1,6 +1,7 @@
 import { RollingCount } from '@/components/ui/rolling-count'
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type RefundChoice } from '../services/orderService';
 import { reportService, type OrderSummary } from '../services/reportService';
@@ -411,10 +412,11 @@ export default function Orders() {
                   return next
                 }, { replace: true })}
                 className={cn(
-                  'inline-flex items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
-                  active ? 'border-primary/40 bg-primary/8 text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                  'relative isolate inline-flex items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
+                  active ? 'border-transparent text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 )}
               >
+                {active && <GlideHighlight group="order-status" radius={12} className="-inset-px border border-primary/40 bg-primary/8 shadow-none" />}
                 {t.label}
                 {/* The counts are for all orders, so they are left out while a search narrows the list. */}
                 {!searchOrder && !periodFilter && <span className="tabular-nums text-xs text-foreground/70"><RollingCount value={t.count} /></span>}

@@ -1,3 +1,4 @@
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { animate, useReducedMotion } from 'motion/react'
 import { BarChart3 } from 'lucide-react'
@@ -77,7 +78,8 @@ export default function StatusDepthChart({ points, byStatus, days: period }: { p
         <div className="inline-flex rounded-lg border border-border p-0.5" role="group" aria-label="Chart view">
           {(['3d', '2d'] as const).map(m => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
-              className={`rounded-md px-2.5 py-1 text-xs transition-colors ${mode === m ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              className={`relative isolate rounded-md px-2.5 py-1 text-xs transition-colors ${mode === m ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              {mode === m && <GlideHighlight group="sales-view" className="bg-muted shadow-none" />}
               {m.toUpperCase()}
             </button>
           ))}

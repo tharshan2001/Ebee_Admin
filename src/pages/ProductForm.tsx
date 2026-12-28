@@ -865,12 +865,12 @@ export default function ProductForm() {
                   </div>
                   <div className="border-t border-border pt-4 space-y-4">
                     <label className="flex items-start gap-3 cursor-pointer">
-                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={notForSelling} onChange={(e) => setNotForSelling(e.target.checked)} data-testid="not-for-selling" />
+                      <input type="checkbox" className="mt-0.5" checked={notForSelling} onChange={(e) => setNotForSelling(e.target.checked)} data-testid="not-for-selling" />
                       <div><span className="text-sm font-medium text-foreground block">Not for selling</span><span className="text-xs text-muted-foreground">Hide from order pickers. Can still be bought and counted.</span></div>
                     </label>
                     <div className="space-y-3">
                       <label className="flex items-start gap-3 cursor-pointer">
-                        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={tracksExpiry} onChange={(e) => setTracksExpiry(e.target.checked)} data-testid="tracks-expiry" />
+                        <input type="checkbox" className="mt-0.5" checked={tracksExpiry} onChange={(e) => setTracksExpiry(e.target.checked)} data-testid="tracks-expiry" />
                         <div><span className="text-sm font-medium text-foreground block">Track expiry dates</span><span className="text-xs text-muted-foreground">Require batch expiry and sell earliest-expiry first.</span></div>
                       </label>
                       {tracksExpiry && (

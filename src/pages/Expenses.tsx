@@ -1,3 +1,4 @@
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { isoDay } from '@/lib/date'
 import { useCallback, useEffect, useState } from 'react'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
@@ -207,8 +208,9 @@ export default function Expenses() {
             {tabs.map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={view === key}
                 onClick={() => updateSearchParams({ view: key === 'approve' ? undefined : key })}
-                className={cn('h-7 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  view === key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                className={cn('relative isolate h-7 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  view === key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                {view === key && <GlideHighlight group="expenses" />}
                 {label}
               </button>
             ))}

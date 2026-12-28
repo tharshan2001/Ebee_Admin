@@ -1,3 +1,4 @@
+import { useSaveMark } from '@/hooks/useSaveMark'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,7 +14,9 @@ export default function DeliveryFees() {
   const [rates, setRates] = useState<DeliveryRate[]>([])
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [loading, setLoading] = useState(true)
+  // The district last saved, which is where the mark shows.
   const [saving, setSaving] = useState('')
+  const { mark, track } = useSaveMark()
 
   useEffect(() => {
     shopSettingsService.rates()
@@ -26,16 +29,14 @@ export default function DeliveryFees() {
     const draft = drafts[district]
     setSaving(district)
     try {
-      const saved = await shopSettingsService.saveRate({
+      const saved = await track(shopSettingsService.saveRate({
         district, fee: Number(draft.fee), minDays: days(draft.minDays), maxDays: days(draft.maxDays),
-      })
+      }))
       setRates((list) => list.map((r) => (r.district === district ? saved : r)))
       setDrafts((all) => ({ ...all, [district]: draftOf(saved) }))
       toast.success(`${district} saved`)
     } catch (err) {
       toast.error(problemOf(err, 'Could not save'))
-    } finally {
-      setSaving('')
     }
   }
 
@@ -58,8 +59,8 @@ export default function DeliveryFees() {
         { id: 'min', header: 'Fewest days', cell: (r) => field(r, 'minDays', 'Fewest days') },
         { id: 'max', header: 'Most days', cell: (r) => field(r, 'maxDays', 'Most days') },
         { id: 'save', header: '', width: 'w-[110px]', cell: (r) => (
-          <Button size="sm" disabled={!changed(r) || !drafts[r.district]?.fee || saving === r.district} onClick={() => save(r.district)}>
-            {saving === r.district ? 'Saving…' : 'Save'}
+          <Button size="sm" disabled={!changed(r) || !drafts[r.district]?.fee} mark={saving === r.district && mark} onClick={() => save(r.district)}>
+            Save
           </Button>
         ) },
       ]}

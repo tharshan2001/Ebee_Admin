@@ -655,8 +655,8 @@ export default function Orders() {
             )}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={orderConfirming}>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} disabled={orderConfirming} data-testid="order-confirm-status">
-                {orderConfirming ? 'Working…' : orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
+              <AlertDialogAction variant={orderConfirm.action === 'cancel' ? 'destructive' : 'default'} onClick={handleOrderConfirm} mark={orderConfirming && 'busy'} data-testid="order-confirm-status">
+                {orderConfirm.action === 'cancel' ? 'Cancel Order' : 'Confirm'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

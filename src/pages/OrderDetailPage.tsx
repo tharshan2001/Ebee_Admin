@@ -1,3 +1,4 @@
+import { useSaveMark } from '@/hooks/useSaveMark'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -79,6 +80,7 @@ export default function OrderDetailPage() {
   const [retrying, setRetrying] = useState(false)
   const [orderConfirm, setOrderConfirm] = useState<OrderConfirmState | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const { mark: stepMark, track } = useSaveMark()
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [discountOpen, setDiscountOpen] = useState(false)
   const [undoing, setUndoing] = useState<ExpenseResponse | null>(null)
@@ -167,7 +169,7 @@ export default function OrderDetailPage() {
     setOrder({ ...order, status: newStatus })
     setActionLoading('status')
     try {
-      const updated = await orderService.updateOrderStatus(order.id, newStatus)
+      const updated = await track(orderService.updateOrderStatus(order.id, newStatus))
       setOrder(updated)
       toast.success(`${updated.orderNumber} is now ${FULFILLMENT_STYLES[newStatus].label.toLowerCase()}`)
     } catch (e) {
@@ -421,6 +423,7 @@ export default function OrderDetailPage() {
         returnRequest={returnExchange?.orderId === order.id ? returnExchange : null}
         action={step}
         busy={!!actionLoading}
+        mark={stepMark}
         onAction={() => step && handleStatusChange(step.to)}
         onCancel={canCancel ? () => setOrderConfirm({ action: 'cancel' }) : undefined}
         onReturn={canReturn ? () => setOrderConfirm({ action: 'return' }) : undefined}

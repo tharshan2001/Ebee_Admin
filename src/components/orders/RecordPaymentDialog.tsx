@@ -289,7 +289,8 @@ export default function RecordPaymentDialog({
           <Button variant="outline" onClick={() => handleClose(false)}>Cancel</Button>
           <Button
             onClick={handleSubmit}
-            disabled={!canSubmit || loading}
+            disabled={!canSubmit}
+            mark={loading && 'busy'}
           >
             {uploadingProof ? 'Uploading proof...' : loading ? (isCredit ? 'Applying...' : 'Recording...') : (isCredit ? 'Apply Advance' : 'Record Payment')}
           </Button>

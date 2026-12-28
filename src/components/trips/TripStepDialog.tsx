@@ -159,7 +159,7 @@ export function TripStepDialog({ trip, step, onClose, onDone }: {
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Not yet</Button>
-            <Button type="submit" disabled={saving}>{copy.action}</Button>
+            <Button type="submit" mark={saving && 'busy'}>{copy.action}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

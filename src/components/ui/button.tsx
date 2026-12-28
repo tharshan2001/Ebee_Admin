@@ -2,6 +2,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import { StatusMark, type Mark } from "@/components/ui/status-mark"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
@@ -49,14 +50,24 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  mark,
+  disabled,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & {
+  /** How this button's action is going. Busy also stops a second press. */
+  mark?: Mark | false | null
+}) {
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled || mark === "busy"}
       {...props}
-    />
+    >
+      {mark && <StatusMark mark={mark} />}
+      {children}
+    </ButtonPrimitive>
   )
 }
 

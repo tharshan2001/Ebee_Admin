@@ -1,4 +1,5 @@
 import { useRowGlow } from '@/hooks/useRowGlow'
+import { useLeavingRows } from '@/hooks/useLeavingRows'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
@@ -105,13 +106,15 @@ export default function AgentApplications() {
   const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
   const glow = useRowGlow(loading ? undefined : applications)
+  const { leave, leavingClass } = useLeavingRows()
   const handleDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
     try {
       await agentApplicationService.delete(deleteTarget.id)
       toast.success('Application deleted')
-      setApplications(prev => prev.filter(a => a.id !== deleteTarget.id))
+      leave([deleteTarget.id])
+      setTimeout(() => setApplications(prev => prev.filter(a => a.id !== deleteTarget.id)), 150)
       setDeleteTarget(null)
       if (selectedApp?.id === deleteTarget.id) {
         closeModal()
@@ -216,7 +219,7 @@ export default function AgentApplications() {
         <DataTable
             rows={paginated}
             getRowKey={(app) => app.id}
-            rowClassName={(app) => glow(app.id)}
+            rowClassName={(app) => leavingClass(app.id) ?? glow(app.id)}
             onRowClick={(app) => handleViewDetail(app)}
             empty={
               <EmptyState icon={FileText} title={search ? 'No matching applications' : 'No applications yet'} size="sm" className="py-0" />

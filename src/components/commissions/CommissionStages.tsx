@@ -1,4 +1,5 @@
 import { useRowGlow } from '@/hooks/useRowGlow'
+import { useLeavingRows } from '@/hooks/useLeavingRows'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, FileText } from 'lucide-react'
@@ -29,6 +30,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
   const [rejecting, setRejecting] = useState<CommissionResponse | null>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  const { leave, leavingClass } = useLeavingRows()
 
   // The parent keys this component by stage, so a new stage mounts fresh.
   const fetchStage = () => Promise.all([
@@ -64,9 +66,10 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
   const pickedAgents = [...new Set(picked.map(c => c.agentId))]
   const total = (rows ?? []).reduce((s, c) => s + c.commissionAmount, 0)
 
-  const run = async (fn: () => Promise<unknown>, ok: string, fail: string) => {
+  /** @param done rows this takes off the list */
+  const run = async (fn: () => Promise<unknown>, ok: string, fail: string, done: string[] = []) => {
     setBusy(true)
-    try { await fn(); toast.success(ok); setConfirm(null); setRejecting(null); setReason(''); await load(); onChanged() }
+    try { await fn(); toast.success(ok); leave(done); setConfirm(null); setRejecting(null); setReason(''); await load(); onChanged() }
     catch (err) { toast.error(errorMessage(err, fail)) }
     finally { setBusy(false) }
   }
@@ -104,7 +107,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           return { c, release, daysLeft }
         })}
             getRowKey={({ c }) => c.id}
-            rowClassName={({ c }) => glow(c.id)}
+            rowClassName={({ c }) => leavingClass(c.id) ?? glow(c.id)}
             rowProps={() => ({ 'data-testid': 'stage-row' })}
             empty={
               <div className="py-8 text-center text-sm text-muted-foreground">Nothing at this stage.</div>
@@ -177,7 +180,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button disabled={busy} onClick={() => run(() => commissionService.payBatch({ commissionIds: selected }), `Paid ${picked.length} commission${picked.length === 1 ? '' : 's'}`, 'Payment failed')}>Pay {money(pickedTotal)}</Button>
+            <Button mark={busy && 'busy'} onClick={() => run(() => commissionService.payBatch({ commissionIds: selected }), `Paid ${picked.length} commission${picked.length === 1 ? '' : 's'}`, 'Payment failed', selected)}>Pay {money(pickedTotal)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -192,7 +195,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button disabled={busy} onClick={() => run(() => payoutService.createPayoutBatch(pickedAgents), 'Payout statement made: see Payouts', "Couldn't make the statement")}>Make statement</Button>
+            <Button mark={busy && 'busy'} onClick={() => run(() => payoutService.createPayoutBatch(pickedAgents), 'Payout statement made: see Payouts', "Couldn't make the statement")}>Make statement</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -209,8 +212,8 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRejecting(null); setReason('') }}>Cancel</Button>
-            <Button variant="destructive" disabled={busy || !reason.trim()}
-              onClick={() => rejecting && run(() => commissionService.rejectCommission(rejecting.id, reason.trim()), 'Commission rejected', "Couldn't reject it")}>Reject</Button>
+            <Button variant="destructive" disabled={!reason.trim()} mark={busy && 'busy'}
+              onClick={() => rejecting && run(() => commissionService.rejectCommission(rejecting.id, reason.trim()), 'Commission rejected', "Couldn't reject it", [rejecting.id])}>Reject</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

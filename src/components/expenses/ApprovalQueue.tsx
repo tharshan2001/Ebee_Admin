@@ -1,4 +1,5 @@
 import { useRowGlow } from '@/hooks/useRowGlow'
+import { useLeavingRows } from '@/hooks/useLeavingRows'
 import { useEffect, useState } from 'react'
 import { CheckCircle2, FileText } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -43,6 +44,7 @@ export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, o
   const [rejecting, setRejecting] = useState<ExpenseResponse | null>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  const { leave, leavingClass } = useLeavingRows()
 
   const reload = () => { setSelected(new Map()); onChanged() }
   const toggle = (list: ExpenseResponse[], on: boolean) => setSelected(current => {
@@ -58,18 +60,18 @@ export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, o
 
   const approve = async (list: ExpenseResponse[]) => {
     setBusy(true)
-    let ok = 0
+    const approved: string[] = []
     for (const e of list) {
-      try { await expenseService.approveExpense(e.id, accountId || undefined); ok++ }
+      try { await expenseService.approveExpense(e.id, accountId || undefined); approved.push(e.id) }
       catch (err) { toast.error(`${e.description}: ${errorMessage(err, "couldn't approve")}`) }
     }
-    if (ok) toast.success(`Approved ${ok} expense${ok === 1 ? '' : 's'}${account ? `, paid from ${account.name}` : ''}`)
-    setBusy(false); setConfirm(null); reload()
+    if (approved.length) toast.success(`Approved ${approved.length} expense${approved.length === 1 ? '' : 's'}${account ? `, paid from ${account.name}` : ''}`)
+    setBusy(false); setConfirm(null); leave(approved); reload()
   }
   const reject = async () => {
     if (!rejecting) return
     setBusy(true)
-    try { await expenseService.rejectExpense(rejecting.id, reason.trim()); toast.success('Expense rejected'); setRejecting(null); setReason(''); reload() }
+    try { await expenseService.rejectExpense(rejecting.id, reason.trim()); toast.success('Expense rejected'); leave([rejecting.id]); setRejecting(null); setReason(''); reload() }
     catch (err) { toast.error(errorMessage(err, "Couldn't reject it")) }
     finally { setBusy(false) }
   }
@@ -93,7 +95,7 @@ export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, o
           <DataTable
             rows={rows}
             getRowKey={(e) => e.id}
-            rowClassName={(e) => glow(e.id)}
+            rowClassName={(e) => leavingClass(e.id) ?? glow(e.id)}
             rowProps={() => ({ 'data-testid': "queue-row" })}
             columns={[
               { id: 'toggle-rows-pageallpicked', header: (<><input type="checkbox" aria-label="Select all on this page" checked={pageAllPicked} onChange={() => toggle(rows, !pageAllPicked)} /></>), width: 'w-10',
@@ -155,7 +157,7 @@ export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, o
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button disabled={busy} onClick={() => confirm && approve(confirm)}>Approve</Button>
+            <Button mark={busy && 'busy'} onClick={() => confirm && approve(confirm)}>Approve</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -172,7 +174,7 @@ export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, o
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRejecting(null); setReason('') }}>Cancel</Button>
-            <Button variant="destructive" disabled={busy || !reason.trim()} onClick={reject}>Reject</Button>
+            <Button variant="destructive" disabled={!reason.trim()} mark={busy && 'busy'} onClick={reject}>Reject</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

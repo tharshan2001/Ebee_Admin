@@ -1,3 +1,4 @@
+import { useSaveMark } from '@/hooks/useSaveMark'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Plus, Pencil, Loader2, Download, Printer } from 'lucide-react'
@@ -44,6 +45,7 @@ export default function VatSettings() {
   const [regNumber, setRegNumber] = useState('')
   const [pricingDraft, setPricingDraft] = useState<boolean | null>(null)
   const [savingSettings, setSavingSettings] = useState(false)
+  const { mark, track } = useSaveMark()
   const [settingsAction, setSettingsAction] = useState<SettingsAction | null>(null)
 
   const [rates, setRates] = useState<TaxRate[]>([])
@@ -106,7 +108,7 @@ export default function VatSettings() {
   const saveSettings = async (patch: { vatRegistered?: boolean; pricesIncludeTax?: boolean }, message: string) => {
     setSavingSettings(true)
     try {
-      const s = await taxService.updateSettings({ ...patch, vatRegistrationNumber: regNumber.trim() || null })
+      const s = await track(taxService.updateSettings({ ...patch, vatRegistrationNumber: regNumber.trim() || null }))
       setSettings(s)
       setRegNumber(s.vatRegistrationNumber ?? '')
       setPricingDraft(s.pricesIncludeTax)
@@ -234,7 +236,7 @@ export default function VatSettings() {
                   <Input aria-label="VAT registration number" value={regNumber} onChange={e => setRegNumber(e.target.value)} placeholder="e.g. 123456789-7000" data-testid="vat-reg-number" />
                 </div>
                 {regNumber.trim() !== (settings.vatRegistrationNumber ?? '') && (
-                  <Button size="sm" variant="outline" disabled={savingSettings} onClick={() => saveSettings({}, 'Registration number saved')}>Save number</Button>
+                  <Button size="sm" variant="outline" disabled={savingSettings} mark={mark} onClick={() => saveSettings({}, 'Registration number saved')}>Save number</Button>
                 )}
                 <Button size="sm" variant={settings.vatRegistered ? 'outline' : 'default'} disabled={savingSettings}
                   onClick={requestToggle} data-testid="vat-toggle">

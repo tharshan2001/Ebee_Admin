@@ -1,8 +1,8 @@
 "use client"
 
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { OctagonXIcon, Loader2Icon } from 'lucide-react'
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon } from '@animateicons/react/lucide'
+import { StatusMark } from '@/components/ui/status-mark'
+import { InfoIcon, TriangleAlertIcon } from '@animateicons/react/lucide'
 
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
@@ -12,7 +12,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <CircleCheckIcon className="size-4 text-green-500" />
+          <StatusMark mark="done" className="text-green-600" />
         ),
         info: (
           <InfoIcon className="size-4 text-violet-500" />
@@ -21,10 +21,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
           <TriangleAlertIcon className="size-4 text-yellow-500" />
         ),
         error: (
-          <OctagonXIcon className="size-4 text-destructive" />
+          <StatusMark mark="failed" className="text-destructive" />
         ),
         loading: (
-          <Loader2Icon className="size-4 animate-spin" />
+          <StatusMark mark="busy" />
         ),
       }}
       style={

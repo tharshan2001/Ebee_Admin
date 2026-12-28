@@ -1,7 +1,7 @@
 import { useSaveMark } from '@/hooks/useSaveMark'
 import { useState, useEffect } from 'react'
 import { toast } from '@/lib/toast'
-import { Percent, Save } from 'lucide-react'
+import { CalendarClock, Percent, Save } from 'lucide-react'
 import { CheckIcon, InfoIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,12 +15,24 @@ import { commissionConfigService, type CommissionConfigResponse } from '../servi
 import { formatDateTime } from '@/lib/date'
 
 const PRESETS = [5, 10, 15, 20]
+const HOLD_PRESETS = [7, 10, 14, 30]
+const MAX_HOLD = 90
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
+
+const releaseDay = (days: number) => {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
 
 export default function CommissionConfig() {
   const [config, setConfig] = useState<CommissionConfigResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const { mark, track } = useSaveMark()
   const [commissionRate, setCommissionRate] = useState('')
+  const { mark: holdMark, track: trackHold } = useSaveMark()
+  const [holdDays, setHoldDays] = useState('')
 
   useEffect(() => {
     (async () => {
@@ -28,6 +40,7 @@ export default function CommissionConfig() {
         const res = await commissionConfigService.getDefaultConfig()
         setConfig(res)
         setCommissionRate(String(res.commissionRate))
+        setHoldDays(String(res.holdDays ?? 10))
       } catch {
         toast.error("Couldn't load commission config")
       } finally {
@@ -45,8 +58,17 @@ export default function CommissionConfig() {
       setConfig(updated)
       toast.success('Default commission config updated')
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      toast.error(axiosErr.response?.data?.message || "Couldn't update commission config")
+      toast.error(errorMessage(err, "Couldn't update commission config"))
+    }
+  }
+
+  const handleSaveHold = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      setConfig(await trackHold(commissionConfigService.upsertDefaultConfig({ holdDays: Number(holdDays) })))
+      toast.success('Release date updated')
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Couldn't update the release date"))
     }
   }
 
@@ -73,6 +95,7 @@ export default function CommissionConfig() {
     return <EmptyState icon={Percent} title="Couldn’t load the commission rate" description="It can’t be changed until it loads." action={<Button variant="outline" size="sm" onClick={() => window.location.reload()}>Try again</Button>} />
   }
 
+  const holdValid = /^\d+$/.test(holdDays) && Number(holdDays) <= MAX_HOLD
   const hasChanges = parseFloat(commissionRate) !== config.commissionRate
 
   return (
@@ -171,6 +194,46 @@ export default function CommissionConfig() {
           >
             {!mark && <Save className="h-4 w-4" />}
             Save Changes
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-muted-foreground" /> Release date</CardTitle>
+          <CardDescription>
+            How long a commission is held after the order is delivered, in case it is returned.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form id="hold-form" onSubmit={handleSaveHold}>
+            <Label htmlFor="hold-days" className="text-sm font-medium">Days after delivery</Label>
+            <div className="mt-1.5 flex items-center gap-3">
+              <Input id="hold-days" type="number" step="1" min="0" max={MAX_HOLD} required value={holdDays}
+                onChange={(e) => setHoldDays(e.target.value)} aria-invalid={!holdValid}
+                className="h-11 max-w-[180px] text-lg font-semibold" />
+              <div className="flex flex-wrap gap-2">
+                {HOLD_PRESETS.map((days) => (
+                  <Button key={days} type="button" size="sm" className="min-w-[52px]"
+                    variant={holdDays === String(days) ? 'default' : 'outline'} onClick={() => setHoldDays(String(days))}>
+                    {days} days
+                  </Button>
+                ))}
+              </div>
+            </div>
+            {holdValid
+              ? <p className="mt-2 text-xs text-muted-foreground">
+                  {Number(holdDays) === 0 ? 'Ready to pay the night the order is delivered.' : `An order delivered today is ready to pay the night of ${releaseDay(Number(holdDays))}.`}
+                  {' '}This also moves commissions already on hold.
+                </p>
+              : <p className="mt-2 text-xs text-destructive" role="alert">Enter whole days, from 0 to {MAX_HOLD}.</p>}
+          </form>
+        </CardContent>
+        <CardFooter className="flex justify-end border-t bg-muted/50 px-6 py-4">
+          <Button type="submit" form="hold-form" mark={holdMark} className="gap-2"
+            disabled={!holdValid || Number(holdDays) === (config.holdDays ?? 10)}>
+            {!holdMark && <Save className="h-4 w-4" />}
+            Save release date
           </Button>
         </CardFooter>
       </Card>

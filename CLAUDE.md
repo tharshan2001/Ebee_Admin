@@ -53,7 +53,7 @@ npx playwright test -g "place an agent order"   # one test by name
 - **Money out:**
   - `/supplier-dues`;
   - `/expenses`, with an approval queue where you choose which account pays;
-  - `/commissions`, with stage tabs: waiting for delivery → on hold (10 days) → ready to pay → paid → payout statements.
+  - `/commissions`, with stage tabs: waiting for delivery → on hold (10 days unless a super admin changes it in Commission config) → ready to pay → paid → payout statements.
 - **Books:**
   - `/finance/accounts` (bank and cash);
   - `/accounting/ledgers`;

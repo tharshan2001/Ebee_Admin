@@ -22,6 +22,8 @@ export interface CommissionConfigResponse {
   minAmount: number;
   maxAmount: number | null;
   appliesTo: string;
+  /** Days a commission is held after delivery before it is ready to pay. */
+  holdDays: number;
   isActive: boolean;
   effectiveFrom: string;
   effectiveTo: string | null;
@@ -36,7 +38,7 @@ interface ApiResponse<T> {
 }
 
 export const commissionConfigService = {
-  upsertDefaultConfig: async (data: { commissionRate: number }): Promise<CommissionConfigResponse> => {
+  upsertDefaultConfig: async (data: { commissionRate?: number; holdDays?: number }): Promise<CommissionConfigResponse> => {
     const response = await api.put<ApiResponse<CommissionConfigResponse>>('/commission-configs/default', data);
     return response.data.data!;
   },

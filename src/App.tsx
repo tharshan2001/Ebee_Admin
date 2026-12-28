@@ -220,7 +220,7 @@ const pageSubtitles: Record<string, string> = {
   '/admin/users': 'Create and manage admin users',
   '/admin/ip-whitelist': 'Manage IP whitelist for admin access',
   '/activity': 'Who did what, and when',
-  '/admin/commission-config': 'Configure default commission rate',
+  '/admin/commission-config': 'What agents earn, and when it is ready to pay',
   '/database-backup': 'Back up and restore your database',
   '/suppliers': 'Manage suppliers and vendor information',
   '/purchase-orders': 'What you ordered from suppliers, and what has arrived',

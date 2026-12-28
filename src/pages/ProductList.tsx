@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { HTMLAttributes } from 'react'
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { useTourStep } from '@/hooks/useTourStep'
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
@@ -768,20 +769,22 @@ export default function ProductList() {
               <Button
                 variant="ghost"
                 size="sm"
-                className={cn('h-7 gap-1.5 px-2 text-xs', viewMode === 'table' ? 'bg-muted text-foreground' : 'text-muted-foreground')}
+                className={cn('relative isolate h-7 gap-1.5 px-2 text-xs', viewMode === 'table' ? 'text-foreground' : 'text-muted-foreground')}
                 aria-pressed={viewMode === 'table'}
                 onClick={() => changeView('table')}
               >
+                {viewMode === 'table' && <GlideHighlight group="product-view" className="bg-muted shadow-none" />}
                 <LayoutList className="size-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Table</span>
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                className={cn('h-7 gap-1.5 px-2 text-xs', viewMode === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground')}
+                className={cn('relative isolate h-7 gap-1.5 px-2 text-xs', viewMode === 'grid' ? 'text-foreground' : 'text-muted-foreground')}
                 aria-pressed={viewMode === 'grid'}
                 onClick={() => changeView('grid')}
               >
+                {viewMode === 'grid' && <GlideHighlight group="product-view" className="bg-muted shadow-none" />}
                 <LayoutGrid className="size-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Grid</span>
               </Button>

@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
-import { Check, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { ImportButton } from '@/components/import/ImportButton'
 import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils'
@@ -676,14 +676,10 @@ export default function Customers() {
                 <label className="flex h-5 w-fit cursor-pointer select-none items-center gap-2 text-sm font-medium text-muted-foreground">
                   <input
                     type="checkbox"
-                    className="peer sr-only"
                     checked={phone2Enabled}
                     onChange={(e) => setPhone2Enabled(e.target.checked)}
                     data-testid="customer-phone-2-toggle"
                   />
-                  <span className="flex size-4 items-center justify-center rounded-[5px] border border-border bg-background text-transparent shadow-xs transition-all peer-checked:border-brand-green peer-checked:bg-brand-green peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1">
-                    <Check className="size-3" strokeWidth={3.5} />
-                  </span>
                   Phone Number 2
                 </label>
                 <Input

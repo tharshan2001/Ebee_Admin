@@ -428,7 +428,6 @@ export default function Messaging() {
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleRecipient(id)}
-                              className="accent-brand-green"
                             />
                             <div className="flex-1 min-w-0">
                               <p className="truncate">{label}</p>

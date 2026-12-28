@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { LocateFixed } from 'lucide-react';
+import { GlideHighlight } from '@/components/ui/glide-highlight'
+import { cn } from '@/lib/utils'
 import { Map as MapContainer, MapControls, type MapRef } from '@/components/ui/map';
 import { Button } from '@/components/ui/button';
 import { ChaseCamera } from '@/components/tracking/ChaseCamera';
@@ -96,11 +98,13 @@ export default function Tracking() {
                 {(['overview', 'chase'] as const).map(option => (
                   <Button
                     key={option}
-                    variant={view === option ? 'default' : 'ghost'}
+                    variant="ghost"
                     size="sm"
+                    className={cn('relative isolate rounded-full', view === option && 'text-black hover:bg-transparent hover:text-black')}
                     aria-pressed={view === option}
                     onClick={() => show(option)}
                   >
+                    {view === option && <GlideHighlight group="map-view" radius={999} className="bg-brand-green shadow-none" />}
                     {option === 'chase' ? 'Chase' : 'Overview'}
                   </Button>
                 ))}

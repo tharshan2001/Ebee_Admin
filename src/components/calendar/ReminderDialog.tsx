@@ -227,7 +227,6 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
                 type="checkbox"
                 checked={sendEmail}
                 onChange={(e) => setSendEmail(e.target.checked)}
-                className="h-4 w-4 rounded border-border accent-charcoal"
               />
               <span className="text-foreground">Send Email</span>
             </label>
@@ -236,7 +235,6 @@ export default function ReminderDialog({ open, onOpenChange, reminder, initialDa
                 type="checkbox"
                 checked={sendSms}
                 onChange={(e) => setSendSms(e.target.checked)}
-                className="h-4 w-4 rounded border-border accent-charcoal"
               />
               <span className="text-foreground">Send SMS</span>
             </label>

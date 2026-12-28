@@ -258,11 +258,19 @@ test('the order list finds an order and filters by status', async ({ page, reque
   const byStatus = page.getByRole('group', { name: 'Filter orders by status' })
 
   await page.goto('/orders')
-  await byStatus.getByRole('button', { name: /^Cancelled/ }).click()
+  await byStatus.getByRole('button', { name: /^Pending/ }).click()
+  await expect(row(pending.orderNumber)).toBeVisible()
+  await expect(row(cancelled.orderNumber)).toHaveCount(0)
+
+  const pick = async (from: string, to: string) => {
+    await page.getByRole('combobox').filter({ hasText: from }).click()
+    await page.getByRole('option', { name: to, exact: true }).click()
+  }
+  await pick('Pending', 'Cancelled')
   await expect(row(cancelled.orderNumber)).toBeVisible()
   await expect(row(pending.orderNumber)).toHaveCount(0)
 
-  await byStatus.getByRole('button', { name: /^All/ }).click()
+  await pick('Cancelled', 'All Statuses')
   // The list reloads, so typing before it is back would be lost
   await expect(row(cancelled.orderNumber)).toBeVisible()
   await page.getByRole('textbox', { name: 'Search orders' }).fill(pending.orderNumber)

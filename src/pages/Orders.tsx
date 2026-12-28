@@ -1,10 +1,9 @@
-import { RollingCount } from '@/components/ui/rolling-count'
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { GlideHighlight } from '@/components/ui/glide-highlight'
+import OrderIsland from '@/components/orders/island/OrderIsland'
+import { useOpenOrders } from '@/components/orders/island/useOpenOrders'
 import { toast } from '@/lib/toast';
 import { orderService, type OrderResponse, type OrderStatus, type RefundChoice } from '../services/orderService';
-import { reportService, type OrderSummary } from '../services/reportService';
 import RefundChoiceField from '@/components/orders/RefundChoiceField';
 import PaymentStatusBadge from '@/components/orders/PaymentStatusBadge';
 import { Button } from '@/components/ui/button';
@@ -14,11 +13,11 @@ import { Badge } from '@/components/ui/badge';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton';
+import { SkeletonTable } from '@/components/ui/skeleton';
 import { DataTable } from '@/components/ui/data-table';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Clock, Truck, Filter, CircleAlert, Hash, CheckCircle, XCircle, Undo2 } from 'lucide-react'
-import { PlusIcon, SearchIcon, ExternalLinkIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, ShoppingCartIcon, TriangleAlertIcon, PlayIcon } from '@animateicons/react/lucide';
+import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, ShoppingCartIcon, TriangleAlertIcon, PlayIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore'
 import { DownloadButtons } from '@/components/DownloadButtons'
@@ -49,6 +48,9 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 };
 
 const ITEMS_PER_PAGE = 10
+
+/** Low rows, so a whole page of orders fits on the screen. */
+const LOW = 'px-3 py-[5px]'
 
 const FULFILLMENT_STYLES: Record<OrderStatus, { icon: React.ComponentType<{ className?: string }>; bg: string; text: string; label: string }> = {
   PENDING:      { icon: Clock,          bg: '#FAEEDA', text: '#633806', label: 'Pending' },
@@ -103,7 +105,6 @@ export default function Orders() {
   const [searchOrderInput, setSearchOrderInput] = useState('');
   const [searchOrder, setSearchOrder] = useState('');
   
-  const [aggregateStats, setAggregateStats] = useState<Pick<OrderSummary, 'totalOrders' | 'pendingCount' | 'deliveredCount' | 'cancelledCount'> | null>(null);
   const [orderConfirm, setOrderConfirm] = useState<{ action: 'status' | 'cancel'; orderId: string; status?: OrderStatus } | null>(null);
   const [orderConfirming, setOrderConfirming] = useState(false);
   const [cancelRefundChoice, setCancelRefundChoice] = useState<RefundChoice>('REFUND');
@@ -118,6 +119,8 @@ export default function Orders() {
 
   const currentUser = useAuthStore(s => s.user);
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+
+  const { open: openOrders, failed: openOrdersFailed, update: updateOpenOrder, follow: followOpenOrder } = useOpenOrders(isAdmin);
 
   const fetchOrdersIdRef = useRef(0);
   const toFirstPage = useCallback(() => {
@@ -160,10 +163,8 @@ export default function Orders() {
         search: searchOrder || undefined,
         from: periodFrom,
       };
-      const mine = isAdmin ? null : await orderService.getMyOrdersFiltered(wanted);
-      const res = mine ?? await orderService.getAllOrdersPaginated(wanted);
+      const res = await (isAdmin ? orderService.getAllOrdersPaginated(wanted) : orderService.getMyOrdersFiltered(wanted));
       if (fetchId !== fetchOrdersIdRef.current) return;
-      if (mine) setAggregateStats(mine.counts);
       setOrders(res.content);
       setTotalElements(res.totalElements);
       setTotalPagesState(res.totalPages);
@@ -184,6 +185,7 @@ export default function Orders() {
   }, [pageParam, statusParam, sortParam, fetchOrders])
 
   useOrderFeed(useCallback((event: OrderStatusChangedEvent) => {
+    followOpenOrder(event);
     if (event.created) {
       toast.info(`New order ${event.orderNumber}`);
       setAnimatedOrderIds(prev => {
@@ -225,16 +227,7 @@ export default function Orders() {
     }, 1500);
     animatedTimersRef.current.set(event.orderId, tid);
     toast.info(`${event.orderNumber} → ${event.newStatus}`);
-  }, [fetchOrders, currentPage, searchParams, sortOrder]));
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    let cancelled = false;
-    reportService.getOrderSummary('all').then(r => {
-      if (!cancelled) setAggregateStats(r);
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [statusParam, isAdmin]);
+  }, [followOpenOrder, fetchOrders, currentPage, searchParams, sortOrder]));
 
   const handleStatusChange = (orderId: string, status: OrderStatus) => {
     setOrderConfirm({ action: 'status', orderId, status });
@@ -255,12 +248,14 @@ export default function Orders() {
         setOrders(prev => prev.map(o =>
           o.id === orderConfirm.orderId ? { ...o, status: orderConfirm.status! } : o
         ));
+        updateOpenOrder(orderConfirm.orderId, orderConfirm.status);
         toast.success(`Status → ${statusLabel(orderConfirm.status!)}`);
       } else if (orderConfirm.action === 'cancel') {
         await orderService.cancelOrder(orderConfirm.orderId, cancelRefundChoice);
         setOrders(prev => prev.map(o =>
           o.id === orderConfirm.orderId ? { ...o, status: 'CANCELLED' as OrderStatus } : o
         ));
+        updateOpenOrder(orderConfirm.orderId, 'CANCELLED');
         toast.success('Order cancelled');
       }
       // The live feed can show the next step before this answer is back. A box opened for that step stays open.
@@ -295,28 +290,20 @@ export default function Orders() {
     return pages
   }
 
-  // Each count matches what its tab shows when clicked.
-  const statusTabs = [
-    { label: 'All', value: '', count: aggregateStats?.totalOrders ?? totalElements },
-    { label: 'Pending', value: 'PENDING', count: aggregateStats?.pendingCount ?? orders.filter(o => o.status === 'PENDING').length },
-    { label: 'Delivered', value: 'DELIVERED', count: aggregateStats?.deliveredCount ?? orders.filter(o => o.status === 'DELIVERED').length },
-    { label: 'Cancelled', value: 'CANCELLED', count: aggregateStats?.cancelledCount ?? orders.filter(o => o.status === 'CANCELLED').length },
-  ]
-
-
-  if (loading) return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
-      </div>
-      <SkeletonTable rows={10} />
-    </div>
-  );
+  const filterByStatus = (value: string) => setSearchParams(prev => {
+    const next = new URLSearchParams(prev);
+    if (value) next.set('status', value);
+    else next.delete('status');
+    next.set('page', '1');
+    return next;
+  }, { replace: true });
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
+      <OrderIsland open={openOrders} failed={openOrdersFailed} picked={statusParam} onPick={filterByStatus} />
+
       {/* Header */}
-      <div className="shrink-0 pb-4 space-y-3">
+      <div className="shrink-0 py-3">
         <div data-tour="orders-filters" className="flex items-center gap-3">
           <div className="relative max-w-xs">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -328,16 +315,7 @@ export default function Orders() {
               className="pl-8 h-8 text-sm"
             />
           </div>
-          <Select value={searchParams.get('status') || ''} onValueChange={(v) => {
-            const value = v ?? '';
-            setSearchParams(prev => {
-              const next = new URLSearchParams(prev);
-              if (value) next.set('status', value);
-              else next.delete('status');
-              next.set('page', '1');
-              return next;
-            }, { replace: true });
-          }}>
+          <Select value={searchParams.get('status') || ''} onValueChange={v => filterByStatus(v ?? '')}>
             <SelectTrigger className="w-[140px] h-8 text-xs">
               <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
@@ -397,40 +375,11 @@ export default function Orders() {
             <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>
         </div>
-
-        {/* Status tabs: the counts double as the most-used filters (they replace the big stat cards). */}
-        <div role="group" aria-label="Filter orders by status" className="flex flex-wrap gap-1.5">
-          {statusTabs.map(t => {
-            const active = statusParam === t.value
-            return (
-              <button
-                key={t.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSearchParams(prev => {
-                  const next = new URLSearchParams(prev)
-                  if (t.value) next.set('status', t.value); else next.delete('status')
-                  next.set('page', '1')
-                  return next
-                }, { replace: true })}
-                className={cn(
-                  'relative isolate inline-flex items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
-                  active ? 'border-transparent text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                )}
-              >
-                {active && <GlideHighlight group="order-status" radius={12} className="-inset-px border border-primary/40 bg-primary/8 shadow-none" />}
-                {t.label}
-                {/* The counts are for all orders, so they are left out while a search narrows the list. */}
-                {!searchOrder && !periodFilter && <span className="tabular-nums text-xs text-foreground/70"><RollingCount value={t.count} /></span>}
-              </button>
-            )
-          })}
-        </div>
       </div>
 
       {/* Order list */}
       <div aria-busy={fetching} className={cn('flex-1 overflow-y-auto min-h-0 transition-opacity', fetching && 'opacity-60')}>
-        {orders.length === 0 ? (
+        {loading ? <SkeletonTable rows={10} /> : orders.length === 0 ? (
           (searchOrder || periodFilter || searchParams.get('status'))
             ? <EmptyState icon={SearchIcon} title="No orders match your filter" description="Try another status or search." />
             : <EmptyState icon={ShoppingCartIcon} title="No orders yet" description="Orders you place appear here." />
@@ -446,7 +395,7 @@ export default function Orders() {
             )}
             columns={[
               {
-                id: 'order', header: 'Order #',
+                id: 'order', header: 'Order #', className: LOW, headClassName: 'px-3',
                 cell: order => (
                   <>
                     <span className="inline-flex items-center gap-1 text-xs tabular-nums"><Hash className="h-3 w-3 text-muted-foreground shrink-0" />{order.orderNumber}</span>
@@ -454,15 +403,13 @@ export default function Orders() {
                 ),
               },
               {
-                id: 'customer', header: 'Customer',
+                id: 'customer', header: 'Customer', className: cn(LOW, 'w-full max-w-0 truncate'), headClassName: 'px-3',
                 cell: order => (
                   <>
                     {order.customerName ? (
                                             <>
                                               <span className="text-sm font-normal">{order.customerName}</span>
-                                              {order.customerPhone && (
-                                                <p className="text-xs text-muted-foreground tabular-nums">{order.customerPhone}</p>
-                                              )}
+                                              {order.customerPhone && <span className="ml-2 text-xs text-muted-foreground tabular-nums">{order.customerPhone}</span>}
                                             </>
                                           ) : order.customerPhone ? (
                                             <span className="text-sm font-normal tabular-nums">{order.customerPhone}</span>
@@ -473,7 +420,7 @@ export default function Orders() {
                 ),
               },
               {
-                id: 'total', header: 'Total', align: 'right',
+                id: 'total', header: 'Total', align: 'right', className: LOW, headClassName: 'px-3',
                 cell: order => (
                   <>
                     LKR {order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -481,7 +428,7 @@ export default function Orders() {
                 ),
               },
               {
-                id: 'payment', header: 'Payment',
+                id: 'payment', header: 'Payment', className: LOW, headClassName: 'px-3',
                 cell: order => (
                   <>
                     <div className="flex items-center gap-1.5">
@@ -494,7 +441,7 @@ export default function Orders() {
                 ),
               },
               {
-                id: 'status', header: 'Status',
+                id: 'status', header: 'Status', className: LOW, headClassName: 'px-3',
                 cell: order => (
                   <>
                     <div className="flex items-center gap-1.5">
@@ -517,7 +464,7 @@ export default function Orders() {
                 ),
               },
               {
-                id: 'date', header: 'Date',
+                id: 'date', header: 'Date', className: LOW, headClassName: 'px-3',
                 cell: order => (
                   <>
                     <span className="text-xs tabular-nums">
@@ -527,51 +474,25 @@ export default function Orders() {
                 ),
               },
               {
-                id: 'actions', header: 'Actions', align: 'right',
-            width: 'w-[80px]',
+                id: 'actions', header: 'Actions', align: 'right', className: LOW, headClassName: 'px-3',
             headProps: { 'data-tour': 'orders-actions' } as React.HTMLAttributes<HTMLTableCellElement>,
                 cell: order => (
                   <>
-                    <div className="flex items-center justify-end gap-2">
-                                            {isAdmin && order.status === 'PENDING' && (
-                                              <>
-                                                <div className="flex flex-col items-center gap-0.5">
-                                                  <Button size="icon-sm" aria-label={`Confirm order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">
-                                                    <CheckIcon className="size-3.5" />
-                                                  </Button>
-                                                  <span className="text-xs text-muted-foreground">Confirm</span>
-                                                </div>
-                                                <div className="flex flex-col items-center gap-0.5">
-                                                  <Button size="icon-sm" variant="destructive" aria-label={`Cancel order ${order.orderNumber}`} onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">
-                                                    <XIcon className="size-3.5" />
-                                                  </Button>
-                                                  <span className="text-xs text-muted-foreground">Cancel</span>
-                                                </div>
-                                              </>
-                                            )}
-                                            {isAdmin && order.status === 'CONFIRMED' && (
-                                              <div className="flex flex-col items-center gap-0.5">
-                                                <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as processing`} onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">
-                                                  <PlayIcon className="size-3.5" />
-                                                </Button>
-                                                <span className="text-xs text-muted-foreground">Process</span>
-                                              </div>
-                                            )}
-                                            {isAdmin && order.status === 'PROCESSING' && (
-                                              <div className="flex flex-col items-center gap-0.5">
-                                                <Button size="icon-sm" variant="outline" aria-label={`Mark order ${order.orderNumber} as shipped`} onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">
-                                                  <Truck className="size-3.5" />
-                                                </Button>
-                                                <span className="text-xs text-muted-foreground">Ship</span>
-                                              </div>
-                                            )}
-                                            <div className="flex flex-col items-center gap-0.5">
-                                              <Button variant="ghost" size="icon-sm" aria-label={`View order ${order.orderNumber}`} onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">
-                                                <ExternalLinkIcon className="size-3.5" />
-                                              </Button>
-                                              <span className="text-xs text-muted-foreground">View</span>
-                                            </div>
-                                          </div>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {isAdmin && order.status === 'PENDING' && (
+                        <>
+                          <Button size="sm" className="h-7 px-2.5 text-xs" aria-label={`Confirm order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'CONFIRMED')} data-testid="row-confirm-button">Confirm</Button>
+                          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs text-destructive" aria-label={`Cancel order ${order.orderNumber}`} onClick={() => handleCancelOrder(order.id)} data-testid="row-cancel-button">Cancel</Button>
+                        </>
+                      )}
+                      {isAdmin && order.status === 'CONFIRMED' && (
+                        <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" aria-label={`Process order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'PROCESSING')} data-testid="row-process-button">Process</Button>
+                      )}
+                      {isAdmin && order.status === 'PROCESSING' && (
+                        <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" aria-label={`Ship order ${order.orderNumber}`} onClick={() => handleStatusChange(order.id, 'SHIPPED')} data-testid="row-ship-button">Ship</Button>
+                      )}
+                      <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" aria-label={`View order ${order.orderNumber}`} onClick={() => navigate(`/orders/${order.id}`)} data-testid="view-order-button">View</Button>
+                    </div>
                   </>
                 ),
               },

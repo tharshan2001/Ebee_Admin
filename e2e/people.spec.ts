@@ -28,6 +28,11 @@ test('an agent can be added, edited, deactivated and reactivated', async ({ page
   await dialog.getByRole('button', { name: 'Create Agent' }).click()
   await expectToast(page, 'created')
 
+  // The agent's page is slow to arrive, so the delayed search update runs while it is still opening.
+  await page.route('**/AgentDetailPage*', async route => {
+    await new Promise(done => setTimeout(done, 1000))
+    await route.continue()
+  })
   await page.goto('/agents')
   await page.getByRole('textbox', { name: 'Search agents' }).fill(id)
   await page.getByRole('button', { name: `Open Nila ${id}` }).click()

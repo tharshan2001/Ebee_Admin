@@ -35,7 +35,7 @@ function CountUp({ value }: { value: number }) {
   const [shown, setShown] = useState(reduce ? value : 0)
   useEffect(() => {
     if (reduce) { from.current = value; setShown(value); return }
-    const c = animate(from.current, value, { duration: 0.9, ease: [0.22, 1, 0.36, 1], onUpdate: n => { from.current = n; setShown(n) } })
+    const c = animate(from.current, value, { duration: 0.5, ease: [0.22, 1, 0.36, 1], onUpdate: n => { from.current = n; setShown(n) } })
     return () => c.stop()
   }, [value, reduce])
   return <>{Math.round(shown)}</>
@@ -47,7 +47,7 @@ function Bar({ pct, className, delay = 0 }: { pct: number; className: string; de
       className={cn('h-full rounded-full', className)}
       initial={{ width: 0 }}
       animate={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-      transition={{ duration: 1, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
     />
   )
 }

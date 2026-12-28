@@ -26,14 +26,10 @@ import { orderService, type OrderResponse, type PaymentMethod } from '../service
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import { useCustomerDuesFeed } from '../hooks/useCustomerDuesFeed'
 import { cn } from '@/lib/utils'
+import { pageTransition } from '@/lib/animation'
 import { statusLabel } from '@/lib/status'
 import { formatDateTime } from '@/lib/date'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
-const pageTransition = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
-}
 
 
 

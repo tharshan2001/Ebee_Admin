@@ -18,15 +18,11 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
+import { pageTransition } from '@/lib/animation'
 import { supplierService, type SupplierResponse, type SupplierOutstandingOrdersResponse, type SupplierDuesPage, type SupplierPaymentResponse, type SupplierLedgerEntry, type PurchasePaymentMethod, PurchasePaymentMethod as PPM } from '../services/supplierService'
 import { formatDate } from '@/lib/date'
 
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
-const pageTransition = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
-}
 
 export default function SupplierDues() {
   const [search, setSearch] = useState('')

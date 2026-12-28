@@ -44,24 +44,8 @@ export const scaleOnTap = {
   transition: { duration: 0.1, ease: easeOut },
 }
 
-// Subtle route crossfade: softens hard cuts without slowing navigation.
+// Every page opens with this: short, so it never holds up the next click.
 export const pageTransition: Variants = {
   initial: { opacity: 0, transform: 'translateY(4px)' },
-  animate: { opacity: 1, transform: 'translateY(0)', transition: { duration: 0.25, ease: easeOut } },
-  exit: { opacity: 0, transform: 'translateY(-3px)', transition: { duration: 0.15, ease: easeOut } },
-}
-
-// Slide-up entrance for sub-pages (excludes Dashboard).
-export const slideUpPage: Variants = {
-  initial: { opacity: 0, transform: 'translateY(20px)' },
-  animate: {
-    opacity: 1,
-    transform: 'translateY(0)',
-    transition: {
-      type: 'spring',
-      stiffness: 80,
-      damping: 18,
-      mass: 1.2,
-    },
-  },
+  animate: { opacity: 1, transform: 'translateY(0)', transition: { duration: 0.2, ease: easeOut } },
 }

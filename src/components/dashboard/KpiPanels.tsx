@@ -33,7 +33,7 @@ function CountUp({ value, format }: { value: number | null; format: (n: number) 
     if (value === null) return
     if (reduce) { from.current = value; setShown(value); return }
     const controls = animate(from.current, value, {
-      duration: 1,
+      duration: 0.5,
       ease: [0.22, 1, 0.36, 1],
       onUpdate: n => { from.current = n; setShown(n) },
     })
@@ -57,7 +57,7 @@ export default function KpiPanels({ items }: { items: KpiPanel[] }) {
           className="flex min-h-[124px] flex-col justify-between rounded-xl border border-border bg-card p-4"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.25, delay: i * 0.03, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-white" style={{ backgroundImage: `linear-gradient(145deg, color-mix(in srgb, ${color} 72%, white), ${color} 60%)`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 10px -4px ${color}` }}>

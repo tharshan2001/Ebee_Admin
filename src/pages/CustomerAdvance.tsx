@@ -1,3 +1,4 @@
+import { pageTransition } from '@/lib/animation'
 import { useState, useCallback } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, Loader2, History, Plus, CreditCard } from 'lucide-react'
@@ -23,13 +24,6 @@ import { cn } from '@/lib/utils'
 import { statusLabel } from '@/lib/status'
 import { formatDateTime } from '@/lib/date'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
-const pageTransition = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
-}
-
-
 
 export default function CustomerAdvance() {
   const [search, setSearch] = useState('')

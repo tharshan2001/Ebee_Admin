@@ -52,7 +52,10 @@ export default function PurchaseOrders() {
     }, { replace: true })
 
   useEffect(() => {
-    const t = setTimeout(() => setParam('search', typed.trim()), 300)
+    const t = setTimeout(() => {
+      // Someone who has already clicked through to another page must not be pulled back here.
+      if (window.location.pathname === '/purchase-orders') setParam('search', typed.trim())
+    }, 300)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed])

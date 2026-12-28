@@ -14,6 +14,8 @@ import { Label } from '@/components/ui/label'
 import AccountSelect from '@/components/finance/AccountSelect'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { findCostChanges, type CostChange } from '@/lib/costChange'
+import CostChangeDialog from '@/components/purchasing/CostChangeDialog'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { purchaseOrderService, type PurchaseOrderResponse, type PurchaseOrderStatus, type PurchasePaymentStatus, type PurchasePaymentMethod } from '../services/purchaseOrderService'
 
@@ -78,6 +80,7 @@ export default function PurchaseOrderDetail() {
   const [closeShortReason, setCloseShortReason] = useState('')
   const [closingShort, setClosingShort] = useState(false)
   const [receivingItems, setReceivingItems] = useState(false)
+  const [costChanges, setCostChanges] = useState<CostChange[] | null>(null)
 
   const [returnDialogOpen, setReturnDialogOpen] = useState(false)
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({})
@@ -216,7 +219,8 @@ export default function PurchaseOrderDetail() {
     setReceiveDialogOpen(true)
   }
 
-  const handleReceiveItems = async () => {
+  /** Without {@link approved}, asks first when the purchase would change a cost price. */
+  const handleReceiveItems = async (approved?: Record<string, number>) => {
     if (!order) return
     setReceivingItems(true)
     try {
@@ -230,6 +234,7 @@ export default function PurchaseOrderDetail() {
             lotNumber: lot?.lotNumber.trim() || undefined,
             expiryDate: lot?.expiryDate || undefined,
             manufacturedDate: lot?.manufacturedDate || undefined,
+            newCostPrice: approved?.[order.items.find(i => i.id === itemId)?.productId ?? ''],
           }
         })
       if (items.length === 0) {
@@ -237,8 +242,15 @@ export default function PurchaseOrderDetail() {
         setReceivingItems(false)
         return
       }
+      if (!approved) {
+        const changes = await findCostChanges(order.items
+          .map(i => ({ productId: i.productId, productName: i.productName, quantity: receiveQuantities[i.id] ?? 0, unitPrice: i.unitPrice }))
+          .filter(i => i.quantity > 0))
+        if (changes.length > 0) { setCostChanges(changes); return }
+      }
       const updated = await purchaseOrderService.receiveOrder(order.id, { items })
       setOrder(updated)
+      setCostChanges(null)
       setReceiveDialogOpen(false)
       toast.success('Items received')
     } catch (err: unknown) {
@@ -606,7 +618,12 @@ export default function PurchaseOrderDetail() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={receiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
+      {costChanges && (
+        <CostChangeDialog changes={costChanges} saving={receivingItems}
+          onBack={() => setCostChanges(null)} onReceive={approved => void handleReceiveItems(approved)} />
+      )}
+
+      <Dialog open={receiveDialogOpen && !costChanges} onOpenChange={setReceiveDialogOpen}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Receive items</DialogTitle>
@@ -659,7 +676,7 @@ export default function PurchaseOrderDetail() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReceiveDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleReceiveItems} disabled={receivingItems}>
+            <Button onClick={() => void handleReceiveItems()} disabled={receivingItems}>
               {receivingItems && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Receive
             </Button>

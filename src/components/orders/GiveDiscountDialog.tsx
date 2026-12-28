@@ -68,7 +68,7 @@ export default function GiveDiscountDialog({ open, onOpenChange, order, onGiven 
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={save} disabled={!valid || saving}>Give discount</Button>
+          <Button onClick={save} disabled={!valid} mark={saving && 'busy'}>Give discount</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

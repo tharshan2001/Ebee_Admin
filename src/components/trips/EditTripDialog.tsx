@@ -107,7 +107,7 @@ export function EditTripDialog({ trip, onClose, onSaved }: {
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="trip-edit-form" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button>
+          <Button type="submit" form="trip-edit-form" mark={saving && 'busy'}>Save changes</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

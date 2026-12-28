@@ -50,7 +50,7 @@ export default function UndoDiscountDialog({ discount, onClose, onUndone }: {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button variant="destructive" onClick={undo} disabled={!reason.trim() || saving}>Undo discount</Button>
+          <Button variant="destructive" onClick={undo} disabled={!reason.trim()} mark={saving && 'busy'}>Undo discount</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

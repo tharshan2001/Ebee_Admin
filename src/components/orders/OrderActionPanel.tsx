@@ -1,5 +1,6 @@
+import { StatusMark, type Mark } from '@/components/ui/status-mark'
 import { useRef, useState } from 'react'
-import { Loader2, Phone } from 'lucide-react'
+import { Phone } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { OrderResponse, OrderStatus, ReturnExchangeResponse } from '@/services/orderService'
@@ -39,6 +40,8 @@ interface Props {
   /** The button for the next step and the answer that confirms it, when this user can take it. */
   action: { label: string; sure: string } | null
   busy: boolean
+  /** How the last step went, shown beside the heading because the step's own button has moved on. */
+  mark: Mark | null
   onAction: () => void
   onCancel?: () => void
   onReturn?: () => void
@@ -54,7 +57,7 @@ interface Props {
 }
 
 export default function OrderActionPanel({
-  order, moment, driver, discounts, onUndoDiscount, failureReason, onRetryDelivery, returnRequest, action, busy, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
+  order, moment, driver, discounts, onUndoDiscount, failureReason, onRetryDelivery, returnRequest, action, busy, mark, onAction, onCancel, onReturn, onApproveReturn, onRejectReturn,
   advanceBalance, onUseAdvance, onRecordPayment, onGiveDiscount, onDownloadReceipt,
 }: Props) {
   const [usingAdvance, setUsingAdvance] = useState(false)
@@ -108,7 +111,10 @@ export default function OrderActionPanel({
         </div>
       ) : (
         <div className={cn('border-b border-border px-5 py-5', failed ? 'bg-destructive/10' : next ? 'bg-brand-green/10' : 'bg-muted')}>
-          <h2 className="type-page-title text-foreground">{next ? next.heading : OFF_PATH[order.status]}</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="type-page-title text-foreground">{next ? next.heading : OFF_PATH[order.status]}</h2>
+            {mark && <StatusMark mark={mark} className={cn('size-6', mark === 'done' ? 'text-brand-green-deep' : mark === 'failed' ? 'text-destructive' : 'text-muted-foreground')} />}
+          </div>
           {next && <p className={cn('text-sm', failed ? 'text-foreground' : 'text-muted-foreground')}>{next.hint}</p>}
           {failed && driver?.phone && (
             <a href={`tel:${driver.phone}`} className={cn(buttonVariants({ variant: 'outline' }), 'mt-3.5 h-10 w-full')}><Phone /> Call {driver.name}</a>
@@ -151,8 +157,7 @@ export default function OrderActionPanel({
           </div>
         )}
         {onUseAdvance && usable > 0 && (
-          <Button variant="outline" className="mt-2 h-10 w-full" onClick={useAdvance} disabled={usingAdvance}>
-            {usingAdvance && <Loader2 className="size-4 animate-spin mr-1.5" />}
+          <Button variant="outline" className="mt-2 h-10 w-full" onClick={useAdvance} mark={usingAdvance && 'busy'}>
             Use advance ({formatLkr(usable)})
           </Button>
         )}

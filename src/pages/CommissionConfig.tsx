@@ -1,6 +1,7 @@
+import { useSaveMark } from '@/hooks/useSaveMark'
 import { useState, useEffect } from 'react'
 import { toast } from '@/lib/toast'
-import { Percent, Save, Loader2 } from 'lucide-react'
+import { Percent, Save } from 'lucide-react'
 import { CheckIcon, InfoIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -18,7 +19,7 @@ const PRESETS = [5, 10, 15, 20]
 export default function CommissionConfig() {
   const [config, setConfig] = useState<CommissionConfigResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const { mark, track } = useSaveMark()
   const [commissionRate, setCommissionRate] = useState('')
 
   useEffect(() => {
@@ -37,18 +38,15 @@ export default function CommissionConfig() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    setSaving(true)
     try {
-      const updated = await commissionConfigService.upsertDefaultConfig({
+      const updated = await track(commissionConfigService.upsertDefaultConfig({
         commissionRate: parseFloat(commissionRate),
-      })
+      }))
       setConfig(updated)
       toast.success('Default commission config updated')
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || "Couldn't update commission config")
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -167,11 +165,12 @@ export default function CommissionConfig() {
           <Button
             type="submit"
             form="commission-form"
-            disabled={saving || !hasChanges}
+            disabled={!hasChanges}
+            mark={mark}
             className="gap-2"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? 'Saving…' : 'Save Changes'}
+            {!mark && <Save className="h-4 w-4" />}
+            Save Changes
           </Button>
         </CardFooter>
       </Card>

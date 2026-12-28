@@ -638,9 +638,10 @@ export default function Commissions() {
             <Button
               variant={commissionAction?.action === 'reject' ? 'destructive' : 'default'}
               onClick={confirmCommissionAction}
-              disabled={actionLoading || (commissionAction?.action === 'reject' && !rejectReason.trim())}
+              disabled={commissionAction?.action === 'reject' && !rejectReason.trim()}
+              mark={actionLoading && 'busy'}
             >
-              {actionLoading ? 'Working…' : 'Confirm'}
+              Confirm
             </Button>
           </div>
         </DialogContent>

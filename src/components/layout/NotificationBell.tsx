@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { RollingCount } from '@/components/ui/rolling-count'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import { Coins, Clock } from 'lucide-react'
@@ -36,6 +37,9 @@ const staggerItem = {
 export default function NotificationBell() {
   const navigate = useNavigate()
   const [unreadCount, setUnreadCount] = useState(0)
+  // Goes up once for each new alert after the first check, and each step swings the bell.
+  const [swings, setSwings] = useState(0)
+  const lastCount = useRef<number | null>(null)
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
@@ -44,6 +48,8 @@ export default function NotificationBell() {
   const fetchUnreadCount = useCallback(async () => {
     try {
       const count = await alertService.getUnreadCount()
+      if (lastCount.current !== null && count > lastCount.current) setSwings(n => n + 1)
+      lastCount.current = count
       setUnreadCount(count)
     } catch {
       // silent
@@ -84,6 +90,7 @@ export default function NotificationBell() {
       await alertService.markAsRead(id)
       setAlerts(prev => prev.map(a => a.id === id ? { ...a, isRead: true } : a))
       setUnreadCount(prev => Math.max(0, prev - 1))
+      if (lastCount.current) lastCount.current -= 1
     } catch {
       // silent
     }
@@ -121,10 +128,12 @@ export default function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<Button variant="ghost" size="icon" className="relative" aria-label="View notifications" />}>
-        <BellIcon className="h-5 w-5" />
+        <motion.span key={swings} className="flex origin-top" animate={swings ? { rotate: [0, -16, 12, -7, 0] } : undefined} transition={{ duration: 0.5 }}>
+          <BellIcon className="h-5 w-5" />
+        </motion.span>
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-2 z-10 flex min-w-5 h-5 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground px-1 leading-none">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            <RollingCount value={unreadCount > 99 ? '99+' : unreadCount} />
           </span>
         )}
       </PopoverTrigger>

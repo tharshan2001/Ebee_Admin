@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, Receipt } from 'lucide-react'
@@ -22,11 +23,12 @@ export function ExpenseList({ mine, version, live, onOpen }: Props) {
   const [category, setCategory] = useState<ExpenseCategory | ''>('')
   const [status, setStatus] = useState<ExpenseStatus | ''>('')
   const query = useDebounced(search.trim())
-  const { ref, result, loading, pager, reload } = useServerPage(
+  const { ref, result, scope, loading, pager, reload } = useServerPage(
     async (page, size) => ({ page: await expenseService.search({ page, size, search: query || undefined, category: category || undefined, status: status || undefined }, mine) }),
     `${query}|${category}|${status}|${version}`, "Couldn't load expenses")
   useEffect(() => { if (live) reload() }, [live, reload])
   const rows = result?.page.content ?? []
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
   const filtering = !!(query || category || status)
 
   return (
@@ -54,6 +56,7 @@ export function ExpenseList({ mine, version, live, onOpen }: Props) {
           <DataTable
             rows={rows}
             getRowKey={(e) => e.id}
+            rowClassName={(e) => glow(e.id)}
             onRowClick={(e) => onOpen(e.id)}
             columns={[
               { id: 'date', header: 'Date', className: 'whitespace-nowrap text-sm text-muted-foreground',

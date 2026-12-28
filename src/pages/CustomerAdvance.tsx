@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { pageTransition } from '@/lib/animation'
 import { useState, useCallback } from 'react'
 import { motion } from 'motion/react'
@@ -28,10 +29,11 @@ const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimum
 export default function CustomerAdvance() {
   const [search, setSearch] = useState('')
   const query = useDebounced(search.trim())
-  const { ref: tableRef, result, loading, reload, pager } = useServerPage<CustomerBalancePage>(
+  const { ref: tableRef, result, scope, loading, reload, pager } = useServerPage<CustomerBalancePage>(
     (page, size) => customerService.getBalances({ view: 'advance', search: query, page, size }),
     query, "Couldn't load customers")
   const shown = result?.page.content ?? []
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
   const balances: Record<string, CustomerBalanceResponse> = Object.fromEntries(shown.map(c => [c.id, {
     customerId: c.id, customerName: `${c.firstName} ${c.lastName}`, outstandingBalance: c.outstandingBalance, advanceBalance: c.advanceBalance,
   }]))
@@ -163,6 +165,7 @@ export default function CustomerAdvance() {
           return { customer, bal, owes }
         })}
             getRowKey={({ customer }) => customer.id}
+            rowClassName={({ customer }) => glow(customer.id)}
             columns={[
               { id: 'customer', header: 'Customer',
                 cell: ({ customer }) => (

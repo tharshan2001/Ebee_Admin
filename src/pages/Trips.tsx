@@ -1,3 +1,4 @@
+import { RollingCount } from '@/components/ui/rolling-count'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
@@ -69,7 +70,7 @@ export default function Trips() {
                 (closed ?? '') === t.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
               {(closed ?? '') === t.key && <GlideHighlight group="trips" />}
               {t.label}
-              {t.count != null && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{t.count}</span>}
+              {t.count != null && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground"><RollingCount value={t.count} /></span>}
             </button>
           ))}
         </div>

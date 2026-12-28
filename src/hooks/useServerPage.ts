@@ -17,14 +17,14 @@ export function useServerPage<R extends Paged>(load: (page: number, size: number
   const [reloads, setReloads] = useState(0)
   const request = `${filterKey}|${page}|${size}|${reloads}`
   const [failedRequest, setFailedRequest] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState<{ result: R; key: string } | null>(null)
+  const [loaded, setLoaded] = useState<{ result: R; key: string; scope: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
     load(page, size)
       .then(result => {
         if (cancelled) return
-        setLoaded({ result, key: filterKey })
+        setLoaded({ result, key: filterKey, scope: `${filterKey}|${page}|${size}` })
         // The last row of the last page may have gone (paid, approved): step back.
         if (result.page.totalPages > 0 && page >= result.page.totalPages) setPosition({ key: filterKey, page: result.page.totalPages - 1 })
       })
@@ -48,6 +48,8 @@ export function useServerPage<R extends Paged>(load: (page: number, size: number
   return {
     ref,
     result,
+    /** The filters and page `result` answers, which trail behind the ones on screen while a fetch runs. */
+    scope: loaded?.scope,
     failed,
     loading: !failed && (!loaded || loaded.key !== filterKey),
     reload,

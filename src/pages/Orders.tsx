@@ -1,3 +1,4 @@
+import { RollingCount } from '@/components/ui/rolling-count'
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { GlideHighlight } from '@/components/ui/glide-highlight'
@@ -420,7 +421,7 @@ export default function Orders() {
                 {active && <GlideHighlight group="order-status" radius={12} className="-inset-px border border-primary/40 bg-primary/8 shadow-none" />}
                 {t.label}
                 {/* The counts are for all orders, so they are left out while a search narrows the list. */}
-                {!searchOrder && !periodFilter && <span className="tabular-nums text-xs text-foreground/70">{t.count}</span>}
+                {!searchOrder && !periodFilter && <span className="tabular-nums text-xs text-foreground/70"><RollingCount value={t.count} /></span>}
               </button>
             )
           })}

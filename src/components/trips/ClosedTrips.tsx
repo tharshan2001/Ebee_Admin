@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useNavigate } from 'react-router-dom'
 import { Truck } from 'lucide-react'
 import { TablePager } from '@/components/finance/TablePager'
@@ -13,11 +14,12 @@ import { tripService } from '@/services/tripService'
 /** Done or cancelled trips, newest first, a page at a time. */
 export function ClosedTrips({ status, filters }: { status: 'DONE' | 'CANCELLED'; filters: TripFilters }) {
   const navigate = useNavigate()
-  const { ref, result, loading, pager, reload } = useServerPage(
+  const { ref, result, scope, loading, pager, reload } = useServerPage(
     async (page, size) => ({ page: await tripService.getTripsPaginated({ page, size, sort: 'createdAt,desc', status, ...filters }) }),
     [status, filters.driverId, filters.search, filters.dateFrom, filters.dateTo].join('|'), "Couldn't load trips")
   useLiveSignal('/topic/trips', reload)
   const trips = result?.page.content ?? []
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
   const filtering = Object.values(filters).some(Boolean)
 
   return (
@@ -29,7 +31,7 @@ export function ClosedTrips({ status, filters }: { status: 'DONE' | 'CANCELLED';
           <EmptyState icon={Truck} title={filtering ? 'No matching trips' : status === 'DONE' ? 'No finished trips yet' : 'No cancelled trips'}
             description={filtering ? 'Try another driver, date or search' : undefined} />
         ) : (
-          <DataTable frame={false} rows={trips} getRowKey={trip => trip.id} onRowClick={trip => navigate(`/trips/${trip.id}`)} columns={TRIP_COLUMNS} />
+          <DataTable frame={false} rows={trips} getRowKey={trip => trip.id} rowClassName={trip => glow(trip.id)} onRowClick={trip => navigate(`/trips/${trip.id}`)} columns={TRIP_COLUMNS} />
         )}
       </div>
       <TablePager {...pager} />

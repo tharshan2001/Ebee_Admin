@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useLeavingRows } from '@/hooks/useLeavingRows'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -22,6 +23,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 /** One stage's commissions across every agent, with what can be done at that stage. */
 export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live: number; onChanged: () => void }) {
   const [rows, setRows] = useState<CommissionResponse[] | null>(null)
+  const glow = useRowGlow(rows)
   const [payouts, setPayouts] = useState<Payout[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [confirm, setConfirm] = useState<'pay' | 'statement' | null>(null)
@@ -105,7 +107,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           return { c, release, daysLeft }
         })}
             getRowKey={({ c }) => c.id}
-            rowClassName={({ c }) => leavingClass(c.id)}
+            rowClassName={({ c }) => leavingClass(c.id) ?? glow(c.id)}
             rowProps={() => ({ 'data-testid': 'stage-row' })}
             empty={
               <div className="py-8 text-center text-sm text-muted-foreground">Nothing at this stage.</div>

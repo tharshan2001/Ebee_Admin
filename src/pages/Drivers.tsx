@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
@@ -10,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DataTable } from '@/components/ui/data-table'
+import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -63,6 +65,7 @@ export default function Drivers() {
     load()
   }, [])
 
+  const glow = useRowGlow(loading ? undefined : drivers)
   useLiveSignal('/topic/drivers', () => {
     driverService.getAllDrivers().then(setDrivers).catch(() => {})
   })
@@ -171,7 +174,7 @@ export default function Drivers() {
         })}
             getRowKey={({ driver }) => driver.id}
             loading={loading}
-            rowClassName={() => 'has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group'}
+            rowClassName={({ driver }) => cn('has-aria-expanded:bg-gray-50/30 data-[state=selected]:bg-gray-50/50 group', glow(driver.id))}
             empty={
               <EmptyState icon={Navigation} title="No drivers found" size="sm" />
             }

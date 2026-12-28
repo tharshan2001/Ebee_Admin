@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useLeavingRows } from '@/hooks/useLeavingRows'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
@@ -104,6 +105,7 @@ export default function AgentApplications() {
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
   const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
+  const glow = useRowGlow(loading ? undefined : applications)
   const { leave, leavingClass } = useLeavingRows()
   const handleDelete = async () => {
     if (!deleteTarget) return
@@ -217,7 +219,7 @@ export default function AgentApplications() {
         <DataTable
             rows={paginated}
             getRowKey={(app) => app.id}
-            rowClassName={(app) => leavingClass(app.id)}
+            rowClassName={(app) => leavingClass(app.id) ?? glow(app.id)}
             onRowClick={(app) => handleViewDetail(app)}
             empty={
               <EmptyState icon={FileText} title={search ? 'No matching applications' : 'No applications yet'} size="sm" className="py-0" />

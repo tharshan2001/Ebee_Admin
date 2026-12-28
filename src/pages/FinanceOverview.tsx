@@ -1,23 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, CircleAlert } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
+import MoneyVault from '@/components/finance/vault/MoneyVault'
+import { moneyOf } from '@/components/finance/vault/money'
+import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { cn } from '@/lib/utils'
+import { onConnectionChange } from '@/lib/websocket/stompClient'
 import { financeService, type BalanceSheet } from '@/services/financeService'
-import { taxService, type BusinessSettings, type VatReport } from '@/services/taxService'
+import { taxService, type BusinessSettings } from '@/services/taxService'
 import { accountingService, type AgingReportResponse, type AccountingPeriod } from '@/services/accountingService'
 import { expenseService, type ExpenseResponse } from '@/services/expenseService'
 import { commissionService, type CommissionResponse } from '@/services/commissionService'
 import { stockControlService } from '@/services/stockControlService'
 
 const money = (n: number) => `LKR ${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const iso = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString().slice(0, 10)
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 interface Data {
   sheet?: BalanceSheet
   aging?: AgingReportResponse
-  vat?: VatReport
   tax?: BusinessSettings
   expenses?: ExpenseResponse[]
   approved?: CommissionResponse[]
@@ -28,44 +30,101 @@ interface Data {
 
 interface Task { key: string; done: boolean; title: string; detail: string; href: string; action: string }
 
-/** Finance home: what needs attention today, then where the business stands. */
+/** Payments arrive as several messages at once, so they are fetched together. */
+const GATHER_MS = 400
+
+/** Finance home: where the money is, then what needs attention today. */
 export default function FinanceOverview() {
   const [data, setData] = useState<Data | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
+  // Goes up with every load, so a slow one never replaces something newer.
+  const latest = useRef(0)
+  const gathering = useRef(0)
+  const changedEarly = useRef(false)
+
+  const load = useCallback((live: boolean) => {
+    const mine = ++latest.current
     const now = new Date()
-    const monthStart = iso(new Date(now.getFullYear(), now.getMonth(), 1))
     // Each source loads on its own: one failing doesn't blank the page.
     Promise.allSettled([
       financeService.balanceSheet(),
       accountingService.getAgingReport(),
-      taxService.vatReport(monthStart, iso(now)),
-      taxService.getSettings(),
       expenseService.getAllExpenses(0, 200),
       commissionService.getCommissionsByStatus('APPROVED'),
       commissionService.getCommissionsByStatus('PROCESSING'),
-      stockControlService.reconcileCustomers(true),
-      accountingService.getPeriodsByYear(now.getFullYear()),
+      // A payment doesn't change these, and comparing every balance is slow.
+      ...(live ? [] : [
+        taxService.getSettings(),
+        stockControlService.reconcileCustomers(true),
+        accountingService.getPeriodsByYear(now.getFullYear()),
+      ]),
     ]).then(r => {
-      if (cancelled) return
+      if (mine !== latest.current) return
       const ok = <T,>(i: number) => (r[i].status === 'fulfilled' ? (r[i] as PromiseFulfilledResult<T>).value : undefined)
-      const periods = ok<AccountingPeriod[]>(8)
-      setData({
+      const fresh: Data = {
         sheet: ok<BalanceSheet>(0),
         aging: ok<AgingReportResponse>(1),
-        vat: ok<VatReport>(2),
-        tax: ok<BusinessSettings>(3),
-        expenses: ok<{ content: ExpenseResponse[] }>(4)?.content,
-        approved: ok<CommissionResponse[]>(5),
-        processing: ok<CommissionResponse[]>(6),
-        mismatches: ok<unknown[]>(7)?.length,
+        expenses: ok<{ content: ExpenseResponse[] }>(2)?.content,
+        approved: ok<CommissionResponse[]>(3),
+        processing: ok<CommissionResponse[]>(4),
+      }
+      if (live) {
+        // What fails to load again keeps its last figures.
+        setData(was => ({ ...was, ...Object.fromEntries(Object.entries(fresh).filter(([, value]) => value !== undefined)) }))
+        return
+      }
+      const periods = ok<AccountingPeriod[]>(7)
+      setData({
+        ...fresh,
+        tax: ok<BusinessSettings>(5),
+        mismatches: ok<unknown[]>(6)?.length,
         period: periods ? periods.find(p => p.month === now.getMonth() + 1) ?? null : undefined,
       })
     })
-    return () => { cancelled = true }
   }, [])
 
+  useEffect(() => {
+    const newest = latest
+    const timer = gathering
+    load(false)
+    return () => {
+      newest.current++
+      window.clearTimeout(timer.current)
+    }
+  }, [load])
+
+  const loaded = data !== null
+  const refresh = useCallback(() => {
+    if (!loaded) {
+      changedEarly.current = true
+      return
+    }
+    window.clearTimeout(gathering.current)
+    gathering.current = window.setTimeout(() => load(true), GATHER_MS)
+  }, [load, loaded])
+  // The first load may have read its figures just before a change that came while it was on its way.
+  useEffect(() => {
+    if (loaded && changedEarly.current) refresh()
+  }, [loaded, refresh])
+  useLiveSignal('/topic/customer-dues', refresh)
+  useLiveSignal('/topic/supplier-dues', refresh)
+  useLiveSignal('/topic/expenses', refresh)
+  useLiveSignal('/topic/commissions', refresh)
+
+  // Payments made while the connection was down are never sent again.
+  useEffect(() => {
+    let dropped = false
+    return onConnectionChange(connected => {
+      if (!connected) dropped = true
+      else if (dropped) {
+        dropped = false
+        refresh()
+      }
+    })
+  }, [refresh])
+
+  const late = data?.aging?.summary
+  const overdue = late ? late.days30 + late.days60 + late.days90 + late.days90Plus : 0
   const now = new Date()
   const tasks: Task[] = []
   if (data) {
@@ -82,7 +141,6 @@ export default function FinanceOverview() {
       title: toPay.length ? `${toPay.length} commission${toPay.length === 1 ? '' : 's'} ready to pay` : toProcess.length ? `${toProcess.length} approved commission${toProcess.length === 1 ? '' : 's'} in the 10-day hold` : 'No commissions to pay',
       detail: toPay.length ? `${money(toPay.reduce((s, c) => s + c.commissionAmount, 0))} to agents${toProcess.length ? ` · ${toProcess.length} more approved` : ''}` : 'Agents are up to date.',
     })
-    const overdue = data.aging ? data.aging.summary.days30 + data.aging.summary.days60 + data.aging.summary.days90 + data.aging.summary.days90Plus : 0
     if (data.aging) tasks.push({
       key: 'overdue', done: overdue === 0, href: '/customer-money?tab=aging', action: 'See who owes',
       title: overdue > 0 ? `${money(overdue)} overdue from customers` : 'No overdue customer payments',
@@ -108,17 +166,14 @@ export default function FinanceOverview() {
   ].filter((x): x is string => !!x) : []
 
   const s = data?.sheet
-  const vatOn = data?.tax?.vatRegistered
-  const position = s ? [
-    { label: 'Cash and bank', value: s.totalCashAndBank, href: '/finance/accounts', note: `${s.cashAndBank.length} account${s.cashAndBank.length === 1 ? '' : 's'}` },
-    { label: 'Customers owe us', value: s.customerReceivables, href: '/customer-money', note: s.customerAdvances ? `${money(s.customerAdvances)} held as advance` : 'No advances held' },
-    { label: 'We owe suppliers', value: s.supplierPayables, href: '/supplier-dues', note: s.supplierAdvances ? `${money(s.supplierAdvances)} prepaid` : 'Nothing prepaid' },
-    { label: vatOn ? 'VAT due this month' : 'VAT', value: vatOn ? Math.max(0, data?.vat?.vatPayable ?? 0) : 0, href: '/finance/vat', note: vatOn ? 'Output minus input VAT so far' : 'Not VAT registered' },
-  ] : []
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">What needs your attention in finance today, and where the business stands.</p>
+      {s ? (
+        <MoneyVault money={moneyOf(s)} overdue={data?.aging ? overdue : null} showVat={!!data?.tax?.vatRegistered || s.vatPayable > 0} />
+      ) : data ? (
+        <p data-testid="finance-position" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Couldn’t load the balance sheet figures.</p>
+      ) : <Skeleton className="h-[300px]" />}
 
       {/* Needs attention */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -156,16 +211,6 @@ export default function FinanceOverview() {
         )}
       </div>
 
-      {/* Where the business stands */}
-      <div className="grid grid-cols-4 gap-3 bg-card border border-border rounded-xl p-4" data-testid="finance-position">
-        {data && !s ? <p className="col-span-4 text-sm text-muted-foreground">Couldn’t load the balance sheet figures.</p> : !s ? [0, 1, 2, 3].map(i => <Skeleton key={i} className="h-14" />) : position.map((p, i) => (
-          <Link key={p.label} to={p.href} className={cn('flex flex-col hover:opacity-80', i < 3 && 'border-r border-border pr-2', i > 0 && 'pl-2')}>
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">{p.label}</span>
-            <span className="text-lg font-semibold text-foreground tabular-nums">{money(p.value)}</span>
-            <span className="text-xs text-muted-foreground">{p.note}</span>
-          </Link>
-        ))}
-      </div>
       <p className="text-xs text-muted-foreground">
         Figures come from the balance sheet; open <Link to="/finance/statements" className="underline underline-offset-2">Statements</Link> for the full picture.
       </p>

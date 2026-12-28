@@ -1,0 +1,14 @@
+.island{position:relative;height:148px;flex:none;border-radius:.75rem;overflow:hidden;background:color-mix(in oklch,var(--brand-green) 9%,white);color:oklch(.145 0 0);font-size:.875rem}
+.island canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.island canvas[data-over]{cursor:pointer}
+.island .counts{position:absolute;left:8px;top:8px;display:grid;grid-template-rows:repeat(3,34px);grid-auto-flow:column;grid-auto-columns:156px;column-gap:4px}
+.island .counts button{display:flex;justify-content:space-between;align-items:center;padding:0 10px;border-radius:8px}
+.island .counts button:hover span:first-child{text-decoration:underline;text-underline-offset:2px}
+.island .counts button[aria-pressed=true]{background:#fff}
+.island .counts strong{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums}
+.island .counts i{display:inline-block;width:8px;margin-right:10px;border-radius:2px;background:var(--tint);vertical-align:-1px}
+.island .name{position:absolute;left:0;top:0;padding:1px 7px;border-radius:6px;background:rgb(255 255 255/.92);box-shadow:0 1px 3px rgb(0 40 25/.18);font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}
+.island .name b{margin-left:4px;font-weight:600}
+.island .tip{z-index:3;padding:5px 10px;border-radius:8px;background:oklch(.145 0 0);color:#fff}
+.island[data-moving=open] .name{animation:island-name .3s 1.9s backwards}
+@keyframes island-name{from{opacity:0}}

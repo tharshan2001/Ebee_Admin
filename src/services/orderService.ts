@@ -178,6 +178,8 @@ export interface OrderLocation {
   farFromPin: boolean;
 }
 
+const OPEN_STATUSES: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'FAILED'];
+
 export const orderService = {
   previewOrder: async (data: OrderPreviewRequest): Promise<OrderPreview> => {
     const response = await api.post<ApiResponse<OrderPreview>>('/orders/preview', data);
@@ -256,13 +258,31 @@ export const orderService = {
         && (!params.from || (o.createdAt ?? '') >= params.from)
         && (!words || [o.orderNumber, o.customerName, o.customerPhone].some(v => v?.toLowerCase().includes(words))))
       .sort((a, b) => (params.sort?.endsWith('asc') ? 1 : -1) * (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
-    const count = (status: string) => all.filter(o => o.status === status).length;
     return {
       content: found.slice(params.page * params.size, (params.page + 1) * params.size),
       totalElements: found.length,
       totalPages: Math.max(1, Math.ceil(found.length / params.size)),
-      counts: { totalOrders: all.length, pendingCount: count('PENDING'), deliveredCount: count('DELIVERED'), cancelledCount: count('CANCELLED') },
     };
+  },
+
+  /** Every order still being worked on, failed deliveries included. The server lists one status at a time. */
+  getOpenOrders: async (): Promise<OrderResponse[]> => {
+    const lists = await Promise.all(OPEN_STATUSES.map(async status => {
+      const all: OrderResponse[] = [];
+      for (let page = 0; ; page++) {
+        const res = await orderService.getAllOrdersPaginated({ page, size: 200, sort: 'createdAt,asc', status });
+        all.push(...res.content);
+        if (res.content.length === 0 || page + 1 >= res.totalPages) return all;
+      }
+    }));
+    return lists.flat();
+  },
+
+  /** The same for an agent's own orders, with how many were delivered. */
+  getMyOpenOrders: async () => {
+    const response = await api.get<ApiResponse<OrderResponse[]>>('/orders/my');
+    const all = response.data.data ?? [];
+    return { open: all.filter(o => OPEN_STATUSES.includes(o.status)), delivered: all.filter(o => o.status === 'DELIVERED').length };
   },
 
   getUnassignedOrders: async (params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<OrderResponse>> => {

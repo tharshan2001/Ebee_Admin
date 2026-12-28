@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label'
 import { supplierService, type SupplierResponse } from '../services/supplierService'
 import { productService, type ProductResponse } from '../services/productService'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { findCostChanges, type CostChange } from '@/lib/costChange'
+import CostChangeDialog from '@/components/purchasing/CostChangeDialog'
 import { purchaseOrderService, type CreatePurchaseOrderRequest, type PurchaseOrderResponse, type PurchasePaymentMethod } from '../services/purchaseOrderService'
 
 interface LineItem {
@@ -62,6 +64,7 @@ export default function PurchaseOrderNew() {
       : []
   )
   const [submitting, setSubmitting] = useState(false)
+  const [costChanges, setCostChanges] = useState<CostChange[] | null>(null)
 
   const [productSearch, setProductSearch] = useState<string[]>(() =>
     editOrder
@@ -199,8 +202,8 @@ export default function PurchaseOrderNew() {
 
   const askPaidMethod = !isEditing && paymentMethod === 'CREDIT' && paidAmount > 0
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  /** Without {@link approved}, asks first when what is received would change a cost price. */
+  const save = async (approved?: Record<string, number>) => {
     if (!supplierId) { toast.error('Select a supplier'); return }
     const validItems = lineItems.filter(i => i.productId && i.quantity > 0 && i.unitPrice > 0)
     if (validItems.length === 0) { toast.error('Add at least one item'); return }
@@ -214,6 +217,10 @@ export default function PurchaseOrderNew() {
 
     setSubmitting(true)
     try {
+      if (!isEditing && !approved) {
+        const changes = await findCostChanges(validItems.filter(i => i.receiveNow > 0).map(i => ({ ...i, quantity: i.receiveNow })))
+        if (changes.length > 0) { setCostChanges(changes); return }
+      }
       const request: CreatePurchaseOrderRequest = {
         supplierId,
         notes: poNotes || undefined,
@@ -228,6 +235,7 @@ export default function PurchaseOrderNew() {
             receiveNow: i.receiveNow,
             lotNumber: i.lotNumber || undefined,
             expiryDate: i.expiryDate || undefined,
+            newCostPrice: approved?.[i.productId],
           } : {}),
         })),
       }
@@ -254,7 +262,7 @@ export default function PurchaseOrderNew() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <form id="po-create-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form id="po-create-form" onSubmit={e => { e.preventDefault(); void save() }} className="flex flex-col gap-4">
           <section className="rounded-xl border border-border bg-card p-5">
             <div className="grid grid-cols-4 gap-3">
               <div className="col-span-2">
@@ -480,6 +488,10 @@ export default function PurchaseOrderNew() {
           </Button>
         </div>
       </form>
+      {costChanges && (
+        <CostChangeDialog changes={costChanges} saving={submitting}
+          onBack={() => setCostChanges(null)} onReceive={approved => void save(approved)} />
+      )}
       {!isEditing && <p className="text-xs text-muted-foreground">Receive now adds the stock as soon as you save. Leave it at 0 to receive later from the order page.</p>}
     </div>
   )

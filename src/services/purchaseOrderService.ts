@@ -62,6 +62,8 @@ export interface ReceiveOrderItem {
   lotNumber?: string;
   expiryDate?: string;
   manufacturedDate?: string;
+  /** The product's new cost price, once approved. Left out, a product keeps the one it has. */
+  newCostPrice?: number;
 }
 
 export interface ReceiveOrderRequest {
@@ -98,6 +100,8 @@ export interface CreatePurchaseOrderRequest {
     productId: string; quantity: number; unitPrice: number; sellingPrice?: number
     /** Already arrived: received as the order is created (create only). */
     receiveNow?: number; lotNumber?: string; expiryDate?: string; manufacturedDate?: string
+    /** Approved cost price for what is received now. Left out, a product keeps the one it has. */
+    newCostPrice?: number
   }[];
 }
 

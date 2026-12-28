@@ -29,6 +29,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import { cn } from '@/lib/utils'
+import { marginPercent } from '@/lib/costChange'
 import { Package, Image, ArrowLeft, Layers, Banknote, Warehouse, Percent, ListChecks, ChevronDown, ChevronUp, Tag, X, Plus, Star, Replace, Trash2, Loader2 } from 'lucide-react'
 import { UploadIcon, PlusIcon, XIcon } from '@animateicons/react/lucide'
 
@@ -85,6 +86,7 @@ export default function ProductForm() {
     category: '',
     brand: '',
     price: '',
+    costPrice: '',
     description: '',
     tags: '',
     discountType: '',
@@ -176,6 +178,7 @@ export default function ProductForm() {
         category: prod.category,
         brand: prod.brand || '',
         price: prod.price > 0 ? prod.price.toString() : '',
+        costPrice: prod.costPrice > 0 ? prod.costPrice.toString() : '',
         description: prod.description || '',
         tags: prod.tags || '',
         discountType: prod.discountType || '',
@@ -210,6 +213,7 @@ export default function ProductForm() {
   }, [productId, navigate])
 
   const numericPrice = parseFloat(formData.price) || 0
+  const numericCost = parseFloat(formData.costPrice) || 0
   const nameError = !formData.name.trim() ? 'Add a product name.' : ''
   const categoryError = !formData.category.trim() ? 'Choose a category.' : ''
   const itemCodeError = isEdit && !formData.itemCode.trim() ? 'Item code is required.' : ''
@@ -319,6 +323,8 @@ export default function ProductForm() {
           weight: weight ? parseFloat(weight) : null,
           notForSelling,
         }
+        // Only when it was changed here, so a purchase received meanwhile keeps its cost.
+        if (numericCost !== (selectedProduct?.costPrice ?? 0)) updateData.costPrice = numericCost
         if (specifications.length > 0) updateData.specifications = specifications
         await productService.updateProduct(productId, updateData, onUploadProgress)
         if (hasSetup) startSetup()
@@ -329,6 +335,7 @@ export default function ProductForm() {
         navigate(`/products/${productId}`, { replace: true })
       } else {
         const created = await productService.createProduct({
+          costPrice: numericCost,
           name, itemCode, category, brand, description, price, tags,
           discountType: discountType || null,
           discountValue: discountValue,
@@ -526,7 +533,7 @@ export default function ProductForm() {
       : rawDiscountAmount
   const discountedPrice = Math.max(0, numericPrice - cappedDiscountAmount)
   const wac = selectedProduct?.inventory?.averageCost ?? 0
-  const marginPct = isEdit && wac > 0 && discountedPrice > 0 ? ((discountedPrice - wac) / discountedPrice) * 100 : null
+  const marginPct = numericCost > 0 ? marginPercent(discountedPrice, numericCost) : null
   const availableSubCategories = activeCategories.find(c => c.name === formData.category)?.subCategories ?? []
   const showBlockers = showErrors && formBlockers.length > 0
   const openQuickAdd = (kind: 'category' | 'brand') => { setQuickKind(kind); setQuickOpen(true) }
@@ -738,7 +745,7 @@ export default function ProductForm() {
                                 <TableCell className="p-2"><Input aria-label="Variation name" className="h-8 min-w-0" value={r.name} maxLength={100} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
                                 <TableCell className="p-2"><Input aria-label="Item code" className="h-8 min-w-0" placeholder="auto" value={r.code} maxLength={50} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, code: e.target.value } : x))} /></TableCell>
                                 <TableCell className="p-2"><Input aria-label="Price" type="number" min="0" step="any" className="h-8 min-w-0" placeholder={formData.price || 'same'} value={r.price} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} /></TableCell>
-                                <TableCell className="p-2"><Input aria-label="Cost" type="number" min="0" step="any" className="h-8 min-w-0" placeholder="same" value={r.cost} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></TableCell>
+                                <TableCell className="p-2"><Input aria-label="Cost" type="number" min="0" step="any" className="h-8 min-w-0" placeholder={formData.costPrice || 'same'} value={r.cost} onChange={(e) => setVariationRows(rows => rows.map((x, j) => j === i ? { ...x, cost: e.target.value } : x))} /></TableCell>
                                 <TableCell className="p-2 text-right"><Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setVariationRows(rows => rows.filter((_, j) => j !== i)); touch() }}>Remove</Button></TableCell>
                               </TableRow>
                             ))}
@@ -760,7 +767,7 @@ export default function ProductForm() {
                   {isEdit && wac > 0 && <p className="text-xs text-muted-foreground">Average stock cost: <span className="text-foreground tabular-nums">LKR {wac.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></p>}
                 </div>
                 <div className="p-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-3 gap-4">
                     <div>
                       <Label htmlFor="price" className="text-sm text-foreground mb-1.5 block">Selling price (LKR)</Label>
                       <Input id="price" type="number" min="0" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} placeholder="0.00" className="h-9 text-sm tabular-nums" data-testid="product-price" />
@@ -770,6 +777,13 @@ export default function ProductForm() {
                           {marginPct !== null && <p className={marginPct < 0 ? 'text-destructive' : 'text-foreground'}>Margin on net price: {marginPct.toFixed(1)}%</p>}
                         </div>
                       )}
+                    </div>
+                    <div>
+                      <Label htmlFor="costPrice" className="text-sm text-foreground mb-1.5 block">Cost price (LKR)</Label>
+                      <Input id="costPrice" type="number" min="0" step="0.01" value={formData.costPrice} onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })} placeholder="Optional" className="h-9 text-sm tabular-nums" data-testid="product-cost-price" />
+                      {marginPct !== null && marginPct < 0
+                        ? <p className="text-xs text-destructive mt-1" role="alert">This is above the {numericCost > numericPrice ? 'selling price' : 'price after discount'}.</p>
+                        : isVariable && <p className="text-xs text-muted-foreground mt-1">Used for variations with no cost of their own.</p>}
                     </div>
                     <div>
                       <Label htmlFor="taxRate" className="text-sm text-foreground mb-1.5 block">VAT rate</Label>

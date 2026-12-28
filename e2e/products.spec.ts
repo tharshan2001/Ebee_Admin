@@ -81,3 +81,37 @@ test('stock changes show in the stock history', async ({ page, request }) => {
   await page.goto(`/products/${item.id}/cost-layers`)
   await expect(page.getByRole('row').filter({ hasText: '700' }).first()).toBeVisible()
 })
+
+test('the cost price is optional, shows the margin and can be changed', async ({ page, request }) => {
+  const id = tag()
+  const category = `Cat ${id}`
+  await apiPost(request, '/categories', { name: category })
+  const main = page.getByRole('main')
+  const cost = page.getByTestId('product-cost-price')
+
+  await page.goto('/products/new')
+  await page.getByTestId('product-name').fill(`Jam ${id}`)
+  await page.getByTestId('product-item-code').fill(`JAM-${id}`)
+  await page.getByTestId('product-category').click()
+  await page.getByRole('option', { name: category }).click()
+  await page.getByTestId('product-price').fill('200')
+  await expect(cost).toHaveValue('')
+  await expect(main.getByText('Margin on net price')).toHaveCount(0)
+  await cost.fill('250')
+  await expect(main.getByText('This is above the selling price.')).toBeVisible()
+  await cost.fill('150')
+  await expect(main.getByText('Margin on net price: 25.0%')).toBeVisible()
+  await page.getByTestId('product-submit').click()
+  await expectToast(page, 'Product created')
+  await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}/)
+  const productId = new URL(page.url()).pathname.split('/')[2]
+  const saved = async () => Number((await apiGet(request, `/products/${productId}`)).costPrice)
+  expect(await saved()).toBe(150)
+
+  await page.goto(`/products/${productId}/edit`)
+  await expect(cost).toHaveValue('150')
+  await cost.fill('160')
+  await page.getByTestId('product-submit').click()
+  await expectToast(page, 'Product updated')
+  expect(await saved()).toBe(160)
+})

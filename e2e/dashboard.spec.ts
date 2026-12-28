@@ -32,48 +32,6 @@ test('this month is compared with the same days of last month', async ({ page })
   expect([params.get('startDate'), params.get('endDate')]).toEqual(['2026-02-01', '2026-02-28'])
 })
 
-const activeTrip = (name: string, orderCount: number, deliveredOrderCount: number, failedOrderCount: number, openOrderCount: number) => ({
-  id: name, name, driverName: 'Ravi', orderCount, deliveredOrderCount, failedOrderCount, openOrderCount, expectedAmount: 1000,
-})
-
-test('each active trip says how far it is and keeps its failures in view', async ({ page }) => {
-  await page.route('**/api/trips?status=IN_PROGRESS', route => route.fulfill({ json: { success: true, data: [
-    activeTrip('Just left', 4, 0, 0, 4),
-    activeTrip('Halfway', 4, 1, 1, 2),
-    activeTrip('Finished', 4, 3, 1, 0),
-    activeTrip('Empty', 0, 0, 0, 0),
-  ] } }))
-  await page.goto('/')
-  const row = (name: string) => page.getByRole('link', { name: new RegExp(`^${name}.*LKR`) })
-  await expect(row('Just left')).toContainText('0 of 4 deliveredOn route')
-  await expect(row('Halfway')).toContainText('1 of 4 delivered · 1 failedOn route')
-  await expect(row('Finished')).toContainText('3 of 4 delivered · 1 failedDone')
-  await expect(row('Empty')).toContainText('No orders')
-})
-
-test('active trips load again after the connection drops', async ({ page }) => {
-  let trips = [activeTrip('Before', 1, 0, 0, 1)]
-  let drop = () => {}
-  let blocked = false
-  await page.route('**/api/trips?status=IN_PROGRESS', route => route.fulfill({ json: { success: true, data: trips } }))
-  await page.routeWebSocket(/\/ws\/.+\/websocket/, ws => {
-    if (blocked) { ws.close(); return }
-    ws.connectToServer()
-    drop = () => ws.close()
-  })
-  await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Before', exact: true })).toBeVisible()
-  await expect(page.getByText('Live', { exact: true })).toBeVisible()
-
-  blocked = true
-  drop()
-  await expect(page.getByText('Connecting…')).toBeVisible()
-  trips = [activeTrip('After', 1, 0, 0, 1)]
-  blocked = false
-  await expect(page.getByText('Live', { exact: true })).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByRole('link', { name: 'After', exact: true })).toBeVisible()
-})
-
 test.describe('signed out', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 

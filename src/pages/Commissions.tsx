@@ -1,3 +1,4 @@
+import { RollingCount } from '@/components/ui/rolling-count'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from '@/stores/authStore'
@@ -319,7 +320,7 @@ export default function Commissions() {
                   onClick={() => updateSearchParams({ view: t.key === 'agents' ? undefined : t.key, search: undefined, page: undefined })}
                   className={cn('h-8 px-3 rounded-lg border text-sm transition-colors whitespace-nowrap',
                     view === t.key ? 'border-primary/40 bg-primary/8 text-primary font-medium' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50')}>
-                  {t.label}{c && c.n > 0 && <span className="ml-1.5 text-xs tabular-nums">{c.n}</span>}
+                  {t.label}{c && c.n > 0 && <span className="ml-1.5 text-xs tabular-nums"><RollingCount value={c.n} /></span>}
                 </button>
               );
             })}

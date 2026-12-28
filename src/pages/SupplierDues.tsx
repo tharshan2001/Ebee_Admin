@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState } from 'react'
 import { motion } from 'motion/react'
@@ -31,9 +32,10 @@ const pageTransition = {
 export default function SupplierDues() {
   const [search, setSearch] = useState('')
   const query = useDebounced(search.trim())
-  const { ref: tableRef, result, loading, reload, pager } = useServerPage<SupplierDuesPage>(
+  const { ref: tableRef, result, scope, loading, reload, pager } = useServerPage<SupplierDuesPage>(
     (page, size) => supplierService.getDuesPage({ search: query, page, size }), query, "Couldn't load suppliers")
   const shown = result?.page.content ?? []
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierResponse | null>(null)
   const [outstandingOrders, setOutstandingOrders] = useState<SupplierOutstandingOrdersResponse | null>(null)
   const [ordersLoading, setOrdersLoading] = useState(false)
@@ -185,6 +187,7 @@ export default function SupplierDues() {
           return { supplier, owed, share, initials }
         })}
             getRowKey={({ supplier }) => supplier.id}
+            rowClassName={({ supplier }) => glow(supplier.id)}
             columns={[
               { id: 'supplier', header: 'Supplier',
                 cell: ({ supplier, initials }) => (

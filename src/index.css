@@ -284,6 +284,9 @@
 .animate-row-enter {
   animation: row-enter 0.3s var(--ease-out) both;
 }
+.animate-row-enter.animate-highlight-new {
+  animation: row-enter 0.3s var(--ease-out) both, highlight-blue 2s var(--ease-out) both;
+}
 .animate-highlight-new {
   animation: highlight-blue 2s var(--ease-out) both;
 }

@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Truck } from 'lucide-react'
@@ -40,6 +41,8 @@ export function OpenTrips({ filters }: { filters: TripFilters }) {
     return () => { cancelled = true }
   }, [key, driverId, dateFrom, dateTo, version])
 
+  const glow = useRowGlow(loaded?.trips, loaded?.key)
+
   const reload = useCallback(() => setVersion(v => v + 1), [])
   useLiveSignal('/topic/trips', reload)
   useLiveSignal('/topic/deliveries', reload)
@@ -76,6 +79,7 @@ export function OpenTrips({ filters }: { filters: TripFilters }) {
         frame={false}
         rows={rows}
         getRowKey={({ trip }) => trip.id}
+        rowClassName={({ trip }) => glow(trip.id)}
         onRowClick={({ trip }) => navigate(`/trips/${trip.id}`)}
         groupHeader={({ step }, i) => step.group !== rows[i - 1]?.step.group && (
           <>

@@ -1,3 +1,4 @@
+import { useRowGlow } from '@/hooks/useRowGlow'
 import { useEffect, useState } from 'react'
 import { CheckCircle2, FileText } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -28,11 +29,12 @@ export function PayFromSelect({ accounts, value, onChange, defaultId }: { accoun
 
 /** Pending expenses, oldest first, a server page at a time; approve from one chosen account or reject with a reason. */
 export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, onOpen }: { accounts: PaymentAccount[]; defaultId: string; version: number; live: number; onChanged: () => void; onOpen: (id: string) => void }) {
-  const { ref, result, loading, pager, reload: refetch } = useServerPage(
+  const { ref, result, scope, loading, pager, reload: refetch } = useServerPage(
     async (page, size) => ({ page: await expenseService.search({ page, size, status: 'PENDING', oldestFirst: true }, false) }),
     `${version}`, "Couldn't load expenses to approve")
   useEffect(() => { if (live) refetch() }, [live, refetch])
   const rows = result?.page.content ?? []
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
   // Kept as whole expenses so a selection survives turning the page.
   const [selected, setSelected] = useState<Map<string, ExpenseResponse>>(new Map())
   const [chosen, setChosen] = useState<string | null>(null)
@@ -91,6 +93,7 @@ export function ApprovalQueue({ accounts, defaultId, version, live, onChanged, o
           <DataTable
             rows={rows}
             getRowKey={(e) => e.id}
+            rowClassName={(e) => glow(e.id)}
             rowProps={() => ({ 'data-testid': "queue-row" })}
             columns={[
               { id: 'toggle-rows-pageallpicked', header: (<><input type="checkbox" aria-label="Select all on this page" checked={pageAllPicked} onChange={() => toggle(rows, !pageAllPicked)} /></>), width: 'w-10',

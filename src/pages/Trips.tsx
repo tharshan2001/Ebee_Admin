@@ -1,3 +1,4 @@
+import { RollingCount } from '@/components/ui/rolling-count'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
@@ -67,7 +68,7 @@ export default function Trips() {
               className={cn('h-7 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 (closed ?? '') === t.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
               {t.label}
-              {t.count != null && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{t.count}</span>}
+              {t.count != null && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground"><RollingCount value={t.count} /></span>}
             </button>
           ))}
         </div>

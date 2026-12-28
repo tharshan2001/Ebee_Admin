@@ -77,8 +77,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Tried again when a package server can't be reached for a moment
       - name: Install the browser
-        run: npx playwright install --with-deps chromium
+        run: |
+          for wait in 15 45 0; do
+            npx playwright install --with-deps chromium && exit 0
+            sleep "$wait"
+          done
+          exit 1
 
       # Ahead of the tests, so a first download of Maven packages can't time out the server start
       - name: Build the backend

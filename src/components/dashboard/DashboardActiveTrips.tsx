@@ -15,12 +15,11 @@ const PAGE_MS = 10_000
 
 type Tone = 'done' | 'route' | 'watch'
 
-/** One plain status per trip, from what has been delivered and what failed. */
+/** One plain status per trip. Every trip here has started; failures are counted beside the deliveries. */
 function tripStatus(t: TripResponse): { tone: Tone; label: string } {
-  if (t.failedOrderCount > 0) return { tone: 'watch', label: `${t.failedOrderCount} failed` }
-  if (t.orderCount > 0 && t.deliveredOrderCount >= t.orderCount) return { tone: 'done', label: 'Done' }
-  if (t.deliveredOrderCount === 0) return { tone: 'route', label: 'Not started' }
-  return { tone: 'route', label: 'On route' }
+  if (t.orderCount === 0) return { tone: 'route', label: 'No orders' }
+  if (t.openOrderCount > 0) return { tone: 'route', label: 'On route' }
+  return { tone: t.failedOrderCount > 0 ? 'watch' : 'done', label: 'Done' }
 }
 
 const TONE = {
@@ -53,7 +52,7 @@ function Bar({ pct, className, delay = 0 }: { pct: number; className: string; de
 }
 
 export default function DashboardActiveTrips() {
-  const { activeTrips, count, loading, error } = useActiveTripsFeed()
+  const { activeTrips, count, loading, error, connected } = useActiveTripsFeed()
   const navigate = useNavigate()
   const reduce = useReducedMotion()
   const [page, setPage] = useState(0)
@@ -80,10 +79,10 @@ export default function DashboardActiveTrips() {
         <div className="flex shrink-0 items-center justify-between">
           <h3 className="text-sm font-semibold">Active trips</h3>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="relative h-1.5 w-1.5 rounded-full bg-brand-green">
-              <span className="absolute inset-0 animate-ping rounded-full bg-brand-green motion-reduce:hidden" />
+            <span className={cn('relative h-1.5 w-1.5 rounded-full', connected ? 'bg-brand-green' : 'bg-muted-foreground/40')}>
+              {connected && <span className="absolute inset-0 animate-ping rounded-full bg-brand-green motion-reduce:hidden" />}
             </span>
-            Live
+            {connected ? 'Live' : 'Connecting…'}
           </span>
         </div>
 
@@ -135,7 +134,11 @@ export default function DashboardActiveTrips() {
                         <span className={cn('flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-current', T.ring)}><Icon className="h-3 w-3" aria-hidden="true" /></span>
                         <div className="min-w-0">
                           <Link to={`/trips/${trip.id}`} onClick={e => e.stopPropagation()} className="block truncate text-sm font-medium hover:underline underline-offset-2">{trip.name}</Link>
-                          <p className="truncate text-xs text-muted-foreground tabular-nums">{trip.driverName ?? 'Unassigned'} · {trip.deliveredOrderCount} of {trip.orderCount} delivered</p>
+                          <p className="flex text-xs text-muted-foreground tabular-nums">
+                            <span className="truncate">{trip.driverName ?? 'Unassigned'}</span>
+                            <span className="shrink-0 whitespace-pre"> · {trip.deliveredOrderCount} of {trip.orderCount} delivered</span>
+                            {trip.failedOrderCount > 0 && <span className="shrink-0 whitespace-pre text-destructive"> · {trip.failedOrderCount} failed</span>}
+                          </p>
                         </div>
                         <div className="text-right">
                           <span className={cn('inline-block rounded-lg border px-2 text-xs font-medium', T.badge)}>{s.label}</span>

@@ -8,13 +8,12 @@ import { useDashboardData } from '@/hooks/useDashboardData'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import DashboardKpiGrid from '@/components/dashboard/DashboardKpiGrid'
 import DashboardSalesTiles from '@/components/dashboard/DashboardSalesTiles'
-import DashboardActionQueue from '@/components/dashboard/DashboardActionQueue'
 import DashboardCharts from '@/components/dashboard/DashboardCharts'
 import DashboardSummaryRow from '@/components/dashboard/DashboardSummaryRow'
 import DashboardTables from '@/components/dashboard/DashboardTables'
 import DashboardDataSections from '@/components/dashboard/DashboardDataSections'
 import DashboardActiveTrips from '@/components/dashboard/DashboardActiveTrips'
-import DashboardTodayOrders from '@/components/dashboard/DashboardTodayOrders'
+import DashboardAttention from '@/components/dashboard/DashboardAttention'
 import { useTourStep } from '@/hooks/useTourStep'
 
 function SkeletonCard({ className }: { className?: string }) {
@@ -31,7 +30,6 @@ export default function Dashboard() {
     deliverySummary, commissionLiability,
     topCustomers, leaderboard, activityAudit, failureReasons,
     driverPerformance, topSellers, productsByCategory, lowStockItems,
-    todayOrders, pendingOrders,
   } = useDashboardData()
 
   const missing = (label: string) => failed.includes(label)
@@ -51,13 +49,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          <DashboardActionQueue
-            loading={loading || detailLoading}
-            pendingOrders={pendingOrders}
-            failedDeliveries={deliverySummary?.failCount ?? null}
-            lowStockCount={missing('Low stock') ? null : lowStockItems.length}
-          />
-
           <div data-tour="dashboard-stats">
             {loading ? (
               <div className="grid grid-cols-4 gap-4">
@@ -76,7 +67,7 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-2 gap-4">
             <DashboardActiveTrips />
-            {detailLoading ? <Card className="h-[400px]"><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-10 w-full" /></CardContent></Card> : <DashboardTodayOrders todayOrders={todayOrders} failed={missing('Today’s orders')} />}
+            <DashboardAttention />
           </div>
 
           {!loading && (

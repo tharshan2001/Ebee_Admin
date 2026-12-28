@@ -1,26 +1,15 @@
 import { expect } from '@playwright/test'
 import { test } from './fixtures/test'
-import { seedOrder } from './fixtures/orders'
 import { users } from './fixtures/users'
 import { LoginPage } from './pages/LoginPage'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
-test('the dashboard counts every waiting order and lists the newest first', async ({ page, request }) => {
-  const newest = await seedOrder(request)
-  const summary = page.waitForResponse(r => r.url().includes('/reports/orders/summary'))
-  await page.goto('/')
-  const { data } = await (await summary).json()
-  const attention = page.getByTestId('needs-attention')
-  await expect(attention.getByRole('link', { name: /Orders awaiting confirmation/ })).toContainText(String(data.pendingCount))
-  await expect(page.getByRole('row').nth(1)).toContainText(newest.orderNumber)
-})
-
-test('figures that fail to load are never reported as all clear', async ({ page }) => {
+test('figures that fail to load are never reported as fine', async ({ page }) => {
   await page.route('**/api/reports/**', route => route.fulfill({ status: 500, json: { success: false, message: 'down' } }))
   await page.goto('/')
   await expect(page.getByTestId('needs-attention')).toContainText('Couldn’t load')
-  await expect(page.getByTestId('needs-attention-clear')).toHaveCount(0)
+  await expect(page.getByTestId('needs-attention').getByText('All clear')).toHaveCount(0)
   await expect(page.getByText('All above reorder level')).toHaveCount(0)
 })
 

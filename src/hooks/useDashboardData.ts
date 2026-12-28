@@ -1,10 +1,8 @@
 import { useLiveSignal } from '@/hooks/useLiveSignal'
-import { isoDay } from '@/lib/date'
 import { previousDays } from '@/lib/previousDays'
 import { periodDays } from '@/lib/periodDays'
 import { useState, useEffect, useCallback } from 'react'
 import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type StatusTrendPoint, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
-import { orderService, type OrderResponse } from '@/services/orderService'
 
 function getPreviousPeriod(period: string): string | null {
   const map: Record<string, string> = {
@@ -22,7 +20,7 @@ export interface DashboardData {
   setPeriod: (p: string) => void
   /** The headline figures (sales, stock, deliveries, profit) are still loading. */
   loading: boolean
-  /** The charts, lists and today's orders are still loading. */
+  /** The charts and lists are still loading. */
   detailLoading: boolean
   /** Names of the figures that could not be loaded, so a failure is not shown as zero. */
   failed: string[]
@@ -46,9 +44,6 @@ export interface DashboardData {
   profitLoss: ProfitLoss | null
   commissionLiability: CommissionLiability | null
   activityAudit: ActivityAuditSummary | null
-  todayOrders: OrderResponse[]
-  /** Orders waiting to be confirmed, from any day; null when not known. */
-  pendingOrders: number | null
   leaderboard: AgentLeaderboardEntry[]
   /** The daily trend for the previous period, to lay beside the current one. */
   prevSalesTrend: SalesTrend[]
@@ -59,12 +54,6 @@ export interface DashboardData {
 }
 
 export type TrendPoint = SalesTrend & { previous?: number }
-
-/** Today's orders, newest first. */
-function todays(orders: OrderResponse[]) {
-  const today = isoDay()
-  return orders.filter(o => o.createdAt?.startsWith(today)).slice(0, 10)
-}
 
 /** One point per day, with nothing sold shown as zero. No sales at all gives no points, so the chart can say so. */
 function fillTrend(days: string[], trend: SalesTrend[], previousDays: string[], previous: SalesTrend[], key: 'totalOrders' | 'totalRevenue'): TrendPoint[] {
@@ -103,8 +92,6 @@ export function useDashboardData(): DashboardData {
   const [profitLoss, setProfitLoss] = useState<ProfitLoss | null>(null)
   const [commissionLiability, setCommissionLiability] = useState<CommissionLiability | null>(null)
   const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
-  const [todayOrders, setTodayOrders] = useState<OrderResponse[]>([])
-  const [pendingOrders, setPendingOrders] = useState<number | null>(null)
   const [leaderboard, setLeaderboard] = useState<AgentLeaderboardEntry[]>([])
 
   useEffect(() => {
@@ -157,12 +144,9 @@ export function useDashboardData(): DashboardData {
       reportService.getLowStockItems(5),
       reportService.getActivityAuditSummary(period),
       reportService.getLeaderboard(),
-      orderService.getAllOrders({ page: 0, size: 10, sort: 'createdAt,desc' }),
       // Only a comparison line: if it fails the chart simply shows the current period.
       prevPeriod ? reportService.getSalesTrend(prevPeriod) : Promise.resolve([] as SalesTrend[]),
-      // Every order still waiting, whatever day it came in.
-      reportService.getOrderSummary('all'),
-    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, orders, prevTrend, pending]) => {
+    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, prevTrend]) => {
       if (!cancelled) setPrevSalesTrend(prevTrend.status === 'fulfilled' ? prevTrend.value : [])
       take('Sales trend', trend, setSalesTrend, [])
       take('Sales by source', source, setSalesBySource, null)
@@ -176,8 +160,6 @@ export function useDashboardData(): DashboardData {
       take('Low stock', lowStock, v => setLowStockItems(v ?? []), [])
       take('Activity', audit, setActivityAudit, null)
       take('Agent leaderboard', board, v => setLeaderboard(Array.isArray(v) ? v : []), [])
-      take('Today’s orders', orders, v => setTodayOrders(todays(v)), [])
-      take('Orders awaiting confirmation', pending, v => setPendingOrders(v?.pendingCount ?? null), null)
       publish()
     }).finally(() => { if (!cancelled) setDetailLoading(false) })
 
@@ -186,8 +168,8 @@ export function useDashboardData(): DashboardData {
 
   const reload = useCallback(() => setReloadToken(n => n + 1), [])
 
-  // Orders, expenses and commissions move the figures: refresh the ones at the top and today's
-  // orders, without blanking the page.
+  // Orders, expenses and commissions move the figures: refresh the ones at the top,
+  // without blanking the page.
   const [live, setLive] = useState(0)
   const bump = () => setLive(n => n + 1)
   useLiveSignal('/topic/order-changes', bump)
@@ -204,8 +186,6 @@ export function useDashboardData(): DashboardData {
       reportService.getDeliverySummary(period).then(apply(setDeliverySummary)).catch(() => {})
       reportService.getProfitLoss(period).then(apply(setProfitLoss)).catch(() => {})
       reportService.getCommissionLiability().then(apply(setCommissionLiability)).catch(() => {})
-      orderService.getAllOrders({ page: 0, size: 10, sort: 'createdAt,desc' }).then(apply(v => setTodayOrders(todays(v)))).catch(() => {})
-      reportService.getOrderSummary('all').then(apply(v => setPendingOrders(v.pendingCount))).catch(() => {})
     }, 2000)
     return () => { cancelled = true; clearTimeout(wait) }
   }, [live, period])
@@ -221,6 +201,6 @@ export function useDashboardData(): DashboardData {
     topCustomers, deliverySummary, failureReasons,
     driverPerformance, topSellers, productsByCategory,
     inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,
-    todayOrders, pendingOrders, leaderboard, trendData, chartDays, prevSalesTrend,
+    leaderboard, trendData, chartDays, prevSalesTrend,
   }
 }

@@ -268,6 +268,8 @@ export default function ProductList() {
       return
     }
     const timer = setTimeout(() => {
+      // Someone who has already clicked through to another page must not be pulled back here.
+      if (window.location.pathname !== '/products') return
       if (searchInput !== search) {
         updateSearchParams({ search: searchInput || undefined, page: undefined })
       }

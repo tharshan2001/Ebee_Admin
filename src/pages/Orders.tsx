@@ -131,6 +131,8 @@ export default function Orders() {
   // Debounced search order filter
   useEffect(() => {
     const timer = setTimeout(() => {
+      // Someone who has already clicked through to another page must not be pulled back here.
+      if (window.location.pathname !== '/orders') return;
       const words = searchOrderInput.trim();
       if (words === searchOrder) return;
       setSearchOrder(words);

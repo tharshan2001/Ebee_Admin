@@ -36,6 +36,23 @@ function FlowSection({ title, lines, net }: { title: string; lines: CashFlowLine
   )
 }
 
+/** Whether equity agrees with the profit and the owner's money. The workings only show when it doesn't. */
+function EquityCheck({ check }: { check: NonNullable<BalanceSheet['equityCheck']> }) {
+  if (check.difference === 0) {
+    return <p className="text-xs text-muted-foreground mt-2">Checked: this matches the profit and the money put in.</p>
+  }
+  return (
+    <div className="mt-3" data-testid="equity-difference">
+      <p className="text-sm font-medium text-destructive">The books don't agree: {money(Math.abs(check.difference))} {check.difference < 0 ? 'short' : 'over'}</p>
+      <Row label="Money the owner put in" value={check.ownerMoney} indent />
+      <Row label="Opening balances and manual changes" value={check.openingBalances} indent />
+      <Row label="Profit so far" value={check.profit} indent />
+      <Row label="Stock corrections" value={check.stockCorrections} indent />
+      <Row label="Equity should be" value={check.expected} strong />
+    </div>
+  )
+}
+
 /** Balance sheet (as of a date) and cash flow (for a period), from /api/finance. */
 export default function FinancialStatements() {
   const [asOf, setAsOf] = useState(today())
@@ -94,7 +111,7 @@ export default function FinancialStatements() {
                 {sheet.cashAndBank.map(l => <Row key={l.name} label={l.name} value={l.amount} indent />)}
                 <Row label="Cash and bank" value={sheet.totalCashAndBank} />
                 <Row label="Customers owe" value={sheet.customerReceivables} />
-                <Row label={sheet.stockValuedAtCurrentCost ? 'Stock (at current cost)' : 'Stock (at cost)'} value={sheet.stockAtCost} />
+                <Row label={sheet.stockValuedAtCurrentCost ? 'Stock (estimated)' : 'Stock (at cost)'} value={sheet.stockAtCost} />
                 <Row label="Agents owe (commission clawbacks)" value={sheet.agentClawbacksReceivable} />
                 <Row label="Paid to suppliers in advance" value={sheet.supplierAdvances} />
                 <Row label="VAT to claim back" value={sheet.vatRefundable} />
@@ -111,8 +128,9 @@ export default function FinancialStatements() {
                 <Row label="VAT to pay" value={sheet.vatPayable} />
                 <Row label="Total liabilities" value={sheet.totalLiabilities} strong />
                 <Row label="Owner's equity (assets − liabilities)" value={sheet.equity} strong />
+                {sheet.equityCheck && <EquityCheck check={sheet.equityCheck} />}
                 {sheet.stockValuedAtCurrentCost && (
-                  <p className="text-xs text-muted-foreground mt-2">Stock for a past date is valued at today's cost.</p>
+                  <p className="text-xs text-muted-foreground mt-2">Some stock moved after this date without a recorded cost, so stock is an estimate.</p>
                 )}
               </CardContent>
             </Card>

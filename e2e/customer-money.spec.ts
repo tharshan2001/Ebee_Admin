@@ -75,3 +75,30 @@ test('aging and the books show what is owed', async ({ page, request }) => {
   await page.goto('/finance')
   await expect(page.getByTestId('finance-position')).toBeVisible()
 })
+
+test('the balance sheet says when equity and profit disagree, and by how much', async ({ page }) => {
+  const sheet = {
+    asOf: '2026-12-29', cashAndBank: [{ name: 'Cash in hand', amount: 50000 }], totalCashAndBank: 50000,
+    customerReceivables: 0, stockAtCost: 12000, agentClawbacksReceivable: 0, supplierAdvances: 0, vatRefundable: 0,
+    totalAssets: 62000, supplierPayables: 2000, commissionPayable: 0, customerAdvances: 0, customerCredits: 0,
+    vatPayable: 0, totalLiabilities: 2000, equity: 60000, stockValuedAtCurrentCost: false,
+  }
+  const check = { ownerMoney: 50000, openingBalances: 0, profit: 12000, stockCorrections: 0, expected: 62000, difference: -2000 }
+  let equityCheck: typeof check | null = check
+  await page.route('**/api/finance/balance-sheet**', route =>
+    route.fulfill({ json: { success: true, message: '', data: { ...sheet, equityCheck } } }))
+
+  await page.goto('/finance/statements')
+  await expect(page.getByTestId('equity-difference')).toContainText('LKR 2,000.00 short')
+  await expect(page.getByTestId('equity-difference')).toContainText('LKR 62,000.00')
+
+  equityCheck = { ...check, profit: 10000, expected: 60000, difference: 0 }
+  await page.getByRole('button', { name: 'Show' }).click()
+  await expect(page.getByText('Checked: this matches')).toBeVisible()
+  await expect(page.getByTestId('equity-difference')).toHaveCount(0)
+
+  // A past date has no check, so the page claims nothing.
+  equityCheck = null
+  await page.getByRole('button', { name: 'Show' }).click()
+  await expect(page.getByText('Checked: this matches')).toHaveCount(0)
+})

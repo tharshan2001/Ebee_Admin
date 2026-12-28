@@ -1,4 +1,4 @@
-.vault{position:relative;height:300px;border-radius:.75rem;overflow:hidden;background:color-mix(in oklch,var(--brand-green) 9%,white);color:oklch(.145 0 0)}
+.vault{position:relative;flex:none;height:300px;border-radius:.75rem;overflow:hidden;background:color-mix(in oklch,var(--brand-green) 9%,white);color:oklch(.145 0 0)}
 .vault .floor{position:absolute;inset:auto 0 0;height:74px;background:oklch(.9 .014 165)}
 .vault .floor::before{content:"";position:absolute;inset:-5px 0 auto;height:5px;background:oklch(.95 .012 165)}
 .vault .spot{position:absolute;bottom:46px;width:0;height:0}

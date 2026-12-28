@@ -22,8 +22,8 @@ function Switch({ className, onCheckedChange, ...props }: SwitchProps) {
         onChange={(e) => onCheckedChange?.(e.target.checked)}
         {...props}
       />
-      <div className="h-5 w-9 rounded-full bg-input ring-offset-background transition-colors peer-checked:bg-primary peer-focus-visible:outline-hidden peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50">
-        <div className="h-4 w-4 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
+      <div className="flex h-5 w-9 items-center rounded-full bg-input ring-offset-background transition-colors peer-checked:bg-primary peer-checked:*:translate-x-4.5 peer-focus-visible:outline-hidden peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50">
+        <div className="h-4 w-4 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-150 ease-[var(--ease-out)]" />
       </div>
     </label>
   )

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { ClosedTrips } from '@/components/trips/ClosedTrips'
 import { OpenTrips, type TripFilters } from '@/components/trips/OpenTrips'
@@ -64,8 +65,9 @@ export default function Trips() {
         <div role="tablist" aria-label="Trip status" className="inline-flex gap-1 rounded-lg bg-muted p-1">
           {tabs.map(t => (
             <button key={t.key || 'open'} type="button" role="tab" aria-selected={(closed ?? '') === t.key} onClick={() => setParam('status', t.key)}
-              className={cn('h-7 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                (closed ?? '') === t.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+              className={cn('relative isolate h-7 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                (closed ?? '') === t.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+              {(closed ?? '') === t.key && <GlideHighlight group="trips" />}
               {t.label}
               {t.count != null && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{t.count}</span>}
             </button>

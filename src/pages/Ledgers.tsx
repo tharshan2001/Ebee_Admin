@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BookOpen, RefreshCw } from 'lucide-react'
+import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { SearchBox } from '@/components/finance/SearchBox'
 import { StatStrip } from '@/components/finance/StatStrip'
 import { TablePager } from '@/components/finance/TablePager'
@@ -61,8 +62,9 @@ export default function Ledgers() {
             {BOOKS.map(b => (
               <button key={b.key} type="button" role="tab" aria-selected={book === b.key}
                 onClick={() => { setSearch(''); setParams(b.key === 'customer' ? {} : { book: b.key }, { replace: true }) }}
-                className={cn('h-7 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  book === b.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                className={cn('relative isolate h-7 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  book === b.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                {book === b.key && <GlideHighlight group="ledgers" />}
                 {b.label}
               </button>
             ))}

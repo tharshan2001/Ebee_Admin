@@ -262,7 +262,7 @@ export default function PlanTripPage() {
             <div>
               {shown.map(o => (
                 <label key={o.id} className={cn('grid cursor-pointer grid-cols-[1.25rem_10.5rem_minmax(0,1fr)_7rem_7rem] items-center gap-2 border-t border-border px-1 py-2 text-sm', picked.has(o.id) && 'bg-primary/5')}>
-                  <input type="checkbox" checked={picked.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select order ${o.orderNumber}`} className="size-4" />
+                  <input type="checkbox" checked={picked.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select order ${o.orderNumber}`} />
                   <span className="whitespace-nowrap font-medium">{o.orderNumber}</span>
                   <span className="truncate">
                     {o.customerName || '—'}

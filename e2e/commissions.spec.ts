@@ -61,3 +61,34 @@ test('the default rate can be changed', async ({ page, request }) => {
   await page.locator('button[form="commission-form"]').click()
   await expect.poll(rate).toBe(Number(before))
 })
+
+test('a super admin sets how long commissions are held', async ({ page, request }) => {
+  const { order } = await agentOrder(request)
+  await deliver(request, order.id)
+  const held = page.getByTestId('stage-hold').getByRole('row').filter({ hasText: order.orderNumber })
+  const days = page.getByLabel('Days after delivery')
+  const save = page.getByRole('button', { name: 'Save release date' })
+
+  await page.goto('/admin/commission-config')
+  await expect(days).toHaveValue('10')
+  await expect(save).toBeDisabled()
+  await days.fill('91')
+  await expect(page.getByText('Enter whole days, from 0 to 90.')).toBeVisible()
+  await expect(save).toBeDisabled()
+
+  try {
+    await days.fill('14')
+    await save.click()
+    await expectToast(page, 'Release date updated')
+    await page.goto('/commissions?view=hold')
+    await expect(held).toContainText('in 14 days')
+  } finally {
+    // Shared by every test, so put back whatever happened above
+    await page.goto('/admin/commission-config')
+    await page.getByRole('button', { name: '10 days' }).click()
+    await save.click()
+    await expectToast(page, 'Release date updated')
+  }
+  await page.goto('/commissions?view=hold')
+  await expect(held).toContainText('in 10 days')
+})

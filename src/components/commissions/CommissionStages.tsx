@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { commissionService, type CommissionResponse } from '@/services/commissionService'
+import { commissionConfigService } from '@/services/commissionConfigService'
 import { payoutService } from '@/services/payoutService'
 import type { Payout } from '@/types'
 import { releaseDate, type Stage } from './stages'
@@ -25,6 +26,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
   const [rows, setRows] = useState<CommissionResponse[] | null>(null)
   const glow = useRowGlow(rows)
   const [payouts, setPayouts] = useState<Payout[]>([])
+  const [holdDays, setHoldDays] = useState<number | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [confirm, setConfirm] = useState<'pay' | 'statement' | null>(null)
   const [rejecting, setRejecting] = useState<CommissionResponse | null>(null)
@@ -49,6 +51,15 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (stage.status !== 'APPROVED') return
+    let cancelled = false
+    commissionConfigService.getActiveConfigsByType('DEFAULT')
+      .then(configs => { if (!cancelled) setHoldDays(configs[0]?.holdDays ?? 10) })
+      .catch(() => { if (!cancelled) toast.error("Couldn't load the release dates") })
+    return () => { cancelled = true }
+  }, [stage.status])
 
   // Someone else's change: fetch again, keeping what is ticked.
   useEffect(() => {
@@ -102,7 +113,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
       {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
         <DataTable
             rows={rows.map((c) => {
-          const release = releaseDate(c)
+          const release = releaseDate(c, holdDays)
           const daysLeft = release ? Math.ceil((release.getTime() - now) / 86_400_000) : null
           return { c, release, daysLeft }
         })}

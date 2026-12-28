@@ -111,3 +111,22 @@ test('with reduced motion the figures simply change', async ({ page }) => {
   await expect(figure(page, 'Cash and bank')).toContainText('LKR 760,400.00')
   await expect(vault(page)).not.toHaveAttribute('data-moving', /./)
 })
+
+test('the page never scrolls: on a short screen the list scrolls inside its card', async ({ page }) => {
+  await serve(page, START)
+  await page.route('**/api/accounting/periods*', route => route.fulfill({ status: 500, json: { success: false } }))
+  const overflow = (target: string) => page.locator(target).evaluate(e => {
+    for (let at: Element | null = e; at; at = at.parentElement) if (at.scrollHeight > at.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(at).overflowY)) return true
+    return false
+  })
+  for (const height of [900, 780, 600]) {
+    await page.setViewportSize({ width: 1280, height })
+    await page.goto('/finance')
+    await expect(page.getByTestId('finance-tasks').getByRole('listitem').first()).toBeVisible({ timeout: 10_000 })
+    expect(await overflow('[data-testid="finance-position"]')).toBe(false)
+    await expect(page.getByRole('link', { name: 'Statements', exact: true }).last()).toBeInViewport({ ratio: 1 })
+  }
+  expect(await overflow('[data-testid="finance-tasks"]')).toBe(true)
+  await page.getByTestId('finance-tasks').getByRole('listitem').last().scrollIntoViewIfNeeded()
+  await expect(page.getByTestId('finance-tasks').getByRole('listitem').last()).toBeInViewport({ ratio: 1 })
+})

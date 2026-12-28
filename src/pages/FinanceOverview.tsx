@@ -168,31 +168,31 @@ export default function FinanceOverview() {
   const s = data?.sheet
 
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       {s ? (
         <MoneyVault money={moneyOf(s)} overdue={data?.aging ? overdue : null} showVat={!!data?.tax?.vatRegistered || s.vatPayable > 0} />
       ) : data ? (
         <p data-testid="finance-position" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Couldn’t load the balance sheet figures.</p>
-      ) : <Skeleton className="h-[300px]" />}
+      ) : <Skeleton className="h-[300px] shrink-0" />}
 
-      {/* Needs attention */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+      {/* Needs attention: takes the height that is left, and scrolls inside when it needs more */}
+      <div className="flex min-h-0 flex-col bg-card border border-border rounded-xl overflow-hidden">
+        <div className="shrink-0 px-4 py-2.5 border-b border-border flex items-center justify-between">
           <h3 className="type-card-title text-foreground">Needs attention</h3>
           {data && <span className="text-xs text-muted-foreground">{open.length ? `${open.length} of ${tasks.length}` : unknown.length ? 'Not complete' : 'All clear'}</span>}
         </div>
         {!data ? (
           <div className="p-4 space-y-2">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-12" />)}</div>
         ) : (
-          <ul className="divide-y divide-border" data-testid="finance-tasks">
+          <ul className="min-h-0 overflow-y-auto divide-y divide-border" data-testid="finance-tasks">
             {unknown.length > 0 && (
-              <li className="flex items-center gap-3 px-4 py-3">
+              <li className="flex items-center gap-3 px-4 py-2">
                 <CircleAlert className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
                 <p className="text-sm font-medium text-foreground">Couldn’t check: {unknown.join(', ')}.</p>
               </li>
             )}
             {[...open, ...tasks.filter(t => t.done)].map(t => (
-              <li key={t.key} className="flex items-center gap-3 px-4 py-3">
+              <li key={t.key} className="flex items-center gap-3 px-4 py-2">
                 {t.done
                   ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                   : <CircleAlert className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />}
@@ -211,7 +211,7 @@ export default function FinanceOverview() {
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="shrink-0 text-xs text-muted-foreground">
         Figures come from the balance sheet; open <Link to="/finance/statements" className="underline underline-offset-2">Statements</Link> for the full picture.
       </p>
     </div>

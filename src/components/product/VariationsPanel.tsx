@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import type { ProductResponse } from '@/services/productService'
@@ -11,14 +12,18 @@ const money = (n: number) => `LKR ${n.toLocaleString('en-LK', { minimumFractionD
 export function VariationsPanel({ product }: { product: ProductResponse }) {
   const navigate = useNavigate()
   const [variations, setVariations] = useState<ProductResponse[]>([])
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const isHeader = product.productType === 'VARIABLE'
 
   useEffect(() => {
     if (!isHeader) return
     let cancelled = false
-    variationService.list(product.id).then(v => { if (!cancelled) setVariations(v) }).catch(() => {})
+    variationService.list(product.id)
+      .then(v => { if (!cancelled) { setVariations(v); setFailed(false) } })
+      .catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
-  }, [isHeader, product.id])
+  }, [isHeader, product.id, attempt])
 
   if (product.parentProductId) {
     return (
@@ -29,6 +34,17 @@ export function VariationsPanel({ product }: { product: ProductResponse }) {
     )
   }
   if (!isHeader) return null
+
+  if (failed) {
+    return (
+      <Card className="border border-border">
+        <CardContent className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">Couldn’t load the variations.</p>
+          <Button variant="outline" size="sm" className="h-8" onClick={() => setAttempt(n => n + 1)}>Retry</Button>
+        </CardContent>
+      </Card>
+    )
+  }
 
   const total = variations.reduce((sum, v) => sum + (v.inventory?.quantity ?? 0), 0)
   return (

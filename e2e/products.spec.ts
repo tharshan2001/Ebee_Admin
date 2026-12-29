@@ -6,7 +6,7 @@ import { expectToast } from './utils'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
-test('a product can be created with its details, edited and deleted', async ({ page, request }) => {
+test('a product can be created with its details, edited and taken off sale', async ({ page, request }) => {
   const id = tag()
   const category = `Cat ${id}`
   const name = `Honey ${id}`
@@ -35,9 +35,12 @@ test('a product can be created with its details, edited and deleted', async ({ p
   await page.getByPlaceholder('Search by name or item code').fill(name)
   const row = page.getByRole('row').filter({ hasText: name })
   await expect(row).toContainText('800.00')
-  await row.getByRole('button', { name: /^Delete/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(row.filter({ hasNotText: 'Inactive' })).toHaveCount(0)
+  await row.getByRole('button', { name: /^Actions for/ }).click()
+  await page.getByRole('menuitem', { name: 'Deactivate' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Deactivate', exact: true }).click()
+  await expectToast(page, `${name}” deactivated`)
+  await expect(row).toContainText('Inactive')
+  expect((await apiGet(request, `/products/${productId}`)).isActive).toBe(false)
 })
 
 test('a product needs a name and a category', async ({ page }) => {

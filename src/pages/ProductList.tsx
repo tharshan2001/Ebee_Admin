@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import type { HTMLAttributes } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react';
+import type { HTMLAttributes, ThHTMLAttributes } from 'react'
 import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { useTourStep } from '@/hooks/useTourStep'
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -19,7 +19,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFo
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Pencil, Package, CheckCircle2, Power, X, LayoutList, LayoutGrid, Eye, Ellipsis, ArrowUp, ArrowDown, ArrowUpDown, Columns3 } from 'lucide-react'
-import { Trash2Icon, SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide';
+import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide';
 import { formatDate } from '@/lib/date';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -27,6 +27,8 @@ import { cn } from '../lib/utils';
 import { ImportButton } from '@/components/import/ImportButton'
 import { DownloadButtons } from '@/components/DownloadButtons'
 import { ActiveBadge } from '@/components/combo/ComboBadges'
+import { StockLevelBadge } from '@/components/product/StockLevelBadge'
+import { stockLevel, type StockLevel } from '@/components/product/stockLevel'
 import { useAuth } from '@/contexts/AuthContext';
 
 const VIEW_STORAGE_KEY = 'ebee.productList.viewMode'
@@ -42,6 +44,15 @@ const COLUMN_OPTIONS: { key: ColumnKey; label: string }[] = [
   { key: 'status', label: 'Status' },
   { key: 'stock', label: 'Stock' },
   { key: 'price', label: 'Price' },
+]
+
+const SORT_OPTIONS: { value: string; label: string }[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'name,asc', label: 'Name A to Z' },
+  { value: 'stock,asc', label: 'Least stock' },
+  { value: 'stock,desc', label: 'Most stock' },
+  { value: 'price,asc', label: 'Lowest price' },
+  { value: 'price,desc', label: 'Highest price' },
 ]
 
 const DEFAULT_HIDDEN_COLUMNS: ColumnKey[] = ['itemCode', 'category', 'status']
@@ -85,28 +96,23 @@ function PriceCell({ product, className }: { product: ProductResponse; className
 }
 
 const STOCK_BAR_CAP = 50
-function stockBarPct(available: number): number {
-  if (available <= 0) return 0
-  return Math.max(8, Math.min(100, Math.round((available / STOCK_BAR_CAP) * 100)))
-}
+const STOCK_BAR_TONE: Record<StockLevel, string> = { out: 'bg-destructive', low: 'bg-amber-500', ok: 'bg-emerald-500' }
 
-function StockMeter({ available, low, className }: { available: number; low?: boolean; className?: string }) {
-  const tone = available <= 0 ? 'bg-destructive' : low ? 'bg-amber-500' : 'bg-emerald-500'
+function StockMeter({ available, level }: { available: number; level: StockLevel }) {
+  const width = level === 'out' ? 0 : Math.max(8, Math.min(100, Math.round((available / STOCK_BAR_CAP) * 100)))
   return (
-    <span className={cn('inline-block h-1.5 w-14 overflow-hidden rounded-full bg-muted align-middle', className)} aria-hidden="true">
-      <span className={cn('block h-full rounded-full', tone)} style={{ width: `${stockBarPct(available)}%` }} />
+    <span className="inline-block h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+      <span className={cn('block h-full rounded-full', STOCK_BAR_TONE[level])} style={{ width: `${width}%` }} />
     </span>
   )
 }
 
-function SummaryFigure({ label, value, hint, dot, selected, onClick, divider }: {
+function SummaryFigure({ label, value, dot, selected, onClick }: {
   label: string
   value: string
-  hint: string
   dot?: string
   selected: boolean
   onClick: () => void
-  divider?: boolean
 }) {
   return (
     <button
@@ -114,23 +120,16 @@ function SummaryFigure({ label, value, hint, dot, selected, onClick, divider }: 
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'relative flex min-w-0 flex-col items-start border-b-2 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-        selected ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-muted/40',
-        divider && 'sm:border-l sm:border-border',
+        'flex min-w-0 flex-1 items-center gap-2 border-b-2 px-4 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        selected ? 'border-b-primary bg-primary/5' : 'border-b-transparent hover:bg-muted/40',
       )}
     >
-      <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-        {dot && <span className={cn('size-1.5 shrink-0 rounded-full', dot)} aria-hidden="true" />}
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="mt-1 block text-2xl font-medium tabular-nums text-foreground">{value}</span>
-      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{hint}</span>
+      {dot && <span className={cn('size-1.5 shrink-0 rounded-full', dot)} aria-hidden="true" />}
+      <span className="truncate text-xs text-muted-foreground">{label}</span>
+      <span className="text-lg font-medium tabular-nums text-foreground">{value}</span>
     </button>
   )
 }
-
-const CATEGORY_BAR = ['bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-violet-500', 'bg-rose-500', 'bg-teal-500']
-const CATEGORY_DOT = ['bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-violet-500', 'bg-rose-500', 'bg-teal-500']
 
 export default function ProductList() {
   useTourStep('/products')
@@ -142,7 +141,7 @@ export default function ProductList() {
   const categoryFilter = searchParams.get('category') || 'all'
   const stockFilter = searchParams.get('stock') || 'all'
   const activeFilter = searchParams.get('active')
-  const showActiveOnly = activeFilter === '1'
+  const activeParam = activeFilter === '1' ? 'true' : activeFilter === '0' ? 'false' : 'all'
   const stockMode = searchParams.get('mode')
   const stockProductId = searchParams.get('productId')
 
@@ -181,14 +180,14 @@ export default function ProductList() {
     try { localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(DEFAULT_HIDDEN_COLUMNS)) } catch { /* storage unavailable */ }
   }
   const [sort, setSort] = useState<SortState | null>(null)
-  const serverSort = sort && sort.key !== 'stock' ? `${sort.key},${sort.dir}` : undefined
+  const serverSort = sort ? `${sort.key},${sort.dir}` : undefined
   const toggleSort = (key: SortKey) => {
     setSort(prev => prev?.key === key ? (prev.dir === 'asc' ? { key, dir: 'desc' } : null) : { key, dir: 'asc' })
   }
   const [inspectId, setInspectId] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductResponse | null>(null);
-  const [pending, setPending] = useState<{ id: string; kind: 'delete' | 'deactivate' | 'activate' } | null>(null);
+  const [confirmDeactivate, setConfirmDeactivate] = useState<ProductResponse[] | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
 
   const loadCategories = useCallback(() => {
@@ -202,33 +201,25 @@ export default function ProductList() {
   const loadSummary = useCallback(async () => {
     const requestId = ++summaryRequestId.current
     try {
-      let active = 0
-      let low = 0
-      let out = 0
-      let total = 0
-      let page = 0
-      for (;;) {
-        const data = await productService.getAllProductsPaginated({ page, size: 100 })
-        total = data.totalElements
-        for (const product of data.content) {
-          if (product.isActive) active += 1
-          if (!product.inventory) continue
-          const available = product.inventory.availableQuantity ?? 0
-          if (available <= 0) out += 1
-          else if (product.inventory.isLowStock) low += 1
-        }
-        if (data.last || data.content.length === 0) break
-        page += 1
+      let counts: { total: number; active: number; low: number; out: number }
+      if (isAdmin) {
+        const stats = await productService.getProductStats()
+        counts = { total: stats.total, active: stats.active, low: stats.lowStock, out: stats.outOfStock }
+      } else {
+        // Catalogue totals are for admins; others can count what they may see.
+        const count = async (stock?: string) => (await productService.getAllProductsPaginated({ page: 0, size: 1, stock })).totalElements
+        const [total, low, out] = await Promise.all([count(), count('low'), count('out')])
+        counts = { total, active: total, low, out }
       }
       if (requestId !== summaryRequestId.current) return
-      setSummaryCounts({ total, active, low, out })
+      setSummaryCounts(counts)
       setSummaryError(false)
     } catch {
       if (requestId !== summaryRequestId.current) return
       setSummaryCounts(null)
       setSummaryError(true)
     }
-  }, [])
+  }, [isAdmin])
 
   useEffect(() => { void loadSummary() }, [loadSummary, summaryToken])
 
@@ -282,13 +273,11 @@ export default function ProductList() {
     if (!options?.silent) setLoading(true);
     setSelectedIds(new Set())
     try {
-      const params: Record<string, string | number | undefined> = { page: currentPage - 1, size: pageSize, search: search || undefined };
+      const params: NonNullable<Parameters<typeof productService.getAllProductsPaginated>[0]> = { page: currentPage - 1, size: pageSize, search: search || undefined, active: activeParam };
       if (categoryFilter !== 'all') params.category = categoryFilter;
       if (stockFilter !== 'all') params.stock = stockFilter;
       if (serverSort) params.sort = serverSort;
-      const pageData = !search && showActiveOnly
-        ? await productService.getActiveProductsPaginated(params)
-        : await productService.getAllProductsPaginated(params);
+      const pageData = await productService.getAllProductsPaginated(params);
       if (requestId !== loadRequestId.current) return;
       if (pageData.content.length === 0 && pageData.totalElements > 0 && currentPage > 1) {
         updateSearchParams({ page: currentPage > 2 ? String(currentPage - 1) : undefined })
@@ -312,52 +301,13 @@ export default function ProductList() {
     } finally {
       if (requestId === loadRequestId.current) setLoading(false);
     }
-  }, [currentPage, pageSize, search, categoryFilter, stockFilter, showActiveOnly, serverSort, updateSearchParams]);
+  }, [currentPage, pageSize, search, categoryFilter, stockFilter, activeParam, serverSort, updateSearchParams]);
 
   useEffect(() => {
     loadProducts()
   }, [loadProducts])
 
-  const categories = useMemo(() => {
-    return ['all', ...allCategories.map(c => c.name)];
-  }, [allCategories]);
-
-  const categoryMix = useMemo(() => {
-    const withCounts = allCategories
-      .map(c => ({ name: c.name, count: c.productCount ?? 0 }))
-      .filter(c => c.count > 0)
-      .sort((a, b) => b.count - a.count)
-    const total = withCounts.reduce((sum, c) => sum + c.count, 0)
-    return withCounts.map((c, i) => ({
-      ...c,
-      pct: total > 0 ? (c.count / total) * 100 : 0,
-      bar: CATEGORY_BAR[i % CATEGORY_BAR.length],
-      dot: CATEGORY_DOT[i % CATEGORY_DOT.length],
-    }))
-  }, [allCategories])
-
-  const visibleCategoryMix = categoryMix.slice(0, 3)
-  const remainingCategoryCount = categoryMix.slice(3).reduce((sum, c) => sum + c.count, 0)
-
-  const filteredProducts = useMemo(() => {
-    let result = products;
-    if (categoryFilter !== 'all') result = result.filter(p => p.category === categoryFilter);
-    if (activeFilter === '1') result = result.filter(p => p.isActive);
-    else if (activeFilter === '0') result = result.filter(p => !p.isActive);
-    if (stockFilter === 'low') result = result.filter(p => p.inventory?.isLowStock === true);
-    else if (stockFilter === 'out') result = result.filter(p => p.inventory != null && p.inventory.availableQuantity <= 0);
-    else if (stockFilter === 'in') result = result.filter(p => p.inventory != null && p.inventory.availableQuantity > 0 && !p.inventory.isLowStock);
-    return result;
-  }, [products, categoryFilter, stockFilter, activeFilter]);
-
-  const sortedProducts = useMemo(() => {
-    // Name and price are sorted server-side across all pages; stock has no
-    // server field, so sort the current page client-side as a best effort.
-    if (sort?.key !== 'stock') return filteredProducts
-    const direction = sort.dir === 'asc' ? 1 : -1
-    return [...filteredProducts].sort((a, b) =>
-      ((a.inventory?.availableQuantity ?? -1) - (b.inventory?.availableQuantity ?? -1)) * direction)
-  }, [filteredProducts, sort])
+  const categories = ['all', ...allCategories.map(c => c.name)]
 
   const totalPages = totalPagesState;
   const hasFilters = !!search || categoryFilter !== 'all' || stockFilter !== 'all' || activeFilter != null;
@@ -396,95 +346,54 @@ export default function ProductList() {
     updateSearchParams({ ...updates, page: undefined })
   }
 
-  const handleActivate = async (product: ProductResponse) => {
-    setPending({ id: product.id, kind: 'activate' })
-    try {
-      const updated = await productService.activateProduct(product.id);
-      setProducts(prev => prev.map(p => p.id === updated.id ? updated : p));
-      toast.success(`“${updated.name}” activated`);
-      setSummaryToken(t => t + 1)
-      if (activeFilter === '0') await loadProducts({ silent: true })
-    } catch (error) {
-      toast.error(reasonOf(error) ?? "Couldn't activate product");
-    } finally {
-      setPending(null)
-    }
-  }
-
-  const handleDeactivate = async (product: ProductResponse): Promise<boolean> => {
-    setPending({ id: product.id, kind: 'deactivate' })
-    try {
-      await productService.deactivateProduct(product.id);
-    } catch (error) {
-      toast.error(reasonOf(error) ?? "Couldn't deactivate product");
-      setPending(null)
-      return false
-    }
-    toast.success(`“${product.name}” deactivated`);
-    setSummaryToken(t => t + 1)
-    await loadProducts({ silent: true });
-    setPending(null)
-    return true
-  }
-
-  const handleToggleActive = (product: ProductResponse) => {
-    if (product.isActive) void handleDeactivate(product)
-    else void handleActivate(product)
-  }
-
-  const handleBatchActivate = async () => {
-    const targets = products.filter(p => selectedIds.has(p.id) && !p.isActive)
+  /** Turns products on or off one by one, then reloads the list and the counts. */
+  const setActive = async (targets: ProductResponse[], on: boolean) => {
     setBatchBusy(true)
+    let reason: string | undefined
     let failed = 0
     for (const product of targets) {
-      try { await productService.activateProduct(product.id) } catch { failed += 1 }
+      setPendingId(product.id)
+      try {
+        await (on ? productService.activateProduct(product.id) : productService.deactivateProduct(product.id))
+      } catch (error) {
+        failed += 1
+        reason ??= reasonOf(error)
+      }
     }
-    setBatchBusy(false)
+    const verb = on ? 'activate' : 'deactivate'
+    if (failed > 0) {
+      toast.error(targets.length === 1 ? reason ?? `Couldn't ${verb} “${targets[0].name}”` : `Couldn't ${verb} ${failed} of ${targets.length} products`,
+        targets.length > 1 && reason ? { description: reason } : undefined)
+    } else {
+      toast.success(targets.length === 1 ? `“${targets[0].name}” ${verb}d` : `${targets.length} products ${verb}d`)
+    }
     setSummaryToken(t => t + 1)
     await loadProducts({ silent: true })
-    if (targets.length > 0) {
-      if (failed > 0) toast.error(`Couldn't activate ${failed} of ${targets.length} products`)
-      else toast.success(`Activated ${targets.length} product${targets.length === 1 ? '' : 's'}`)
-    }
-  }
-
-  const handleDelete = async (product: ProductResponse): Promise<boolean> => {
-    setPending({ id: product.id, kind: 'delete' })
-    try {
-      await productService.deleteProduct(product.id);
-    } catch (error) {
-      toast.error(reasonOf(error) ?? "Couldn't delete product");
-      setPending(null)
-      return false
-    }
-    toast.success(`“${product.name}” deleted`);
-    setSummaryToken(t => t + 1)
-    await loadProducts({ silent: true });
-    setPending(null)
-    return true
-  }
-
-  const handleBatchDeactivate = async () => {
-    const targets = products.filter(p => selectedIds.has(p.id) && p.isActive)
-    setBatchBusy(true)
-    let failed = 0
-    for (const product of targets) {
-      try { await productService.deactivateProduct(product.id) } catch { failed += 1 }
-    }
+    setPendingId(null)
     setBatchBusy(false)
-    setSummaryToken(t => t + 1)
-    await loadProducts({ silent: true })
-    if (targets.length > 0) {
-      if (failed > 0) toast.error(`Couldn't deactivate ${failed} of ${targets.length} products`)
-      else toast.success(`Deactivated ${targets.length} product${targets.length === 1 ? '' : 's'}`)
-    }
+    return failed === 0
   }
+
+  const selected = products.filter(p => selectedIds.has(p.id))
+  const toActivate = selected.filter(p => !p.isActive)
+  const toDeactivate = selected.filter(p => p.isActive)
+
+  const toggleSelected = (product: ProductResponse, on: boolean) => setSelectedIds(prev => {
+    const next = new Set(prev)
+    if (on) next.add(product.id)
+    else next.delete(product.id)
+    return next
+  })
+
+  const selectBox = (product: ProductResponse) => (
+    <Checkbox checked={selectedIds.has(product.id)} onCheckedChange={(on) => toggleSelected(product, on === true)} aria-label={`Select ${product.name}`} />
+  )
 
   const exportParams = {
     search: search || undefined,
     category: categoryFilter !== 'all' ? categoryFilter : undefined,
     stock: stockFilter !== 'all' ? stockFilter : undefined,
-    active: activeFilter ?? undefined,
+    active: activeParam === 'all' ? undefined : activeParam,
   }
 
   const emptyState = hasFilters ? (
@@ -505,21 +414,9 @@ export default function ProductList() {
   )
 
   const renderActions = (product: ProductResponse) => {
-    const busy = pending?.id === product.id
+    const busy = pendingId === product.id
     return (
       <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-        {isAdmin && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Delete ${product.name}`}
-            onClick={() => setDeleteConfirmProduct(product)}
-            disabled={busy}
-            className="text-destructive hover:text-destructive/80"
-          >
-            <Trash2Icon className="size-4" />
-          </Button>
-        )}
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`Actions for ${product.name}`}
@@ -539,7 +436,7 @@ export default function ProductList() {
                 Edit
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => handleToggleActive(product)} disabled={busy}>
+              <DropdownMenuItem onClick={() => { if (product.isActive) setConfirmDeactivate([product]); else void setActive([product], true) }} disabled={busy}>
                 {product.isActive ? <Power className="size-4" /> : <CheckCircle2 className="size-4" />}
                 {product.isActive ? 'Deactivate' : 'Activate'}
               </DropdownMenuItem>
@@ -550,7 +447,7 @@ export default function ProductList() {
     )
   }
 
-  const sortHeader = (label: string, key: SortKey, srOnly?: boolean) => {
+  const sortHeader = (label: string, key: SortKey) => {
     const active = sort?.key === key
     const Icon = !active ? ArrowUpDown : sort?.dir === 'asc' ? ArrowUp : ArrowDown
     return (
@@ -559,20 +456,23 @@ export default function ProductList() {
         onClick={() => toggleSort(key)}
         aria-label={`Sort by ${label}`}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'inline-flex items-center gap-1.5 rounded-sm uppercase tracking-wider transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           active ? 'text-foreground' : 'text-muted-foreground',
-          srOnly && 'justify-end',
         )}
       >
-        <span className={cn(srOnly && 'sr-only')}>{label}</span>
-        <Icon className={cn('size-3.5', active ? 'opacity-100' : 'opacity-50')} />
+        {label}
+        <Icon className={cn('size-3.5', active ? 'opacity-100' : 'opacity-50')} aria-hidden="true" />
       </button>
     )
   }
 
+  const sortProps = (key: SortKey): ThHTMLAttributes<HTMLTableCellElement> => ({
+    'aria-sort': sort?.key !== key ? 'none' : sort.dir === 'asc' ? 'ascending' : 'descending',
+  })
+
   const renderCard = (product: ProductResponse) => {
     const available = product.inventory?.availableQuantity ?? 0
-    const low = product.inventory?.isLowStock ?? false
+    const level = product.inventory ? stockLevel(product.inventory) : 'ok'
     const unit = unitLabel(product)
     return (
       <Card key={product.id} className="group flex flex-col gap-0 overflow-hidden py-0 transition-colors hover:border-primary/40">
@@ -596,8 +496,11 @@ export default function ProductList() {
               </div>
             )}
           </button>
-          <span className="pointer-events-none absolute left-2 top-2 rounded-md border border-border bg-card/90 px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-muted-foreground backdrop-blur">
-            {product.itemCode}
+          <span className="absolute left-2 top-2 flex items-center gap-1.5">
+            {isAdmin && <span className="flex rounded-md bg-card p-0.5">{selectBox(product)}</span>}
+            <span className="pointer-events-none rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-muted-foreground">
+              {product.itemCode}
+            </span>
           </span>
           <span className="pointer-events-none absolute right-2 top-2">
             <ActiveBadge active={product.isActive} />
@@ -624,9 +527,9 @@ export default function ProductList() {
               <span className="text-muted-foreground">Stock</span>
               {product.inventory ? (
                 <span className="inline-flex items-center gap-2 font-medium tabular-nums">
-                  <StockMeter available={available} low={low} />
-                  <span className={cn(low && 'text-amber-700')}>{available}{unit ? ` ${unit}` : ''}</span>
-                  {low && <Badge variant="warning">Low</Badge>}
+                  <StockLevelBadge level={level} />
+                  <span>{available}{unit ? ` ${unit}` : ''}</span>
+                  <StockMeter available={available} level={level} />
                 </span>
               ) : (
                 <span className="text-muted-foreground">Not tracked</span>
@@ -636,16 +539,7 @@ export default function ProductList() {
 
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
             <PriceCell product={product} className="text-sm font-semibold" />
-            <div className="flex items-center gap-1.5">
-              <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setInspectId(product.id)}>
-                View
-              </Button>
-              {isAdmin && (
-                <Button variant="ghost" size="icon-sm" aria-label={`Edit ${product.name}`} onClick={() => navigate(`/products/${product.id}/edit`)}>
-                  <Pencil className="size-3.5" />
-                </Button>
-              )}
-            </div>
+            {renderActions(product)}
           </div>
         </CardContent>
       </Card>
@@ -656,14 +550,14 @@ export default function ProductList() {
     if (loading) {
       return Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-72 w-full rounded-xl" />)
     }
-    if (sortedProducts.length === 0) {
+    if (products.length === 0) {
       return loadError ? null : (
-        <Card className="sm:col-span-2 lg:col-span-3">
+        <Card className="col-span-full">
           <CardContent className="p-4">{emptyState}</CardContent>
         </Card>
       )
     }
-    return sortedProducts.map(renderCard)
+    return products.map(renderCard)
   }
 
   return (
@@ -677,8 +571,8 @@ export default function ProductList() {
         </div>
       )}
       <div className="shrink-0 pb-3">
-        <div data-tour="products-search" className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full min-w-[130px] max-w-xs sm:flex-1">
+        <div data-tour="products-search" className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[140px] max-w-xs flex-1">
             <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               aria-label="Search products"
@@ -725,6 +619,7 @@ export default function ProductList() {
               <SelectItem value="out">Out of stock</SelectItem>
             </SelectContent>
           </Select>
+          {isAdmin && (
           <Select value={activeFilter ?? 'all'} onValueChange={(v) => handleFilterChange({ active: v === 'all' ? undefined : (v ?? undefined) })}>
             <SelectTrigger aria-label="Filter by status" className="w-[120px] h-8 text-xs">
               {{ all: 'All status', '1': 'Active', '0': 'Inactive' }[activeFilter ?? 'all'] ?? 'All status'}
@@ -735,23 +630,37 @@ export default function ProductList() {
               <SelectItem value="0">Inactive</SelectItem>
             </SelectContent>
           </Select>
+          )}
           {hasFilters && (
-            <Button variant="ghost" size="sm" className="h-8 text-muted-foreground" onClick={clearAllFilters}>
-              Clear filters
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" aria-label="Clear filters" onClick={clearAllFilters}>
+              Clear
             </Button>
           )}
           <div className="ml-auto flex items-center gap-2">
+            {viewMode === 'grid' ? (
+              <Select value={serverSort ?? 'newest'} onValueChange={(v) => {
+                const [key, dir] = (v ?? 'newest').split(',')
+                setSort(dir ? { key: key as SortKey, dir: dir as SortState['dir'] } : null)
+              }}>
+                <SelectTrigger aria-label="Sort products" className="h-8 w-[120px] text-xs">
+                  {SORT_OPTIONS.find(o => o.value === (serverSort ?? 'newest'))?.label ?? 'Name Z to A'}
+                </SelectTrigger>
+                <SelectContent>
+                  {SORT_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
             <DropdownMenu>
               <DropdownMenuTrigger
-                aria-label="Toggle columns"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Choose columns"
+                title="Choose columns"
+                className="inline-flex size-8 items-center justify-center rounded-md border border-border text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Columns3 className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Columns</span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+                  <DropdownMenuLabel>Columns</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {COLUMN_OPTIONS.map(option => (
                     <DropdownMenuCheckboxItem
@@ -767,28 +676,31 @@ export default function ProductList() {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
             <div className="inline-flex items-center rounded-lg border border-border p-0.5" role="group" aria-label="View">
               <Button
                 variant="ghost"
                 size="sm"
                 className={cn('relative isolate h-7 gap-1.5 px-2 text-xs', viewMode === 'table' ? 'text-foreground' : 'text-muted-foreground')}
+                aria-label="Table view"
+                title="Table view"
                 aria-pressed={viewMode === 'table'}
                 onClick={() => changeView('table')}
               >
                 {viewMode === 'table' && <GlideHighlight group="product-view" className="bg-muted shadow-none" />}
                 <LayoutList className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Table</span>
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 className={cn('relative isolate h-7 gap-1.5 px-2 text-xs', viewMode === 'grid' ? 'text-foreground' : 'text-muted-foreground')}
+                aria-label="Grid view"
+                title="Grid view"
                 aria-pressed={viewMode === 'grid'}
                 onClick={() => changeView('grid')}
               >
                 {viewMode === 'grid' && <GlideHighlight group="product-view" className="bg-muted shadow-none" />}
                 <LayoutGrid className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Grid</span>
               </Button>
             </div>
             {isAdmin && (<>
@@ -804,93 +716,52 @@ export default function ProductList() {
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-        <Card className="overflow-hidden">
-          <div className="grid grid-cols-2 sm:grid-cols-4">
+        <Card className="overflow-hidden py-0">
+          <div className="flex divide-x divide-border">
             <SummaryFigure
               label="All products"
               value={(summaryCounts?.total ?? totalElements).toLocaleString('en-US')}
-              hint={summaryCounts ? (stockStatusFiltered ? 'Filtered view' : 'Showing all') : summaryError ? 'Counts unavailable' : 'Loading totals…'}
               selected={!stockStatusFiltered}
               onClick={() => handleFilterChange({ active: undefined, stock: undefined })}
             />
-            <SummaryFigure
-              label="Active"
-              value={summaryCounts?.active.toLocaleString('en-US') ?? '—'}
-              hint={summaryCounts ? `${(summaryCounts.total - summaryCounts.active).toLocaleString('en-US')} inactive` : '—'}
-              dot="bg-primary"
-              selected={activeFilter === '1'}
-              onClick={() => handleFilterChange({ active: activeFilter === '1' ? undefined : '1', stock: undefined })}
-              divider
-            />
+            {isAdmin && (
+              <SummaryFigure
+                label="Active"
+                value={summaryCounts?.active.toLocaleString('en-US') ?? '—'}
+                dot="bg-emerald-500"
+                selected={activeFilter === '1'}
+                onClick={() => handleFilterChange({ active: activeFilter === '1' ? undefined : '1', stock: undefined })}
+              />
+            )}
             <SummaryFigure
               label="Low stock"
               value={summaryCounts?.low.toLocaleString('en-US') ?? '—'}
-              hint={summaryCounts ? (summaryCounts.low > 0 ? 'Below reorder level' : summaryCounts.out > 0 ? 'None low' : 'All above reorder level') : '—'}
               dot="bg-amber-500"
               selected={stockFilter === 'low'}
               onClick={() => handleFilterChange({ stock: stockFilter === 'low' ? undefined : 'low', active: undefined })}
-              divider
             />
             <SummaryFigure
               label="Out of stock"
               value={summaryCounts?.out.toLocaleString('en-US') ?? '—'}
-              hint={summaryCounts ? (summaryCounts.out > 0 ? 'Needs restocking' : 'Nothing out of stock') : '—'}
               dot="bg-destructive"
               selected={stockFilter === 'out'}
               onClick={() => handleFilterChange({ stock: stockFilter === 'out' ? undefined : 'out', active: undefined })}
-              divider
             />
           </div>
           {summaryError && (
             <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
               <button type="button" onClick={() => setSummaryToken(t => t + 1)} className="cursor-pointer underline transition-colors hover:text-foreground">
-                Couldn't load summary counts — Retry
+                Couldn't load the counts. Retry
               </button>
             </div>
           )}
-          <div className="border-t border-border px-4 py-3">
-            {categoryMix.length > 0 ? (
-              <>
-                <div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label="Products by category">
-                  {categoryMix.map(c => <span key={c.name} className={c.bar} style={{ width: `${c.pct}%` }} />)}
-                </div>
-                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-                  {visibleCategoryMix.map(c => (
-                    <button
-                      key={c.name}
-                      type="button"
-                      aria-pressed={categoryFilter === c.name}
-                      onClick={() => handleFilterChange({ category: categoryFilter === c.name ? undefined : c.name })}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        categoryFilter === c.name && 'text-foreground underline underline-offset-4',
-                      )}
-                    >
-                      <span className={cn('size-1.5 rounded-full', c.dot)} aria-hidden="true" />
-                      <span className="max-w-[160px] truncate">{c.name}</span>
-                      <span className="tabular-nums">{c.count}</span>
-                    </button>
-                  ))}
-                  {remainingCategoryCount > 0 && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className={cn('size-1.5 rounded-full', CATEGORY_DOT[3 % CATEGORY_DOT.length])} aria-hidden="true" />
-                      {categoryMix.length - visibleCategoryMix.length} more
-                      <span className="tabular-nums">{remainingCategoryCount}</span>
-                    </span>
-                  )}
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">No category data yet.</p>
-            )}
-          </div>
         </Card>
 
         {selectedIds.size > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2" role="region" aria-label="Bulk actions">
             <span className="text-sm font-medium">{selectedIds.size} selected</span>
-            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy} onClick={handleBatchActivate}>Activate</Button>
-            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy} onClick={handleBatchDeactivate}>Deactivate</Button>
+            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy || toActivate.length === 0} onClick={() => void setActive(toActivate, true)}>Activate</Button>
+            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy || toDeactivate.length === 0} onClick={() => setConfirmDeactivate(toDeactivate)}>Deactivate</Button>
             <Button variant="ghost" size="sm" className="h-8 text-muted-foreground" onClick={() => setSelectedIds(new Set())}>Clear</Button>
           </div>
         )}
@@ -899,7 +770,7 @@ export default function ProductList() {
           <>
         <div className="hidden md:block">
           <DataTable
-            rows={sortedProducts}
+            rows={products}
             frame={false}
             tableContainerClassName="overflow-visible"
             getRowKey={(product) => product.id}
@@ -910,11 +781,11 @@ export default function ProductList() {
               { id: 'select', width: 'w-10', hidden: !isAdmin,
                 header: (
                   <Checkbox
-                    checked={sortedProducts.length > 0 && sortedProducts.every(p => selectedIds.has(p.id))}
-                    indeterminate={sortedProducts.some(p => selectedIds.has(p.id)) && !sortedProducts.every(p => selectedIds.has(p.id))}
+                    checked={products.length > 0 && products.every(p => selectedIds.has(p.id))}
+                    indeterminate={products.some(p => selectedIds.has(p.id)) && !products.every(p => selectedIds.has(p.id))}
                     onCheckedChange={(on) => setSelectedIds(prev => {
                       const next = new Set(prev)
-                      sortedProducts.forEach(p => {
+                      products.forEach(p => {
                         if (on) next.add(p.id)
                         else next.delete(p.id)
                       })
@@ -923,22 +794,11 @@ export default function ProductList() {
                     aria-label="Select all products on this page"
                   />
                 ),
-                cell: (product) => (
-                  <Checkbox
-                    checked={selectedIds.has(product.id)}
-                    onCheckedChange={(on) => setSelectedIds(prev => {
-                      const next = new Set(prev)
-                      if (on) next.add(product.id)
-                      else next.delete(product.id)
-                      return next
-                    })}
-                    aria-label={`Select ${product.name}`}
-                  />
-                ) },
-              { id: 'product', header: sortHeader('Product', 'name'),
+                cell: selectBox },
+              { id: 'product', header: sortHeader('Product', 'name'), headProps: sortProps('name'), className: 'py-2',
                 cell: (product) => (
                   <div className="flex max-w-md items-center gap-3">
-                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    <div className="size-8 shrink-0 overflow-hidden rounded-lg bg-muted">
                       {product.imageUrls.length > 0 ? (
                         <ImageWithFallback src={product.imageUrls[0]} alt="" className="h-full w-full object-cover" fallbackClassName="h-5 w-5 text-muted-foreground/40" />
                       ) : (
@@ -948,6 +808,7 @@ export default function ProductList() {
                     <div className="flex min-w-0 items-center gap-2">
                       <button type="button" className="truncate text-left font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background" onClick={() => setInspectId(product.id)}>{product.name}</button>
                       {product.productType === 'VARIABLE' && <Badge variant="outline">Has variations</Badge>}
+                      {!product.isActive && hiddenColumns.includes('status') && <ActiveBadge active={false} />}
                     </div>
                   </div>
                 ) },
@@ -959,23 +820,23 @@ export default function ProductList() {
                 cell: (product) => <span className="block max-w-[160px] truncate text-sm text-muted-foreground" title={product.category}>{product.category}</span> },
               { id: 'status', header: 'Status', hidden: hiddenColumns.includes('status'),
                 cell: (product) => <ActiveBadge active={product.isActive} /> },
-              { id: 'stock', header: sortHeader('Stock', 'stock'), align: 'right', hidden: hiddenColumns.includes('stock'),
+              { id: 'stock', header: sortHeader('Stock', 'stock'), headProps: sortProps('stock'), className: 'py-2', align: 'right', hidden: hiddenColumns.includes('stock'),
                 cell: (product) => {
                   const inventory = product.inventory
                   if (!inventory) return <span className="text-muted-foreground">—</span>
                   const unit = unitLabel(product)
+                  const level = stockLevel(inventory)
                   return (
-                    <div className="flex flex-col items-end gap-1">
-                      <span className={cn('text-sm font-medium tabular-nums', inventory.isLowStock && 'text-destructive')}>
-                        {inventory.availableQuantity}{unit ? ` ${unit}` : ''}
-                      </span>
-                      <StockMeter available={inventory.availableQuantity} low={inventory.isLowStock} />
+                    <div className="flex items-center justify-end gap-2.5">
+                      <StockLevelBadge level={level} />
+                      <span className="text-sm font-medium tabular-nums">{inventory.availableQuantity}{unit ? ` ${unit}` : ''}</span>
+                      <StockMeter available={inventory.availableQuantity} level={level} />
                     </div>
                   )
                 } },
-              { id: 'price', header: sortHeader('Price', 'price'), align: 'right', className: 'tabular-nums', hidden: hiddenColumns.includes('price'),
+              { id: 'price', header: sortHeader('Price', 'price'), headProps: sortProps('price'), align: 'right', className: 'py-2 tabular-nums', hidden: hiddenColumns.includes('price'),
                 cell: (product) => <PriceCell product={product} /> },
-              { id: 'actions', header: 'Actions', align: 'right', width: 'w-24', headProps: { 'data-tour': 'products-actions' } as HTMLAttributes<HTMLTableCellElement>,
+              { id: 'actions', header: 'Actions', align: 'right', width: 'w-24', className: 'py-2', headProps: { 'data-tour': 'products-actions' } as HTMLAttributes<HTMLTableCellElement>,
                 cell: (product) => renderActions(product) },
             ]}
           />
@@ -986,7 +847,7 @@ export default function ProductList() {
         </div>
           </>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {renderCards()}
           </div>
         )}
@@ -1097,7 +958,7 @@ export default function ProductList() {
                 <section className="rounded-lg border border-border p-3" aria-label="Stock">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-muted-foreground">Available stock</span>
-                    {inspectProduct.inventory?.isLowStock && <Badge variant="warning">Low</Badge>}
+                    {inspectProduct.inventory && <StockLevelBadge level={stockLevel(inspectProduct.inventory)} />}
                   </div>
                   {inspectProduct.inventory ? (
                     <>
@@ -1146,25 +1007,25 @@ export default function ProductList() {
         </SheetContent>
       </Sheet>
 
-      <Dialog open={!!deleteConfirmProduct} onOpenChange={(open) => { if (!open) setDeleteConfirmProduct(null); }}>
+      <Dialog open={!!confirmDeactivate} onOpenChange={(open) => { if (!open && !batchBusy) setConfirmDeactivate(null) }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete product</DialogTitle>
+            <DialogTitle>{confirmDeactivate?.length === 1 ? `Deactivate ${confirmDeactivate[0].name}?` : `Deactivate ${confirmDeactivate?.length ?? 0} products?`}</DialogTitle>
             <DialogDescription>
-              Delete <strong>{deleteConfirmProduct?.name}</strong> permanently? Its stock history and item code are removed, and this can't be undone.
+              {confirmDeactivate?.length === 1 ? 'It comes off sale' : 'They come off sale'} for customers and agents. Stock and history stay, and you can activate {confirmDeactivate?.length === 1 ? 'it' : 'them'} again at any time.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" size="sm" className="h-8" disabled={pending != null} onClick={() => setDeleteConfirmProduct(null)}>Cancel</Button>
-            <Button variant="destructive" size="sm" className="h-8" disabled={pending != null} onClick={async () => {
-              if (!deleteConfirmProduct) return
-              const ok = await handleDelete(deleteConfirmProduct)
-              if (ok) setDeleteConfirmProduct(null)
-            }}>{pending?.kind === 'delete' ? 'Deleting…' : 'Delete'}</Button>
+            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy} onClick={() => setConfirmDeactivate(null)}>Cancel</Button>
+            <Button size="sm" className="h-8" disabled={batchBusy} onClick={async () => {
+              if (!confirmDeactivate) return
+              const done = await setActive(confirmDeactivate, false)
+              // One product that was refused stays open to try again; for several, the list shows who is left.
+              if (done || confirmDeactivate.length > 1) setConfirmDeactivate(null)
+            }}>{batchBusy ? 'Deactivating…' : 'Deactivate'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

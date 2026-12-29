@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
+import { StockLevelBadge } from '@/components/product/StockLevelBadge'
+import { stockLevel } from '@/components/product/stockLevel'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { isServerFailure } from '@/lib/pageLoad'
@@ -8,7 +11,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
@@ -41,10 +45,28 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
 
 const DECREMENTING_MOVEMENT_TYPES = new Set(['OUT', 'RETURN', 'DAMAGE'])
 
-const EMPTY_STOCK_ADJUST = { quantity: '', movementType: 'IN' as StockMovementType, notes: '' }
-const STOCK_PAGE_SIZE = 10
+const EMPTY_STOCK_ADJUST = { quantity: '', movementType: 'IN' as StockMovementType, remove: false, notes: '' }
+const STOCK_PAGE_SIZE = 5
 
-import { useAuth } from '@/contexts/AuthContext';
+const ADJUST_TYPES: { value: StockMovementType; label: string; hint: string }[] = [
+  { value: 'IN', label: 'Stock In', hint: 'Adds stock.' },
+  { value: 'OUT', label: 'Stock Out', hint: 'Takes stock out.' },
+  { value: 'ADJUSTMENT', label: 'Adjustment', hint: 'Fixes the count, up or down.' },
+  { value: 'RETURN', label: 'Return', hint: 'Takes out stock sent back.' },
+  { value: 'DAMAGE', label: 'Damaged', hint: 'Takes damaged stock out.' },
+  { value: 'RESERVE', label: 'Reserve', hint: 'Holds stock, so it can’t be sold.' },
+  { value: 'RELEASE', label: 'Release', hint: 'Frees stock that was held.' },
+]
+
+function Figure({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col px-4">
+      <span className="text-xs text-muted-foreground uppercase tracking-wider">{label}</span>
+      {children}
+    </div>
+  )
+}
+
 
 export default function ProductDetailPage() {
   const { user } = useAuth()
@@ -57,6 +79,9 @@ export default function ProductDetailPage() {
 
   const [product, setProduct] = useState<ProductResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [activityFailed, setActivityFailed] = useState(false)
+  const [activityAttempt, setActivityAttempt] = useState(0)
 
   const [stockHistory, setStockHistory] = useState<StockMovementResponse[]>([])
   const [stockLoading, setStockLoading] = useState(false)
@@ -79,6 +104,9 @@ export default function ProductDetailPage() {
     }
   }
 
+  /** An adjustment goes either way; every other type has its own direction. */
+  const takesOut = stockAdjust.movementType === 'ADJUSTMENT' ? stockAdjust.remove : DECREMENTING_MOVEMENT_TYPES.has(stockAdjust.movementType)
+
   const handleStockAdjust = async () => {
     const quantity = parseFloat(stockAdjust.quantity)
     if (!id || !stockAdjust.quantity || quantity <= 0 || !stockAdjust.notes.trim()) return
@@ -92,7 +120,7 @@ export default function ProductDetailPage() {
         await productService.releaseReservedStock(id, quantity)
         toast.success('Reservation released')
       } else {
-        const quantityChange = DECREMENTING_MOVEMENT_TYPES.has(stockAdjust.movementType) ? -quantity : quantity
+        const quantityChange = takesOut ? -quantity : quantity
         await productService.adjustStock({
           productId: id,
           quantityChange,
@@ -110,6 +138,7 @@ export default function ProductDetailPage() {
 
       setProduct(updatedProduct)
       setStockHistory(historyRes.content)
+      setActivityFailed(false)
       closeStockModal()
     } catch (err) {
       toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || "Couldn't update stock")
@@ -129,7 +158,7 @@ export default function ProductDetailPage() {
         navigate('/products', { replace: true })
       })
       .finally(() => setLoading(false))
-  }, [id, navigate])
+  }, [id, navigate, loadAttempt])
 
   useEffect(() => {
     if (isAdmin && searchParams.get('openStock') === '1' && product && product.productType !== 'VARIABLE') {
@@ -144,12 +173,14 @@ export default function ProductDetailPage() {
     productService.getStockHistory(id, 0, STOCK_PAGE_SIZE)
       .then((historyRes) => {
         setStockHistory(historyRes.content)
+        setActivityFailed(false)
       })
       .catch(() => {
         setStockHistory([])
+        setActivityFailed(true)
       })
       .finally(() => setStockLoading(false))
-  }, [id, product?.inventory, isDriver])
+  }, [id, product?.inventory, isDriver, activityAttempt])
 
   if (loading) {
     return (
@@ -163,12 +194,35 @@ export default function ProductDetailPage() {
     )
   }
 
-  if (!product) return null
+  if (!product) {
+    return (
+      <EmptyState
+        icon={Package}
+        title="Couldn’t load this product"
+        action={
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="h-8" onClick={() => navigate('/products')}>Back to products</Button>
+            <Button size="sm" className="h-8" onClick={() => setLoadAttempt(n => n + 1)}>Retry</Button>
+          </div>
+        }
+      />
+    )
+  }
 
   const inv = product.inventory
   const stockQuantity = parseFloat(stockAdjust.quantity)
   const stockQuantityValid = Number.isFinite(stockQuantity) && stockQuantity > 0
-  const stockAdjustValid = stockQuantityValid && !!stockAdjust.notes.trim()
+  const available = inv?.availableQuantity ?? 0
+  const movesOut = takesOut || stockAdjust.movementType === 'RESERVE'
+  const availableAfter = stockQuantityValid ? Number((available + (movesOut ? -stockQuantity : stockQuantity)).toFixed(3)) : null
+  const stockProblem = availableAfter != null && movesOut && availableAfter < 0
+    ? `Only ${available} available.`
+    : stockAdjust.movementType === 'RELEASE' && stockQuantityValid && stockQuantity > (inv?.reservedQuantity ?? 0)
+      ? `Only ${inv?.reservedQuantity ?? 0} reserved.`
+      : null
+  const stockAdjustValid = stockQuantityValid && !stockProblem && !!stockAdjust.notes.trim()
+  const adjustType = ADJUST_TYPES.find(t => t.value === stockAdjust.movementType)!
+  const sellingPrice = product.effectivePrice ?? product.price
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -192,11 +246,11 @@ export default function ProductDetailPage() {
         </div>
         {isAdmin && (
           <div className="flex items-center gap-2 shrink-0">
-            <Button size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => navigate(`/products/${product.id}/edit`)}>
+            <Button size="sm" className="h-8 gap-1.5" onClick={() => navigate(`/products/${product.id}/edit`)}>
               <Edit3 size={14} /> Edit
             </Button>
             {product.productType !== 'VARIABLE' && (
-              <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-md" onClick={() => setShowStockModal(true)}>
+              <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setShowStockModal(true)}>
                 <Package size={14} /> Adjust
               </Button>
             )}
@@ -204,50 +258,43 @@ export default function ProductDetailPage() {
         )}
       </div>
 
-      <VariationsPanel product={product} />
-
-      <div className="flex-1 min-h-0 flex flex-col gap-5 overflow-hidden">
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4">
-          <div className="flex flex-col border-r border-border pr-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Selling price</span>
-            <span className="text-lg font-semibold text-foreground">{currency(product.effectivePrice ?? product.price)}</span>
-          </div>
-          {isAdmin && (
-            <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-              <span className="text-xs text-muted-foreground uppercase tracking-wider">Cost Price</span>
-              <span className="text-lg font-semibold text-foreground">{currency(product.costPrice)}</span>
-              <button
-                onClick={() => navigate(`/products/${product.id}/cost-layers`)}
-                className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center justify-end gap-1 mt-0.5"
-              >
-                Cost Layers <ExternalLink size={10} />
-              </button>
-            </div>
+      <div className="relative flex-1 min-h-0 space-y-5 overflow-y-auto pb-6">
+        <VariationsPanel product={product} />
+        <div className="flex divide-x divide-border rounded-xl border border-border bg-card py-4">
+          <Figure label="Selling price">
+            <span className="text-lg font-semibold tabular-nums text-foreground">{currency(sellingPrice)}</span>
+          </Figure>
+          {sellingPrice !== product.price && (
+            <Figure label="List price">
+              <span className="text-lg font-semibold tabular-nums text-foreground">{currency(product.price)}</span>
+            </Figure>
           )}
-          <div className="flex flex-col border-r border-border px-2 hidden md:flex">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">List price</span>
-            <span className="text-lg font-semibold text-foreground">{currency(product.price)}</span>
-          </div>
-          <div className="flex flex-col border-r border-border px-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Discount</span>
-            <span className="text-lg font-semibold text-foreground">
-              {product.discountValue != null && product.discountType != null
-                ? formatDiscount(product.discountType, product.discountValue)
-                : <span className="text-muted-foreground">—</span>}
-            </span>
-          </div>
-          <div className="flex flex-col border-r border-border px-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Max discount</span>
-            <span className="text-lg font-semibold text-foreground">
-              {product.maxDiscountValue != null && product.maxDiscountType != null
-                ? formatDiscount(product.maxDiscountType, product.maxDiscountValue)
-                : <span className="text-muted-foreground">—</span>}
-            </span>
-          </div>
-          <div className="flex flex-col pl-2">
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Updated</span>
+          {isAdmin && (
+            <Figure label="Cost Price">
+              <span className="flex flex-wrap items-baseline gap-x-3">
+                <span className="text-lg font-semibold tabular-nums text-foreground">{currency(product.costPrice)}</span>
+                <button
+                  onClick={() => navigate(`/products/${product.id}/cost-layers`)}
+                  className="flex items-center gap-1 text-xs text-primary transition-colors hover:text-primary/80"
+                >
+                  Cost Layers <ExternalLink size={10} aria-hidden="true" />
+                </button>
+              </span>
+            </Figure>
+          )}
+          {product.discountValue != null && product.discountType != null && (
+            <Figure label="Discount">
+              <span className="text-lg font-semibold text-foreground">{formatDiscount(product.discountType, product.discountValue)}</span>
+            </Figure>
+          )}
+          {product.maxDiscountValue != null && product.maxDiscountType != null && (
+            <Figure label="Max discount">
+              <span className="text-lg font-semibold text-foreground">{formatDiscount(product.maxDiscountType, product.maxDiscountValue)}</span>
+            </Figure>
+          )}
+          <Figure label="Updated">
             <span className="text-lg font-semibold text-foreground">{formatDate(product.updatedAt)}</span>
-          </div>
+          </Figure>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -359,21 +406,11 @@ export default function ProductDetailPage() {
                 <div className="flex items-center justify-between mb-5">
                   <h3 className="type-card-title text-foreground flex items-center gap-1.5">
                     <BarChart3 size={14} className="text-muted-foreground" />
-                    Stock Dashboard
+                    Stock
                   </h3>
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      'text-xs px-1.5 py-0 font-medium',
-                      !inv
-                        ? 'border-muted-foreground/20 bg-muted/30 text-muted-foreground'
-                        : inv.isLowStock
-                          ? 'border-destructive/30 text-destructive bg-destructive/5'
-                          : 'border-brand-green/30 text-brand-green-deep bg-brand-green/10'
-                    )}
-                  >
-                    {!inv ? 'No stock' : inv.isLowStock ? 'Low' : 'OK'}
-                  </Badge>
+                  {!inv ? <Badge variant="neutral">Not tracked</Badge>
+                    : stockLevel(inv) === 'ok' ? <Badge variant="success">In stock</Badge>
+                      : <StockLevelBadge level={stockLevel(inv)} />}
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden flex border border-brand-green/30">
                   <div className="bg-brand-green-deep h-full" style={{ width: `${inv?.quantity ? (inv.availableQuantity / inv.quantity) * 100 : 0}%` }} />
@@ -401,7 +438,12 @@ export default function ProductDetailPage() {
                 <div className={cn('mt-3', isDriver && 'hidden')}>
                   {stockLoading ? (
                     <div className="space-y-1.5">
-                      {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
+                      {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
+                    </div>
+                  ) : activityFailed ? (
+                    <div className="flex items-center justify-between gap-3 py-2">
+                      <p className="text-xs text-muted-foreground">Couldn’t load the activity.</p>
+                      <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setActivityAttempt(n => n + 1)}>Retry</Button>
                     </div>
                   ) : stockHistory.length === 0 ? (
                     <div className="text-center py-3">
@@ -410,7 +452,7 @@ export default function ProductDetailPage() {
                     </div>
                   ) : (
                     <div>
-                      {stockHistory.slice(0, 10).map((movement, idx) => {
+                      {stockHistory.map((movement, idx) => {
                         const isReservedMovement = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE'
                         const displayChange = isReservedMovement && movement.reservedQuantityAfter != null && movement.reservedQuantityBefore != null
                           ? movement.reservedQuantityAfter - movement.reservedQuantityBefore
@@ -429,7 +471,7 @@ export default function ProductDetailPage() {
                                 <span className="text-xs text-foreground truncate">{STOCK_MOVEMENT_LABELS[movement.movementType] || movement.movementType}</span>
                                 <span className={cn('text-xs font-mono font-medium shrink-0 ml-2',
                                   isReservedMovement ? 'text-amber-700' : isIn ? 'text-emerald-700' : 'text-red-600')}>
-                                  {displayChange}
+                                  {displayChange > 0 ? '+' : ''}{displayChange}
                                 </span>
                               </div>
                               <p className="text-xs text-muted-foreground truncate">
@@ -460,30 +502,25 @@ export default function ProductDetailPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Package className="w-4 h-4 text-primary" />
-              {product.name}
+              Adjust stock
             </DialogTitle>
             <DialogDescription>
-              Item Code: {product.itemCode} &middot; {product.category}
+              {product.name} &middot; {product.itemCode}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="flex gap-2 items-end">
+            <div className="flex gap-2 items-start">
               <div className="flex-1 space-y-1.5">
                 <Label htmlFor="adjust-type" className="text-sm text-foreground">Type</Label>
                 <Select value={stockAdjust.movementType} onValueChange={(value) => setStockAdjust({ ...stockAdjust, movementType: value as StockMovementType })}>
-                  <SelectTrigger id="adjust-type" className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="adjust-type" className="h-8 w-full text-sm">{adjustType.label}</SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="IN">Stock In</SelectItem>
-                    <SelectItem value="OUT">Stock Out</SelectItem>
-                    <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
-                    <SelectItem value="RETURN">Return</SelectItem>
-                    <SelectItem value="DAMAGE">Damaged</SelectItem>
-                    <SelectItem value="RESERVE">Reserve</SelectItem>
-                    <SelectItem value="RELEASE">Release</SelectItem>
+                    {ADJUST_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground">{adjustType.hint}</p>
               </div>
-              <div className="w-24 space-y-1.5">
+              <div className="w-28 space-y-1.5">
                 <Label htmlFor="adjust-qty" className="text-sm text-foreground">Qty</Label>
                 <Input step="any" id="adjust-qty" type="number" min="0.001" placeholder="0" aria-invalid={stockAdjust.quantity !== '' && !stockQuantityValid} value={stockAdjust.quantity} onChange={(e) => setStockAdjust({ ...stockAdjust, quantity: e.target.value })} className="h-8 text-sm" />
                 {stockAdjust.quantity !== '' && !stockQuantityValid && (
@@ -491,9 +528,25 @@ export default function ProductDetailPage() {
                 )}
               </div>
             </div>
+            {stockAdjust.movementType === 'ADJUSTMENT' && (
+              <div className="flex gap-2" role="group" aria-label="Direction">
+                {[{ remove: false, label: 'Add stock' }, { remove: true, label: 'Remove stock' }].map(d => (
+                  <Button key={d.label} variant="outline" size="sm" className={cn('h-8 flex-1', stockAdjust.remove === d.remove && 'border-primary bg-primary/5')}
+                    aria-pressed={stockAdjust.remove === d.remove} onClick={() => setStockAdjust({ ...stockAdjust, remove: d.remove })}>
+                    {d.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+            <p className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-sm" aria-live="polite">
+              <span className="text-muted-foreground">Available now <span className="font-medium tabular-nums text-foreground">{available}</span></span>
+              {stockProblem
+                ? <span className="text-destructive">{stockProblem}</span>
+                : <span className="text-muted-foreground">After <span className="font-medium tabular-nums text-foreground">{availableAfter ?? '—'}</span></span>}
+            </p>
             {stockAdjust.movementType !== 'RESERVE' && stockAdjust.movementType !== 'RELEASE' && (
               <StockBatchFields value={stockBatch} onChange={setStockBatch} tracksExpiry={!!product.tracksExpiry}
-                incoming={!DECREMENTING_MOVEMENT_TYPES.has(stockAdjust.movementType)} />
+                incoming={!takesOut} />
             )}
             <div className="space-y-1.5">
               <Label htmlFor="adjust-notes" className="text-sm text-foreground">Notes <span className="text-destructive">*</span></Label>

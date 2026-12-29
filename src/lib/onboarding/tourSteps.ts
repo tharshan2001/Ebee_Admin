@@ -92,20 +92,20 @@ const fullTour: TourPage[] = [
       {
         id: 'products-catalog',
         title: 'Catalog',
-        description: 'Each card shows the product image, name, price and stock level.',
+        description: 'Each product shows its image, name, price and stock level.',
         panelPosition: 'center',
       },
       {
         id: 'products-search',
         title: 'Find products',
-        description: 'Search by name or category.',
+        description: 'Search by name or item code, or filter by category, stock and status.',
         highlight: '[data-tour="products-search"]',
         panelPosition: 'bottom',
       },
       {
         id: 'products-actions',
         title: 'Edit products',
-        description: 'Edit product details, update stock or remove listings. Click a product to open it.',
+        description: 'Edit a product or take it off sale. Click a product to open it.',
         highlight: '[data-tour="products-actions"]',
         panelPosition: 'top',
       },

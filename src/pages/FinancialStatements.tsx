@@ -153,12 +153,12 @@ export default function FinancialStatements() {
         {loading.flow || !flow ? <Skeleton className="h-72 w-full" /> : (
           <Card data-testid="cash-flow">
             <CardContent className="space-y-4 pt-4">
-              <Row label={`Cash and bank on ${flow.from}`} value={flow.openingCash} muted />
+              <Row label={`Cash and bank before ${flow.from}`} value={flow.openingCash} muted />
               <FlowSection title="Operating" lines={flow.operating} net={flow.netOperating} />
               <FlowSection title="Financing" lines={flow.financing} net={flow.netFinancing} />
               <FlowSection title="Other" lines={flow.other} net={flow.netOther} />
               <Row label="Net change" value={flow.netChange} strong />
-              <Row label={`Cash and bank on ${flow.to}`} value={flow.closingCash} strong />
+              <Row label={`Cash and bank at the end of ${flow.to}`} value={flow.closingCash} strong />
               <p className="text-xs text-muted-foreground">Transfers between your own accounts and cheque deposits aren't income or spending, so they're left out.</p>
             </CardContent>
           </Card>

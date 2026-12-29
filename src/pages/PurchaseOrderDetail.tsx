@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { isoDay } from '@/lib/date'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { DataTable } from '@/components/ui/data-table'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -663,6 +664,7 @@ export default function PurchaseOrderDetail() {
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Expiry date</Label>
                         <Input aria-label="Expiry date" type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
+                        {lot.expiryDate && lot.expiryDate < isoDay() && <p className="mt-1 text-xs text-destructive" role="alert">Already expired</p>}
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Made on</Label>

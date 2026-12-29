@@ -112,7 +112,7 @@ export default function CustomerAdvance() {
     setOrdersLoading(true)
     try {
       const orders = await orderService.getOrdersByCustomerId(customer.id, 'UNPAID,PARTIALLY_PAID')
-      setCustomerOrders(orders)
+      setCustomerOrders(orders.filter(o => o.outstandingBalance > 0))
     } catch {
       toast.error("Couldn't load customer orders")
     } finally {
@@ -140,7 +140,7 @@ export default function CustomerAdvance() {
           orderService.getOrdersByCustomerId(selectedCustomer.id, 'UNPAID,PARTIALLY_PAID')
         ])
         setSelectedBalance(bal)
-        setCustomerOrders(orders)
+        setCustomerOrders(orders.filter(o => o.outstandingBalance > 0))
       }
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't use advance")

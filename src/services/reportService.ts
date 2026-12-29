@@ -237,6 +237,8 @@ export interface CommissionLiability {
   totalUnpaid: number
   approvedAmount: number
   processingAmount: number
+  /** processingAmount after what agents owe us comes off. */
+  readyToPay?: number
   approvedCount: number
   processingCount: number
   /** Agents with a commission ready to be paid (absent from older backends). */

@@ -22,6 +22,10 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
   OPENING: 'Opening stock',
   RESERVE: 'Reserve',
   RELEASE: 'Release',
+  TRANSFER_OUT: 'Moved out',
+  TRANSFER_IN: 'Moved in',
+  PRODUCTION_IN: 'Made',
+  PRODUCTION_OUT: 'Used to make',
 }
 
 const PAGE_SIZE = 10

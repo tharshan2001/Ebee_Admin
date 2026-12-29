@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { moneyToAgents } from '@/components/commissions/moneyToAgents'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, CircleAlert } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -124,7 +125,8 @@ export default function FinanceOverview() {
   }, [refresh])
 
   const late = data?.aging?.summary
-  const overdue = late ? late.days30 + late.days60 + late.days90 + late.days90Plus : 0
+  // No payment terms are set, so money counts as late once it is more than 30 days old
+  const overdue = late ? late.days60 + late.days90 + late.days90Plus : 0
   const now = new Date()
   const tasks: Task[] = []
   if (data) {
@@ -139,12 +141,12 @@ export default function FinanceOverview() {
     if (data.processing || data.approved) tasks.push({
       key: 'commissions', done: toPay.length + toProcess.length === 0, href: toPay.length ? '/commissions?view=ready' : '/commissions?view=hold', action: 'Open commissions',
       title: toPay.length ? `${toPay.length} commission${toPay.length === 1 ? '' : 's'} ready to pay` : toProcess.length ? `${toProcess.length} approved commission${toProcess.length === 1 ? '' : 's'} on hold` : 'No commissions to pay',
-      detail: toPay.length ? `${money(toPay.reduce((s, c) => s + c.commissionAmount, 0))} to agents${toProcess.length ? ` · ${toProcess.length} more approved` : ''}` : 'Agents are up to date.',
+      detail: toPay.length ? `${money(moneyToAgents(toPay))} to agents${toProcess.length ? ` · ${toProcess.length} more approved` : ''}` : 'Agents are up to date.',
     })
     if (data.aging) tasks.push({
       key: 'overdue', done: overdue === 0, href: '/customer-money?tab=aging', action: 'See who owes',
-      title: overdue > 0 ? `${money(overdue)} overdue from customers` : 'No overdue customer payments',
-      detail: overdue > 0 ? `${money(data.aging.summary.days90Plus)} is more than 90 days old` : 'Every customer is within terms.',
+      title: overdue > 0 ? `${money(overdue)} owed for more than 30 days` : 'Nothing owed for more than 30 days',
+      detail: overdue > 0 ? `${money(data.aging.summary.days90Plus)} is more than 90 days old` : 'Customers pay within a month.',
     })
     if (data.mismatches !== undefined) tasks.push({
       key: 'mismatch', done: data.mismatches === 0, href: '/accounting/checks', action: 'Check balances',

@@ -1,4 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react'
+import { locationService, type LocationStock } from '@/services/locationService'
 import { useAuth } from '@/contexts/AuthContext'
 import { StockLevelBadge } from '@/components/product/StockLevelBadge'
 import { stockLevel } from '@/components/product/stockLevel'
@@ -41,6 +42,10 @@ const STOCK_MOVEMENT_LABELS: Record<string, string> = {
   OPENING: 'Opening stock',
   RESERVE: 'Reserve',
   RELEASE: 'Release',
+  TRANSFER_OUT: 'Moved out',
+  TRANSFER_IN: 'Moved in',
+  PRODUCTION_IN: 'Made',
+  PRODUCTION_OUT: 'Used to make',
 }
 
 const DECREMENTING_MOVEMENT_TYPES = new Set(['OUT', 'RETURN', 'DAMAGE'])
@@ -92,6 +97,19 @@ export default function ProductDetailPage() {
   const [stockAdjust, setStockAdjust] = useState(EMPTY_STOCK_ADJUST)
   const [stockBatch, setStockBatch] = useState(EMPTY_STOCK_BATCH)
   const [stockAdjusting, setStockAdjusting] = useState(false)
+  const [locationStock, setLocationStock] = useState<LocationStock[] | null>(null)
+  const [defaultLocationId, setDefaultLocationId] = useState<string>()
+  const productId = product?.id
+  useEffect(() => {
+    if (!showStockModal || !productId) return
+    let left = false
+    Promise.all([locationService.list(), locationService.stockByLocation(productId)]).then(([places, stock]) => {
+      if (left) return
+      setDefaultLocationId(places.find(l => l.isDefault)?.id)
+      setLocationStock(stock)
+    }).catch(() => {})
+    return () => { left = true }
+  }, [showStockModal, productId])
 
   const closeStockModal = () => {
     setShowStockModal(false)
@@ -212,7 +230,9 @@ export default function ProductDetailPage() {
   const inv = product.inventory
   const stockQuantity = parseFloat(stockAdjust.quantity)
   const stockQuantityValid = Number.isFinite(stockQuantity) && stockQuantity > 0
-  const available = inv?.availableQuantity ?? 0
+  // Stock is taken from one location, so that location's count is what matters here
+  const atLocation = locationStock?.find(l => stockBatch.locationId ? l.locationId === stockBatch.locationId : l.locationId === defaultLocationId)
+  const available = locationStock && defaultLocationId ? atLocation?.availableQuantity ?? 0 : inv?.availableQuantity ?? 0
   const movesOut = takesOut || stockAdjust.movementType === 'RESERVE'
   const availableAfter = stockQuantityValid ? Number((available + (movesOut ? -stockQuantity : stockQuantity)).toFixed(3)) : null
   const stockProblem = availableAfter != null && movesOut && availableAfter < 0

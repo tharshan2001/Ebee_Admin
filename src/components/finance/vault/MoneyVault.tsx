@@ -39,7 +39,7 @@ export default function MoneyVault({ money, overdue, showVat }: Props) {
   useLayoutEffect(() => { vault.current?.play({ owedToUs, cash, suppliers, vat }) }, [owedToUs, cash, suppliers, vat, showVat])
 
   const note = (pile: Pile) => {
-    if (pile === 'owedToUs' && overdue) return `${lkr(overdue)} overdue`
+    if (pile === 'owedToUs' && overdue) return `${lkr(overdue)} over 30 days old`
     if (pile === 'cash' && cash <= 0) return cash < 0 ? 'Overdrawn' : 'The safe is empty'
     return null
   }

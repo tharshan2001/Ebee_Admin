@@ -37,7 +37,6 @@ const LOADERS = {
     return days ? reportService.getSalesTrend(p, 'daily', days) : []
   },
   source: (p: PeriodKey) => reportService.getSalesBySource(p),
-  statuses: (p: PeriodKey) => reportService.getSalesByStatus(p),
   products: (p: PeriodKey) => reportService.getTopSellers(p, 5),
   categories: (p: PeriodKey) => reportService.getProductsByCategory(p),
   customers: (p: PeriodKey) => reportService.getTopCustomers(p, 5),

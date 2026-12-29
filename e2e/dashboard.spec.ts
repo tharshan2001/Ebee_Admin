@@ -44,23 +44,51 @@ test('the page scrolls in one place only', async ({ page }) => {
   expect(scrollers).toBe(1)
 })
 
-test('a sale shows in the figures, the chart and the order statuses', async ({ page, request }) => {
+test('a sale shows in the figures, the sales amount and the orders chart', async ({ page, request }) => {
   await seedOrder(request)
   await page.goto('/?period=today')
   const orders = page.getByRole('link', { name: /^Orders\s*\d/ }).first()
-  const placed = page.getByText(/placed, .* count as sales/)
-  await expect(placed).toBeVisible()
-  const before = Number((await placed.innerText()).match(/[\d,]+/)![0].replace(',', ''))
+  const amount = page.getByRole('slider', { name: 'Sales amount by day' })
+  await expect(amount).toHaveAttribute('aria-valuetext', /, LKR [1-9]/)
+  const [had, sold] = [await orders.innerText(), (await amount.getAttribute('aria-valuetext'))!]
   await seedOrder(request)
   // It arrives without a reload
-  await expect(placed).toContainText(`${(before + 1).toLocaleString('en-US')} placed`)
-  await expect(orders).toBeVisible()
-  const chart = page.getByRole('group', { name: /^Sales by day/ })
+  await expect(orders).not.toHaveText(had, { useInnerText: true })
+  await expect(amount).not.toHaveAttribute('aria-valuetext', sold)
+  const chart = page.getByRole('group', { name: /^Orders by day/ })
   await chart.focus()
   await page.keyboard.press('ArrowLeft')
-  await expect(chart).toContainText(/orders?$/)
-  await page.getByRole('link', { name: /^Pending/ }).click()
-  await expect(page).toHaveURL(/\/orders\?status=PENDING/)
+  await expect(chart).toContainText(/: \d+ orders?$/)
+})
+
+test('the sales amount is read day by day, with the mouse or the keys', async ({ page }) => {
+  await page.route('**/api/reports/sales/trend**', async route => {
+    const days = new URL(route.request().url()).searchParams
+    const [y, m, d] = days.get('endDate')!.split('-').map(Number)
+    const data = [1000, 0, 2000, 3000, 1500, 3000, 4500].map((totalRevenue, i) => ({
+      period: new Date(Date.UTC(y, m - 1, d - 6 + i)).toISOString().slice(0, 10), totalRevenue, totalOrders: totalRevenue ? 1 : 0,
+    }))
+    await route.fulfill({ json: { success: true, data } })
+  })
+  await page.goto('/?period=today')
+  const panel = page.getByRole('region', { name: 'Sales amount' })
+  const line = panel.getByRole('slider')
+  await expect(line).toHaveAttribute('aria-valuetext', /, LKR 4,500$/)
+  await expect(panel).toContainText('+50.0%')
+  await line.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(line).toHaveAttribute('aria-valuetext', /, LKR 1,500$/)
+  await expect(panel).toContainText('-50.0%')
+  // Nothing was sold the day before, so there is nothing to compare with
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(line).toHaveAttribute('aria-valuetext', /, LKR 2,000$/)
+  await expect(panel).not.toContainText('%')
+  const box = (await line.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 40)
+  await expect(line).toHaveAttribute('aria-valuetext', /, LKR 3,000$/)
 })
 
 test('this month is compared with the same days of last month', async ({ page }) => {

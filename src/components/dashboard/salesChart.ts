@@ -61,8 +61,8 @@ export function salesBars(period: PeriodKey, trend: SalesTrend[], trendBefore: S
   }
 }
 
-/** The top of the scale: a round number no bar goes over, and never less than 2 so half orders aren't marked. */
+/** The top of the scale: a round number no bar goes over, with a whole number half way up. */
 export function roundUp(peak: number) {
   const size = 10 ** Math.floor(Math.log10(Math.max(peak, 1)))
-  return Math.max(2, [1, 2, 4, 5, 10].map(k => k * size).find(k => k >= peak) ?? peak)
+  return Math.max(2, [1, 2, 4, 6, 10].map(k => k * size).find(k => k >= peak) ?? peak)
 }

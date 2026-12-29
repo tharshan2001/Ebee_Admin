@@ -15,6 +15,7 @@ A live scene is a small picture of real things that shows the current state of t
 | The truck on its road, one sign per order | Dashboard, Active trips | `src/components/dashboard/trips/` |
 | The safe, with money owed on both sides | Finance overview | `src/components/finance/vault/` |
 | The North and East in honeycomb, one cell per open order | Orders | `src/components/orders/island/` |
+| The warehouse, whose door opens when you sign in | Sign in | `src/components/login/` |
 
 Read the closest one before starting. New scenes share its look, timing and structure.
 

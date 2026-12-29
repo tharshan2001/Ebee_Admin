@@ -80,6 +80,8 @@ api.interceptors.response.use(
     if (page && page === window.location.pathname && isPageRequest(url, method) && isServerFailure(error)) {
       usePageLoad.getState().fail(requestName(url), page);
     }
+    // The sign-in page says itself what went wrong, and keeps what was typed.
+    if (url === '/auth/login') return Promise.reject(error);
     if (!error.response) {
       if (isLoggedIn()) {
         showOffline();
@@ -112,7 +114,7 @@ api.interceptors.response.use(
       window.location.href = '/login?reason=forbidden';
     } else if (error.response.status === 401) {
       const request = error.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined;
-      if (request && !request.retried && request.url !== '/auth/login') {
+      if (request && !request.retried) {
         request.retried = true;
         // Another request may have renewed the session while this one was on its way.
         const outdated = getToken() && request.headers.Authorization !== `Bearer ${getToken()}`;

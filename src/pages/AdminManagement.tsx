@@ -266,7 +266,8 @@ export default function AdminManagement() {
             </div>
             <div>
               <Label htmlFor="password" className="text-xs text-muted-foreground mb-1.5 block">Password *</Label>
-              <Input id="password" type="password" value={createForm.password} onChange={(e) => setCreateForm(p => ({ ...p, password: e.target.value }))} required placeholder="Min 6 characters" className="h-8 text-sm" />
+              <Input id="password" type="password" value={createForm.password} onChange={(e) => setCreateForm(p => ({ ...p, password: e.target.value }))} required aria-describedby="password-rules" className="h-8 text-sm" />
+              <p id="password-rules" className="mt-1.5 text-xs text-muted-foreground">At least 8 characters, with a capital, a small letter, a digit and a symbol</p>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setShowCreateDialog(false)} disabled={creating}>Cancel</Button>
@@ -300,7 +301,8 @@ export default function AdminManagement() {
             </div>
             <div>
               <Label htmlFor="edit-password" className="text-xs text-muted-foreground mb-1.5 block">New Password</Label>
-              <Input id="edit-password" type="password" value={editForm.password} onChange={(e) => setEditForm(p => ({ ...p, password: e.target.value }))} placeholder="Leave blank to keep current" className="h-8 text-sm" />
+              <Input id="edit-password" type="password" value={editForm.password} onChange={(e) => setEditForm(p => ({ ...p, password: e.target.value }))} placeholder="Leave blank to keep current" aria-describedby="edit-password-rules" className="h-8 text-sm" />
+              <p id="edit-password-rules" className="mt-1.5 text-xs text-muted-foreground">At least 8 characters, with a capital, a small letter, a digit and a symbol</p>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setEditingAdmin(null)} disabled={creating}>Cancel</Button>

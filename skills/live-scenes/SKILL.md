@@ -31,6 +31,7 @@ Read the closest one before starting. New scenes share its look, timing and stru
 
 - **True proportions.** Pick a scale and keep to it: the truck is 4.6 m and 250 px, so a 90 cm carton is 48 px. To show something small, move the camera closer. Never enlarge the thing.
 - **Realistic, not cartoonish.** Objects are 3D renders with soft light and real materials. No faces, no outlines, no bouncing.
+- **Mr. Buzz is the one exception**, and only when he is asked for. Cut him from his sheet, never redraw him: follow `docs/mascot-poses.md`.
 - **Calm colours.** The background is `color-mix(in oklch, var(--brand-green) 9%, white)`, with a pale grey-green ground. Colour is for meaning: green is done, red is failed or overdue, amber is a warning, grey is not here yet.
 - **Few words.** A name, one figure, one short status. Say each fact once: if the picture or a row says it, the caption doesn't.
 - **No steppers, progress bars, stat cards, pills or slogans** around the scene.

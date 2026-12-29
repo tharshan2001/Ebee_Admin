@@ -72,7 +72,7 @@ npx playwright test -g "place an agent order"   # one test by name
 - **Detail page shape** (product details is the reference):
   - summary strip: `grid … bg-card border border-border rounded-xl p-4`, labels `text-xs text-muted-foreground uppercase tracking-wider`, values `text-lg font-semibold tabular-nums`;
   - cards: header row `px-4 py-3 border-b border-border`, title `text-sm font-semibold`, 14px icons.
-- **Avoid:** gradient KPI squircle cards and decorative stat-card grids; use the plain strip. The one exception is the dashboard's five figure cards (`FigureCards.tsx`): white, with a thin coloured border and icon.
+- **Avoid:** gradient KPI squircle cards and decorative stat-card grids; use the plain strip. The one exception is the dashboard's five figure cards (`FigureCards.tsx`): white, with a pale green liquid along the bottom, drawn by the shader in `dashboard/figures/liquid.frag`. Keep it faint and below the number. Every period opens at the same level, which rises only with orders that arrive while the page is open.
 - **Text sizes:** `text-xs` is the smallest. No `text-[10px]`-style arbitrary sizes.
 - **Colours:** semantic tokens (`text-muted-foreground`, `border-border`, `bg-muted`) rather than literal grays or faded `/50` text.
 - **Tabs:** use small toggle buttons with `aria-pressed` / `role="tab"`, keeping the active tab in a URL search param (e.g. `?tab=aging`, `?view=ready`).

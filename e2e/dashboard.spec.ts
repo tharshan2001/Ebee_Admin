@@ -1,4 +1,6 @@
 import { expect } from '@playwright/test'
+import { fills } from '../src/components/dashboard/figures/fill'
+import type { Figures } from '../src/hooks/useDashboardData'
 import { test } from './fixtures/test'
 import { seedOrder } from './fixtures/orders'
 import { users } from './fixtures/users'
@@ -89,6 +91,25 @@ test('the sales amount is read day by day, with the mouse or the keys', async ({
   const box = (await line.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + 40)
   await expect(line).toHaveAttribute('aria-valuetext', /, LKR 3,000$/)
+})
+
+test('the figure cards start equally full in every period and rise with new orders', () => {
+  const of = (orders: number) => ({ sales: { totalOrders: orders, totalRevenue: orders * 2000 }, profit: { netProfit: orders * 300 } }) as Figures
+  const levels = (now: number, opened: number) => fills(of(now), of(opened)).slice(0, 3)
+  const [start] = levels(4, 4)
+  expect(start).toBeGreaterThan(0)
+  expect(levels(4, 4)).toEqual([start, start, start])
+  expect(levels(1000, 1000)).toEqual([start, start, start])
+  const [one] = levels(1001, 1000)
+  const [five] = levels(1005, 1000)
+  expect(one).toBeGreaterThan(start)
+  expect(five).toBeGreaterThan(one)
+  // The big number stays clear, however busy the day
+  expect(Math.max(...levels(900, 4))).toBeLessThan(0.45)
+  // Nothing sold, a loss, or figures that couldn't load
+  expect(levels(0, 0)).toEqual([0, 0, 0])
+  expect(fills({ ...of(4), profit: { netProfit: -500 } } as Figures, of(4))[2]).toBe(0)
+  expect(fills({}, {})).toEqual([0, 0, 0, 0, 0])
 })
 
 test('this month is compared with the same days of last month', async ({ page }) => {

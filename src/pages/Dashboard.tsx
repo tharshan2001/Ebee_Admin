@@ -33,9 +33,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      {figures ? <FigureCards figures={figures} period={period} /> : (
+      {figures ? <FigureCards key={period} figures={figures} period={period} /> : (
         <div className="grid grid-cols-5 gap-4" role="status" aria-label="Loading figures">
-          {[1, 2, 3, 4, 5].map(n => <Skeleton key={n} className="h-[101.5px] rounded-xl" />)}
+          {[1, 2, 3, 4, 5].map(n => <Skeleton key={n} className="h-28 rounded-xl" />)}
         </div>
       )}
 

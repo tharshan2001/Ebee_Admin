@@ -39,7 +39,7 @@ export default function Locations() {
   // First load: state is only set once the data arrives.
   useEffect(() => {
     let cancelled = false
-    Promise.all([locationService.list(), agentService.getAllAgents({ size: 200 })])
+    Promise.all([locationService.list(), agentService.getAllAgents()])
       .then(([ls, as]) => { if (!cancelled) { setLocations(ls); setAgents(as) } })
       .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load locations")) })
       .finally(() => { if (!cancelled) setLoading(false) })

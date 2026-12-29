@@ -2,40 +2,25 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/toast';
 import { customerService, type CustomerResponse, type CustomerRequest, type CustomerUpdateRequest } from '../services/customerService';
-import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService';
+import { CustomerOrderList } from '@/components/customers/CustomerOrderList';
+import { TablePager } from '@/components/finance/TablePager';
+import { useDebounced } from '@/hooks/useDebounced';
+import { useServerPage } from '@/hooks/useServerPage';
 import { Button } from '@/components/ui/button';
-import PaymentStatusBadge from '@/components/orders/PaymentStatusBadge';
 import { KpiStrip } from '@/components/ui/kpi-strip';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { SkeletonStat, SkeletonTable } from '@/components/ui/skeleton';
 import { Pencil } from 'lucide-react'
 import { ImportButton } from '@/components/import/ImportButton'
-import { SearchIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon, ShoppingBagIcon } from '@animateicons/react/lucide';
+import { SearchIcon, PlusIcon, UsersIcon, PhoneIcon, MailIcon, ExternalLinkIcon, XIcon, UserIcon, MapPinIcon, ShoppingCartIcon, UserCheckIcon, UserXIcon } from '@animateicons/react/lucide';
 import { cn } from '@/lib/utils'
 import { useTourStep } from '@/hooks/useTourStep'
-import { statusLabel } from '@/lib/status'
-
-const STATUS_VARIANTS: Record<OrderStatus, "success" | "warning" | "error" | "info" | "neutral"> = {
-  PENDING: 'warning',
-  CONFIRMED: 'info',
-  PROCESSING: 'info',
-  SHIPPED: 'info',
-  DELIVERED: 'success',
-  CANCELLED: 'error',
-  RETURNED: 'neutral',
-  RETURN_EXCHANGE: 'warning',
-  FAILED: 'error',
-};
-
-const ITEMS_PER_PAGE = 10;
 
 const DISTRICTS = [
   { value: 'Jaffna', label: 'Jaffna (JF)' },
@@ -58,8 +43,6 @@ export default function Customers() {
   const mode = searchParams.get('mode')
   const customerId = searchParams.get('customerId')
 
-  const [customers, setCustomers] = useState<CustomerResponse[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -72,10 +55,6 @@ export default function Customers() {
     address: { street: '', addressLine2: '', city: '', district: '', postalCode: '', country: '' },
   });
 
-  const [customerOrders, setCustomerOrders] = useState<OrderResponse[]>([]);
-  const [ordersLoading, setOrdersLoading] = useState(false);
-  const [ordersPage, setOrdersPage] = useState(1);
-  const ORDERS_PER_PAGE = 5;
   const [phone2Enabled, setPhone2Enabled] = useState(false);
   const [originalEmail, setOriginalEmail] = useState<string | null>(null);
 
@@ -102,48 +81,14 @@ export default function Customers() {
 
   const closeModal = () => { navigate(`/customers?${buildListParams()}`) }
 
-  const fetchCustomers = async () => {
-    try {
-      setLoading(true);
-      const data = await customerService.getAllCustomers();
-      setCustomers(data);
-    } catch (err) {
-      console.error('Failed to load customers:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCustomerOrders = async (id: string) => {
-    try {
-      setOrdersLoading(true);
-      setOrdersPage(1);
-      const data = await orderService.getOrdersByCustomerId(id);
-      setCustomerOrders(data);
-    } catch (err) {
-      console.error('Failed to load customer orders:', err);
-      setCustomerOrders([]);
-    } finally {
-      setOrdersLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        setLoading(true);
-        const data = await customerService.getAllCustomers();
-        if (!cancelled) setCustomers(data);
-      } catch (err) {
-        if (!cancelled) console.error('Failed to load customers:', err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    load();
-    return () => { cancelled = true; };
-  }, []);
+  const query = useDebounced(search.trim())
+  const { ref, result, loading, reload, pager } = useServerPage(
+    async (page, size) => ({ page: await customerService.getAllCustomersPaginated({ page, size, sort: 'createdAt,desc', search: query || undefined }) }),
+    query, "Couldn't load customers",
+    { page: currentPage - 1, setPage: page => updateSearchParams({ page: page > 0 ? String(page + 1) : undefined }) })
+  const [counts, setCounts] = useState<Awaited<ReturnType<typeof customerService.getCounts>> | null>(null)
+  const loadCounts = useCallback(() => { customerService.getCounts().then(setCounts).catch(() => {}) }, [])
+  useEffect(loadCounts, [loadCounts])
 
   useEffect(() => {
     if (!customerId || !mode || mode === 'create') return;
@@ -151,7 +96,6 @@ export default function Customers() {
     customerService.getCustomerById(customerId).then(customer => {
       if (cancelled) return;
       setSelectedCustomer(customer)
-      if (mode === 'view') fetchCustomerOrders(customer.id)
       if (mode === 'edit') {
         setFormData({
           firstName: customer.firstName,
@@ -239,7 +183,8 @@ export default function Customers() {
         toast.success('Customer created');
       }
       closeModal();
-      fetchCustomers();
+      reload();
+      loadCounts();
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       toast.error(axiosErr.response?.data?.message || 'Failed to save customer');
@@ -247,53 +192,6 @@ export default function Customers() {
       setSubmitting(false);
     }
   };
-
-  const filteredCustomers = customers.filter((c) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      c.firstName.toLowerCase().includes(q) ||
-      c.lastName.toLowerCase().includes(q) ||
-      c.phoneNumber.includes(q) ||
-      (c.phoneNumber2?.includes(q) ?? false) ||
-      c.customerCode.toLowerCase().includes(q) ||
-      (c.email?.toLowerCase().includes(q) ?? false)
-    );
-  });
-
-  const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
-  const paginatedCustomers = filteredCustomers.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  const totalWithOrders = customers.filter(c => c.totalOrders > 0).length;
-  const totalNoOrders = customers.filter(c => c.totalOrders === 0).length;
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push('...');
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
-      for (let i = start; i <= end; i++) pages.push(i);
-      if (currentPage < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
-    }
-    return pages;
-  };
-
-  if (loading) return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SkeletonStat /><SkeletonStat /><SkeletonStat />
-      </div>
-      <SkeletonTable rows={8} />
-    </div>
-  );
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -323,16 +221,17 @@ export default function Customers() {
 
         {/* Stats */}
         <KpiStrip items={[
-          { label: 'Total Customers', value: customers.length, icon: UsersIcon, tone: 'info' },
-          { label: 'With Orders', value: totalWithOrders, icon: UserCheckIcon, tone: 'success' },
-          { label: 'No Orders', value: totalNoOrders, icon: UserXIcon, tone: 'warning' },
+          { label: 'Total Customers', value: counts?.total ?? '—', icon: UsersIcon, tone: 'info' },
+          { label: 'With Orders', value: counts?.withOrders ?? '—', icon: UserCheckIcon, tone: 'success' },
+          { label: 'No Orders', value: counts?.withoutOrders ?? '—', icon: UserXIcon, tone: 'warning' },
         ]} />
       </div>
 
       {/* Table area */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div ref={ref} className="flex-1 overflow-y-auto min-h-0">
         <DataTable
-            rows={paginatedCustomers}
+            rows={result?.page.content ?? []}
+            loading={loading}
             getRowKey={(customer) => customer.id}
             rowClassName={() => 'group'}
             empty={
@@ -404,49 +303,7 @@ export default function Customers() {
           />
       </div>
 
-      {/* Pagination */}
-      {filteredCustomers.length > 0 && (
-        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
-          <p className="text-sm text-muted-foreground">
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length} customers
-          </p>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              disabled={currentPage === 1}
-              onClick={() => updateSearchParams({ page: String(Math.max(1, currentPage - 1)) })}
-            >
-              <ChevronLeftIcon className="size-4" /> Previous
-            </Button>
-            {getPageNumbers().map((page, i) =>
-              typeof page === 'string' ? (
-                <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
-              ) : (
-                <Button
-                  key={page}
-                  variant={page === currentPage ? 'default' : 'outline'}
-                  size="sm"
-                  className="min-w-9 h-8 text-xs"
-                  onClick={() => updateSearchParams({ page: String(page) })}
-                >
-                  {page}
-                </Button>
-              )
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              disabled={currentPage === totalPages}
-              onClick={() => updateSearchParams({ page: String(Math.min(totalPages, currentPage + 1)) })}
-            >
-              Next <ChevronRightIcon className="size-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <TablePager {...pager} />
 
       {/* View Customer Dialog */}
       <Dialog open={mode === 'view' && !!selectedCustomer} onOpenChange={(open) => { if (!open) closeModal() }}>
@@ -560,60 +417,7 @@ export default function Customers() {
                   <ShoppingCartIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Orders</span>
                 </div>
-                {ordersLoading ? (
-                  <div className="py-4"><SkeletonTable rows={4} /></div>
-                ) : customerOrders.length === 0 ? (
-                  <EmptyState icon={ShoppingBagIcon} title="No orders yet" size="sm" className="py-2" />
-                ) : (
-                  <>
-                    <div className="space-y-1.5">
-                      {customerOrders.slice(0, ordersPage * ORDERS_PER_PAGE).map((order) => (
-                          <div key={order.id} className="flex items-center justify-between py-2 px-2 rounded hover:bg-muted/50">
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-mono font-medium truncate">{order.orderNumber}</p>
-                              <p className="text-sm text-muted-foreground">
-                              LKR {order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              {order.outstandingBalance > 0 && (
-                                <span className="text-destructive ml-2">
-                                  · Due: LKR {order.outstandingBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <PaymentStatusBadge order={order} className="text-xs px-1.5 py-0 font-medium" />
-                            <Badge variant={STATUS_VARIANTS[order.status]} className="text-xs px-1.5 py-0 font-medium">
-                              {statusLabel(order.status)}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {customerOrders.length > ORDERS_PER_PAGE && (
-                      <div className="flex items-center justify-between pt-2">
-                        <p className="text-sm text-muted-foreground">
-                          Showing {Math.min(ordersPage * ORDERS_PER_PAGE, customerOrders.length)} of {customerOrders.length}
-                        </p>
-                        <div className="flex gap-1">
-                          <Button aria-label="Previous"
-                            variant="outline" size="sm" className="h-6 text-xs px-2"
-                            disabled={ordersPage === 1}
-                            onClick={() => setOrdersPage(p => p - 1)}
-                          >
-                            <ChevronLeftIcon className="h-3 w-3" />
-                          </Button>
-                          <Button aria-label="Next"
-                            variant="outline" size="sm" className="h-6 text-xs px-2"
-                            disabled={ordersPage * ORDERS_PER_PAGE >= customerOrders.length}
-                            onClick={() => setOrdersPage(p => p + 1)}
-                          >
-                            <ChevronRightIcon className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
+                <CustomerOrderList key={selectedCustomer.id} customerId={selectedCustomer.id} />
               </section>
 
               <div className="flex gap-2 pt-1">

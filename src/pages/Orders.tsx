@@ -163,7 +163,7 @@ export default function Orders() {
         search: searchOrder || undefined,
         from: periodFrom,
       };
-      const res = await (isAdmin ? orderService.getAllOrdersPaginated(wanted) : orderService.getMyOrdersFiltered(wanted));
+      const res = await (isAdmin ? orderService.getAllOrdersPaginated(wanted) : orderService.getMyOrdersPaginated(wanted));
       if (fetchId !== fetchOrdersIdRef.current) return;
       setOrders(res.content);
       setTotalElements(res.totalElements);

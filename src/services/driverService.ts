@@ -1,5 +1,5 @@
 import api from './api';
-import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
+import { extractContent, fetchAllPages, toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export interface DriverResponse {
   id: string;
@@ -48,14 +48,17 @@ interface ApiResponse<T> {
 }
 
 export const driverService = {
-  getAllDrivers: async (params?: { availability?: string; page?: number; size?: number; sort?: string }): Promise<DriverResponse[]> => {
-    const response = await api.get<ApiResponse<PageResponse<DriverResponse> | DriverResponse[]>>('/drivers', {
-      params: { ...params, page: params?.page ?? 0, size: params?.size ?? 100 },
-    });
-    return extractContent(response.data.data);
+  /** Every driver, for pickers. */
+  getAllDrivers: (): Promise<DriverResponse[]> =>
+    fetchAllPages((page, size) => driverService.getAllDriversPaginated({ page, size })),
+
+  /** How many drivers are in each state. */
+  getCounts: async (): Promise<Record<DriverResponse['availability'], number>> => {
+    const response = await api.get<ApiResponse<Record<DriverResponse['availability'], number>>>('/drivers/counts');
+    return response.data.data!;
   },
 
-  getAllDriversPaginated: async (params?: { availability?: string; page?: number; size?: number; sort?: string }): Promise<PageResponse<DriverResponse>> => {
+  getAllDriversPaginated: async (params?: { availability?: string; search?: string; page?: number; size?: number; sort?: string }): Promise<PageResponse<DriverResponse>> => {
     const response = await api.get<ApiResponse<PageResponse<DriverResponse> | DriverResponse[]>>('/drivers', { params });
     return toPageResponse(response.data.data);
   },

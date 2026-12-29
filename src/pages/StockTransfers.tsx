@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { locationService, type StockLocation, type StockTransfer, type TransferStatus } from '@/services/locationService'
 import { productService, type ProductResponse } from '@/services/productService'
 import { formatDateTime } from '@/lib/date'
+import { TablePager } from '@/components/finance/TablePager'
+import { useServerPage } from '@/hooks/useServerPage'
 
 const money = (n: number | null) => n == null ? '—' : `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const when = (s: string | null) => s ? formatDateTime(s) : '—'
@@ -37,9 +39,7 @@ interface DraftLine { product: ProductResponse; quantity: number }
 
 /** Moving stock between locations: draft → dispatch → receive, or cancel (/api/locations/transfers). */
 export default function StockTransfers() {
-  const [transfers, setTransfers] = useState<StockTransfer[]>([])
   const [locations, setLocations] = useState<StockLocation[]>([])
-  const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<StockTransfer | null>(null)
 
   const [creating, setCreating] = useState(false)
@@ -51,19 +51,18 @@ export default function StockTransfers() {
 
   const [pending, setPending] = useState<{ transfer: StockTransfer; action: Action } | null>(null)
 
-  // First load: state is only set once the data arrives.
+  const { ref, result, loading, reload, pager } = useServerPage(
+    async (page, size) => ({ page: await locationService.transfersPage(page, size) }), '', "Couldn't load transfers")
   useEffect(() => {
     let cancelled = false
-    Promise.all([locationService.listTransfers(), locationService.list()])
-      .then(([ts, ls]) => { if (!cancelled) { setTransfers(ts); setLocations(ls) } })
-      .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load transfers")) })
-      .finally(() => { if (!cancelled) setLoading(false) })
+    locationService.list().then(ls => { if (!cancelled) setLocations(ls) })
+      .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load locations")) })
     return () => { cancelled = true }
   }, [])
 
   const activeLocations = useMemo(() => locations.filter(l => l.active), [locations])
   const replace = (t: StockTransfer) => {
-    setTransfers(prev => prev.some(x => x.id === t.id) ? prev.map(x => x.id === t.id ? t : x) : [t, ...prev])
+    reload()
     setSelected(s => s?.id === t.id ? t : s)
   }
 
@@ -135,9 +134,9 @@ export default function StockTransfers() {
   )
 
   return (
-    <div className="space-y-5">
-      <Card>
-        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+    <div className="flex h-full min-h-0 flex-col">
+      <Card className="flex min-h-0 flex-1 flex-col">
+        <CardHeader className="shrink-0 pb-2 flex flex-row items-center justify-between">
           <div>
             <CardTitle>Stock transfers</CardTitle>
             <p className="text-xs text-muted-foreground">Move stock between locations. Cost travels with the stock.</p>
@@ -147,10 +146,11 @@ export default function StockTransfers() {
             <Plus className="h-3.5 w-3.5 mr-1" /> New transfer
           </Button>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+          <div ref={ref} className="min-h-0 flex-1 overflow-y-auto">
           {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
             <DataTable
-            rows={transfers}
+            rows={result?.page.content ?? []}
             getRowKey={(t) => t.id}
             onRowClick={(t) => setSelected(t)}
             rowProps={() => ({ 'data-testid': 'transfer-row' })}
@@ -197,6 +197,8 @@ export default function StockTransfers() {
             ]}
           />
           )}
+          </div>
+          <TablePager {...pager} />
         </CardContent>
       </Card>
 

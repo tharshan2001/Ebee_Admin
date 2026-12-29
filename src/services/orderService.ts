@@ -1,6 +1,6 @@
 import api from './api';
 import type { ExpenseResponse } from './expenseService';
-import { extractContent, toPageResponse } from '../lib/pageResponse';
+import { fetchAllPages, extractContent, toPageResponse } from '../lib/pageResponse';
 
 export interface OrderItemRequest {
   /** Required unless comboId is set. */
@@ -226,8 +226,11 @@ export const orderService = {
     return response.data.data ?? [];
   },
 
-  getCustomerOrdersPaginated: async (customerId: string, params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<OrderResponse>> => {
+  /** `search` covers the order number and the total. */
+  getCustomerOrdersPaginated: async (customerId: string, params?: { page?: number; size?: number; sort?: string; status?: string; search?: string }): Promise<PageResponse<OrderResponse>> => {
     const queryParams = new URLSearchParams();
+    if (params?.status) queryParams.set('status', params.status);
+    if (params?.search) queryParams.set('search', params.search);
     if (params?.page !== undefined) queryParams.set('page', String(params.page));
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
@@ -262,42 +265,23 @@ export const orderService = {
     return toPageResponse(response.data.data);
   },
 
-  /** An agent's own orders. The server has no filters for these, so they are applied here. */
-  getMyOrdersFiltered: async (params: { page: number; size: number; sort?: string; status?: string; search?: string; from?: string }) => {
-    const response = await api.get<ApiResponse<OrderResponse[]>>('/orders/my');
-    const all = response.data.data ?? [];
-    const words = params.search?.toLowerCase();
-    const found = all
-      .filter(o => (!params.status || o.status === params.status)
-        && (!params.from || (o.createdAt ?? '') >= params.from)
-        && (!words || [o.orderNumber, o.customerName, o.customerPhone].some(v => v?.toLowerCase().includes(words))))
-      .sort((a, b) => (params.sort?.endsWith('asc') ? 1 : -1) * (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
-    return {
-      content: found.slice(params.page * params.size, (params.page + 1) * params.size),
-      totalElements: found.length,
-      totalPages: Math.max(1, Math.ceil(found.length / params.size)),
-    };
+  /** The same for the signed-in agent's own orders. */
+  getMyOrdersPaginated: async (params: { page: number; size: number; sort?: string; status?: string; search?: string; from?: string }): Promise<PageResponse<OrderResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<OrderResponse>>>('/orders/my/paginated', { params });
+    return toPageResponse(response.data.data);
   },
 
   /** Every order still being worked on, failed deliveries included. The server lists one status at a time. */
-  getOpenOrders: async (): Promise<OrderResponse[]> => {
-    const lists = await Promise.all(OPEN_STATUSES.map(async status => {
-      const all: OrderResponse[] = [];
-      for (let page = 0; ; page++) {
-        const res = await orderService.getAllOrdersPaginated({ page, size: 200, sort: 'createdAt,asc', status });
-        all.push(...res.content);
-        if (res.content.length === 0 || page + 1 >= res.totalPages) return all;
-      }
-    }));
+  getOpenOrders: async (mine = false): Promise<OrderResponse[]> => {
+    const list = mine ? orderService.getMyOrdersPaginated : orderService.getAllOrdersPaginated;
+    const lists = await Promise.all(OPEN_STATUSES.map(status =>
+      fetchAllPages((page, size) => list({ page, size, sort: 'createdAt,asc', status }))));
     return lists.flat();
   },
 
-  /** The same for an agent's own orders, with how many were delivered. */
-  getMyOpenOrders: async () => {
-    const response = await api.get<ApiResponse<OrderResponse[]>>('/orders/my');
-    const all = response.data.data ?? [];
-    return { open: all.filter(o => OPEN_STATUSES.includes(o.status)), delivered: all.filter(o => o.status === 'DELIVERED').length };
-  },
+  /** How many of the signed-in agent's orders were delivered. */
+  countMyDelivered: async (): Promise<number> =>
+    (await orderService.getMyOrdersPaginated({ page: 0, size: 1, status: 'DELIVERED' })).totalElements,
 
   getUnassignedOrders: async (params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<OrderResponse>> => {
     const searchParams = new URLSearchParams();

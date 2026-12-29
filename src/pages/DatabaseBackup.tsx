@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { staggerContainer } from '../lib/animation'
 import { toast } from '@/lib/toast'
+import { BackupActivity } from '@/components/backup/BackupActivity'
 import { trackUpload } from '@/lib/uploadToast'
 import { Database, HardDrive, Clock, RotateCcw, Loader2, ScrollText, CircuitBoard } from 'lucide-react'
 import { PlusIcon, UploadIcon, DownloadIcon, TriangleAlertIcon, ChevronLeftIcon, ChevronRightIcon } from '@animateicons/react/lucide'
@@ -9,21 +10,12 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader, DialogFooter } from '@/components/ui/dialog'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { AxiosError } from 'axios'
-import { backupService, type BackupInfo, type BackupAuditLogEntry } from '../services/backupService'
-import { formatDateTime } from '@/lib/date'
+import { backupService, type BackupInfo } from '../services/backupService'
+import { formatDateTime, timeAgo } from '@/lib/date'
 import { useAuthStore } from '@/stores/authStore'
-
-const ACTION_ICON_MAP: Record<string, string> = {
-  CREATE: 'create',
-  UPLOAD: 'upload',
-  DOWNLOAD: 'download',
-  RESTORE: 'restore',
-  ERROR: 'error',
-}
 
 function getApiErrorMessage(err: unknown): string {
   if (err instanceof AxiosError && err.response?.data && typeof err.response.data === 'object') {
@@ -39,17 +31,6 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`
-}
-
-function timeAgo(timestamp: number): string {
-  const seconds = Math.floor((Date.now() - timestamp) / 1000)
-  if (seconds < 60) return `${seconds}s ago`
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
 }
 
 function formatDate(timestamp: number): string {
@@ -71,7 +52,6 @@ export default function DatabaseBackup() {
   const [showRestoreDialog, setShowRestoreDialog] = useState(false)
   const [showActivityDialog, setShowActivityDialog] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [logs, setLogs] = useState<BackupAuditLogEntry[]>([])
   const [backupPage, setBackupPage] = useState(0)
 
   // OTP state
@@ -79,29 +59,6 @@ export default function DatabaseBackup() {
   const [otpAction, setOtpAction] = useState<{ type: 'backup' | 'restore' | 'upload' | 'download'; file?: File; filename?: string } | null>(null)
   const [otpValue, setOtpValue] = useState('')
   const [otpLoading, setOtpLoading] = useState(false)
-
-  async function fetchAuditLogs() {
-    try {
-      const data = await backupService.getAuditLogs()
-      setLogs(data)
-    } catch (err) {
-      console.error('[DatabaseBackup] failed to fetch audit logs:', err)
-    }
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    const load = async () => {
-      try {
-        const data = await backupService.getAuditLogs()
-        if (!cancelled) setLogs(data)
-      } catch (err) {
-        if (!cancelled) console.error('[DatabaseBackup] failed to fetch audit logs:', err)
-      }
-    }
-    load()
-    return () => { cancelled = true }
-  }, [])
 
   async function fetchBackups() {
     try {
@@ -199,7 +156,7 @@ export default function DatabaseBackup() {
           const result = await backupService.createBackup(otpValue)
           if (result) {
             toast.success(`Backup created: ${result.name}`)
-            await Promise.all([fetchBackups(), fetchAuditLogs()])
+            await fetchBackups()
           }
           break
         }
@@ -210,7 +167,7 @@ export default function DatabaseBackup() {
             setRestoreResult(result)
             setRestoreStep('result')
             toast.success(`Restored from ${selectedBackup}`)
-            await Promise.all([fetchBackups(), fetchAuditLogs()])
+            await fetchBackups()
           }
           break
         }
@@ -229,7 +186,7 @@ export default function DatabaseBackup() {
             } else {
               toast.warning(`Uploaded: ${result.name}`, { description: "The file didn't pass the dump check." })
             }
-            await Promise.all([fetchBackups(), fetchAuditLogs()])
+            await fetchBackups()
           }
           break
         }
@@ -244,7 +201,6 @@ export default function DatabaseBackup() {
           a.click()
           document.body.removeChild(a)
           URL.revokeObjectURL(url)
-          await fetchAuditLogs()
           break
         }
       }
@@ -268,12 +224,10 @@ export default function DatabaseBackup() {
       <div className="shrink-0 flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
 
-          {logs.length > 0 && (
-            <Button variant="outline" size="sm" onClick={() => setShowActivityDialog(true)}>
-              <ScrollText className="mr-1.5 h-4 w-4" />
-              Activity Log
-            </Button>
-          )}
+          <Button variant="outline" size="sm" onClick={() => setShowActivityDialog(true)}>
+            <ScrollText className="mr-1.5 h-4 w-4" />
+            Activity Log
+          </Button>
         </div>
         <div className="flex items-center gap-2">
           {isSuperAdmin && (
@@ -480,58 +434,7 @@ export default function DatabaseBackup() {
           <DialogHeader>
             <DialogTitle>Activity Log</DialogTitle>
           </DialogHeader>
-          <ScrollArea className="flex-1 min-h-0">
-            <div className="space-y-2 pr-4">
-              {logs.map((log) => (
-                <div
-                  key={log.id}
-                  className="flex items-start gap-3 rounded-lg border p-3 text-sm"
-                >
-                  <div className="mt-0.5 shrink-0">
-                    {ACTION_ICON_MAP[log.action] === 'create' && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-700">
-                        <PlusIcon className="h-3.5 w-3.5" />
-                      </div>
-                    )}
-                    {ACTION_ICON_MAP[log.action] === 'upload' && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                        <UploadIcon className="h-3.5 w-3.5" />
-                      </div>
-                    )}
-                    {ACTION_ICON_MAP[log.action] === 'download' && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-                        <DownloadIcon className="h-3.5 w-3.5" />
-                      </div>
-                    )}
-                    {ACTION_ICON_MAP[log.action] === 'restore' && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                        <RotateCcw className="h-3.5 w-3.5" />
-                      </div>
-                    )}
-                    {ACTION_ICON_MAP[log.action] === 'error' && (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600">
-                        <TriangleAlertIcon className="h-3.5 w-3.5" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 space-y-0.5">
-                    <p className="font-medium">{log.action.toLowerCase()}</p>
-                    {log.filename && (
-                      <p className="text-xs text-muted-foreground font-mono">
-                        {log.filename}
-                      </p>
-                    )}
-                    {log.detail && (
-                      <p className="text-xs text-muted-foreground">{log.detail}</p>
-                    )}
-                  </div>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {timeAgo(new Date(log.createdAt).getTime())}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </ScrollArea>
+          <BackupActivity />
         </DialogContent>
       </Dialog>
 

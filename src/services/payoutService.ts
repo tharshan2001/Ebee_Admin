@@ -1,9 +1,11 @@
 import api from './api';
 import type { Payout } from '../types';
+import type { PageResponse } from '../lib/pageResponse';
 
 export const payoutService = {
-  getAllPayouts: async (): Promise<Payout[]> => {
-    const response = await api.get('/payouts');
+  /** Statements, newest first, a page at a time. */
+  getPage: async (page: number, size: number): Promise<PageResponse<Payout>> => {
+    const response = await api.get('/payouts/page', { params: { page, size } });
     return response.data.data;
   },
 

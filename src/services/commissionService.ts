@@ -1,5 +1,5 @@
 import api from './api';
-import { extractContent, toPageResponse, type PageResponse } from '../lib/pageResponse';
+import { toPageResponse, type PageResponse } from '../lib/pageResponse';
 
 export type CommissionStatus = 'PENDING' | 'CALCULATED' | 'APPROVED' | 'PROCESSING' | 'PAID' | 'REJECTED' | 'ERROR' | 'CANCELLED';
 
@@ -26,9 +26,15 @@ export interface CommissionResponse {
   paidAt: string | null;
   notes: string | null;
   errorMessage: string | null;
+  /** The payout statement it is on, if any. */
+  payoutId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
+
+/** `toPay` takes off what agents owe from returns, for commissions that are ready to pay. */
+export interface StageTotal { status: CommissionStatus; count: number; amount: number; toPay: number }
+export type StageTotals = Record<CommissionStatus, StageTotal>;
 
 export interface PendingPaymentResponse {
   totalAvailable: number;
@@ -87,32 +93,30 @@ export const commissionService = {
     return response.data.data!;
   },
 
-  /** The signed-in agent's own commissions and what is waiting to be paid to them. */
-  getMyCommissions: async (): Promise<CommissionResponse[]> => {
-    const response = await api.get<ApiResponse<CommissionResponse[]>>('/commissions/my');
-    return response.data.data ?? [];
-  },
-
+  /** What is waiting to be paid to the signed-in agent. */
   getMyPendingPayment: async (): Promise<PendingPaymentResponse> => {
     const response = await api.get<ApiResponse<PendingPaymentResponse>>('/commissions/my/pending-payment');
     return response.data.data!;
   },
 
-  getCommissionsByAgent: async (agentId: string): Promise<CommissionResponse[]> => {
-    const response = await api.get<ApiResponse<CommissionResponse[]>>(`/commissions/agent/${agentId}`);
-    return response.data.data ?? [];
-  },
-
-  getAllCommissions: async (params?: { page?: number; size?: number; sort?: string }): Promise<CommissionResponse[]> => {
-    const response = await api.get<ApiResponse<PageResponse<CommissionResponse> | CommissionResponse[]>>('/commissions', {
-      params: { ...params, page: params?.page ?? 0, size: params?.size ?? 100 },
-    });
-    return extractContent(response.data.data);
-  },
-
-  getAllCommissionsPaginated: async (params?: { page?: number; size?: number; sort?: string }): Promise<PageResponse<CommissionResponse>> => {
-    const response = await api.get<ApiResponse<PageResponse<CommissionResponse> | CommissionResponse[]>>('/commissions', { params });
+  /** One page of an agent's commissions; without an id, the signed-in agent's own. */
+  getAgentPage: async (agentId: string | null, page: number, size: number): Promise<PageResponse<CommissionResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<CommissionResponse>>>(
+      agentId ? `/commissions/agent/${agentId}/paginated` : '/commissions/my/paginated', { params: { page, size, sort: 'calculatedAt,desc' } });
     return toPageResponse(response.data.data);
+  },
+
+  /** One page of every agent's commissions at a stage. */
+  getStatusPage: async (status: CommissionStatus, page: number, size: number, sort: string): Promise<PageResponse<CommissionResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<CommissionResponse>>>('/commissions', { params: { status, page, size, sort } });
+    return toPageResponse(response.data.data);
+  },
+
+  /** Count and money at every stage: over all agents, one agent, or (`mine`) the signed-in one. */
+  getStageTotals: async (of?: { agentId?: string; mine?: boolean }): Promise<StageTotals> => {
+    const response = await api.get<ApiResponse<StageTotal[]>>(of?.mine ? '/commissions/my/stage-totals' : '/commissions/stage-totals',
+      { params: { agentId: of?.agentId } });
+    return Object.fromEntries((response.data.data ?? []).map(t => [t.status, t])) as StageTotals;
   },
 
   getCommissionsByStatus: async (status: CommissionStatus): Promise<CommissionResponse[]> => {

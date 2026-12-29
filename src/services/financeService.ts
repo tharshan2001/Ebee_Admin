@@ -1,4 +1,5 @@
 import api from './api'
+import type { PageResponse } from '@/lib/pageResponse'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T | null }
 
@@ -21,7 +22,7 @@ export interface StatementLine {
 }
 export interface AccountStatement {
   accountId: string; accountName: string; from: string; to: string
-  openingBalance: number; closingBalance: number; lines: StatementLine[]
+  openingBalance: number; closingBalance: number; page: PageResponse<StatementLine>
 }
 export interface VatPaymentRequest { amount: number; accountId: string; reference?: string }
 export interface MoneyMoveRequest { fromAccountId: string; toAccountId?: string; amount: number; date?: string; note?: string }
@@ -82,8 +83,8 @@ export const financeService = {
     const { data } = await api.put<ApiResponse<PaymentAccount>>(`/finance/accounts/${id}/opening-balance`, { amount, date })
     return data.data!
   },
-  async statement(id: string, from: string, to: string): Promise<AccountStatement> {
-    const { data } = await api.get<ApiResponse<AccountStatement>>(`/finance/accounts/${id}/statement`, { params: { from, to } })
+  async statement(id: string, from: string, to: string, page: number, size: number): Promise<AccountStatement> {
+    const { data } = await api.get<ApiResponse<AccountStatement>>(`/finance/accounts/${id}/statement/page`, { params: { from, to, page, size } })
     return data.data!
   },
   async transfer(r: MoneyMoveRequest): Promise<void> { await api.post('/finance/transfers', r) },

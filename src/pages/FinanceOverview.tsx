@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { moneyToAgents } from '@/components/commissions/moneyToAgents'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, CircleAlert } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,8 +10,8 @@ import { onConnectionChange } from '@/lib/websocket/stompClient'
 import { financeService, type BalanceSheet } from '@/services/financeService'
 import { taxService, type BusinessSettings } from '@/services/taxService'
 import { accountingService, type AgingReportResponse, type AccountingPeriod } from '@/services/accountingService'
-import { expenseService, type ExpenseResponse } from '@/services/expenseService'
-import { commissionService, type CommissionResponse } from '@/services/commissionService'
+import { expenseService, type ExpenseSummary } from '@/services/expenseService'
+import { commissionService, type StageTotals } from '@/services/commissionService'
 import { stockControlService } from '@/services/stockControlService'
 
 const money = (n: number) => `LKR ${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -22,9 +21,8 @@ interface Data {
   sheet?: BalanceSheet
   aging?: AgingReportResponse
   tax?: BusinessSettings
-  expenses?: ExpenseResponse[]
-  approved?: CommissionResponse[]
-  processing?: CommissionResponse[]
+  expenses?: ExpenseSummary
+  commissions?: StageTotals
   mismatches?: number
   period?: AccountingPeriod | null
 }
@@ -50,9 +48,8 @@ export default function FinanceOverview() {
     Promise.allSettled([
       financeService.balanceSheet(),
       accountingService.getAgingReport(),
-      expenseService.getAllExpenses(0, 200),
-      commissionService.getCommissionsByStatus('APPROVED'),
-      commissionService.getCommissionsByStatus('PROCESSING'),
+      expenseService.getSummary(),
+      commissionService.getStageTotals(),
       // A payment doesn't change these, and comparing every balance is slow.
       ...(live ? [] : [
         taxService.getSettings(),
@@ -65,20 +62,19 @@ export default function FinanceOverview() {
       const fresh: Data = {
         sheet: ok<BalanceSheet>(0),
         aging: ok<AgingReportResponse>(1),
-        expenses: ok<{ content: ExpenseResponse[] }>(2)?.content,
-        approved: ok<CommissionResponse[]>(3),
-        processing: ok<CommissionResponse[]>(4),
+        expenses: ok<ExpenseSummary>(2),
+        commissions: ok<StageTotals>(3),
       }
       if (live) {
         // What fails to load again keeps its last figures.
         setData(was => ({ ...was, ...Object.fromEntries(Object.entries(fresh).filter(([, value]) => value !== undefined)) }))
         return
       }
-      const periods = ok<AccountingPeriod[]>(7)
+      const periods = ok<AccountingPeriod[]>(6)
       setData({
         ...fresh,
-        tax: ok<BusinessSettings>(5),
-        mismatches: ok<unknown[]>(6)?.length,
+        tax: ok<BusinessSettings>(4),
+        mismatches: ok<unknown[]>(5)?.length,
         period: periods ? periods.find(p => p.month === now.getMonth() + 1) ?? null : undefined,
       })
     })
@@ -130,18 +126,18 @@ export default function FinanceOverview() {
   const now = new Date()
   const tasks: Task[] = []
   if (data) {
-    const pending = (data.expenses ?? []).filter(e => e.status === 'PENDING')
+    const pending = data.expenses?.pendingCount ?? 0
     if (data.expenses) tasks.push({
-      key: 'expenses', done: pending.length === 0, href: '/expenses', action: 'Review expenses',
-      title: pending.length ? `${pending.length} expense${pending.length === 1 ? '' : 's'} waiting for approval` : 'No expenses waiting for approval',
-      detail: pending.length ? `${money(pending.reduce((s, e) => s + e.amount, 0))} in total` : 'All submitted expenses are decided.',
+      key: 'expenses', done: pending === 0, href: '/expenses', action: 'Review expenses',
+      title: pending ? `${pending} expense${pending === 1 ? '' : 's'} waiting for approval` : 'No expenses waiting for approval',
+      detail: pending ? `${money(data.expenses.pendingAmount)} in total` : 'All submitted expenses are decided.',
     })
-    const toPay = data.processing ?? []
-    const toProcess = data.approved ?? []
-    if (data.processing || data.approved) tasks.push({
-      key: 'commissions', done: toPay.length + toProcess.length === 0, href: toPay.length ? '/commissions?view=ready' : '/commissions?view=hold', action: 'Open commissions',
-      title: toPay.length ? `${toPay.length} commission${toPay.length === 1 ? '' : 's'} ready to pay` : toProcess.length ? `${toProcess.length} approved commission${toProcess.length === 1 ? '' : 's'} on hold` : 'No commissions to pay',
-      detail: toPay.length ? `${money(moneyToAgents(toPay))} to agents${toProcess.length ? ` · ${toProcess.length} more approved` : ''}` : 'Agents are up to date.',
+    const toPay = data.commissions?.PROCESSING.count ?? 0
+    const toProcess = data.commissions?.APPROVED.count ?? 0
+    if (data.commissions) tasks.push({
+      key: 'commissions', done: toPay + toProcess === 0, href: toPay ? '/commissions?view=ready' : '/commissions?view=hold', action: 'Open commissions',
+      title: toPay ? `${toPay} commission${toPay === 1 ? '' : 's'} ready to pay` : toProcess ? `${toProcess} approved commission${toProcess === 1 ? '' : 's'} on hold` : 'No commissions to pay',
+      detail: toPay ? `${money(data.commissions.PROCESSING.toPay)} to agents${toProcess ? ` · ${toProcess} more approved` : ''}` : 'Agents are up to date.',
     })
     if (data.aging) tasks.push({
       key: 'overdue', done: overdue === 0, href: '/customer-money?tab=aging', action: 'See who owes',
@@ -163,7 +159,7 @@ export default function FinanceOverview() {
   const open = tasks.filter(t => !t.done)
   // A check that couldn't run must not read as "all clear".
   const unknown = data ? [
-    !data.expenses && 'expenses', !data.processing && !data.approved && 'commissions', !data.aging && 'overdue payments',
+    !data.expenses && 'expenses', !data.commissions && 'commissions', !data.aging && 'overdue payments',
     data.mismatches === undefined && 'balances', data.period === undefined && 'this month’s period',
   ].filter((x): x is string => !!x) : []
 

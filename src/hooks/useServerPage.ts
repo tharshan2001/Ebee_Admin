@@ -9,11 +9,15 @@ interface Paged { page: { content: unknown[]; totalElements: number; totalPages:
  *
  * @param load     fetches a page; must be stable for a given `filterKey`
  * @param filterKey changes when the search or filters change, which goes back to the first page
+ * @param address  keeps the page (from 0) somewhere else, such as the address bar, so coming back to the
+ *                 list lands on it. The caller then goes back to the first page when a filter changes
  */
-export function useServerPage<R extends Paged>(load: (page: number, size: number) => Promise<R>, filterKey: string, errorText: string) {
+export function useServerPage<R extends Paged>(load: (page: number, size: number) => Promise<R>, filterKey: string, errorText: string,
+  address?: { page: number; setPage: (page: number) => void }) {
   const { ref, rows: size } = useFitRows()
   const [position, setPosition] = useState({ key: filterKey, page: 0 })
-  const page = position.key === filterKey ? position.page : 0
+  const page = address ? address.page : position.key === filterKey ? position.page : 0
+  const setPage = (next: number) => address ? address.setPage(next) : setPosition({ key: filterKey, page: next })
   const [reloads, setReloads] = useState(0)
   const request = `${filterKey}|${page}|${size}|${reloads}`
   const [failedRequest, setFailedRequest] = useState<string | null>(null)
@@ -26,7 +30,7 @@ export function useServerPage<R extends Paged>(load: (page: number, size: number
         if (cancelled) return
         setLoaded({ result, key: filterKey, scope: `${filterKey}|${page}|${size}` })
         // The last row of the last page may have gone (paid, approved): step back.
-        if (result.page.totalPages > 0 && page >= result.page.totalPages) setPosition({ key: filterKey, page: result.page.totalPages - 1 })
+        if (result.page.totalPages > 0 && page >= result.page.totalPages) setPage(result.page.totalPages - 1)
       })
       .catch(err => {
         if (cancelled) return
@@ -57,7 +61,7 @@ export function useServerPage<R extends Paged>(load: (page: number, size: number
       page, pages, total,
       from: total ? page * size + 1 : 0,
       to: Math.min((page + 1) * size, total),
-      setPage: (next: number) => setPosition({ key: filterKey, page: next }),
+      setPage,
     },
   }
 }

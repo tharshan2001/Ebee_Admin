@@ -1,6 +1,6 @@
 import type { MoneyDetailsPayload } from '@/hooks/useMoneyDetails'
 import api from './api';
-import { toPageResponse } from '../lib/pageResponse';
+import { fetchAllPages, toPageResponse } from '../lib/pageResponse';
 
 export interface AddressRequest {
   street?: string;
@@ -152,9 +152,13 @@ export const customerService = {
     if (params?.size || params?.page !== undefined) {
       return (await fetchPage(params.page ?? 0, params.size ?? 100)).content;
     }
-    const first = await fetchPage(0, 200);
-    const rest = await Promise.all(Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) => fetchPage(i + 1, 200)));
-    return [first, ...rest].flatMap((p) => p.content);
+    return fetchAllPages(fetchPage);
+  },
+
+  /** How many customers the signed-in user can see, and how many of them have bought. */
+  getCounts: async (): Promise<{ total: number; withOrders: number; withoutOrders: number }> => {
+    const response = await api.get<ApiResponse<{ total: number; withOrders: number; withoutOrders: number }>>('/customers/counts');
+    return response.data.data!;
   },
 
   getAllCustomersPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<CustomerResponse>> => {
@@ -192,6 +196,9 @@ export const customerService = {
     const response = await api.get<ApiResponse<PageResponse<AdvanceTransactionResponse>>>(`/customers/${customerId}/advance-history?page=${page}&size=${size}`);
     return response.data.data!;
   },
+
+  getAllAdvanceHistory: (customerId: string): Promise<AdvanceTransactionResponse[]> =>
+    fetchAllPages((page, size) => customerService.getAdvanceHistory(customerId, page, size)),
 
   /** `details` says how the money moved; left empty it is a correction and no account changes. */
   adjustAdvance: async (customerId: string, amount: number, description: string, details: MoneyDetailsPayload = {}): Promise<AdvanceTransactionResponse> => {

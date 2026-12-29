@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { isServerFailure } from '@/lib/pageLoad'
@@ -12,9 +12,12 @@ import { DataTable } from '@/components/ui/data-table'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { EmptyState } from '@/components/ui/empty-state'
-import { orderService, type OrderResponse, type OrderStatus } from '../services/orderService'
+import { orderService, type OrderStatus } from '../services/orderService'
 import { customerService, type CustomerResponse } from '../services/customerService'
 import { formatDate } from '@/lib/date'
+import { TablePager } from '@/components/finance/TablePager'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useServerPage } from '@/hooks/useServerPage'
 
 const CURRENCY_FORMATTER = new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 })
 const currency = (n: number) => CURRENCY_FORMATTER.format(n)
@@ -43,25 +46,18 @@ const FULFILLMENT_STYLES: Record<OrderStatus, { icon: React.ComponentType<{ clas
   FAILED: { icon: XCircle, label: 'Failed', badgeVariant: 'error' },
 }
 
-const ITEMS_PER_PAGE = 10
-
 export default function CustomerOrdersPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
 
   const [customer, setCustomer] = useState<CustomerResponse | null>(null)
-  const [orders, setOrders] = useState<OrderResponse[]>([])
-  const [loading, setLoading] = useState(true)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [totalElements, setTotalElements] = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
+  const [customerLoading, setCustomerLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
 
   useEffect(() => {
     if (!id) return
-    setLoading(true)
     customerService.getCustomerById(id)
       .then(setCustomer)
       .catch((err: unknown) => {
@@ -69,61 +65,18 @@ export default function CustomerOrdersPage() {
         if (isServerFailure(err)) return
         navigate('/customers', { replace: true })
       })
+      .finally(() => setCustomerLoading(false))
   }, [id, navigate])
 
-  const fetchOrders = useCallback(async (p: number, status: string, sort: string) => {
-    if (!id) return
-    try {
-      setLoading(true)
-      const res = await orderService.getCustomerOrdersPaginated(id, {
-        page: p - 1,
-        size: ITEMS_PER_PAGE,
-        sort: `createdAt,${sort}`,
-      })
-      setOrders(res.content)
-      setTotalElements(res.totalElements)
-      setTotalPages(res.totalPages)
-      setCurrentPage(p)
-    } catch {
-      toast.error("Couldn't load orders")
-    } finally {
-      setLoading(false)
-    }
-  }, [id])
+  const words = useDebounced(searchQuery.trim())
+  const { ref, result, loading, pager } = useServerPage(
+    async (page, size) => ({ page: await orderService.getCustomerOrdersPaginated(id!, {
+      page, size, sort: `createdAt,${sortOrder}`, status: statusFilter || undefined, search: words || undefined,
+    }) }),
+    [id, statusFilter, sortOrder, words].join('|'), "Couldn't load orders")
+  const orders = result?.page.content ?? []
 
-  useEffect(() => {
-    fetchOrders(currentPage, statusFilter, sortOrder)
-  }, [currentPage, statusFilter, sortOrder, fetchOrders])
-
-  const filteredOrders = orders.filter(order => {
-    if (statusFilter && order.status !== statusFilter) return false
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase()
-      return (
-        order.orderNumber.toLowerCase().includes(q) ||
-        order.totalAmount.toString().includes(q)
-      )
-    }
-    return true
-  })
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = []
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
-    } else {
-      pages.push(1)
-      if (currentPage > 3) pages.push('...')
-      const start = Math.max(2, currentPage - 1)
-      const end = Math.min(totalPages - 1, currentPage + 1)
-      for (let i = start; i <= end; i++) pages.push(i)
-      if (currentPage < totalPages - 2) pages.push('...')
-      pages.push(totalPages)
-    }
-    return pages
-  }
-
-  if (!customer && loading) {
+  if (!customer && customerLoading) {
     return (
       <div className="space-y-6">
         <SkeletonTable rows={10} />
@@ -171,10 +124,7 @@ export default function CustomerOrdersPage() {
             className="pl-3 h-8 text-sm"
           />
         </div>
-        <Select value={statusFilter} onValueChange={(v) => {
-          setStatusFilter(v ?? '')
-          setCurrentPage(1)
-        }}>
+        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? '')}>
           <SelectTrigger className="w-[140px] h-8 text-xs">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
@@ -200,18 +150,18 @@ export default function CustomerOrdersPage() {
             </Select>
           </PopoverContent>
         </Popover>
-        {statusFilter && (
+        {(statusFilter || words) && !loading && (
           <span className="text-xs text-muted-foreground">
-            {filteredOrders.length} order{filteredOrders.length !== 1 ? 's' : ''}
+            {pager.total} order{pager.total !== 1 ? 's' : ''}
           </span>
         )}
       </div>
 
       {/* Order List */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div ref={ref} className="flex-1 overflow-y-auto min-h-0">
         {loading ? (
           <SkeletonTable rows={10} />
-        ) : filteredOrders.length === 0 ? (
+        ) : orders.length === 0 ? (
           <EmptyState
             icon={Hash}
             title="No orders found"
@@ -219,7 +169,7 @@ export default function CustomerOrdersPage() {
           />
         ) : (
           <DataTable
-            rows={filteredOrders}
+            rows={orders}
             getRowKey={(order) => order.id}
             rowClassName={() => 'group'}
             columns={[
@@ -283,49 +233,7 @@ export default function CustomerOrdersPage() {
         )}
       </div>
 
-      {/* Pagination */}
-      {totalElements > 0 && (
-        <div className="shrink-0 border-t border-border py-2.5 flex items-center justify-between text-sm text-muted-foreground">
-          <p className="text-sm text-muted-foreground">
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, totalElements)} of {totalElements} orders
-          </p>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage(p => p - 1)}
-              className="h-8"
-            >
-              Previous
-            </Button>
-            {getPageNumbers().map((p, i) =>
-              typeof p === 'string' ? (
-                <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
-              ) : (
-                <Button
-                  key={p}
-                  variant={p === currentPage ? 'default' : 'outline'}
-                  size="sm"
-                  className="min-w-9 h-8 text-xs"
-                  onClick={() => setCurrentPage(p)}
-                >
-                  {p}
-                </Button>
-              )
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage(p => p + 1)}
-              className="h-8"
-            >
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
+      <TablePager {...pager} />
     </div>
   )
 }

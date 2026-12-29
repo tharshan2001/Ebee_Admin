@@ -1,3 +1,4 @@
+import { OverdrawnNote } from '@/components/finance/OverdrawnNote'
 import { isoDay } from '@/lib/date'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
@@ -432,6 +433,7 @@ export default function BankAccounts() {
                   <Label className="text-xs text-muted-foreground mb-1 block">Note</Label>
                   <Input aria-label="Note" value={moveForm.note} onChange={e => setMoveForm({ ...moveForm, note: e.target.value })} placeholder="Optional" />
                 </div>
+                {move !== 'ownerIn' && <OverdrawnNote account={accounts.find(a => a.id === moveForm.fromAccountId)} amount={parseFloat(moveForm.amount) || 0} />}
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setMove(null)}>Cancel</Button>

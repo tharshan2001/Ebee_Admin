@@ -1,3 +1,5 @@
+import { MoneyDetailsFields } from '@/components/finance/MoneyDetailsFields'
+import { useMoneyDetails } from '@/hooks/useMoneyDetails'
 import { useRowGlow } from '@/hooks/useRowGlow'
 import { useState, useCallback } from 'react'
 import { motion } from 'motion/react'
@@ -18,7 +20,6 @@ import { DataTable } from '@/components/ui/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
@@ -59,7 +60,8 @@ export default function CustomerDues() {
   const [savingLimit, setSavingLimit] = useState(false)
   const [payingOrder, setPayingOrder] = useState<OrderResponse | null>(null)
   const [showSinglePayment, setShowSinglePayment] = useState(false)
-  const [payAllMethod, setPayAllMethod] = useState<PaymentMethod>('CASH')
+  const payDetails = useMoneyDetails()
+  const adjustDetails = useMoneyDetails()
   const [showAdvanceHistory, setShowAdvanceHistory] = useState(false)
   const [advanceHistory, setAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -98,6 +100,7 @@ export default function CustomerDues() {
     setSelectedCustomer(customer)
     setPaymentAmount(String(customer.outstandingBalance))
     setPaymentResult(null)
+    payDetails.reset()
     setShowPayment(true)
   }
 
@@ -112,9 +115,13 @@ export default function CustomerDues() {
       toast.error('Amount exceeds balance')
       return
     }
+    if (payDetails.missing) {
+      toast.error(payDetails.missing)
+      return
+    }
     setPaymentSaving(true)
     try {
-      const result = await customerService.recordCustomerPayment(selectedCustomer.id, amount, payAllMethod)
+      const result = await customerService.recordCustomerPayment(selectedCustomer.id, amount, await payDetails.payload())
       setPaymentResult(result)
       toast.success(`Payment of ${formatCurrency(amount)} recorded for ${selectedCustomer.firstName} ${selectedCustomer.lastName}`)
       loadCustomers()
@@ -122,8 +129,8 @@ export default function CustomerDues() {
         const data = await orderService.getOrdersByCustomerId(selectedCustomer.id, 'UNPAID,PARTIALLY_PAID')
         setOrders(data)
       }
-    } catch {
-      toast.error("Couldn't record payment")
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't record payment")
     } finally {
       setPaymentSaving(false)
     }
@@ -204,9 +211,13 @@ export default function CustomerDues() {
       toast.error('Enter a valid amount')
       return
     }
+    if (adjustDetails.missing) {
+      toast.error(adjustDetails.missing)
+      return
+    }
     setAdjusting(true)
     try {
-      await customerService.adjustAdvance(selectedCustomer.id, amount, adjustDescription.trim())
+      await customerService.adjustAdvance(selectedCustomer.id, amount, adjustDescription.trim(), await adjustDetails.payload())
       toast.success('Advance balance adjusted')
       setShowAdjust(false)
       setAdjustAmount('')
@@ -342,7 +353,8 @@ export default function CustomerDues() {
                             setAdjustAmount('')
                             setAdjustDescription('')
                             setAdjustDate('')
-                            setShowAdjust(true)
+                            adjustDetails.reset()
+              setShowAdjust(true)
                           }}>Adjust balance</DropdownMenuItem>
                           {advance > 0 && (
                             <DropdownMenuItem onClick={() => handleViewAdvanceHistory(customer)}>Advance history</DropdownMenuItem>
@@ -444,21 +456,7 @@ export default function CustomerDues() {
           ) : (
             <>
               <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="payall-method" className="text-xs text-muted-foreground mb-1.5 block">Payment Method</Label>
-                  <Select value={payAllMethod} onValueChange={(v) => setPayAllMethod(v as PaymentMethod)}>
-                    <SelectTrigger id="payall-method" className="h-9 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="CASH">Cash</SelectItem>
-                      <SelectItem value="COD">COD</SelectItem>
-                      <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
-                      <SelectItem value="CARD_PAYMENT">Card Payment</SelectItem>
-                      <SelectItem value="CHEQUE">Cheque</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                <MoneyDetailsFields details={payDetails} />
                 <div className="space-y-2">
                   <Label htmlFor="amount">Payment Amount</Label>
                   <Input
@@ -574,6 +572,7 @@ export default function CustomerDues() {
               setShowAdvanceHistory(false)
               setAdjustAmount('')
               setAdjustDescription('')
+              adjustDetails.reset()
               setShowAdjust(true)
             }}>
               Adjust
@@ -632,6 +631,7 @@ export default function CustomerDues() {
                 />
                 <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
               </div>
+              <MoneyDetailsFields details={adjustDetails} allowNone accountLabel="Account" />
               <div className="space-y-2">
                 <Label htmlFor="adjust-description">Description</Label>
                 <Input

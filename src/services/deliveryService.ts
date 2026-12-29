@@ -30,6 +30,8 @@ export interface DeliveryResponse {
   driverNotes: string | null;
   deliveredAt: string | null;
   deliveryFailureReason: string | null;
+  /** When the latest attempt failed, while the delivery is failed (absent from older backends). */
+  failedAt?: string | null;
   deliveryPhotoUrl: string | null;
   deliverySignatureUrl: string | null;
   totalAmount: number | null;

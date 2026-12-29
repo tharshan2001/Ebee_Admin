@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatDistanceToNow } from 'date-fns'
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Pause, Play, RotateCw } from 'lucide-react'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,89 +10,83 @@ import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import type { DeliveryResponse } from '@/services/deliveryService'
 import { orderService, type OrderResponse } from '@/services/orderService'
-import { KINDS, begin, follow, goTo, type Deck, type Kind, type Problem } from './attention/deck'
+import { KINDS, begin, follow, step, type Kind, type Problem } from './attention/deck'
 import { useAttention } from './attention/useAttention'
-import { fmt } from './dashboard-utils'
+import { ago, cents, count, lkr } from './format'
+import './attention/attention.css'
 
-const NAMES: Record<Kind, { one: string; many: string; dot: string }> = {
-  failed: { one: 'Failed delivery', many: 'Failed', dot: 'bg-red-500' },
-  orders: { one: 'Order to confirm', many: 'To confirm', dot: 'bg-blue-500' },
-  stock: { one: 'Low stock', many: 'Low stock', dot: 'bg-amber-500' },
+const NAMES: Record<Kind, { one: string; lost: string; dot: string }> = {
+  failed: { one: 'Failed delivery', lost: 'Failed deliveries', dot: 'bg-destructive' },
+  orders: { one: 'Order to confirm', lost: 'New orders', dot: 'bg-blue-500' },
+  driver: { one: 'Needs a driver', lost: 'Orders without a driver', dot: 'bg-violet-500' },
+  stock: { one: 'Low stock', lost: 'Low stock', dot: 'bg-amber-500' },
 }
 const EASE = [0.22, 1, 0.36, 1] as const
+const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ')
 
-/** What each card says: the fact that matters, whose it is, then the details. */
-function words(p: Problem) {
+/** What a card says: the fact that matters, whose it is, and the order it is about. */
+function words(p: Problem): { fact: string; who: string; order?: { number: string; to: string } } {
   if (p.kind === 'failed') {
     const d = p.delivery
-    return { fact: d.deliveryFailureReason || 'No reason given', who: d.customerName ?? d.orderNumber, more: [d.customerPhone, d.district, d.driverName], to: `/delivery?mode=view&deliveryId=${d.orderId}` }
+    return { fact: d.deliveryFailureReason || 'No reason given', who: join(d.customerName ?? d.orderNumber, d.district), order: { number: d.orderNumber, to: `/orders/${d.orderId}` } }
   }
-  if (p.kind === 'orders') {
-    const o = p.order
-    return { fact: `LKR ${fmt(o.totalAmount)}`, who: o.customerName ?? o.orderNumber, more: [o.customerPhone], to: `/orders/${o.id}` }
+  if (p.kind === 'stock') {
+    const i = p.item
+    return { fact: i.currentStock > 0 ? `${count(i.currentStock)} left` : 'Out of stock', who: join(i.productName, i.locationName) }
   }
-  const i = p.item
-  return { fact: i.currentStock > 0 ? `${i.currentStock} left` : 'Out of stock', who: i.productName, more: [`Reorder at ${i.reorderLevel}`], to: `/products/${i.productId}` }
+  const o = p.order
+  const order = { number: o.orderNumber, to: `/orders/${o.id}` }
+  const name = o.customerName ?? o.orderNumber
+  return p.kind === 'orders' ? { fact: lkr(o.totalAmount), who: join(name, o.district), order } : { fact: o.district || 'No district', who: name, order }
 }
 
-function DeckCard({ problem, depth, left, back, onFix }: {
-  problem: Problem
-  depth: number
-  left: Deck['left']
-  back: boolean
-  onFix: () => void
-}) {
-  const reduce = useReducedMotion()
-  const top = useIsPresent() && depth === 0
-  const { fact, who, more, to } = words(problem)
-  const level = problem.kind === 'stock' && problem.item.reorderLevel > 0
-    ? Math.min(100, Math.max(0, problem.item.currentStock / problem.item.reorderLevel * 100))
-    : null
+/** The words and the button follow the card in, one after another. */
+const settle = (delay: number) => ({
+  enter: (way: number) => ({ x: way * 36, opacity: 0 }),
+  rest: { x: 0, opacity: 1, transition: { duration: 0.52, ease: EASE, delay } },
+})
 
+function ProblemCard({ problem, way, quiet, onFix }: { problem: Problem; way: 1 | -1; quiet: boolean; onFix: () => void }) {
+  const shown = useIsPresent()
+  const reduce = useReducedMotion()
+  const { fact, who, order } = words(problem)
   return (
     <motion.article
-      data-top={top || undefined}
-      inert={!top}
-      className="absolute inset-x-0 top-0 bottom-[22px] flex origin-bottom flex-col rounded-xl border border-border bg-card px-5 pt-[18px] pb-4 shadow-[0_6px_16px_-8px_rgb(0_0_0/0.12)]"
+      data-top={shown || undefined}
+      inert={!shown}
+      aria-live={shown && !quiet ? 'polite' : undefined}
+      className="absolute inset-0 flex flex-col rounded-xl border border-border bg-card px-5 py-[18px]"
       variants={{
-        enter: back && depth === 0 ? { x: '-112%', rotate: -4, scale: 1, y: 0, opacity: 1, zIndex: 4 } : { x: 0, y: 24, scale: 0.9, opacity: 0, zIndex: 0 },
-        rest: { x: 0, rotate: 0, y: depth * 10, scale: 1 - depth * 0.045, opacity: 1, zIndex: 3 - depth },
-        leave: (gone: Deck['left']) => gone?.id === problem.id
-          ? { x: `${gone.way * 112}%`, rotate: gone.way * 4, opacity: 1, zIndex: 4, transition: { duration: reduce ? 0 : 0.34, ease: [0.45, 0, 0.75, 0.6], zIndex: { duration: 0 } } }
-          : { opacity: 0, transition: { duration: reduce ? 0 : 0.15 } },
+        enter: (way: number) => ({ x: `${way * 104}%` }),
+        rest: { x: 0, transition: { duration: 0.52, ease: EASE } },
+        leave: (way: number) => reduce ? { opacity: 0, transition: { duration: 0 } } : { x: `${way * -104}%`, opacity: 0.4, transition: { duration: 0.52, ease: EASE } },
       }}
-      custom={left}
+      custom={way}
       initial={reduce ? false : 'enter'}
       animate="rest"
       exit="leave"
-      transition={{ duration: reduce ? 0 : 0.32, ease: EASE, zIndex: { duration: 0 } }}
     >
-      {/* The cards underneath are only edges: their words appear when they reach the top. */}
-      <div className={cn('flex min-h-0 flex-1 flex-col', depth > 0 && 'invisible')}>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className={cn('size-2 shrink-0 rounded-full', NAMES[problem.kind].dot)} aria-hidden="true" />
-          {NAMES[problem.kind].one}
-          {problem.kind === 'orders' && <span className="ml-auto">{formatDistanceToNow(new Date(problem.order.createdAt), { addSuffix: true })}</span>}
-        </div>
-        <p className="mt-3.5 line-clamp-2 text-2xl leading-[30px] font-semibold tracking-tight break-words tabular-nums" title={fact}>{fact}</p>
-        <p className="mt-0.5 truncate text-sm">{who}</p>
-        <p className="mt-0.5 truncate text-sm text-muted-foreground tabular-nums">{more.filter(Boolean).join(' · ')}</p>
-        {level !== null && (
-          <div className="mt-3.5 h-1.5 shrink-0 overflow-hidden rounded-full bg-border" aria-hidden="true">
-            <div className="h-full rounded-full bg-amber-500" style={{ width: `${level}%` }} />
-          </div>
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <motion.span
+          className={cn('size-2 shrink-0 rounded-full', NAMES[problem.kind].dot)}
+          variants={{ enter: { scale: 0 }, rest: { scale: [0, 1.5, 1], transition: { duration: 0.38, delay: 0.3, times: [0, 0.6, 1] } } }}
+          aria-hidden="true"
+        />
+        {NAMES[problem.kind].one}
+        {problem.since && <span className="ml-auto">{ago(problem.since)}</span>}
+        {order && (
+          <Link to={order.to} aria-label={`Open ${order.number}`} title={`Open ${order.number}`} className={cn('-my-1.5 -mr-2 grid size-7 place-items-center rounded-lg text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring', !problem.since && 'ml-auto')}>
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
         )}
-        <div className="mt-auto flex gap-2 pt-3">
-          {problem.kind === 'stock' ? (
-            <Link to={to} className={cn(buttonVariants(), 'h-9 px-4')}>Open product</Link>
-          ) : (
-            <>
-              <Button className="h-9 px-4" onClick={onFix}>{problem.kind === 'failed' ? 'Retry delivery' : 'Confirm order'}</Button>
-              <Link to={to} className={cn(buttonVariants({ variant: 'outline' }), 'h-9 px-4')}>Open</Link>
-            </>
-          )}
-        </div>
       </div>
+      <motion.p variants={settle(0.09)} custom={way} className="mt-auto line-clamp-3 text-[28px] leading-[34px] font-semibold tracking-[-0.01em] break-words tabular-nums" title={fact}>{fact}</motion.p>
+      <motion.p variants={settle(0.14)} custom={way} className="mt-1 truncate text-sm text-muted-foreground" title={who}>{who}</motion.p>
+      <motion.div variants={settle(0.19)} custom={way} className="mt-auto flex">
+        {problem.kind === 'stock' ? <Link data-fix to={`/products/${problem.item.productId}`} className={buttonVariants()}>Open product</Link>
+          : problem.kind === 'driver' ? <Link data-fix to={`/trips/new?order=${problem.order.id}`} className={buttonVariants()}>Put on a trip</Link>
+          : <Button data-fix onClick={onFix}>{problem.kind === 'failed' ? 'Retry delivery' : 'Confirm order'}</Button>}
+      </motion.div>
     </motion.article>
   )
 }
@@ -117,7 +110,7 @@ function ConfirmOrder({ order, onClose, onDone }: { order: OrderResponse; onClos
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Confirm {order.orderNumber}?</AlertDialogTitle>
-          <AlertDialogDescription>{order.customerName ? `${order.customerName}, ` : ''}LKR {fmt(order.totalAmount)}</AlertDialogDescription>
+          <AlertDialogDescription>{order.customerName ? `${order.customerName}, ` : ''}{cents(order.totalAmount)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
@@ -128,120 +121,98 @@ function ConfirmOrder({ order, onClose, onDone }: { order: OrderResponse; onClos
   )
 }
 
-/** What needs the office now, one problem at a time with the button that fixes it. */
+const TOOL = 'grid size-7 place-items-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring'
+
+/** What needs the office now: one problem at a time, oldest first, moving on by itself. */
 export default function DashboardAttention() {
   const { problems, groups, loading, reload } = useAttention()
+  const reduce = useReducedMotion()
   const [deck, setDeck] = useState(() => begin(problems))
+  const [held, setHeld] = useState(false)
   const [retrying, setRetrying] = useState<DeliveryResponse | null>(null)
   const [confirming, setConfirming] = useState<OrderResponse | null>(null)
   const cards = useRef<HTMLDivElement>(null)
 
   if (deck.problems !== problems) setDeck(follow(deck, problems))
 
-  const top = deck.problems[deck.at]
+  const now = deck.problems[deck.at]
   const lost = KINDS.filter(kind => !groups[kind])
-  const broken = lost.length === KINDS.length
-  const clear = !lost.length && !deck.problems.length
+  const total = KINDS.reduce((sum, kind) => sum + (groups[kind]?.total ?? 0), 0)
+  const several = deck.problems.length > 1
+  const go = (way: 1 | -1) => setDeck(d => step(d, way))
 
   // When the card holding the keyboard focus leaves, the next one takes the focus.
   useLayoutEffect(() => {
     const focused = document.activeElement
     if (focused && cards.current?.contains(focused) && !focused.closest('[data-top]')) {
-      cards.current.querySelector<HTMLElement>('[data-top] :is(button, a)')?.focus()
+      cards.current.querySelector<HTMLElement>('[data-top] [data-fix]')?.focus()
     }
-  }, [top?.id])
-
-  const step = (by: number) => setDeck(d => goTo(d, d.at + by))
-  const fix = (problem: Problem) => {
-    if (problem.kind === 'failed') setRetrying(problem.delivery)
-    if (problem.kind === 'orders') setConfirming(problem.order)
-  }
+  }, [now?.id])
 
   return (
     <>
       <section
         aria-labelledby="needs-attention-title"
         data-testid="needs-attention"
-        className="flex h-[400px] flex-col overflow-hidden rounded-xl border border-border bg-card"
+        data-held={held || !!retrying || !!confirming || undefined}
+        className="attention relative flex h-[400px] min-w-0 flex-col"
         onKeyDown={e => {
-          const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-          if (by) { e.preventDefault(); step(by) }
+          const way = ({ ArrowRight: 1, ArrowLeft: -1 } as const)[e.key as 'ArrowRight']
+          if (way) { e.preventDefault(); go(way) }
         }}
       >
-        <div className="flex h-12 shrink-0 items-center pr-2.5 pl-4">
-          <h2 id="needs-attention-title" className="type-section flex-1">Needs attention</h2>
-          {top && ([[-1, 'Previous problem', ChevronLeft, deck.at === 0], [1, 'Next problem', ChevronRight, deck.at === deck.problems.length - 1]] as const).map(([by, name, Icon, end]) => (
-            <button
-              key={by}
-              type="button"
-              aria-label={name}
-              // Not `disabled`, which would drop the keyboard focus on the last card
-              aria-disabled={end}
-              onClick={() => step(by)}
-              className={cn('grid size-7 place-items-center rounded-lg', end ? 'cursor-default text-muted-foreground/50' : 'hover:bg-muted')}
-            >
-              <Icon className="size-4" aria-hidden="true" />
+        <div className="mb-3 flex h-7 shrink-0 items-center gap-0.5">
+          <h2 id="needs-attention-title" className="type-section mr-auto">
+            Needs attention{!loading && total > 0 && <span data-count className="ml-1.5 font-normal text-muted-foreground tabular-nums">{count(total)}</span>}
+          </h2>
+          {!loading && lost.length > 0 && lost.length < KINDS.length && (
+            <button type="button" onClick={() => void reload()} className="mr-1 flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-destructive hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+              <RotateCw className="size-3" aria-hidden="true" />
+              {lost.length === 1 ? NAMES[lost[0]].lost : 'Some'} couldn’t load. Retry
             </button>
-          ))}
+          )}
+          {several && (
+            <>
+              {!reduce && (
+                <button type="button" data-hold onClick={() => setHeld(!held)} aria-label={held ? 'Run by itself' : 'Pause'} className={TOOL}>
+                  {held ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
+                </button>
+              )}
+              <button type="button" onClick={() => go(-1)} aria-label="Previous problem" className={TOOL}><ChevronLeft className="size-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => go(1)} aria-label="Next problem" className={TOOL}><ChevronRight className="size-4" aria-hidden="true" /></button>
+            </>
+          )}
         </div>
 
-        {loading ? (
-          <Skeleton className="mx-4 mb-4 flex-1 rounded-xl" />
-        ) : broken ? (
-          <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-2 pb-12 text-sm font-medium">
-            <CircleAlert className="size-7 text-muted-foreground" aria-hidden="true" />
+        {loading ? <Skeleton className="flex-1 rounded-xl" /> : lost.length === KINDS.length ? (
+          <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-medium">
+            <CircleAlert className="size-6.5 text-muted-foreground" aria-hidden="true" />
             Couldn’t load this
-            <Button size="sm" variant="outline" onClick={reload}>Try again</Button>
+            <Button size="sm" variant="outline" onClick={() => void reload()}>Try again</Button>
+          </div>
+        ) : !now ? (
+          <div role="status" className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-medium">
+            <CircleCheck className="size-6.5 text-brand-green-deep" aria-hidden="true" />
+            {lost.length ? 'Nothing else to fix' : 'All clear'}
           </div>
         ) : (
-          <>
-            <div ref={cards} className="relative isolate mx-4 min-h-0 flex-1">
-              {!top && (
-                <div role="status" className={cn('absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium', clear && 'pb-12')}>
-                  {clear && <CircleCheck className="size-7 text-emerald-600" aria-hidden="true" />}
-                  {clear ? 'All clear' : 'Nothing else waiting'}
-                </div>
-              )}
-              <AnimatePresence initial={false} custom={deck.left}>
-                {deck.problems.slice(deck.at, deck.at + 3).map((problem, depth) => (
-                  <DeckCard key={problem.id} problem={problem} depth={depth} left={deck.left} back={deck.back} onFix={() => fix(problem)} />
-                ))}
-              </AnimatePresence>
-            </div>
-            {!clear && (
-              <div className="mt-3 grid h-[58px] shrink-0 grid-cols-3 divide-x divide-border border-t border-border">
-                {KINDS.map(kind => {
-                  const group = groups[kind]
-                  const here = top?.kind === kind
-                  const off = !!group && !group.problems.length
-                  return (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-current={here || undefined}
-                      aria-disabled={off}
-                      onClick={() => {
-                        if (!group) void reload()
-                        else if (!here) setDeck(d => goTo(d, d.problems.findIndex(p => p.kind === kind)))
-                      }}
-                      className={cn(
-                        'relative flex items-center justify-center gap-[7px] text-[13px] whitespace-nowrap text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                        off ? 'cursor-default' : 'hover:bg-muted',
-                        here && 'font-medium text-foreground before:absolute before:inset-x-0 before:-top-px before:h-0.5 before:bg-foreground',
-                      )}
-                    >
-                      <span className={cn('size-2 rounded-full', off ? 'bg-muted-foreground/40' : NAMES[kind].dot)} aria-hidden="true" />
-                      {NAMES[kind].many}{' '}
-                      {group
-                        ? <span className={cn('text-base tabular-nums', !off && 'font-semibold text-foreground')}>{group.total}</span>
-                        : <span className="text-xs">Couldn’t load. Try again</span>}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </>
+          <div ref={cards} className="relative min-h-0 flex-1 overflow-clip">
+            <AnimatePresence initial={false} custom={deck.way}>
+              <ProblemCard
+                key={now.id}
+                problem={now}
+                way={deck.way}
+                quiet={!held}
+                onFix={() => {
+                  if (now.kind === 'failed') setRetrying(now.delivery)
+                  if (now.kind === 'orders') setConfirming(now.order)
+                }}
+              />
+            </AnimatePresence>
+          </div>
         )}
+        {/* An unseen clock: CSS can stop it for a mouse, the keyboard or an open dialog. */}
+        {several && !reduce && <i key={now?.id} className="attention-clock" onAnimationEnd={() => go(1)} aria-hidden="true" />}
       </section>
 
       {/* Outside the section, so arrow keys inside a dialog don't turn the cards. */}

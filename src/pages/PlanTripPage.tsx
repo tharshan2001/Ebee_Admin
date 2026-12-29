@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Calendar, Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -40,7 +40,9 @@ export default function PlanTripPage() {
   const [endDate, setEndDate] = useState(today)
   const [district, setDistrict] = useState('')
   const [search, setSearch] = useState('')
-  const [picked, setPicked] = useState<Set<string>>(new Set())
+  // An order can come along from the dashboard (?order=).
+  const [params] = useSearchParams()
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(params.getAll('order')))
   const [typedName, setTypedName] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const driverRef = useRef<HTMLDivElement>(null)

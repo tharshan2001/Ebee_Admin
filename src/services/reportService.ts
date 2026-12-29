@@ -45,13 +45,6 @@ export interface SalesByStatus {
   percentage: number
 }
 
-/** Orders placed on one day that are in one status now. */
-export interface StatusTrendPoint {
-  day: string
-  status: string
-  count: number
-}
-
 export interface OrderSummary {
   totalOrders: number
   pendingCount: number
@@ -210,7 +203,13 @@ export interface InventorySummary {
   outOfStockCount: number
 }
 
+/** One product at one location. */
 export interface LowStockItem {
+  /** Absent from older backends, like `locationName` and `lowSince`. */
+  inventoryId?: string
+  locationName?: string | null
+  /** When it went from enough to low. */
+  lowSince?: string | null
   productId: string
   productName: string
   itemCode: string
@@ -240,6 +239,8 @@ export interface CommissionLiability {
   processingAmount: number
   approvedCount: number
   processingCount: number
+  /** Agents with a commission ready to be paid (absent from older backends). */
+  processingAgents?: number
 }
 
 export interface ActivityAuditSummary {
@@ -268,8 +269,8 @@ export const reportService = {
       .then(r => r.data.data!),
 
   // #2
-  getSalesTrend: (period?: string, granularity = 'daily') =>
-    api.get<ApiResponse<SalesTrend[]>>('/reports/sales/trend', { params: { period, granularity } })
+  getSalesTrend: (period?: string, granularity = 'daily', days?: PeriodRange) =>
+    api.get<ApiResponse<SalesTrend[]>>('/reports/sales/trend', { params: { period, granularity, ...days } })
       .then(r => r.data.data ?? []),
 
   // #3
@@ -280,10 +281,6 @@ export const reportService = {
   // #4
   getSalesByStatus: (period?: string) =>
     api.get<ApiResponse<SalesByStatus[]>>('/reports/sales/by-status', { params: { period } })
-      .then(r => r.data.data ?? []),
-
-  getSalesStatusTrend: (period?: string) =>
-    api.get<ApiResponse<StatusTrendPoint[]>>('/reports/sales/status-trend', { params: { period } })
       .then(r => r.data.data ?? []),
 
   // #5
@@ -382,8 +379,8 @@ export const reportService = {
       .then(r => r.data.data!),
 
   // #24 — no period
-  getLowStockItems: (threshold = 5) =>
-    api.get<ApiResponse<LowStockItem[]>>('/reports/inventory/low-stock', { params: { threshold } })
+  getLowStockItems: () =>
+    api.get<ApiResponse<LowStockItem[]>>('/reports/inventory/low-stock')
       .then(r => r.data.data ?? []),
 
   // #25
@@ -402,7 +399,8 @@ export const reportService = {
       .then(r => r.data.data!),
 
   // #28
-  getLeaderboard: (metric = 'revenue', limit = 5) =>
-    api.get<ApiResponse<AgentLeaderboardEntry[]>>('/sales/leaderboard', { params: { metric, limit } })
+  /** All time unless days are given. */
+  getLeaderboard: (metric = 'revenue', limit = 5, days?: PeriodRange) =>
+    api.get<ApiResponse<AgentLeaderboardEntry[]>>('/sales/leaderboard', { params: { metric, limit, ...days } })
       .then(r => r.data.data ?? []),
 }

@@ -1,64 +1,49 @@
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '@/contexts/AuthContext'
-import { Button } from '@/components/ui/button'
-import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select'
-import { PlusIcon } from '@animateicons/react/lucide'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ChevronDown, Plus } from 'lucide-react'
 import BeeMascot from '@/components/assistant/BeeMascot'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useAuth } from '@/contexts/AuthContext'
+import { PERIODS, periodOf, type PeriodKey } from './periods'
 
-const PERIOD_OPTIONS = [
-  { value: 'today', label: 'Today' },
-  { value: 'yesterday', label: 'Yesterday' },
-  { value: 'this_week', label: 'This Week' },
-  { value: 'last_week', label: 'Last Week' },
-  { value: 'this_month', label: 'This Month' },
-  { value: 'last_month', label: 'Last Month' },
-  { value: 'this_quarter', label: 'This Quarter' },
-  { value: 'last_quarter', label: 'Last Quarter' },
-  { value: 'this_year', label: 'This Year' },
-  { value: 'last_year', label: 'Last Year' },
-  { value: 'all', label: 'All Time' },
-]
+/** How many periods the menu shows before "More". */
+const SHOWN = 4
 
-interface DashboardHeaderProps {
-  period: string
-  onPeriodChange: (p: string) => void
-}
+const greeting = (hour: number) => hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
-export default function DashboardHeader({ period, onPeriodChange }: DashboardHeaderProps) {
-  const navigate = useNavigate()
+export default function DashboardHeader({ period, onPeriodChange }: { period: PeriodKey; onPeriodChange: (period: PeriodKey) => void }) {
   const { user } = useAuth()
+  const [more, setMore] = useState(false)
+  const all = more || PERIODS.findIndex(p => p.key === period) >= SHOWN
+  const first = user?.name?.split(' ')[0]
+  const item = ({ key, name }: typeof PERIODS[number]) => (
+    <DropdownMenuRadioItem key={key} value={key} closeOnClick className="h-8.5 rounded-lg pl-2.5 data-checked:font-semibold">{name}</DropdownMenuRadioItem>
+  )
+
   return (
-    <section className="relative flex items-center justify-between">
-      <div className="flex items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight leading-tight font-display">
-            {(() => {
-              const hour = new Date().getHours()
-              if (hour < 12) return 'Good morning'
-              if (hour < 18) return 'Good afternoon'
-              return 'Good evening'
-            })()}
-            {user?.name?.split(' ')[0] ? `, ${user.name.split(' ')[0]}` : ''}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Figures for {(PERIOD_OPTIONS.find(o => o.value === period)?.label ?? 'This Month').toLowerCase()}
-          </p>
-        </div>
-        <BeeMascot className="h-28 shrink-0" />
-      </div>
-      <div className="flex items-center gap-3">
-        <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => navigate('/orders/quick')}>
-          <PlusIcon className="h-3.5 w-3.5" /> Quick Order
-        </Button>
-        <Select value={period} onValueChange={(v) => v && onPeriodChange(v)}>
-          <SelectTrigger aria-label="Select period" className="h-7 w-[130px] text-xs">
-            {PERIOD_OPTIONS.find(o => o.value === period)?.label}
-          </SelectTrigger>
-          <SelectContent>
-            {PERIOD_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-    </section>
+    <div className="flex h-12 items-center gap-2.5">
+      <BeeMascot className="h-12 shrink-0" />
+      <p className="flex-1 text-xl font-semibold tracking-tight">{greeting(new Date().getHours())}{first ? `, ${first}` : ''}</p>
+      <Link to="/orders/quick" className={buttonVariants()}><Plus aria-hidden="true" /> Quick order</Link>
+      <DropdownMenu onOpenChange={open => { if (open) setMore(false) }}>
+        <DropdownMenuTrigger render={<Button variant="outline" className="min-w-34 justify-between px-4" />}>
+          <span><span className="sr-only">Period: </span>{periodOf(period).name}</span>
+          <ChevronDown aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={6} className="w-48 p-1.5">
+          <DropdownMenuRadioGroup value={period} onValueChange={value => onPeriodChange(value as PeriodKey)}>
+            {PERIODS.slice(0, SHOWN).map(item)}
+            <DropdownMenuSeparator />
+            {all && PERIODS.slice(SHOWN).map(item)}
+          </DropdownMenuRadioGroup>
+          {!all && (
+            <DropdownMenuItem closeOnClick={false} onClick={() => setMore(true)} className="h-8.5 justify-between rounded-lg px-2.5">
+              More <ChevronDown aria-hidden="true" />
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }

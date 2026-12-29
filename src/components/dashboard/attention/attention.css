@@ -1,0 +1,6 @@
+/* How long each problem is shown. */
+.attention-clock{position:absolute;visibility:hidden;animation:attention-clock 6s linear both}
+@keyframes attention-clock{to{opacity:.99}}
+.attention:is([data-held],:hover,:has(:focus-visible)) .attention-clock{animation-play-state:paused}
+.attention [data-hold]{opacity:0}
+.attention:is([data-held],:hover,:has(:focus-visible)) [data-hold]{opacity:1}

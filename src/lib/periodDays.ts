@@ -21,6 +21,13 @@ export function periodRange(period: string, now = new Date()): [Date, Date] | nu
   }
 }
 
+/** Every day from one to the other, both included. */
+export function daysBetween(start: Date, end: Date): string[] {
+  const days: string[] = []
+  for (const day = new Date(start); day <= end; day.setDate(day.getDate() + 1)) days.push(isoDay(day))
+  return days
+}
+
 /**
  * Every day of the period, not only the ones with sales: the server leaves quiet days out, and a chart
  * drawn from the rest joins the busy days as if nothing lay between them.
@@ -31,9 +38,7 @@ export function periodDays(period: string, known: string[], now = new Date()): s
   const range = periodRange(period, now)
   if (!range && sorted.length === 0) return []
   const at = (iso: string) => new Date(`${iso}T00:00:00`)
-  const [start, end] = range ?? [at(sorted[0]), at(sorted[sorted.length - 1])]
-  const days: string[] = []
-  for (const day = new Date(start); day <= end; day.setDate(day.getDate() + 1)) days.push(isoDay(day))
+  const days = daysBetween(...range ?? [at(sorted[0]), at(sorted[sorted.length - 1])] as [Date, Date])
   // A sale the server dates outside the range (its clock is ahead) is still shown.
   return [...new Set([...days, ...sorted])].sort()
 }

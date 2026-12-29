@@ -236,6 +236,7 @@ export default function OrderDetailPage() {
     try {
       const updated = await orderService.useAdvance(order.id, amount)
       setOrder(updated)
+      setRecordPaymentOpen(false)
       if (order.customerId) {
         loadBalance(order.customerId)
       }

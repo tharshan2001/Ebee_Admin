@@ -68,6 +68,11 @@ export default function RecordPaymentDialog({
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
+      toast.error('Choose a picture or a PDF')
+      removeProof()
+      return
+    }
     setProofFile(file)
     if (file.type.startsWith('image/')) {
       const reader = new FileReader()
@@ -128,7 +133,12 @@ export default function RecordPaymentDialog({
       let proofUrl: string | undefined
       if (isProofRequired && proofFile) {
         setUploadingProof(true)
-        proofUrl = await orderService.uploadPaymentProof(proofFile)
+        try {
+          proofUrl = await orderService.uploadPaymentProof(proofFile)
+        } catch (e) {
+          toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't upload the proof. Nothing was recorded.")
+          return
+        }
         setUploadingProof(false)
       }
       // Paying from the customer's advance (CREDIT) moves no real money, so no account.

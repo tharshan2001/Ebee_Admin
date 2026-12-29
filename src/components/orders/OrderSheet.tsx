@@ -62,7 +62,8 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
   const original = order.items.reduce((sum, i) => sum + (i.originalUnitPrice ?? i.unitPrice) * i.quantity, 0)
   // Returned goods also lower the total, so they are not part of the discount.
   const returned = order.items.reduce((sum, i) => sum + i.unitPrice * (i.returnedQuantity ?? 0), 0)
-  const discount = original - order.totalAmount - returned
+  const fee = order.deliveryFee ?? 0
+  const discount = original + fee - order.totalAmount - returned
   const closed = order.status === 'CANCELLED' || order.status === 'RETURNED'
 
   return (
@@ -94,7 +95,7 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
             {driver && (
               <p className="text-xs text-muted-foreground print:hidden">
                 <a href={`tel:${driver.userPhone}`} className="hover:underline">{driver.userPhone}</a>
-                {` · licence ${driver.licenseNumber} · ${AVAILABILITY[driver.availability] ?? driver.availability}`}
+                {`${driver.licenseNumber ? ` · licence ${driver.licenseNumber}` : ''} · ${AVAILABILITY[driver.availability] ?? driver.availability}`}
               </p>
             )}
             {driver?.userEmail && <p className="text-xs print:hidden"><a href={`mailto:${driver.userEmail}`} className="text-muted-foreground hover:underline">{driver.userEmail}</a></p>}
@@ -180,7 +181,7 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
       </table>
 
       <div className="ml-auto w-80 space-y-1 pt-3 tabular-nums">
-        {(discount > 0.005 || returned > 0) && (
+        {(discount > 0.005 || returned > 0 || fee > 0) && (
           <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatLkr(original)}</span></div>
         )}
         {discount > 0.005 && (
@@ -188,6 +189,9 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
         )}
         {returned > 0 && (
           <div className="flex justify-between text-muted-foreground"><span>Returned</span><span>− {formatLkr(returned)}</span></div>
+        )}
+        {fee > 0 && (
+          <div className="flex justify-between text-muted-foreground"><span>Delivery</span><span>{formatLkr(fee)}</span></div>
         )}
         <div className="flex justify-between border-t border-border pt-2 text-lg font-bold text-foreground"><span>Total</span><span>{formatLkr(order.totalAmount)}</span></div>
         {!closed && order.billDiscount > 0 && (

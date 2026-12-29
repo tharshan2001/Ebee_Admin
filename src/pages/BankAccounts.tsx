@@ -446,7 +446,7 @@ export default function BankAccounts() {
 
       {/* Statement */}
       <Dialog open={!!statementFor} onOpenChange={o => { if (!o) setStatementFor(null) }}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{statementFor?.name}: statement</DialogTitle>
           </DialogHeader>

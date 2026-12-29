@@ -148,8 +148,8 @@ export default function CustomerDues() {
         setOrders(data.filter(o => o.outstandingBalance > 0))
       }
       loadCustomers()
-    } catch {
-      toast.error("Couldn't record payment")
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't record payment")
     }
   }
 

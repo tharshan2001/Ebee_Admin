@@ -17,3 +17,9 @@ test.describe('smoke', () => {
     }
   })
 })
+
+test('the text is in the app’s own font, not the browser’s', async ({ page }) => {
+  await page.goto('/login')
+  const first = await page.evaluate(() => getComputedStyle(document.body).fontFamily.split(',')[0].replace(/["']/g, ''))
+  await expect.poll(() => page.evaluate(name => [...document.fonts].some(f => f.family.replace(/["']/g, '') === name && f.status === 'loaded'), first)).toBe(true)
+})

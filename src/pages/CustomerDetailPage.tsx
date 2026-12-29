@@ -238,8 +238,8 @@ export default function CustomerDetailPage() {
       setShowSinglePayment(false)
       setPayingOrder(null)
       refreshData()
-    } catch {
-      toast.error("Couldn't record payment")
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't record payment")
     }
   }
 

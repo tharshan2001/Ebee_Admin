@@ -29,6 +29,8 @@ const releaseDay = (days: number) => {
 export default function CommissionConfig() {
   const [config, setConfig] = useState<CommissionConfigResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  /** A new installation has no rate yet: the first one is set here. */
+  const [unset, setUnset] = useState(false)
   const { mark, track } = useSaveMark()
   const [commissionRate, setCommissionRate] = useState('')
   const { mark: holdMark, track: trackHold } = useSaveMark()
@@ -41,8 +43,9 @@ export default function CommissionConfig() {
         setConfig(res)
         setCommissionRate(String(res.commissionRate))
         setHoldDays(String(res.holdDays ?? 10))
-      } catch {
-        toast.error("Couldn't load commission config")
+      } catch (err: unknown) {
+        if ((err as { response?: { status?: number } }).response?.status === 404) setUnset(true)
+        else toast.error("Couldn't load commission config")
       } finally {
         setLoading(false)
       }
@@ -56,6 +59,7 @@ export default function CommissionConfig() {
         commissionRate: parseFloat(commissionRate),
       }))
       setConfig(updated)
+      if (!config) setHoldDays(String(updated.holdDays ?? 10))
       toast.success('Default commission config updated')
     } catch (err: unknown) {
       toast.error(errorMessage(err, "Couldn't update commission config"))
@@ -91,12 +95,12 @@ export default function CommissionConfig() {
     )
   }
 
-  if (!config) {
+  if (!config && !unset) {
     return <EmptyState icon={Percent} title="Couldn’t load the commission rate" description="It can’t be changed until it loads." action={<Button variant="outline" size="sm" onClick={() => window.location.reload()}>Try again</Button>} />
   }
 
   const holdValid = /^\d+$/.test(holdDays) && Number(holdDays) <= MAX_HOLD
-  const hasChanges = parseFloat(commissionRate) !== config.commissionRate
+  const hasChanges = config ? parseFloat(commissionRate) !== config.commissionRate : commissionRate !== ''
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -112,14 +116,14 @@ export default function CommissionConfig() {
             </p>
           </div>
         </div>
-        {config.isActive
+        {!config ? <Badge variant="warning">Not set yet</Badge> : config.isActive
           ? <Badge variant="success" className="gap-1"><CheckIcon className="h-3 w-3" /> Active</Badge>
           : <Badge variant="neutral">Inactive</Badge>}
       </div>
 
       <KpiStrip
         className="max-w-sm"
-        items={[{ label: 'Current default rate', value: `${config.commissionRate}%`, icon: Percent, tone: 'info', hint: hasChanges ? 'Unsaved changes' : undefined, hintTone: 'warning' }]}
+        items={[{ label: 'Current default rate', value: config ? `${config.commissionRate}%` : '—', icon: Percent, tone: 'info', hint: hasChanges ? 'Unsaved changes' : undefined, hintTone: 'warning' }]}
       />
 
       <Card>
@@ -171,19 +175,18 @@ export default function CommissionConfig() {
               <p className="mt-2 text-xs text-muted-foreground">
                 Example: a 10% rate means an agent earns LKR 100 on an LKR 1,000 order.
               </p>
-              <div className="mt-3 flex items-start gap-2 rounded-md bg-amber-50 p-2.5 text-amber-800 border border-amber-200">
+              {!config ? <p className="mt-3 text-xs text-muted-foreground">Agents can be added once a rate is saved.</p> : <div className="mt-3 flex items-start gap-2 rounded-md bg-amber-50 p-2.5 text-amber-800 border border-amber-200">
                 <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <p className="text-xs leading-relaxed">
                   Saving a new rate will recalculate calculated and approved commissions that use the default config. Paid or processing commissions are not affected.
                 </p>
-              </div>
+              </div>}
             </div>
           </form>
         </CardContent>
         <CardFooter className="flex items-center justify-between border-t bg-muted/50 px-6 py-4">
           <p className="text-xs text-muted-foreground">
-            Last updated{' '}
-            {config.updatedAt ? formatDateTime(config.updatedAt) : '—'}
+            {config && <>Last updated{' '}{config.updatedAt ? formatDateTime(config.updatedAt) : '—'}</>}
           </p>
           <Button
             type="submit"
@@ -198,7 +201,7 @@ export default function CommissionConfig() {
         </CardFooter>
       </Card>
 
-      <Card>
+      {config && <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-muted-foreground" /> Release date</CardTitle>
           <CardDescription>
@@ -236,7 +239,7 @@ export default function CommissionConfig() {
             Save release date
           </Button>
         </CardFooter>
-      </Card>
+      </Card>}
     </div>
   )
 }

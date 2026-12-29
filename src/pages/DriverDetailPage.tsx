@@ -113,7 +113,7 @@ export default function DriverDetailPage() {
     try {
       setDriver(await driverService.updateDriver(driver.id, {
         email: form.email, firstName: form.firstName, lastName: form.lastName,
-        phoneNumber: form.phoneNumber || undefined, licenseNumber: form.licenseNumber || undefined,
+        phoneNumber: form.phoneNumber.trim(), licenseNumber: form.licenseNumber || undefined,
       }))
       setEditOpen(false)
       toast.success('Driver updated')

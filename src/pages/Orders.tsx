@@ -370,7 +370,7 @@ export default function Orders() {
           {(searchParams.get('sort') && searchParams.get('sort') !== 'desc') || periodFilter ? (
             <span className="size-1.5 rounded-full bg-primary ml-[-6px] mt-[-6px] shrink-0" />
           ) : null}
-          {isAdmin && <DownloadButtons path="orders" params={{ status: statusParam }} className="ml-auto" />}
+          {isAdmin && <DownloadButtons path="orders" params={{ status: statusParam, search: searchOrder, from: periodFrom }} className="ml-auto" />}
           <Button onClick={() => navigate('/orders/quick')} size="sm" className={`gap-1.5 h-8 ${isAdmin ? 'ml-2' : 'ml-auto'}`} data-testid="create-order-button" data-tour="orders-new">
             <PlusIcon className="h-3.5 w-3.5" /> Create Order
           </Button>

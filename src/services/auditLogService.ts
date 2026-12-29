@@ -18,7 +18,8 @@ export interface AuditLogPage {
   content: AuditLogEntry[];
   totalElements: number;
   totalPages: number;
-  page: number;
+  /** This page, from 0. */
+  number: number;
   size: number;
 }
 

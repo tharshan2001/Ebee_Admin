@@ -5,9 +5,10 @@
  * 14px for body text, nothing under 12px, line heights on a 4px grid.
  * Change a value here and it changes everywhere.
  */
+/* The names are the ones the @fontsource packages declare, "Variable" included. */
 @theme {
-  --font-sans: 'Outfit', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-sans: 'Outfit Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --font-display: var(--font-sans);
   --font-heading: var(--font-sans);
 

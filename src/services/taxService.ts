@@ -18,7 +18,8 @@ export interface VatReport {
   purchaseReturnsTaxable: number; purchaseReturnsTax: number
   inputTax: number
   vatPayable: number
-  /** Paid to the tax authority in the period, and what is still due (older servers omit both). */
+  /** Still open from earlier periods (negative = credit), paid towards this one, and what is due in all. */
+  broughtForward?: number
   vatPaid?: number
   balanceDue?: number
 }

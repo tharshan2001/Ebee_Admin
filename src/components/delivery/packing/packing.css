@@ -1,0 +1,20 @@
+.packing{position:relative;height:150px;border-radius:12px;overflow:hidden;isolation:isolate;color:oklch(.145 0 0);background:color-mix(in oklch,var(--brand-green) 9%,white)}
+.packing::before{content:"";position:absolute;inset:auto 0 0;height:34px;background:color-mix(in oklch,var(--brand-green) 13%,oklch(.95 .01 165))}
+/* Everything stands on the middle of the bottom edge and is moved from there by table.ts */
+.packing .scene{position:absolute;left:50%;bottom:0;width:0;height:100%}
+.packing .scene>*{position:absolute;left:0;bottom:0;max-width:none}
+.packing [hidden]{display:none}
+.packing .shadow{height:12px;border-radius:50%;background:rgb(20 50 35/.2);filter:blur(5px)}
+.packing .under-table{width:250px;translate:-151px -10px}
+.packing .under-buzz{width:74px;translate:74px -4px}
+.packing .table{width:270px;height:63px;margin-left:-135px;translate:-18px -10px}
+.packing .package{width:51px;height:42px;margin:0 0 -3px -25.5px;filter:drop-shadow(1px 1px 2px rgb(70 40 10/.25))}
+.packing .package>img{position:absolute;inset:0;width:100%;height:100%}
+.packing .buzz{width:106.56px;height:142.08px;margin:0 0 4.45px -52.61px;translate:112px 0;overflow:visible}
+.packing .roll{width:24px;height:24px;margin:0 0 -12px -12px}
+.packing [data-look]{display:none}
+.packing[data-face="calm"] [data-look="calm"],.packing[data-face="happy"] [data-look="happy"],.packing[data-face="sleepy"] [data-look="sleepy"]{display:inline}
+.packing .eyes{transform-origin:107px 122px;animation:packing-blink 4.6s infinite}
+.packing[data-face="sleepy"] .eyes{animation:none}
+@keyframes packing-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@media (prefers-reduced-motion:reduce){.packing .eyes{animation:none}}

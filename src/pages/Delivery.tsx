@@ -22,6 +22,7 @@ import {
 import { DeliveryDetailDialog } from '@/components/delivery/DeliveryDetailDialog'
 import { DeliveryActionDialog, type PendingAction } from '@/components/delivery/DeliveryActionDialog'
 import { AddToTripDialog } from '@/components/delivery/AddToTripDialog'
+import PackingTable from '@/components/delivery/packing/PackingTable'
 import { deliveryService, type DeliveryResponse, type DeliveryStatus } from '../services/deliveryService'
 import { isValidTransition } from '../lib/deliveryStateMachine'
 import { STATUS_CONFIG, CLOSED_DAYS, BOARD_COLUMNS, columnOf, formatDay } from '../lib/deliveryStatus'
@@ -80,6 +81,8 @@ export default function Delivery() {
 
   const [deliveries, setDeliveries] = useState<DeliveryResponse[]>([])
   const [loading, setLoading] = useState(true)
+  /** Whether the deliveries have ever arrived: a failed load must not look like an empty day. */
+  const [loaded, setLoaded] = useState(false)
   const [version, setVersion] = useState(0)
   const [updatedIds, setUpdatedIds] = useState<Set<string>>(new Set())
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -98,7 +101,11 @@ export default function Delivery() {
       ? deliveryService.getAllDeliveries({ closedWithinDays: CLOSED_DAYS })
       : deliveryService.getAllMyDeliveries()
     request
-      .then(list => { if (!cancelled) setDeliveries(list) })
+      .then(list => {
+        if (cancelled) return
+        setDeliveries(list)
+        setLoaded(true)
+      })
       .catch(() => { if (!cancelled) toast.error("Couldn't load deliveries") })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -183,10 +190,22 @@ export default function Delivery() {
     setAction({ delivery, to })
   }, [columns, isAdmin])
 
+  const waiting = useMemo(() => deliveries.filter(d => d.status === 'PENDING').map(d => d.orderId), [deliveries])
+
   const filtering = !!(searchQuery || districtFilter || tripFilter)
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
+      <div className="mb-3 shrink-0">
+        {loaded ? <PackingTable waiting={waiting} none={deliveries.length === 0} />
+          : loading ? <Skeleton className="h-[150px] rounded-xl" />
+          : (
+            <div role="alert" className="flex h-[150px] items-center justify-center gap-2 rounded-xl bg-muted text-sm font-medium">
+              Couldn’t load deliveries
+              <Button variant="outline" size="sm" onClick={() => { setLoading(true); reload() }}>Try again</Button>
+            </div>
+          )}
+      </div>
       <div className="shrink-0 flex items-center gap-3 pb-3 border-b border-border">
         <div className="relative w-[260px]">
           <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />

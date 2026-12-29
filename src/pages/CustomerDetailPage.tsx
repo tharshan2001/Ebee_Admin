@@ -1,3 +1,5 @@
+import { MoneyDetailsFields } from '@/components/finance/MoneyDetailsFields'
+import { useMoneyDetails } from '@/hooks/useMoneyDetails'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { DataTable } from '@/components/ui/data-table'
 import { itemName } from '@/components/orders/orderItem'
@@ -12,7 +14,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import CustomerTimeline, { type TimelineEvent, type TimelineColor } from '@/components/customers/CustomerTimeline'
@@ -71,7 +72,8 @@ export default function CustomerDetailPage() {
   // Payment state
   const [showBulkPayment, setShowBulkPayment] = useState(false)
   const [bulkPayAmount, setBulkPayAmount] = useState('')
-  const [bulkPayMethod, setBulkPayMethod] = useState<PaymentMethod>('CASH')
+  const payDetails = useMoneyDetails()
+  const adjustDetails = useMoneyDetails()
   const [bulkPaySaving, setBulkPaySaving] = useState(false)
   const [bulkPayResult, setBulkPayResult] = useState<CustomerPaymentResponse | null>(null)
   const [payingOrder, setPayingOrder] = useState<OrderResponse | null>(null)
@@ -158,9 +160,13 @@ export default function CustomerDetailPage() {
       toast.error('Enter a valid amount')
       return
     }
+    if (adjustDetails.missing) {
+      toast.error(adjustDetails.missing)
+      return
+    }
     setAdjusting(true)
     try {
-      await customerService.adjustAdvance(id, amount, adjustDescription.trim())
+      await customerService.adjustAdvance(id, amount, adjustDescription.trim(), await adjustDetails.payload())
       toast.success('Advance balance adjusted')
       setShowAdjust(false)
       setAdjustAmount('')
@@ -207,14 +213,18 @@ export default function CustomerDetailPage() {
       toast.error('Amount exceeds outstanding balance')
       return
     }
+    if (payDetails.missing) {
+      toast.error(payDetails.missing)
+      return
+    }
     setBulkPaySaving(true)
     try {
-      const result = await customerService.recordCustomerPayment(id, amount, bulkPayMethod)
+      const result = await customerService.recordCustomerPayment(id, amount, await payDetails.payload())
       setBulkPayResult(result)
       toast.success(`Payment of ${currency(amount)} recorded`)
       refreshData()
-    } catch {
-      toast.error("Couldn't record payment")
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't record payment")
     } finally {
       setBulkPaySaving(false)
     }
@@ -588,7 +598,7 @@ export default function CustomerDetailPage() {
             </span>
             {isAdmin && hasDues && (
               <button
-                onClick={() => { setBulkPayAmount(String(outstandingBalance)); setBulkPayResult(null); setShowBulkPayment(true) }}
+                onClick={() => { setBulkPayAmount(String(outstandingBalance)); setBulkPayResult(null); payDetails.reset(); setShowBulkPayment(true) }}
                 className="text-destructive hover:text-destructive/80 font-medium text-xs underline mt-0.5 text-left"
               >
                 Pay
@@ -604,7 +614,7 @@ export default function CustomerDetailPage() {
             </span>
             <div className="flex items-center gap-2 mt-0.5">
               <button
-                onClick={() => { setAdjustTab('advance'); setAdjustAmount(''); setAdjustDescription(''); setAdjustDate(''); setShowAdjust(true) }}
+                onClick={() => { setAdjustTab('advance'); setAdjustAmount(''); setAdjustDescription(''); setAdjustDate(''); adjustDetails.reset(); setShowAdjust(true) }}
                 className="text-primary hover:text-primary/80 font-medium text-xs underline text-left"
               >
                 Adjust
@@ -897,6 +907,7 @@ export default function CustomerDetailPage() {
                 />
                 <p className="text-xs text-muted-foreground">Enter positive to add, negative to deduct</p>
               </div>
+              <MoneyDetailsFields details={adjustDetails} allowNone accountLabel="Account" />
               <div className="space-y-2">
                 <Label htmlFor="adjust-description">Description</Label>
                 <Input
@@ -989,21 +1000,7 @@ export default function CustomerDetailPage() {
           ) : (
             <>
               <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="payall-method" className="text-xs text-muted-foreground mb-1.5 block">Payment method</Label>
-                  <Select value={bulkPayMethod} onValueChange={(v) => setBulkPayMethod(v as PaymentMethod)}>
-                    <SelectTrigger id="payall-method" className="h-9 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="CASH">Cash</SelectItem>
-                      <SelectItem value="COD">COD</SelectItem>
-                      <SelectItem value="BANK_TRANSFER">Bank transfer</SelectItem>
-                      <SelectItem value="CARD_PAYMENT">Card payment</SelectItem>
-                      <SelectItem value="CHEQUE">Cheque</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                <MoneyDetailsFields details={payDetails} />
                 <div className="space-y-2">
                   <Label htmlFor="bulk-amount">Payment amount</Label>
                   <Input

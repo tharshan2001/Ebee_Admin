@@ -35,6 +35,15 @@ test('the period is kept in the address, and the agents report follows it', asyn
   await expect(page.getByRole('button', { name: 'Agents', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('the page scrolls in one place only', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'How profit is worked out' })).toBeAttached()
+  const scrollers = await page.getByRole('main').evaluate(main => [...main.querySelectorAll('*')]
+    .filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 400 && e.scrollHeight > e.clientHeight).length)
+  expect(scrollers).toBe(1)
+})
+
 test('a sale shows in the figures, the chart and the order statuses', async ({ page, request }) => {
   await seedOrder(request)
   await page.goto('/?period=today')

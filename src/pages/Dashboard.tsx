@@ -24,7 +24,7 @@ export default function Dashboard() {
   const panel = { period, onRetry: () => void reload() }
 
   return (
-    <div className="h-full space-y-4 overflow-x-hidden overflow-y-auto px-0.5 pt-1 pb-6 scrollbar-hide [body[data-buzz-button]_&]:pb-24">
+    <div className="relative h-full space-y-4 overflow-x-hidden overflow-y-auto px-0.5 pt-1 pb-6 scrollbar-hide [body[data-buzz-button]_&]:pb-24">
       <DashboardHeader period={period} onPeriodChange={next => setParams(had => { had.set('period', next); return had }, { replace: true })} />
 
       {missing.length > 0 && (

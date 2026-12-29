@@ -52,6 +52,18 @@ export interface PaymentResponse {
   proofFileUrl: string | null;
   recordedByName: string | null;
   createdAt: string;
+  /** The day the cheque came back; it no longer counts as paid. */
+  bouncedOn: string | null;
+}
+
+/** What recording a cheque as bounced will do. */
+export interface BounceChequePreview {
+  chequeNumber: string;
+  /** The whole cheque, also what it paid on other orders. */
+  amount: number;
+  accountName: string | null;
+  receivedOn: string;
+  otherOrders: string[];
 }
 
 export interface CreateOrderRequest {
@@ -345,6 +357,17 @@ export const orderService = {
   getPaymentHistory: async (id: string): Promise<PaymentResponse[]> => {
     const response = await api.get<ApiResponse<PaymentResponse[]>>(`/orders/${id}/payments`);
     return response.data.data ?? [];
+  },
+
+  previewBounce: async (id: string, paymentId: string): Promise<BounceChequePreview> => {
+    const response = await api.get<ApiResponse<BounceChequePreview>>(`/orders/${id}/payments/${paymentId}/bounce`);
+    return response.data.data!;
+  },
+
+  /** The bank sent the cheque back: the customer owes it again (admin only). */
+  bounceCheque: async (id: string, paymentId: string, request: { date: string; bankCharge?: number }): Promise<OrderResponse> => {
+    const response = await api.post<ApiResponse<OrderResponse>>(`/orders/${id}/payments/${paymentId}/bounce`, request);
+    return response.data.data!;
   },
 
   /** The backend always requires refundChoice; it only matters when the customer has paid something. */

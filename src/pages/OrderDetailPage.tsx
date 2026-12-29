@@ -6,7 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Undo2, DownloadIcon, Receipt, Truck, MoreVertical, Printer, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { isServerFailure } from '@/lib/pageLoad'
-import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice, type ReturnItemRequest } from '../services/orderService'
+import { orderService, type OrderResponse, type OrderStatus, type PaymentMethod, type PaymentResponse, type ReturnExchangeResponse, type ReturnExchangeResolution, type RefundChoice, type ReturnItemRequest } from '../services/orderService'
 import { agentService, type AgentResponse } from '../services/agentService'
 import { customerService, type CustomerResponse, type CustomerBalanceResponse } from '../services/customerService'
 import { driverService, type DriverResponse } from '../services/driverService'
@@ -33,6 +33,7 @@ import { useOrderDiscounts } from '@/hooks/useOrderDiscounts'
 import type { ExpenseResponse } from '@/services/expenseService'
 import { DeliveryActionDialog } from '@/components/delivery/DeliveryActionDialog'
 
+import BounceChequeDialog from '@/components/orders/BounceChequeDialog'
 import OrderSheet from '@/components/orders/OrderSheet'
 import OrderActionPanel from '@/components/orders/OrderActionPanel'
 import OrderScene from '@/components/orders/scene/OrderScene'
@@ -83,6 +84,8 @@ export default function OrderDetailPage() {
   const { mark: stepMark, track } = useSaveMark()
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [discountOpen, setDiscountOpen] = useState(false)
+  const [bouncing, setBouncing] = useState<PaymentResponse | null>(null)
+  const [bounces, setBounces] = useState(0)
   const [undoing, setUndoing] = useState<ExpenseResponse | null>(null)
   const [customerBalance, setCustomerBalance] = useState<CustomerBalanceResponse | null>(null)
   // Agents may not see what a customer owes.
@@ -159,7 +162,7 @@ export default function OrderDetailPage() {
     return () => { cancelled = true }
   }, [isAdmin, id, deliveryFailed])
 
-  const payments = useOrderPayments(order?.id, order?.paidAmount)
+  const payments = useOrderPayments(order?.id, order?.paidAmount, bounces)
   const photos = useOrderItemPhotos(order?.items)
   const discounts = useOrderDiscounts(isAdmin ? order : null)
 
@@ -407,7 +410,8 @@ export default function OrderDetailPage() {
                 trackTo={moment === 'driving' && driver ? `/tracking?driver=${driver.id}` : undefined} />
             )}
             <OrderSheet order={order} customer={orderCustomer} agent={orderAgent}
-              driver={driver} tripTo={isAdmin && order.tripId ? `/trips/${order.tripId}` : undefined} payments={payments} photos={photos} />
+              driver={driver} tripTo={isAdmin && order.tripId ? `/trips/${order.tripId}` : undefined} payments={payments}
+              onBounce={isAdmin ? setBouncing : undefined} photos={photos} />
           </div>
         </div>
       </div>
@@ -440,6 +444,11 @@ export default function OrderDetailPage() {
       <GiveDiscountDialog open={discountOpen} onOpenChange={setDiscountOpen} order={order}
         onGiven={updated => { setOrder(updated); setDiscountOpen(false) }} />
       {undoing && <UndoDiscountDialog discount={undoing} onClose={() => setUndoing(null)} onUndone={updated => { setOrder(updated); setUndoing(null) }} />}
+
+      {bouncing && (
+        <BounceChequeDialog order={order} payment={bouncing} onClose={() => setBouncing(null)}
+          onBounced={updated => { setOrder(updated); setBounces(n => n + 1); setBouncing(null) }} />
+      )}
 
       {retrying && failure && (
         <DeliveryActionDialog action={{ delivery: failure, to: 'PENDING' }} onClose={() => setRetrying(false)}

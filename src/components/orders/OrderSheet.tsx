@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 import type { OrderResponse, PaymentResponse } from '@/services/orderService'
@@ -9,6 +10,7 @@ import type { AgentResponse } from '@/services/agentService'
 import type { DriverResponse } from '@/services/driverService'
 import { DeliveryProof } from './DeliveryProof'
 import { OrderLocation } from './OrderLocation'
+import { cn } from '@/lib/utils'
 import { formatDate, formatDateTime, formatLkr } from './format'
 import { itemName, photoKey } from './orderItem'
 
@@ -46,12 +48,14 @@ interface Props {
   tripTo?: string
   /** Null while they load. */
   payments: PaymentResponse[] | null
+  /** Given to those who may record a cheque that came back. */
+  onBounce?: (payment: PaymentResponse) => void
   /** Picture addresses, by `photoKey`. */
   photos: Record<string, string>
 }
 
 /** The order laid out as the document it is: who, what, how much, and what has been paid. */
-export default function OrderSheet({ order, customer, agent, driver, tripTo, payments, photos }: Props) {
+export default function OrderSheet({ order, customer, agent, driver, tripTo, payments, onBounce, photos }: Props) {
   const phone = order.customerPhone || customer?.phoneNumber
   const address = customer?.address
   const street = [address?.street, address?.addressLine2].filter(Boolean).join(', ')
@@ -221,7 +225,7 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
             {payments.map(p => (
               <li key={p.id} className="flex items-start justify-between gap-4">
                 <div>
-                  <p>{formatDateTime(p.createdAt)}</p>
+                  <p className={cn(p.bouncedOn && 'text-muted-foreground line-through')}>{formatDateTime(p.createdAt)}</p>
                   <p className="text-xs text-muted-foreground">
                     {METHODS[p.paymentMethod] ?? p.paymentMethod}
                     {p.chequeNumber && ` · cheque ${p.chequeNumber}`}
@@ -230,8 +234,15 @@ export default function OrderSheet({ order, customer, agent, driver, tripTo, pay
                       <> · <a href={p.proofFileUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>View proof</a></>
                     )}
                   </p>
+                  {p.bouncedOn && <p className="text-xs font-medium text-destructive">Bounced {formatDate(p.bouncedOn)}</p>}
                 </div>
-                <span className="font-medium tabular-nums">{formatLkr(p.amount)}</span>
+                <div className="flex items-center gap-3">
+                  <span className={cn('font-medium tabular-nums', p.bouncedOn && 'text-muted-foreground line-through')}>{formatLkr(p.amount)}</span>
+                  {onBounce && p.paymentMethod === 'CHEQUE' && !p.bouncedOn && (
+                    <Button variant="outline" size="sm" className="print:hidden" onClick={() => onBounce(p)}
+                      aria-label={`Cheque ${p.chequeNumber} bounced`}>Bounced</Button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

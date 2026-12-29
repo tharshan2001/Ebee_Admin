@@ -18,7 +18,7 @@ import { accountingService, type LedgerBook } from '@/services/accountingService
 const money = (n: number) => `LKR ${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const date = (s: string) => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s))
 const TYPE_LABEL: Record<string, string> = {
-  INVOICE: 'Invoice', PAYMENT: 'Payment', CREDIT_NOTE: 'Credit note', REFUND: 'Refund', ADVANCE_TRANSFER: 'Advance used',
+  INVOICE: 'Invoice', PAYMENT: 'Payment', CREDIT_NOTE: 'Credit note', REFUND: 'Refund', BOUNCED_CHEQUE: 'Bounced cheque', ADVANCE_TRANSFER: 'Advance used',
   ADJUSTMENT: 'Adjustment', ADVANCE: 'Advance (old)', EXPENSE: 'Return', DEBIT: 'Return', COMMISSION: 'Commission', PAYOUT: 'Payout',
 }
 const BOOKS: { key: LedgerBook; label: string; party: string }[] = [

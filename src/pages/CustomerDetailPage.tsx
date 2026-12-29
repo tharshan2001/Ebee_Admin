@@ -317,6 +317,7 @@ export default function CustomerDetailPage() {
       INVOICE: { verb: 'Invoiced', subject: 'Order', tag: 'Invoice', color: 'red' },
       PAYMENT: { verb: 'Received', subject: 'Payment', tag: 'Payment', color: 'green' },
       REFUND: { verb: 'Refunded', subject: 'Refund', tag: 'Refund', color: 'amber' },
+      BOUNCED_CHEQUE: { verb: 'Came back', subject: 'Cheque', tag: 'Bounced', color: 'red' },
       RETURN_REFUND: { verb: 'Refunded', subject: 'Return', tag: 'Refund', color: 'amber' },
       ADVANCE: { verb: 'Added', subject: 'Advance', tag: 'Advance', color: 'purple' },
       ADJUSTMENT: { verb: 'Adjusted', subject: 'Balance', tag: 'Adjustment', color: 'grey' },

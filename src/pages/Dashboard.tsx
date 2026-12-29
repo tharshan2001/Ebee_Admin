@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
 import DashboardActiveTrips from '@/components/dashboard/DashboardActiveTrips'
-import DashboardAttention from '@/components/dashboard/DashboardAttention'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import FigureCards from '@/components/dashboard/FigureCards'
 import OrderStatusPanel from '@/components/dashboard/OrderStatusPanel'
@@ -42,13 +41,11 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 gap-4">
         <DashboardActiveTrips />
-        <DashboardAttention />
+        {figures ? <OrderStatusPanel figures={figures} {...panel} /> : <Skeleton className="h-[400px] rounded-xl" />}
       </div>
 
-      <div className={ROW} data-tour="dashboard-charts">
-        {figures
-          ? <><SalesPanel figures={figures} {...panel} /><OrderStatusPanel figures={figures} {...panel} /></>
-          : [1, 2].map(n => <Skeleton key={n} className="h-[392px] rounded-xl" />)}
+      <div data-tour="dashboard-charts">
+        {figures ? <SalesPanel figures={figures} {...panel} /> : <Skeleton className="h-[392px] rounded-xl" />}
       </div>
       <div className={ROW} data-tour="dashboard-recent">
         {figures

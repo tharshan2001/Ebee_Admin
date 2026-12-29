@@ -36,8 +36,8 @@ const fullTour: TourPage[] = [
       },
       {
         id: 'dashboard-charts',
-        title: 'Sales and orders',
-        description: 'Sales against the period before, and where the orders are now.',
+        title: 'Sales',
+        description: 'Sales against the period before. Point at a bar to read it.',
         highlight: '[data-tour="dashboard-charts"]',
         panelPosition: 'top',
       },

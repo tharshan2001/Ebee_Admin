@@ -1,6 +1,21 @@
-/* How long each problem is shown. */
-.attention-clock{position:absolute;visibility:hidden;animation:attention-clock 6s linear both}
+/* How long each problem is shown: read when open, only an icon when closed. */
+.attention-clock{position:absolute;visibility:hidden;animation:attention-clock 2.4s linear both}
+.attention[data-open] .attention-clock{animation-duration:6s}
 @keyframes attention-clock{to{opacity:.99}}
 .attention:is([data-held],:hover,:has(:focus-visible)) .attention-clock{animation-play-state:paused}
 .attention [data-hold]{opacity:0}
 .attention:is([data-held],:hover,:has(:focus-visible)) [data-hold]{opacity:1}
+
+/* Closed it is as wide as its label; open it always has the same size. */
+.attention-shell{width:100%;height:46px;transition:width .34s cubic-bezier(.22,1,.36,1),height .34s cubic-bezier(.22,1,.36,1)}
+.attention[data-open] .attention-shell{width:332px;height:173px}
+
+/* Round icons lit from the top left. A glint crosses the one in front. */
+.attention-mark{background:radial-gradient(circle at 32% 18%,#ffffffb8 0,#fff0 46%),linear-gradient(160deg,color-mix(in oklch,var(--mark) 78%,white),var(--mark) 48%,color-mix(in oklch,var(--mark) 72%,black));box-shadow:0 0 0 2px var(--muted),inset 0 1px 1px #ffffffa6,inset 0 -2px 3px #0000002e}
+.attention-mark svg{position:relative;filter:drop-shadow(0 1px 1px #0000004d)}
+.attention-mark::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,#fff0 38%,#ffffffd9 50%,#fff0 62%) 130% 0/280% 100% no-repeat}
+.attention-mark[aria-pressed=true]::before{animation:attention-glint .9s .2s ease-out both}
+@keyframes attention-glint{to{background-position:-30% 0}}
+.attention-mark::after{content:"";position:absolute;bottom:-6px;width:10px;height:2px;border-radius:2px;background:var(--foreground);transform:scaleX(0);transition:transform .34s cubic-bezier(.22,1,.36,1)}
+.attention[data-open] .attention-mark[aria-pressed=true]::after{transform:none}
+@media (prefers-reduced-motion:reduce){.attention-shell,.attention-mark::after{transition:none}.attention-mark::before{animation:none!important}}

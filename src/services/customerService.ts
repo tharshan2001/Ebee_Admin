@@ -1,3 +1,4 @@
+import type { MoneyDetailsPayload } from '@/hooks/useMoneyDetails'
 import api from './api';
 import { toPageResponse } from '../lib/pageResponse';
 
@@ -172,8 +173,8 @@ export const customerService = {
     return response.data.data ?? [];
   },
 
-  recordCustomerPayment: async (customerId: string, amount: number, paymentMethod: string): Promise<CustomerPaymentResponse> => {
-    const response = await api.post<ApiResponse<CustomerPaymentResponse>>(`/customers/${customerId}/payment`, { amount, paymentMethod });
+  recordCustomerPayment: async (customerId: string, amount: number, details: MoneyDetailsPayload): Promise<CustomerPaymentResponse> => {
+    const response = await api.post<ApiResponse<CustomerPaymentResponse>>(`/customers/${customerId}/payment`, { amount, ...details });
     return response.data.data!;
   },
 
@@ -192,8 +193,9 @@ export const customerService = {
     return response.data.data!;
   },
 
-  adjustAdvance: async (customerId: string, amount: number, description: string): Promise<AdvanceTransactionResponse> => {
-    const response = await api.post<ApiResponse<AdvanceTransactionResponse>>(`/customers/${customerId}/adjust-advance`, { amount, description });
+  /** `details` says how the money moved; left empty it is a correction and no account changes. */
+  adjustAdvance: async (customerId: string, amount: number, description: string, details: MoneyDetailsPayload = {}): Promise<AdvanceTransactionResponse> => {
+    const response = await api.post<ApiResponse<AdvanceTransactionResponse>>(`/customers/${customerId}/adjust-advance`, { amount, description, ...details });
     return response.data.data!;
   },
 
@@ -250,7 +252,7 @@ export interface AdvanceTransactionResponse {
   amount: number;
   balanceAfter: number;
   transactionType: 'ADVANCE_CREDIT' | 'ADVANCE_USED' | 'MANUAL_ADJUSTMENT';
-  referenceType: 'ORDER_CANCELLED' | 'ORDER_RETURNED' | 'PAYMENT' | 'REFUND' | 'ADMIN_ADJUSTMENT';
+  referenceType: 'ORDER_CANCELLED' | 'ORDER_RETURNED' | 'PAYMENT' | 'REFUND' | 'ADMIN_ADJUSTMENT' | 'PAID_AHEAD';
   referenceId: string | null;
   description: string;
   createdAt: string;

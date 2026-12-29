@@ -5,6 +5,7 @@ import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { PlusIcon, ExternalLinkIcon, UploadIcon, XIcon } from '@animateicons/react/lucide'
+import { OverdrawnNote } from '@/components/finance/OverdrawnNote'
 import { ApprovalQueue, PayFromSelect } from '@/components/expenses/ApprovalQueue'
 import { DiscountDetails } from '@/components/expenses/DiscountDetails'
 import { ExpenseList } from '@/components/expenses/ExpenseList'
@@ -58,6 +59,7 @@ export default function Expenses() {
   const [actionLoading, setActionLoading] = useState(false)
   const { accounts, defaultId } = useExpenseAccounts(isAdmin)
   const [payFrom, setPayFrom] = useState<string | null>(null)
+  const [createFrom, setCreateFrom] = useState<string | null>(null)
 
   const updateSearchParams = useCallback((updates: Record<string, string | undefined>) => {
     setSearchParams(prev => {
@@ -96,6 +98,7 @@ export default function Expenses() {
     setRejectReason('')
     setCancelReason('')
     setCreateForm(emptyForm())
+    setCreateFrom(null)
     setReceiptFile(null)
   }
 
@@ -120,6 +123,7 @@ export default function Expenses() {
           description: createForm.description,
           dateIncurred: createForm.dateIncurred,
           distanceKm: isMileage ? Number(createForm.distanceKm) : undefined,
+          accountId: isAdmin ? (createFrom ?? defaultId) || undefined : undefined,
         },
         receiptFile || undefined,
         upload?.onProgress,
@@ -283,6 +287,13 @@ export default function Expenses() {
                   placeholder="0"
                   className="h-8 text-sm"
                 />
+              </div>
+            )}
+            {isAdmin && (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground block">Paid from</Label>
+                <PayFromSelect accounts={accounts} value={createFrom ?? defaultId} onChange={setCreateFrom} defaultId={defaultId} />
+                <OverdrawnNote account={accounts.find(a => a.id === (createFrom ?? defaultId))} amount={parseFloat(createForm.amount) || 0} />
               </div>
             )}
             <div>

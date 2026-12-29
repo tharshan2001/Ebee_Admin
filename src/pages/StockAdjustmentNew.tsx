@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import AccountSelect from '@/components/finance/AccountSelect'
 import { Textarea } from '@/components/ui/textarea'
 import { DataTable } from '@/components/ui/data-table'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -36,6 +37,7 @@ export default function StockAdjustmentNew() {
   const [type, setType] = useState<AdjustmentType>('NORMAL')
   const [reason, setReason] = useState('')
   const [recovered, setRecovered] = useState('')
+  const [recoveredInto, setRecoveredInto] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [search, setSearch] = useState('')
   const [results, setResults] = useState<ProductResponse[]>([])
@@ -83,7 +85,8 @@ export default function StockAdjustmentNew() {
         adjustmentDate: date || null,
         type,
         reason: reason.trim(),
-        amountRecovered: recovered ? parseFloat(recovered) : null,
+        amountRecovered: type === 'ABNORMAL' && recovered ? parseFloat(recovered) : null,
+        recoveredAccountId: recoveredInto || null,
         lines: lines.map(l => ({
           productId: l.product.id,
           direction: l.direction,
@@ -126,10 +129,13 @@ export default function StockAdjustmentNew() {
               <option value="ABNORMAL">Abnormal (loss, damage, theft)</option>
             </select>
           </div>
-          <div>
+          {type === 'ABNORMAL' && <div>
             <Label htmlFor="adj-recovered" className="mb-1.5 block text-sm">Amount recovered (LKR)</Label>
             <Input id="adj-recovered" type="number" min="0" step="any" className="h-9 text-sm" placeholder="Insurance or supplier credit" value={recovered} onChange={e => setRecovered(e.target.value)} />
-          </div>
+          </div>}
+          {type === 'ABNORMAL' && parseFloat(recovered) > 0 && (
+            <AccountSelect id="adj-recovered-into" value={recoveredInto} onChange={setRecoveredInto} label="Recovered money went into" emptyLabel="Default bank account" />
+          )}
         </div>
         <div className="mt-3">
           <Label htmlFor="adj-reason" className="mb-1.5 block text-sm">Reason</Label>

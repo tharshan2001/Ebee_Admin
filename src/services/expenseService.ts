@@ -55,6 +55,8 @@ export interface CreateExpenseRequest {
   tripId?: string | null;
   /** Required (positive) for MILEAGE, rejected for every other category. */
   distanceKm?: number;
+  /** Admins only: the account it was paid from (the default for expenses when omitted). */
+  accountId?: string;
 }
 
 interface ApiResponse<T> {

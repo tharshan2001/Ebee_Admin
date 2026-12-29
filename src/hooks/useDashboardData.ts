@@ -1,206 +1,103 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { oneDay, type PeriodKey } from '@/components/dashboard/periods'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
+import { isoDay } from '@/lib/date'
+import { periodRange } from '@/lib/periodDays'
 import { previousDays } from '@/lib/previousDays'
-import { periodDays } from '@/lib/periodDays'
-import { useState, useEffect, useCallback } from 'react'
-import { reportService, type SalesSummary, type SalesTrend, type SalesBySource, type SalesByStatus, type StatusTrendPoint, type TopCustomer, type DeliverySummary, type FailureReason, type DriverPerformance, type TopSeller, type ProductByCategory, type InventorySummary, type LowStockItem, type ProfitLoss, type CommissionLiability, type ActivityAuditSummary, type AgentLeaderboardEntry } from '@/services/reportService'
+import { onConnectionChange } from '@/lib/websocket/stompClient'
+import { accountingService } from '@/services/accountingService'
+import { reportService, type PeriodRange } from '@/services/reportService'
 
-function getPreviousPeriod(period: string): string | null {
-  const map: Record<string, string> = {
-    today: 'yesterday',
-    this_week: 'last_week',
-    this_month: 'last_month',
-    this_quarter: 'last_quarter',
-    this_year: 'last_year',
-  }
-  return map[period] ?? null
+/** Changes come in bursts (an order moves its stock, dues and commission), so they are fetched together. */
+const SETTLE_MS = 2000
+
+/** The days the sales chart draws: the period, or the week up to a single day. Null is all time. */
+export function chartRange(period: PeriodKey, now = new Date()): [Date, Date] | null {
+  const range = periodRange(period, now)
+  if (!range || !oneDay(period)) return range
+  const [day] = range
+  return [new Date(day.getFullYear(), day.getMonth(), day.getDate() - 6), day]
 }
+const asDays = (range: [Date, Date] | null): PeriodRange | undefined =>
+  range ? { startDate: isoDay(range[0]), endDate: isoDay(range[1]) } : undefined
 
-export interface DashboardData {
-  period: string
-  setPeriod: (p: string) => void
-  /** The headline figures (sales, stock, deliveries, profit) are still loading. */
-  loading: boolean
-  /** The charts and lists are still loading. */
-  detailLoading: boolean
-  /** Names of the figures that could not be loaded, so a failure is not shown as zero. */
-  failed: string[]
-  reload: () => void
-  chartView: string
-  setChartView: (v: string) => void
-  salesSummary: SalesSummary | null
-  prevSalesSummary: SalesSummary | null
-  salesTrend: SalesTrend[]
-  salesBySource: SalesBySource | null
-  salesByStatus: SalesByStatus[]
-  statusTrend: StatusTrendPoint[]
-  topCustomers: TopCustomer[]
-  deliverySummary: DeliverySummary | null
-  failureReasons: FailureReason[]
-  driverPerformance: DriverPerformance[]
-  topSellers: TopSeller[]
-  productsByCategory: ProductByCategory[]
-  inventorySummary: InventorySummary | null
-  lowStockItems: LowStockItem[]
-  profitLoss: ProfitLoss | null
-  commissionLiability: CommissionLiability | null
-  activityAudit: ActivityAuditSummary | null
-  leaderboard: AgentLeaderboardEntry[]
-  /** The daily trend for the previous period, to lay beside the current one. */
-  prevSalesTrend: SalesTrend[]
-  /** Every day of the period, each with the same day of the previous period in `previous`. */
-  trendData: TrendPoint[]
-  /** The same days, for charts that need to show the quiet ones too. */
-  chartDays: string[]
+/** Every figure on the page and where it comes from. */
+const LOADERS = {
+  sales: (p: PeriodKey) => reportService.getSalesSummary(p),
+  before: async (p: PeriodKey) => {
+    const days = previousDays(p)
+    return days && reportService.getSalesSummary(p, days)
+  },
+  profit: (p: PeriodKey) => reportService.getProfitLoss(p),
+  owed: () => accountingService.getAgingReport(),
+  commission: () => reportService.getCommissionLiability(),
+  trend: (p: PeriodKey) => reportService.getSalesTrend(p, 'daily', asDays(chartRange(p))),
+  trendBefore: async (p: PeriodKey) => {
+    const days = oneDay(p) ? null : previousDays(p)
+    return days ? reportService.getSalesTrend(p, 'daily', days) : []
+  },
+  source: (p: PeriodKey) => reportService.getSalesBySource(p),
+  statuses: (p: PeriodKey) => reportService.getSalesByStatus(p),
+  products: (p: PeriodKey) => reportService.getTopSellers(p, 5),
+  categories: (p: PeriodKey) => reportService.getProductsByCategory(p),
+  customers: (p: PeriodKey) => reportService.getTopCustomers(p, 5),
+  agents: (p: PeriodKey) => reportService.getLeaderboard('revenue', 5, asDays(periodRange(p))),
+  drivers: (p: PeriodKey) => reportService.getDriverPerformance(p),
+  failures: (p: PeriodKey) => reportService.getDeliveryFailureReasons(p),
 }
+export type Part = keyof typeof LOADERS
+/** A part that isn't there could not be loaded: it is never shown as zero. */
+export type Figures = { [K in Part]?: Awaited<ReturnType<typeof LOADERS[K]>> }
+const PARTS = Object.keys(LOADERS) as Part[]
 
-export type TrendPoint = SalesTrend & { previous?: number }
+/** The dashboard's figures for a period, kept up to date. `figures` is null until they arrive. */
+export function useDashboardData(period: PeriodKey) {
+  const [state, setState] = useState<{ period: PeriodKey; figures: Figures } | null>(null)
+  // Goes up with every load, so a slow one never replaces something newer.
+  const latest = useRef(0)
 
-/** One point per day, with nothing sold shown as zero. No sales at all gives no points, so the chart can say so. */
-function fillTrend(days: string[], trend: SalesTrend[], previousDays: string[], previous: SalesTrend[], key: 'totalOrders' | 'totalRevenue'): TrendPoint[] {
-  if (trend.length === 0) return []
-  const byDay = new Map(trend.map(d => [d.period, d]))
-  const before = new Map(previous.map(d => [d.period, d]))
-  return days.map((day, i) => ({
-    ...(byDay.get(day) ?? { period: day, totalOrders: 0, totalRevenue: 0, totalCommission: 0 }),
-    previous: previousDays[i] ? before.get(previousDays[i])?.[key] ?? 0 : undefined,
-  }))
-}
+  const load = useCallback(async () => {
+    const mine = ++latest.current
+    const results = await Promise.allSettled(PARTS.map(part => LOADERS[part](period)))
+    if (mine !== latest.current) return
+    const fresh = Object.fromEntries(results.flatMap((r, i) => r.status === 'fulfilled' ? [[PARTS[i], r.value]] : [])) as Figures
+    // What fails to refresh keeps its last figures, but never those of another period.
+    setState(had => ({ period, figures: had?.period === period ? { ...had.figures, ...fresh } : fresh }))
+  }, [period])
 
-export function useDashboardData(): DashboardData {
-  const [period, setPeriod] = useState('this_month')
-  const [loading, setLoading] = useState(true)
-  const [detailLoading, setDetailLoading] = useState(true)
-  const [failed, setFailed] = useState<string[]>([])
-  const [reloadToken, setReloadToken] = useState(0)
-  const [chartView, setChartView] = useState('revenue')
-
-  const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null)
-  const [prevSalesSummary, setPrevSalesSummary] = useState<SalesSummary | null>(null)
-  const [salesTrend, setSalesTrend] = useState<SalesTrend[]>([])
-  const [prevSalesTrend, setPrevSalesTrend] = useState<SalesTrend[]>([])
-  const [salesBySource, setSalesBySource] = useState<SalesBySource | null>(null)
-  const [salesByStatus, setSalesByStatus] = useState<SalesByStatus[]>([])
-  const [statusTrend, setStatusTrend] = useState<StatusTrendPoint[]>([])
-  const [topCustomers, setTopCustomers] = useState<TopCustomer[]>([])
-  const [deliverySummary, setDeliverySummary] = useState<DeliverySummary | null>(null)
-  const [failureReasons, setFailureReasons] = useState<FailureReason[]>([])
-  const [driverPerformance, setDriverPerformance] = useState<DriverPerformance[]>([])
-  const [topSellers, setTopSellers] = useState<TopSeller[]>([])
-  const [productsByCategory, setProductsByCategory] = useState<ProductByCategory[]>([])
-  const [inventorySummary, setInventorySummary] = useState<InventorySummary | null>(null)
-  const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([])
-  const [profitLoss, setProfitLoss] = useState<ProfitLoss | null>(null)
-  const [commissionLiability, setCommissionLiability] = useState<CommissionLiability | null>(null)
-  const [activityAudit, setActivityAudit] = useState<ActivityAuditSummary | null>(null)
-  const [leaderboard, setLeaderboard] = useState<AgentLeaderboardEntry[]>([])
+  const wait = useRef<number | undefined>(undefined)
+  const soon = useCallback(() => {
+    window.clearTimeout(wait.current)
+    wait.current = window.setTimeout(() => void load(), SETTLE_MS)
+  }, [load])
 
   useEffect(() => {
-    let cancelled = false
-    const misses: string[] = []
-    // A figure that fails is emptied, so the last period's is not left standing under the new one.
-    const take = <T, E>(label: string, result: PromiseSettledResult<T>, apply: (value: T | E) => void, empty: E) => {
-      if (cancelled) return
-      if (result.status === 'fulfilled') { apply(result.value); return }
-      apply(empty)
-      misses.push(label)
+    const newest = latest
+    void load()
+    return () => {
+      newest.current++
+      window.clearTimeout(wait.current)
     }
-    const publish = () => { if (!cancelled) setFailed([...misses]) }
+  }, [load])
 
-    setLoading(true)
-    setDetailLoading(true)
-    setFailed([])
+  useLiveSignal('/topic/order-changes', soon)
+  useLiveSignal('/topic/deliveries', soon)
+  useLiveSignal('/topic/customer-dues', soon)
+  useLiveSignal('/topic/expenses', soon)
+  useLiveSignal('/topic/commissions', soon)
 
-    const prevPeriod = getPreviousPeriod(period)
-    const prevDays = previousDays(period)
-
-    // The numbers at the top of the page come first, so the page is usable as soon as they arrive.
-    Promise.allSettled([
-      reportService.getSalesSummary(period),
-      prevDays ? reportService.getSalesSummary(period, prevDays) : Promise.resolve(null),
-      reportService.getInventorySummary(),
-      reportService.getDeliverySummary(period),
-      reportService.getProfitLoss(period),
-      reportService.getCommissionLiability(),
-    ]).then(([sales, prev, inventory, delivery, profit, liability]) => {
-      take('Sales', sales, setSalesSummary, null)
-      take('Previous period', prev, setPrevSalesSummary, null)
-      take('Stock', inventory, setInventorySummary, null)
-      take('Deliveries', delivery, setDeliverySummary, null)
-      take('Profit and loss', profit, setProfitLoss, null)
-      take('Commission owed', liability, setCommissionLiability, null)
-      publish()
-    }).finally(() => { if (!cancelled) setLoading(false) })
-
-    Promise.allSettled([
-      reportService.getSalesTrend(period),
-      reportService.getSalesBySource(period),
-      reportService.getSalesByStatus(period),
-      reportService.getSalesStatusTrend(period),
-      reportService.getTopCustomers(period, 5),
-      reportService.getDeliveryFailureReasons(period),
-      reportService.getDriverPerformance(period),
-      reportService.getTopSellers(period, 5),
-      reportService.getProductsByCategory(period),
-      reportService.getLowStockItems(5),
-      reportService.getActivityAuditSummary(period),
-      reportService.getLeaderboard(),
-      // Only a comparison line: if it fails the chart simply shows the current period.
-      prevPeriod ? reportService.getSalesTrend(prevPeriod) : Promise.resolve([] as SalesTrend[]),
-    ]).then(([trend, source, status, statusDays, customers, reasons, drivers, sellers, categories, lowStock, audit, board, prevTrend]) => {
-      if (!cancelled) setPrevSalesTrend(prevTrend.status === 'fulfilled' ? prevTrend.value : [])
-      take('Sales trend', trend, setSalesTrend, [])
-      take('Sales by source', source, setSalesBySource, null)
-      take('Sales by status', status, v => setSalesByStatus(v ?? []), [])
-      take('Orders by status per day', statusDays, v => setStatusTrend(v ?? []), [])
-      take('Top customers', customers, v => setTopCustomers(v ?? []), [])
-      take('Delivery failures', reasons, v => setFailureReasons(v ?? []), [])
-      take('Driver performance', drivers, v => setDriverPerformance(v ?? []), [])
-      take('Top sellers', sellers, v => setTopSellers(v ?? []), [])
-      take('Products by category', categories, v => setProductsByCategory(v ?? []), [])
-      take('Low stock', lowStock, v => setLowStockItems(v ?? []), [])
-      take('Activity', audit, setActivityAudit, null)
-      take('Agent leaderboard', board, v => setLeaderboard(Array.isArray(v) ? v : []), [])
-      publish()
-    }).finally(() => { if (!cancelled) setDetailLoading(false) })
-
-    return () => { cancelled = true }
-  }, [period, reloadToken])
-
-  const reload = useCallback(() => setReloadToken(n => n + 1), [])
-
-  // Orders, expenses and commissions move the figures: refresh the ones at the top,
-  // without blanking the page.
-  const [live, setLive] = useState(0)
-  const bump = () => setLive(n => n + 1)
-  useLiveSignal('/topic/order-changes', bump)
-  useLiveSignal('/topic/expenses', bump)
-  useLiveSignal('/topic/commissions', bump)
-
+  // Changes made while the connection was down are never sent again.
   useEffect(() => {
-    if (!live) return
-    let cancelled = false
-    const apply = <T,>(set: (value: T) => void) => (value: T) => { if (!cancelled) set(value) }
-    // Wait for a burst of changes to settle.
-    const wait = setTimeout(() => {
-      reportService.getSalesSummary(period).then(apply(setSalesSummary)).catch(() => {})
-      reportService.getDeliverySummary(period).then(apply(setDeliverySummary)).catch(() => {})
-      reportService.getProfitLoss(period).then(apply(setProfitLoss)).catch(() => {})
-      reportService.getCommissionLiability().then(apply(setCommissionLiability)).catch(() => {})
-    }, 2000)
-    return () => { cancelled = true; clearTimeout(wait) }
-  }, [live, period])
+    let dropped = false
+    return onConnectionChange(connected => {
+      if (!connected) dropped = true
+      else if (dropped) {
+        dropped = false
+        soon()
+      }
+    })
+  }, [soon])
 
-  const trendKey = chartView === 'orders' ? 'totalOrders' : 'totalRevenue'
-  const prevPeriod = getPreviousPeriod(period)
-  const chartDays = periodDays(period, [...salesTrend.map(d => d.period), ...statusTrend.map(p => p.day)])
-  const trendData = fillTrend(chartDays, salesTrend, prevPeriod && prevSalesTrend.length > 0 ? periodDays(prevPeriod, prevSalesTrend.map(d => d.period)) : [], prevSalesTrend, trendKey)
-
-  return {
-    period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
-    salesSummary, prevSalesSummary, salesTrend, salesBySource, salesByStatus, statusTrend,
-    topCustomers, deliverySummary, failureReasons,
-    driverPerformance, topSellers, productsByCategory,
-    inventorySummary, lowStockItems, profitLoss, commissionLiability, activityAudit,
-    leaderboard, trendData, chartDays, prevSalesTrend,
-  }
+  const figures = state?.period === period ? state.figures : null
+  return { figures, missing: figures ? PARTS.filter(part => !(part in figures)) : [], reload: load }
 }

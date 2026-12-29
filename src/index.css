@@ -46,7 +46,7 @@
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.914 0 0);
   --input: oklch(0.914 0 0);
-  --ring: var(--brand-green);
+  --ring: var(--brand-green-deep);
   --chart-1: oklch(0.145 0 0);
   --chart-2: var(--steel);
   --chart-3: var(--slate);
@@ -187,7 +187,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-gray-50 text-foreground;

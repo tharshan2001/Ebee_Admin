@@ -1,134 +1,59 @@
-import { motion } from 'motion/react'
-import { staggerContainer } from '@/lib/animation'
-import '@/css/scrollbar-hide.css'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { useDashboardData } from '@/hooks/useDashboardData'
-import DashboardHeader from '@/components/dashboard/DashboardHeader'
-import DashboardKpiGrid from '@/components/dashboard/DashboardKpiGrid'
-import DashboardSalesTiles from '@/components/dashboard/DashboardSalesTiles'
-import DashboardCharts from '@/components/dashboard/DashboardCharts'
-import DashboardSummaryRow from '@/components/dashboard/DashboardSummaryRow'
-import DashboardTables from '@/components/dashboard/DashboardTables'
-import DashboardDataSections from '@/components/dashboard/DashboardDataSections'
+import { useSearchParams } from 'react-router-dom'
 import DashboardActiveTrips from '@/components/dashboard/DashboardActiveTrips'
 import DashboardAttention from '@/components/dashboard/DashboardAttention'
+import DashboardHeader from '@/components/dashboard/DashboardHeader'
+import FigureCards from '@/components/dashboard/FigureCards'
+import OrderStatusPanel from '@/components/dashboard/OrderStatusPanel'
+import { periodOf } from '@/components/dashboard/periods'
+import ProfitPanel from '@/components/dashboard/ProfitPanel'
+import ReportsPanel from '@/components/dashboard/ReportsPanel'
+import SalesPanel from '@/components/dashboard/SalesPanel'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useDashboardData } from '@/hooks/useDashboardData'
 import { useTourStep } from '@/hooks/useTourStep'
+import '@/css/scrollbar-hide.css'
 
-function SkeletonCard({ className }: { className?: string }) {
-  return <div className={className}><Card><CardContent className="p-4"><Skeleton className="h-4 w-24 mb-2" /><Skeleton className="h-8 w-32" /></CardContent></Card></div>
-}
+const ROW = 'grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4'
 
 export default function Dashboard() {
   useTourStep('/')
-
-  const {
-    period, setPeriod, loading, detailLoading, failed, reload, chartView, setChartView,
-    salesSummary, prevSalesSummary, inventorySummary, profitLoss,
-    trendData, chartDays, salesTrend, salesBySource, salesByStatus, statusTrend,
-    deliverySummary, commissionLiability,
-    topCustomers, leaderboard, activityAudit, failureReasons,
-    driverPerformance, topSellers, productsByCategory, lowStockItems,
-  } = useDashboardData()
-
-  const missing = (label: string) => failed.includes(label)
+  const [params, setParams] = useSearchParams()
+  const period = periodOf(params.get('period')).key
+  const { figures, missing, reload } = useDashboardData(period)
+  const panel = { period, onRetry: () => void reload() }
 
   return (
-    <div className="h-full overflow-hidden">
-      <div className="h-full overflow-y-auto overflow-x-hidden pt-1 pb-6 [body[data-buzz-button]_&]:pb-24 scrollbar-hide">
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-4">
-          <DashboardHeader period={period} onPeriodChange={setPeriod} />
+    <div className="h-full space-y-4 overflow-x-hidden overflow-y-auto px-0.5 pt-1 pb-6 scrollbar-hide [body[data-buzz-button]_&]:pb-24">
+      <DashboardHeader period={period} onPeriodChange={next => setParams(had => { had.set('period', next); return had }, { replace: true })} />
 
-          {failed.length > 0 && (
-            <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm">
-              <p className="text-foreground">
-                Could not load: {failed.join(', ')}. Those figures are left blank rather than shown as zero.
-              </p>
-              <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" onClick={reload}>Try again</Button>
-            </div>
-          )}
+      {missing.length > 0 && (
+        <div role="alert" className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 py-2.5 pr-2.5 pl-4 text-sm">
+          <p className="flex-1">{missing.includes('sales') ? 'Sales figures' : 'Some figures'} couldn’t load. Nothing below is counted as zero.</p>
+          <Button size="sm" variant="outline" className="bg-card" onClick={() => void reload()}>Try again</Button>
+        </div>
+      )}
 
-          <div data-tour="dashboard-stats">
-            {loading ? (
-              <div className="grid grid-cols-4 gap-4">
-                {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
-              </div>
-            ) : (
-              <DashboardKpiGrid
-                salesSummary={salesSummary}
-                prevSalesSummary={prevSalesSummary}
-                period={period}
-                inventorySummary={inventorySummary}
-                lowStockCount={detailLoading || missing('Low stock') ? null : lowStockItems.length}
-              />
-            )}
-          </div>
+      {figures ? <FigureCards figures={figures} period={period} /> : (
+        <div className="grid grid-cols-5 gap-3" role="status" aria-label="Loading figures">
+          {[1, 2, 3, 4, 5].map(n => <Skeleton key={n} className="h-[103px] rounded-xl" />)}
+        </div>
+      )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <DashboardActiveTrips />
-            <DashboardAttention />
-          </div>
+      <div className="grid grid-cols-2 gap-4">
+        <DashboardActiveTrips />
+        <DashboardAttention />
+      </div>
 
-          {!loading && (
-            <DashboardSalesTiles
-              salesSummary={salesSummary}
-              prevSalesSummary={prevSalesSummary}
-              period={period}
-              profitLoss={profitLoss}
-              salesTrend={detailLoading || missing('Sales trend') ? null : salesTrend}
-              salesByStatus={detailLoading || missing('Sales by status') ? null : salesByStatus}
-            />
-          )}
-
-          {detailLoading ? (
-            <Card><CardContent className="p-4"><Skeleton className="h-4 w-32 mb-4" /><Skeleton className="h-56 w-full" /></CardContent></Card>
-          ) : (
-            <div data-tour="dashboard-charts">
-              <DashboardCharts
-                trendData={trendData}
-                chartDays={chartDays}
-                salesBySource={salesBySource}
-                salesByStatus={salesByStatus}
-                statusTrend={statusTrend}
-                chartView={chartView}
-                onChartViewChange={setChartView}
-              />
-            </div>
-          )}
-
-          {!loading && (
-            <DashboardSummaryRow
-              deliverySummary={deliverySummary}
-              inventorySummary={inventorySummary}
-              profitLoss={profitLoss}
-              commissionLiability={commissionLiability}
-            />
-          )}
-
-          <details className="rounded-xl border border-border bg-card" data-tour="dashboard-recent">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background">
-              More reports
-            </summary>
-            <div className="space-y-4 px-4 pb-4">
-              <DashboardTables
-                topCustomers={topCustomers}
-                leaderboard={leaderboard}
-                activityAudit={activityAudit}
-                failureReasons={failureReasons}
-                period={period}
-              />
-
-              <DashboardDataSections
-                driverPerformance={driverPerformance}
-                topSellers={topSellers}
-                productsByCategory={productsByCategory}
-                lowStockItems={lowStockItems}
-                period={period}
-              />
-            </div>
-          </details>
-        </motion.div>
+      <div className={ROW} data-tour="dashboard-charts">
+        {figures
+          ? <><SalesPanel figures={figures} {...panel} /><OrderStatusPanel figures={figures} {...panel} /></>
+          : [1, 2].map(n => <Skeleton key={n} className="h-[392px] rounded-xl" />)}
+      </div>
+      <div className={ROW} data-tour="dashboard-recent">
+        {figures
+          ? <><ReportsPanel figures={figures} {...panel} /><ProfitPanel figures={figures} {...panel} /></>
+          : [1, 2].map(n => <Skeleton key={n} className="h-[332px] rounded-xl" />)}
       </div>
     </div>
   )

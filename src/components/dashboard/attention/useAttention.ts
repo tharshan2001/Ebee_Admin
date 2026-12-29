@@ -6,7 +6,7 @@ import { orderService } from '@/services/orderService'
 import { reportService } from '@/services/reportService'
 import { KINDS, type Kind, type Problem } from './deck'
 
-/** Lists the oldest first, up to this many. The totals count all of them. */
+/** Up to this many of a kind, the oldest ones. The totals count all of them. */
 const SIZE = 200
 /** One reload for a burst of changes. */
 const SETTLE_MS = 500
@@ -16,21 +16,30 @@ interface Group { problems: Problem[]; total: number }
 const LOADERS: Record<Kind, () => Promise<Group>> = {
   failed: async () => {
     const page = await deliveryService.getDeliveries({ status: 'FAILED', size: SIZE, sort: 'createdAt,asc' })
-    return { total: page.totalElements, problems: page.content.map(delivery => ({ kind: 'failed', id: `failed-${delivery.orderId}`, delivery })) }
+    return {
+      total: page.totalElements,
+      problems: page.content.map(delivery => ({ kind: 'failed', id: `failed-${delivery.orderId}`, since: delivery.failedAt ?? delivery.createdAt, delivery })),
+    }
   },
   orders: async () => {
     const page = await orderService.getAllOrdersPaginated({ status: 'PENDING', page: 0, size: SIZE, sort: 'createdAt,asc' })
-    return { total: page.totalElements, problems: page.content.map(order => ({ kind: 'orders', id: `orders-${order.id}`, order })) }
+    return { total: page.totalElements, problems: page.content.map(order => ({ kind: 'orders', id: `orders-${order.id}`, since: order.createdAt, order })) }
+  },
+  // The same list the trip planner offers, so "Put on a trip" always finds the order there.
+  driver: async () => {
+    const waiting = (await orderService.getAllUnassignedOrders()).filter(order => order.deliveryStatus !== 'FAILED')
+    return { total: waiting.length, problems: waiting.map(order => ({ kind: 'driver', id: `driver-${order.id}`, since: order.createdAt, order })) }
   },
   stock: async () => {
     const items = await reportService.getLowStockItems()
-    const share = (i: typeof items[number]) => i.reorderLevel > 0 ? i.currentStock / i.reorderLevel : 0
     return {
       total: items.length,
-      problems: [...items].sort((a, b) => share(a) - share(b)).map(item => ({ kind: 'stock', id: `stock-${item.productId}`, item })),
+      problems: items.map(item => ({ kind: 'stock', id: `stock-${item.inventoryId ?? item.productId}`, since: item.lowSince ?? null, item })),
     }
   },
 }
+
+const age = (p: Problem) => p.since ? new Date(p.since).getTime() : Infinity
 
 /** Everything waiting for the office right now, whatever period the dashboard shows. */
 export function useAttention() {
@@ -78,6 +87,7 @@ export function useAttention() {
     return unwatch
   }, [soon])
 
-  const problems = useMemo(() => KINDS.flatMap(kind => groups[kind]?.problems ?? []), [groups])
+  const problems = useMemo(() => KINDS.flatMap(kind => groups[kind]?.problems ?? [])
+    .sort((a, b) => age(a) === age(b) ? 0 : age(a) - age(b)), [groups])
   return { problems, groups, loading, reload }
 }

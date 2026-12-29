@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { test } from './fixtures/test'
+import { seedOrder } from './fixtures/orders'
 import { users } from './fixtures/users'
 import { LoginPage } from './pages/LoginPage'
 
@@ -8,9 +9,49 @@ test.use({ storageState: 'e2e/.auth/admin.json' })
 test('figures that fail to load are never reported as fine', async ({ page }) => {
   await page.route('**/api/reports/**', route => route.fulfill({ status: 500, json: { success: false, message: 'down' } }))
   await page.goto('/')
-  await expect(page.getByTestId('needs-attention')).toContainText('Couldn’t load')
+  await expect(page.getByTestId('needs-attention')).toContainText(/couldn’t load/i)
   await expect(page.getByTestId('needs-attention').getByText('All clear')).toHaveCount(0)
-  await expect(page.getByText('All above reorder level')).toHaveCount(0)
+  await expect(page.getByRole('alert').filter({ hasText: 'Nothing below is counted as zero' })).toBeVisible()
+  const main = page.getByRole('main')
+  await expect(main).not.toContainText(/LKR 0\b/)
+  await page.unroute('**/api/reports/**')
+  await page.getByRole('button', { name: 'Try again' }).first().click()
+  await expect(page.getByText('Nothing below is counted as zero')).toHaveCount(0)
+})
+
+test('the period is kept in the address, and the agents report follows it', async ({ page }) => {
+  await page.goto('/?report=agents')
+  await page.getByRole('button', { name: 'Period: This month' }).click()
+  await expect(page.getByRole('menuitemradio')).toHaveCount(4)
+  await page.getByRole('menuitem', { name: 'More' }).click()
+  const asked = page.waitForRequest(r => r.url().includes('/sales/leaderboard'))
+  await page.getByRole('menuitemradio', { name: 'Yesterday' }).click()
+  const params = new URL((await asked).url()).searchParams
+  expect(params.get('startDate')).toBeTruthy()
+  expect(params.get('startDate')).toBe(params.get('endDate'))
+  await expect(page).toHaveURL(/period=yesterday/)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Period: Yesterday' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agents', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a sale shows in the figures, the chart and the order statuses', async ({ page, request }) => {
+  await seedOrder(request)
+  await page.goto('/?period=today')
+  const orders = page.getByRole('link', { name: /^Orders\s*\d/ }).first()
+  const placed = page.getByText(/placed, .* count as sales/)
+  await expect(placed).toBeVisible()
+  const before = Number((await placed.innerText()).match(/[\d,]+/)![0].replace(',', ''))
+  await seedOrder(request)
+  // It arrives without a reload
+  await expect(placed).toContainText(`${(before + 1).toLocaleString('en-US')} placed`)
+  await expect(orders).toBeVisible()
+  const chart = page.getByRole('group', { name: /^Sales by day/ })
+  await chart.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(chart).toContainText(/orders?$/)
+  await page.getByRole('link', { name: /^Pending/ }).click()
+  await expect(page).toHaveURL(/\/orders\?status=PENDING/)
 })
 
 test('this month is compared with the same days of last month', async ({ page }) => {

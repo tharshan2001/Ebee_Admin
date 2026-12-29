@@ -186,7 +186,10 @@ export default function ProductList() {
   }
   const [inspectId, setInspectId] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [confirmDeactivate, setConfirmDeactivate] = useState<ProductResponse[] | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  // Kept while the window fades out, so its words don't change on the way.
+  const [confirmDeactivate, setConfirmDeactivate] = useState<ProductResponse[]>([]);
+  const askDeactivate = (targets: ProductResponse[]) => { setConfirmDeactivate(targets); setConfirmOpen(true) }
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
 
@@ -436,7 +439,7 @@ export default function ProductList() {
                 Edit
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => { if (product.isActive) setConfirmDeactivate([product]); else void setActive([product], true) }} disabled={busy}>
+              <DropdownMenuItem onClick={() => { if (product.isActive) askDeactivate([product]); else void setActive([product], true) }} disabled={busy}>
                 {product.isActive ? <Power className="size-4" /> : <CheckCircle2 className="size-4" />}
                 {product.isActive ? 'Deactivate' : 'Activate'}
               </DropdownMenuItem>
@@ -761,7 +764,7 @@ export default function ProductList() {
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2" role="region" aria-label="Bulk actions">
             <span className="text-sm font-medium">{selectedIds.size} selected</span>
             <Button variant="outline" size="sm" className="h-8" disabled={batchBusy || toActivate.length === 0} onClick={() => void setActive(toActivate, true)}>Activate</Button>
-            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy || toDeactivate.length === 0} onClick={() => setConfirmDeactivate(toDeactivate)}>Deactivate</Button>
+            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy || toDeactivate.length === 0} onClick={() => askDeactivate(toDeactivate)}>Deactivate</Button>
             <Button variant="ghost" size="sm" className="h-8 text-muted-foreground" onClick={() => setSelectedIds(new Set())}>Clear</Button>
           </div>
         )}
@@ -1007,21 +1010,20 @@ export default function ProductList() {
         </SheetContent>
       </Sheet>
 
-      <Dialog open={!!confirmDeactivate} onOpenChange={(open) => { if (!open && !batchBusy) setConfirmDeactivate(null) }}>
+      <Dialog open={confirmOpen} onOpenChange={(open) => { if (!open && !batchBusy) setConfirmOpen(false) }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{confirmDeactivate?.length === 1 ? `Deactivate ${confirmDeactivate[0].name}?` : `Deactivate ${confirmDeactivate?.length ?? 0} products?`}</DialogTitle>
+            <DialogTitle>{confirmDeactivate.length === 1 ? `Deactivate ${confirmDeactivate[0].name}?` : `Deactivate ${confirmDeactivate.length} products?`}</DialogTitle>
             <DialogDescription>
-              {confirmDeactivate?.length === 1 ? 'It comes off sale' : 'They come off sale'} for customers and agents. Stock and history stay, and you can activate {confirmDeactivate?.length === 1 ? 'it' : 'them'} again at any time.
+              {confirmDeactivate.length === 1 ? 'It comes off sale' : 'They come off sale'} for customers and agents. Stock and history stay, and you can activate {confirmDeactivate.length === 1 ? 'it' : 'them'} again at any time.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy} onClick={() => setConfirmDeactivate(null)}>Cancel</Button>
+            <Button variant="outline" size="sm" className="h-8" disabled={batchBusy} onClick={() => setConfirmOpen(false)}>Cancel</Button>
             <Button size="sm" className="h-8" disabled={batchBusy} onClick={async () => {
-              if (!confirmDeactivate) return
               const done = await setActive(confirmDeactivate, false)
               // One product that was refused stays open to try again; for several, the list shows who is left.
-              if (done || confirmDeactivate.length > 1) setConfirmDeactivate(null)
+              if (done || confirmDeactivate.length > 1) setConfirmOpen(false)
             }}>{batchBusy ? 'Deactivating…' : 'Deactivate'}</Button>
           </DialogFooter>
         </DialogContent>

@@ -31,6 +31,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const atSignIn = location.pathname === '/login'
 
   const [isActive, setIsActive] = useState(false)
   const [currentPageIndex, setCurrentPageIndex] = useState(0)
@@ -53,13 +54,14 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const userId = user?.id
 
   useEffect(() => {
-    if (!isAuthenticated || startedRef.current) return
+    // The sign-in page is still opening its door
+    if (!isAuthenticated || atSignIn || startedRef.current) return
     if (userId && localStorage.getItem(`ebee-tour-completed:${userId}`) === 'true') return
     startedRef.current = true
     setIsActive(true)
     setCurrentPageIndex(0)
     setCurrentStepIndex(0)
-  }, [isAuthenticated, userId])
+  }, [isAuthenticated, atSignIn, userId])
 
   const navPathRef = useRef<string | null>(null)
   const tourPagesRef = useRef(tourPages)

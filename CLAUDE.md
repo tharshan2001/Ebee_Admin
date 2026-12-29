@@ -85,7 +85,7 @@ npx playwright test -g "place an agent order"   # one test by name
 
 ## Repo notes
 
-- **Animated scenes:** read `skills/live-scenes/SKILL.md` before designing or changing one (the order's journey, the truck on the dashboard, the safe in Finance, the island in Orders).
+- **Animated scenes:** read `skills/live-scenes/SKILL.md` before designing or changing one (the order's journey, the truck on the dashboard, the safe in Finance, the island in Orders, the warehouse on the sign-in page).
 - **Not about this app:** `AGENTS.md` and the rest of `skills/` are a vendored collection of generic agent skills. `demo/` and `.impeccable/` are scratch output and untracked.
 - **Branches and PRs:** branch from `origin/main` and open PRs against `main`; don't stack PRs on feature branches. If a change truly depends on an unmerged PR, say so at the top of the PR body.
 - **CI** (`.github/workflows/ci.yml`) runs lint and build.

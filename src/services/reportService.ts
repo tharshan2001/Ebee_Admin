@@ -38,13 +38,6 @@ export interface SalesBySource {
   direct: { totalRevenue: number; totalOrders: number; percentageOfRevenue: number }
 }
 
-export interface SalesByStatus {
-  status: string
-  count: number
-  totalRevenue: number
-  percentage: number
-}
-
 export interface OrderSummary {
   totalOrders: number
   pendingCount: number
@@ -279,11 +272,6 @@ export const reportService = {
   getSalesBySource: (period?: string) =>
     api.get<ApiResponse<SalesBySource>>('/reports/sales/by-source', { params: { period } })
       .then(r => r.data.data!),
-
-  // #4
-  getSalesByStatus: (period?: string) =>
-    api.get<ApiResponse<SalesByStatus[]>>('/reports/sales/by-status', { params: { period } })
-      .then(r => r.data.data ?? []),
 
   // #5
   getOrderSummary: (period?: string) =>

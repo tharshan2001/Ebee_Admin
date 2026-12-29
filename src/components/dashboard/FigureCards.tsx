@@ -43,7 +43,7 @@ export default function FigureCards({ figures: f, period }: { figures: Figures; 
   const today = period === 'today'
 
   return (
-    <div className="grid grid-cols-5 gap-3" data-tour="dashboard-stats">
+    <div className="grid grid-cols-5 gap-4" data-tour="dashboard-stats">
       <Card label="Sales" to="/orders" hue={162} icon={ChartColumn} value={sales && lkr(sales.totalRevenue)}>
         {today
           ? before && `${lkr(before.totalRevenue)} all of yesterday`

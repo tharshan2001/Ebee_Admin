@@ -446,7 +446,7 @@ export default function BankAccounts() {
 
       {/* Statement */}
       <Dialog open={!!statementFor} onOpenChange={o => { if (!o) setStatementFor(null) }}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{statementFor?.name}: statement</DialogTitle>
           </DialogHeader>
@@ -470,13 +470,13 @@ export default function BankAccounts() {
                 getRowKey={(l) => l.id}
                 bodyPrefix={
                   <TableRow className="bg-muted/30">
-                    <TableCell colSpan={4} className="text-xs text-muted-foreground">Balance at {statement.from}</TableCell>
+                    <TableCell colSpan={4} className="text-xs text-muted-foreground">Balance before {statement.from}</TableCell>
                     <TableCell className="text-right tabular-nums text-xs">{money(statement.openingBalance)}</TableCell>
                   </TableRow>
                 }
                 footer={
                   <TableRow className="bg-muted/30">
-                    <TableCell colSpan={4} className="text-xs font-medium">Balance at {statement.to}</TableCell>
+                    <TableCell colSpan={4} className="text-xs font-medium">Balance at the end of {statement.to}</TableCell>
                     <TableCell className="text-right tabular-nums text-xs font-medium">{money(statement.closingBalance)}</TableCell>
                   </TableRow>
                 }

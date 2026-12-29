@@ -130,7 +130,7 @@ export default function Drivers() {
       d.firstName.toLowerCase().includes(q) ||
       d.lastName.toLowerCase().includes(q) ||
       `${d.firstName} ${d.lastName}`.toLowerCase().includes(q) ||
-      d.licenseNumber.toLowerCase().includes(q)
+      (d.licenseNumber ?? '').toLowerCase().includes(q)
     )
   })
 

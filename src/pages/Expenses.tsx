@@ -302,7 +302,7 @@ export default function Expenses() {
                 value={createForm.description}
                 onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
                 placeholder="Explain this expense..."
-                className="min-h-[80px] text-sm"
+                className="min-h-[80px] max-h-40 text-sm"
               />
             </div>
             <div>

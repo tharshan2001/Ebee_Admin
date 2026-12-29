@@ -137,6 +137,8 @@ export interface OrderResponse {
   paidAmount: number;
   /** The part of paidAmount that is a bill discount, not money the customer paid. */
   billDiscount: number;
+  /** Online orders only: part of totalAmount. */
+  deliveryFee?: number | null;
   paidAt: string | null;
   outstandingBalance: number;
   notes: string | null;

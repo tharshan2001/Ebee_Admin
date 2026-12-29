@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { DataTable } from '@/components/ui/data-table'
+import CostChangeDialog from '@/components/purchasing/CostChangeDialog'
+import { findCostChanges, type CostChange } from '@/lib/costChange'
 import { useDebounced } from '@/hooks/useDebounced'
 import { toast } from '@/lib/toast'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -32,6 +34,7 @@ export default function ProductionRunNew() {
   const [notes, setNotes] = useState('')
   const [needs, setNeeds] = useState<Needs | null>(null)
   const [saving, setSaving] = useState(false)
+  const [costChanges, setCostChanges] = useState<CostChange[] | null>(null)
 
   const batchesNum = useDebounced(batches)
   const recipe = recipes.find(r => r.id === recipeId)
@@ -59,20 +62,27 @@ export default function ProductionRunNew() {
   const madeNum = made ? parseFloat(made) : planned
   const total = shown ? shown.totalCost + (extra ? parseFloat(extra) : 0) : 0
 
-  const save = async () => {
+  /** Without {@link approved}, asks first when the run would change the product's cost price. */
+  const save = async (approved?: Record<string, number>) => {
     if (!recipeId) { toast.error('Choose a recipe'); return }
     if (!(parseFloat(batches) > 0)) { toast.error('Enter how many batches'); return }
     if (anyShort) { toast.error('An ingredient is short. Add stock first.'); return }
     setSaving(true)
     try {
+      if (!approved && recipe && madeNum > 0) {
+        const changes = await findCostChanges([{ productId: recipe.finishedProductId, productName: recipe.finishedProductName, quantity: madeNum, unitPrice: total / madeNum }])
+        if (changes.length > 0) { setCostChanges(changes); return }
+      }
       const run = await productionService.createRun({
         recipeId, batches: parseFloat(batches), locationId: locationId || null, runDate: date || null,
         quantityMade: made ? parseFloat(made) : null, extraCost: extra ? parseFloat(extra) : null,
         lotNumber: lot.trim() || null, expiryDate: expiry || null, notes: notes.trim() || null,
+        newCostPrice: recipe && approved?.[recipe.finishedProductId],
       })
       toast.success(`${run.summary.refNo} saved`)
       navigate('/production', { replace: true })
     } catch (err) {
+      setCostChanges(null)
       toast.error(errorMessage(err, "Couldn't save the production run"))
     } finally {
       setSaving(false)
@@ -183,8 +193,14 @@ export default function ProductionRunNew() {
       <div className="flex items-center justify-end gap-2">
         <p className="mr-auto text-xs text-muted-foreground">Saving takes the ingredients out (oldest first) and adds the finished goods as one batch at the real cost. If an ingredient is short, nothing is saved.</p>
         <Button variant="outline" onClick={() => navigate('/production')}>Cancel</Button>
-        <Button onClick={save} disabled={saving || anyShort} data-testid="save-run">{saving ? 'Saving…' : 'Save production run'}</Button>
+        <Button onClick={() => void save()} disabled={saving || anyShort} data-testid="save-run">{saving ? 'Saving…' : 'Save production run'}</Button>
       </div>
+
+      {costChanges && (
+        <CostChangeDialog changes={costChanges} saving={saving} confirmLabel="Save production run"
+          description="This run changes the average cost of your stock. The run is saved either way."
+          onBack={() => setCostChanges(null)} onReceive={approved => void save(approved)} />
+      )}
     </div>
   )
 }

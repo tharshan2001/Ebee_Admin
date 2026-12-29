@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { test } from './fixtures/test'
-import { stockOf } from './fixtures/api'
+import { apiGet, stockOf } from './fixtures/api'
 import { product } from './fixtures/seed'
 import { expectToast } from './utils'
 
@@ -39,4 +39,19 @@ test('a recipe turns ingredients into finished stock', async ({ page, request })
   expect(await stockOf(request, wax.id)).toBe(38)
   expect(await stockOf(request, candle.id)).toBe(30)
   await expect(page.getByRole('row').filter({ hasText: candle.name })).toContainText('30')
+
+  // Extra cost makes the next run dearer, so it asks before the cost price changes
+  const costPrice = async () => Number((await apiGet(request, `/products/${candle.id}`)).costPrice)
+  const before = await costPrice()
+  const ask = page.getByRole('dialog', { name: 'Update the cost price?' })
+  for (const [choice, changes] of [['Keep current', false], ['Update cost price', true]] as const) {
+    await run('1')
+    await page.getByLabel('Extra cost (LKR)').fill('6000')
+    await page.getByTestId('save-run').click()
+    await ask.getByRole('button', { name: choice }).click()
+    await ask.getByRole('button', { name: 'Save production run' }).click()
+    await expect(page).toHaveURL(/\/production$/)
+    expect(await costPrice() !== before).toBe(changes)
+  }
+  expect(await stockOf(request, candle.id)).toBe(50)
 })

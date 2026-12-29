@@ -6,7 +6,17 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from '@animateicons/react/lucide'
 
-const Select = SelectPrimitive.Root
+/** The options written inside a Select, so its button can show an option's words before the list is ever opened. */
+function optionsIn(children: React.ReactNode): { value: unknown; label: React.ReactNode }[] {
+  return React.Children.toArray(children).flatMap(child => {
+    if (!React.isValidElement<{ value?: unknown; children?: React.ReactNode }>(child)) return []
+    return child.type === SelectItem ? [{ value: child.props.value, label: child.props.children }] : optionsIn(child.props.children)
+  })
+}
+
+function Select<Value, Multiple extends boolean | undefined = false>({ items, children, ...props }: SelectPrimitive.Root.Props<Value, Multiple>) {
+  return <SelectPrimitive.Root items={items ?? optionsIn(children)} {...props}>{children}</SelectPrimitive.Root>
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (

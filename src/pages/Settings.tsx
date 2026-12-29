@@ -367,20 +367,22 @@ export default function Settings() {
             </Card>
             </motion.div>
 
-            <motion.div variants={staggerItem}>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Audit Trail</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="mb-4 text-sm text-muted-foreground">View all actions performed by your account across the system.</p>
-                  <Button variant="outline" size="sm" onClick={() => setShowAuditDialog(true)}>
-                    <ActivityIcon className="mr-2 h-4 w-4" />
-                    View Audit Trail
-                  </Button>
-                </CardContent>
-              </Card>
-            </motion.div>
+            {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
+              <motion.div variants={staggerItem}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Audit Trail</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="mb-4 text-sm text-muted-foreground">View all actions performed by your account across the system.</p>
+                    <Button variant="outline" size="sm" onClick={() => setShowAuditDialog(true)}>
+                      <ActivityIcon className="mr-2 h-4 w-4" />
+                      View Audit Trail
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
 
             {user?.role === 'SUPER_ADMIN' && (
               <motion.div variants={staggerItem}>

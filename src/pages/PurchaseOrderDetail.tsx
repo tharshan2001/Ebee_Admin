@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { isoDay } from '@/lib/date'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { DataTable } from '@/components/ui/data-table'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -212,7 +213,7 @@ export default function PurchaseOrderDetail() {
     const initial: Record<string, number> = {}
     for (const item of order.items) {
       // Prefilled with what is still to come; returned units can't be received again.
-      initial[item.id] = Math.max(item.quantity - (item.receivedQuantity ?? 0) - (item.returnedQuantity ?? 0), 0)
+      initial[item.id] = Math.max(item.quantity - (item.receivedQuantity ?? 0), 0)
     }
     setReceiveQuantities(initial)
     setReceiveLots({})
@@ -382,7 +383,7 @@ export default function PurchaseOrderDetail() {
               Close short
             </Button>
           )}
-          {order.status === 'RECEIVED' && (
+          {(order.status === 'RECEIVED' || order.status === 'PARTIALLY_RECEIVED') && received > returnedUnits && (
             <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-md" onClick={openReturnDialog}>
               <ReplyIcon size={14} /> Return items
             </Button>
@@ -480,7 +481,7 @@ export default function PurchaseOrderDetail() {
               { id: 'remaining', header: 'Remaining', align: 'right', className: 'tabular-nums',
                 cell: (item) => (
                   <>
-                    {Math.max(item.quantity - (item.receivedQuantity ?? 0) - (item.returnedQuantity ?? 0), 0) || '—'}
+                    {Math.max(item.quantity - (item.receivedQuantity ?? 0), 0) || '—'}
                   </>
                 ) },
               { id: 'returned', header: 'Returned', align: 'right', className: 'tabular-nums text-muted-foreground',
@@ -630,10 +631,10 @@ export default function PurchaseOrderDetail() {
             <DialogDescription>{order.poNumber} · enter what has arrived. Products that track expiry need an expiry date.</DialogDescription>
           </DialogHeader>
           <div className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-            {order.items.filter(i => i.quantity - (i.receivedQuantity ?? 0) - (i.returnedQuantity ?? 0) > 0).map(item => {
+            {order.items.filter(i => i.quantity - (i.receivedQuantity ?? 0) > 0).map(item => {
               const received = item.receivedQuantity ?? 0
               // Returned units can't be received again (the backend counts them as used up).
-              const remaining = Math.max(item.quantity - received - (item.returnedQuantity ?? 0), 0)
+              const remaining = Math.max(item.quantity - received, 0)
               const qty = receiveQuantities[item.id] ?? 0
               const lot = receiveLots[item.id] ?? { lotNumber: '', expiryDate: '', manufacturedDate: '' }
               const setLot = (patch: Partial<typeof lot>) => setReceiveLots(prev => ({ ...prev, [item.id]: { ...lot, ...patch } }))
@@ -663,6 +664,7 @@ export default function PurchaseOrderDetail() {
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Expiry date</Label>
                         <Input aria-label="Expiry date" type="date" className="h-8 text-xs" value={lot.expiryDate} onChange={e => setLot({ expiryDate: e.target.value })} />
+                        {lot.expiryDate && lot.expiryDate < isoDay() && <p className="mt-1 text-xs text-destructive" role="alert">Already expired</p>}
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Made on</Label>

@@ -12,10 +12,13 @@ interface Props {
   onBack: () => void
   /** The new cost price of each product it was approved for, by product id. */
   onReceive: (approved: Record<string, number>) => void
+  description?: string
+  confirmLabel?: string
 }
 
-/** Asks, before a purchase is received, which products should take the new cost. */
-export default function CostChangeDialog({ changes, saving, onBack, onReceive }: Props) {
+/** Asks, before a purchase is received or a production run is saved, which products should take the new cost. */
+export default function CostChangeDialog({ changes, saving, onBack, onReceive, confirmLabel = 'Receive stock',
+  description = 'This purchase changes the average cost of your stock. The stock is received either way.' }: Props) {
   const [update, setUpdate] = useState<Record<string, boolean>>({})
   const undecided = changes.some(c => update[c.productId] === undefined)
   const chooseAll = (value: boolean) => setUpdate(Object.fromEntries(changes.map(c => [c.productId, value])))
@@ -25,7 +28,7 @@ export default function CostChangeDialog({ changes, saving, onBack, onReceive }:
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Update the cost price?</DialogTitle>
-          <DialogDescription>This purchase changes the average cost of your stock. The stock is received either way.</DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {changes.length > 1 && (
           <div className="flex justify-end gap-2">
@@ -70,7 +73,7 @@ export default function CostChangeDialog({ changes, saving, onBack, onReceive }:
           <Button type="button" disabled={undecided || saving}
             onClick={() => onReceive(Object.fromEntries(changes.filter(c => update[c.productId]).map(c => [c.productId, c.to])))}>
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Receive stock
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

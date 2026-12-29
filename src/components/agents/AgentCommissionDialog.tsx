@@ -63,8 +63,8 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
                 className="flex flex-col items-center gap-1 py-3 h-auto"
                 onClick={() => { setCommissionType('DEFAULT'); setError(null) }}
               >
-                <span className="text-sm font-medium">DEFAULT</span>
-                <span className="text-xs opacity-70">Global config rate</span>
+                <span className="text-sm font-medium">Default</span>
+                <span className="text-xs opacity-70">Same as everyone</span>
               </Button>
               <Button
                 type="button"
@@ -72,8 +72,8 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
                 className="flex flex-col items-center gap-1 py-3 h-auto"
                 onClick={() => { setCommissionType('PERFORMANCE'); setError(null) }}
               >
-                <span className="text-sm font-medium">PERFORMANCE</span>
-                <span className="text-xs opacity-70">Own custom rate</span>
+                <span className="text-sm font-medium">Own rate</span>
+                <span className="text-xs opacity-70">Only for this agent</span>
               </Button>
             </div>
           </div>
@@ -84,7 +84,7 @@ export default function AgentCommissionDialog({ isOpen, onClose, agent, onUpdate
                 Agent uses the global <strong>default commission config</strong> rate.
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Current rate: <strong>{agent.commissionRate}%</strong>
+                {agent.commissionType === 'DEFAULT' ? <>Current rate: <strong>{agent.effectiveCommissionRate ?? agent.commissionRate}%</strong></> : 'Save to use it for this agent.'}
               </p>
             </div>
           )}

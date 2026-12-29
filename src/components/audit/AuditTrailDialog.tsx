@@ -61,7 +61,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
     try {
       const result = await auditLogService.list({ performedBy: profileId, page, size: 10, action: logFilter || undefined })
       setLogs(result.content)
-      setLogPage(result.page)
+      setLogPage(result.number)
       setLogTotalPages(result.totalPages)
     } catch {
       // page load failed silently
@@ -134,7 +134,7 @@ export default function AuditTrailDialog({ isOpen, onClose, profileId }: Props) 
 
         <div className="sticky bottom-0 z-10 bg-popover flex items-center justify-between border-t border-border px-6 py-3">
           <p className="text-xs text-muted-foreground">
-            Page {logPage + 1} of {logTotalPages}
+            Page {logPage + 1} of {Math.max(1, logTotalPages)}
           </p>
           <div className="flex items-center gap-1">
             <Button aria-label="Previous"

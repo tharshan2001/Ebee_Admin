@@ -1,4 +1,5 @@
 import { useRowGlow } from '@/hooks/useRowGlow'
+import { moneyToAgents } from './moneyToAgents'
 import { useLeavingRows } from '@/hooks/useLeavingRows'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -73,9 +74,9 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
   // Ready to pay and Paid (not yet on a statement) can be picked.
   const pickable = (c: CommissionResponse) => stage.status === 'PROCESSING' || (stage.status === 'PAID' && !onStatement.has(c.id))
   const picked = (rows ?? []).filter(c => selected.includes(c.id))
-  const pickedTotal = picked.reduce((s, c) => s + c.commissionAmount, 0)
+  const pickedTotal = stage.status === 'PROCESSING' ? moneyToAgents(picked) : picked.reduce((s, c) => s + c.commissionAmount, 0)
   const pickedAgents = [...new Set(picked.map(c => c.agentId))]
-  const total = (rows ?? []).reduce((s, c) => s + c.commissionAmount, 0)
+  const total = stage.status === 'PROCESSING' ? moneyToAgents(rows ?? []) : (rows ?? []).reduce((s, c) => s + c.commissionAmount, 0)
 
   /** @param done rows this takes off the list */
   const run = async (fn: () => Promise<unknown>, ok: string, fail: string, done: string[] = []) => {
@@ -186,7 +187,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           <DialogHeader>
             <DialogTitle>Pay {picked.length} commission{picked.length === 1 ? '' : 's'}?</DialogTitle>
             <DialogDescription>
-              {money(pickedTotal)} to {pickedAgents.length} agent{pickedAgents.length === 1 ? '' : 's'}, recorded as money out of the commission payout account. Any amount an agent owes from returns is taken off first.
+              {money(pickedTotal)} to {pickedAgents.length} agent{pickedAgents.length === 1 ? '' : 's'}, recorded as money out of the commission payout account. What an agent owes from returns is already taken off.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

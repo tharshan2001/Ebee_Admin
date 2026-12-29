@@ -71,13 +71,15 @@ async function change(page: Page, button: string, confirm: string) {
 }
 
 test('a closed current month takes no orders until it is reopened', async ({ page, request }) => {
-  await seedOrder(request) // the first posting opens the month
+  const { customer, product: item } = await seedOrder(request) // the first posting opens the month
   try {
     await page.goto('/accounting')
     await change(page, 'Close month', 'Close month')
     await expectToast(page, 'Month closed')
     await expect(page.getByRole('heading', { name: new RegExp(`${month} ${now.getFullYear()}`) })).toContainText('Closed')
-    await expect(seedOrder(request)).rejects.toThrow(/POST \/orders failed/)
+    // From stock that is already there, since a closed month takes no new stock either
+    const order = { customerPhoneNumber: customer.phone, paymentMethod: 'COD', items: [{ productItemCode: item.itemCode, quantity: 1 }] }
+    await expect(apiPost(request, '/orders', order)).rejects.toThrow(/POST \/orders failed: 409/)
 
     await change(page, 'Reopen', 'Reopen')
     await expect.poll(async () => (await currentPeriod(request)).status).toBe('OPEN')

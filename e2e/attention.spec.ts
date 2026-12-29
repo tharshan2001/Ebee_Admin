@@ -94,7 +94,7 @@ test('opens over the page without moving it, and closes from outside or with Esc
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   const trips = page.getByRole('region', { name: 'Active trips' })
-  await expect(page.getByRole('region', { name: 'Where these orders are' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Sales amount' })).toBeVisible()
   await expect(pill(page)).toBeVisible()
   const before = await trips.boundingBox()
   await pill(page).click()
@@ -104,7 +104,7 @@ test('opens over the page without moving it, and closes from outside or with Esc
   await page.keyboard.press('Escape')
   await expect(pill(page)).toBeFocused()
   await pill(page).click()
-  await page.getByRole('heading', { name: 'Sales', exact: true }).click()
+  await page.getByRole('heading', { name: 'Orders', exact: true }).click()
   await expect(pill(page)).toHaveAttribute('aria-expanded', 'false')
 })
 

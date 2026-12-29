@@ -19,7 +19,7 @@ function Card({ label, to, icon: Icon, value, children }: {
   return (
     <Link
       to={to}
-      className="figure-card block h-28 min-w-0 rounded-xl px-3 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="figure-card block h-28 min-w-0 rounded-xl px-[11px] py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <canvas aria-hidden="true" />
       <span className="flex items-center justify-between text-[13px] leading-5 font-medium text-muted-foreground">
@@ -52,7 +52,7 @@ export default function FigureCards({ figures: f, period }: { figures: Figures; 
   useLayoutEffect(() => liquid.current?.show(f), [f])
 
   return (
-    <div ref={grid} className="grid grid-cols-5 gap-3" data-tour="dashboard-stats">
+    <div ref={grid} className="grid grid-cols-5 gap-4" data-tour="dashboard-stats">
       <Card label="Sales" to="/orders" icon={ChartColumn} value={sales && lkr(sales.totalRevenue)}>
         {today
           ? before && `${lkr(before.totalRevenue)} all of yesterday`

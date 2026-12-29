@@ -2,11 +2,11 @@ import { useSearchParams } from 'react-router-dom'
 import DashboardActiveTrips from '@/components/dashboard/DashboardActiveTrips'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import FigureCards from '@/components/dashboard/FigureCards'
-import OrderStatusPanel from '@/components/dashboard/OrderStatusPanel'
+import OrdersPanel from '@/components/dashboard/OrdersPanel'
 import { periodOf } from '@/components/dashboard/periods'
 import ProfitPanel from '@/components/dashboard/ProfitPanel'
 import ReportsPanel from '@/components/dashboard/ReportsPanel'
-import SalesPanel from '@/components/dashboard/SalesPanel'
+import SalesAmountPanel from '@/components/dashboard/SalesAmountPanel'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDashboardData } from '@/hooks/useDashboardData'
@@ -34,23 +34,23 @@ export default function Dashboard() {
       )}
 
       {figures ? <FigureCards key={period} figures={figures} period={period} /> : (
-        <div className="grid grid-cols-5 gap-3" role="status" aria-label="Loading figures">
+        <div className="grid grid-cols-5 gap-4" role="status" aria-label="Loading figures">
           {[1, 2, 3, 4, 5].map(n => <Skeleton key={n} className="h-28 rounded-xl" />)}
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-4">
         <DashboardActiveTrips />
-        {figures ? <OrderStatusPanel figures={figures} {...panel} /> : <Skeleton className="h-[400px] rounded-xl" />}
+        {figures ? <SalesAmountPanel figures={figures} {...panel} /> : <Skeleton className="h-[400px] rounded-xl" />}
       </div>
 
       <div data-tour="dashboard-charts">
-        {figures ? <SalesPanel figures={figures} {...panel} /> : <Skeleton className="h-[392px] rounded-xl" />}
+        {figures ? <OrdersPanel figures={figures} {...panel} /> : <Skeleton className="h-[368px] rounded-xl" />}
       </div>
       <div className={ROW} data-tour="dashboard-recent">
         {figures
           ? <><ReportsPanel figures={figures} {...panel} /><ProfitPanel figures={figures} {...panel} /></>
-          : [1, 2].map(n => <Skeleton key={n} className="h-[332px] rounded-xl" />)}
+          : [1, 2].map(n => <Skeleton key={n} className="h-[336px] rounded-xl" />)}
       </div>
     </div>
   )

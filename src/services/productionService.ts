@@ -24,6 +24,8 @@ export interface RunRequest {
   recipeId: string; batches: number; locationId?: string | null; runDate?: string | null
   quantityMade?: number | null; extraCost?: number | null; lotNumber?: string | null
   expiryDate?: string | null; notes?: string | null
+  /** The approved cost price of the finished product; empty keeps the current one. */
+  newCostPrice?: number
 }
 export interface RunSummary {
   id: string; refNo: string; runDate: string; recipeId: string; finishedProductId: string; finishedProductName: string

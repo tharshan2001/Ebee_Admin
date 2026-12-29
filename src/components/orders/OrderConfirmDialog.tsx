@@ -1,3 +1,4 @@
+import { ReturnQuantityInput } from '@/components/orders/ReturnQuantityInput'
 import { useState, useEffect } from 'react'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { Label } from '@/components/ui/label'
@@ -82,12 +83,8 @@ function ReturnForm({ order, onConfirm, onCancel }: { order: OrderResponse; onCo
     }))
   }
 
-  const setQuantity = (id: string, qty: number, max: number) => {
-    const clamped = Math.max(1, Math.min(qty, max))
-    setSelectedItems(prev => ({
-      ...prev,
-      [id]: { ...prev[id], quantity: clamped }
-    }))
+  const setQuantity = (id: string, quantity: number) => {
+    setSelectedItems(prev => ({ ...prev, [id]: { ...prev[id], quantity } }))
   }
 
   const handleConfirm = () => {
@@ -132,15 +129,8 @@ function ReturnForm({ order, onConfirm, onCancel }: { order: OrderResponse; onCo
                   {sel?.selected && (
                     <div className="flex items-center gap-1">
                       <Label htmlFor={`ret-qty-${item.id}`} className="text-xs text-muted-foreground">Qty:</Label>
-                      <Input step="any"
-                        id={`ret-qty-${item.id}`}
-                        type="number"
-                        min={1}
-                        max={item.returnableQuantity}
-                        value={sel.quantity}
-                        onChange={e => setQuantity(item.id, parseFloat(e.target.value) || 1, item.returnableQuantity)}
-                        className="w-16 h-7 text-xs"
-                      />
+                      <ReturnQuantityInput id={`ret-qty-${item.id}`} value={sel.quantity} max={item.returnableQuantity}
+                        onChange={quantity => setQuantity(item.id, quantity)} />
                     </div>
                   )}
                 </div>

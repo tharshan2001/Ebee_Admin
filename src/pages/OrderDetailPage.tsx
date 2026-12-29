@@ -1,3 +1,4 @@
+import { ReturnQuantityInput } from '@/components/orders/ReturnQuantityInput'
 import { useSaveMark } from '@/hooks/useSaveMark'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react'
@@ -15,7 +16,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -497,18 +497,9 @@ export default function OrderDetailPage() {
                     </div>
                     {sel?.selected && (
                       <div className="flex items-center gap-1">
-                        <Label className="text-xs text-muted-foreground">Qty:</Label>
-                        <Input aria-label="Qty" step="any"
-                          type="number"
-                          min={1}
-                          max={item.returnableQuantity}
-                          value={sel.quantity}
-                          onChange={e => setReturnExchangeItems(prev => ({
-                            ...prev,
-                            [item.id]: { ...prev[item.id], quantity: Math.max(1, Math.min(parseFloat(e.target.value) || 1, item.returnableQuantity)) }
-                          }))}
-                          className="w-16 h-7 text-xs"
-                        />
+                        <Label htmlFor={`exchange-qty-${item.id}`} className="text-xs text-muted-foreground">Qty:</Label>
+                        <ReturnQuantityInput id={`exchange-qty-${item.id}`} value={sel.quantity} max={item.returnableQuantity}
+                          onChange={quantity => setReturnExchangeItems(prev => ({ ...prev, [item.id]: { ...prev[item.id], quantity } }))} />
                       </div>
                     )}
                   </div>

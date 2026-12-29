@@ -10,8 +10,12 @@ for (const role of ['agent', 'driver']) {
     test('products can be looked at but not changed', async ({ page, request }) => {
       const item = await product(request, 'Readonly')
       await page.goto('/products')
+      // The answer redraws the list, which closes a menu opened before it
+      const found = page.waitForResponse(r => new URL(r.url()).searchParams.get('search') === item.name)
       await page.getByPlaceholder(/search/i).first().fill(item.name)
+      await found
       await expect(page.getByRole('button', { name: item.name, exact: true })).toBeVisible()
+      await expect(page.getByRole('row')).toHaveCount(2)
       for (const name of ['Add product', `Delete ${item.name}`, 'Import', `Select ${item.name}`]) {
         await expect(page.getByRole('button', { name }).or(page.getByRole('checkbox', { name }))).toHaveCount(0)
       }

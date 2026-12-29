@@ -252,7 +252,7 @@ export interface AdvanceTransactionResponse {
   amount: number;
   balanceAfter: number;
   transactionType: 'ADVANCE_CREDIT' | 'ADVANCE_USED' | 'MANUAL_ADJUSTMENT';
-  referenceType: 'ORDER_CANCELLED' | 'ORDER_RETURNED' | 'PAYMENT' | 'REFUND' | 'ADMIN_ADJUSTMENT' | 'PAID_AHEAD';
+  referenceType: 'ORDER_CANCELLED' | 'ORDER_RETURNED' | 'PAYMENT' | 'REFUND' | 'BOUNCED_CHEQUE' | 'ADMIN_ADJUSTMENT' | 'PAID_AHEAD';
   referenceId: string | null;
   description: string;
   createdAt: string;

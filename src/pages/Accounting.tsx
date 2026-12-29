@@ -35,6 +35,7 @@ const KIND: Record<string, string> = {
   'ORDER|INVOICE': 'Orders invoiced to customers',
   'ORDER|CREDIT_NOTE': 'Credit notes to customers (returns)',
   'PAYMENT|PAYMENT': 'Payments from customers',
+  'PAYMENT|BOUNCED_CHEQUE': 'Bounced cheques owed again',
   'REFUND|REFUND': 'Refunds to customers',
   'ADVANCE|ADVANCE_TRANSFER': 'Customer advances used on orders',
   ADJUSTMENT: 'Customer balance adjustments',

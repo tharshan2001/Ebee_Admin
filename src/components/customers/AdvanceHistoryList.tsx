@@ -11,7 +11,7 @@ const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionD
 export function AdvanceHistoryList({ customerId }: { customerId: string }) {
   const { result, loading, failed, pager } = useServerPage(
     async (page, size) => ({ page: await customerService.getAdvanceHistory(customerId, page, size) }),
-    customerId, "Couldn't load advance history")
+    customerId, "Couldn't load advance history", undefined, 5)
   const rows = result?.page.content ?? []
 
   if (loading) return <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
@@ -20,7 +20,7 @@ export function AdvanceHistoryList({ customerId }: { customerId: string }) {
   }
   return (
     <div>
-      <div className="max-h-80 overflow-y-auto space-y-2 pb-2">
+      <div className="max-h-[50vh] overflow-y-auto space-y-2 pb-2">
         {rows.map(tx => (
           <div key={tx.id} className="flex items-start justify-between p-3 rounded-lg border">
             <div className="space-y-0.5">

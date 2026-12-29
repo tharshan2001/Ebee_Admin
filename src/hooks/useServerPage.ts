@@ -11,10 +11,11 @@ interface Paged { page: { content: unknown[]; totalElements: number; totalPages:
  * @param filterKey changes when the search or filters change, which goes back to the first page
  * @param address  keeps the page (from 0) somewhere else, such as the address bar, so coming back to the
  *                 list lands on it. The caller then goes back to the first page when a filter changes
+ * @param initialSize rows a page, for a list that doesn't attach `ref`
  */
 export function useServerPage<R extends Paged>(load: (page: number, size: number) => Promise<R>, filterKey: string, errorText: string,
-  address?: { page: number; setPage: (page: number) => void }) {
-  const { ref, rows: size } = useFitRows()
+  address?: { page: number; setPage: (page: number) => void }, initialSize?: number) {
+  const { ref, rows: size } = useFitRows(initialSize)
   const [position, setPosition] = useState({ key: filterKey, page: 0 })
   const page = address ? address.page : position.key === filterKey ? position.page : 0
   const setPage = (next: number) => address ? address.setPage(next) : setPosition({ key: filterKey, page: next })

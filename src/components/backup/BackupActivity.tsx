@@ -17,7 +17,7 @@ const ACTION_ICON_MAP: Record<string, string> = {
 /** Who made, downloaded or restored a backup, newest first, a page at a time. */
 export function BackupActivity() {
   const { result, loading, failed, pager } = useServerPage(
-    async (page, size) => ({ page: await backupService.getAuditLogs(page, size) }), '', "Couldn't load the activity log")
+    async (page, size) => ({ page: await backupService.getAuditLogs(page, size) }), '', "Couldn't load the activity log", undefined, 6)
   const logs = result?.page.content ?? []
 
   if (loading) return <SkeletonTable rows={4} />

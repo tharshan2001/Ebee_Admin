@@ -31,13 +31,13 @@ export function StatementLines({ accountId, from, to }: { accountId: string; fro
             rows={result.page.content}
             getRowKey={(l) => l.id}
             bodyPrefix={
-              <TableRow className="bg-muted/30">
+              <TableRow data-fixed className="bg-muted/30">
                 <TableCell colSpan={4} className="text-xs text-muted-foreground">Balance before {result.from}</TableCell>
                 <TableCell className="text-right tabular-nums text-xs">{money(result.openingBalance)}</TableCell>
               </TableRow>
             }
             footer={
-              <TableRow className="bg-muted/30">
+              <TableRow data-fixed className="bg-muted/30">
                 <TableCell colSpan={4} className="text-xs font-medium">Balance at the end of {result.to}</TableCell>
                 <TableCell className="text-right tabular-nums text-xs font-medium">{money(result.closingBalance)}</TableCell>
               </TableRow>

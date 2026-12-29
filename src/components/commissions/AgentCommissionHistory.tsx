@@ -97,19 +97,19 @@ export function AgentCommissionHistory({ agentId, version, busy, onAction }: Pro
                   <>
                     <div className="flex items-center justify-end gap-0.5">
                       {c.status === 'CALCULATED' && (
-                        <Button variant="ghost" size="sm" aria-label={`Reject commission for ${c.orderNumber}`} onClick={() => onAction('reject', c)} disabled={busy} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                        <Button variant="ghost" size="sm" aria-label={`Reject commission for ${c.orderNumber}`} onClick={() => onAction('reject', c)} disabled={busy} className="h-5 gap-1 px-1.5">
                           <XCircle className="size-3.5 text-destructive" />
                           <span className="text-xs leading-none text-destructive font-medium">Reject</span>
                         </Button>
                       )}
                       {c.status === 'APPROVED' && (
-                        <Button variant="ghost" size="sm" aria-label={`Mark commission for ${c.orderNumber} as processing`} onClick={() => onAction('process', c)} disabled={busy} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                        <Button variant="ghost" size="sm" aria-label={`Mark commission for ${c.orderNumber} as processing`} onClick={() => onAction('process', c)} disabled={busy} className="h-5 gap-1 px-1.5">
                           <PlayIcon className="size-3.5 text-purple-600" />
                           <span className="text-xs leading-none text-purple-600 font-medium">Process</span>
                         </Button>
                       )}
                       {c.status === 'PROCESSING' && (
-                        <Button variant="ghost" size="sm" aria-label={`Pay commission for ${c.orderNumber}`} onClick={() => onAction('pay', c)} disabled={busy} className="h-auto flex-col gap-0.5 px-1.5 py-1">
+                        <Button variant="ghost" size="sm" aria-label={`Pay commission for ${c.orderNumber}`} onClick={() => onAction('pay', c)} disabled={busy} className="h-5 gap-1 px-1.5">
                           <CreditCardIcon className="size-3.5 text-emerald-700" />
                           <span className="text-xs leading-none text-emerald-700 font-medium">Pay</span>
                         </Button>

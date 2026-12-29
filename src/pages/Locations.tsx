@@ -10,6 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { TablePager } from '@/components/finance/TablePager'
+import { useServerPage } from '@/hooks/useServerPage'
 import { locationService, type LocationStock, type LocationType, type StockLocation } from '@/services/locationService'
 import { agentService, type AgentResponse } from '@/services/agentService'
 import { productService, type ProductResponse } from '@/services/productService'
@@ -24,7 +26,9 @@ const EMPTY: LocationForm = { code: '', name: '', type: 'SHOP', district: '', ad
 /** Stock locations, which agent ships from where, and a product's stock at each location (/api/locations). */
 export default function Locations() {
   const [locations, setLocations] = useState<StockLocation[]>([])
-  const [agents, setAgents] = useState<AgentResponse[]>([])
+  const { result: agentPage, loading: agentsLoading, reload: reloadAgents, pager: agentPager } = useServerPage(
+    async (page, size) => ({ page: await agentService.getAllAgentsPaginated({ page, size, sort: 'createdAt,desc' }) }),
+    '', "Couldn't load agents", undefined, 10)
   const [loading, setLoading] = useState(true)
 
   const [editing, setEditing] = useState<StockLocation | 'new' | null>(null)
@@ -39,8 +43,8 @@ export default function Locations() {
   // First load: state is only set once the data arrives.
   useEffect(() => {
     let cancelled = false
-    Promise.all([locationService.list(), agentService.getAllAgents()])
-      .then(([ls, as]) => { if (!cancelled) { setLocations(ls); setAgents(as) } })
+    locationService.list()
+      .then(ls => { if (!cancelled) setLocations(ls) })
       .catch(err => { if (!cancelled) toast.error(errorMessage(err, "Couldn't load locations")) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -79,7 +83,7 @@ export default function Locations() {
     try {
       await locationService.setAgentHome(agent.id, locationId || null)
       const loc = locations.find(l => l.id === locationId)
-      setAgents(prev => prev.map(a => a.id === agent.id ? { ...a, locationId: locationId || null, locationName: loc?.name ?? null } : a))
+      reloadAgents()
       toast.success(`${agent.fullName ?? agent.agentCode} now ships from ${loc?.name ?? 'the default location'}`)
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't change the agent's location"))
@@ -237,9 +241,9 @@ export default function Locations() {
           <p className="text-xs text-muted-foreground">An agent's orders ship from their location unless the order picks another.</p>
         </CardHeader>
         <CardContent className="p-0">
-          {loading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
+          {loading || agentsLoading ? <div className="p-4"><Skeleton className="h-16 w-full" /></div> : (
             <DataTable
-            rows={agents}
+            rows={agentPage?.page.content ?? []}
             getRowKey={(a) => a.id}
             rowProps={() => ({ 'data-testid': 'agent-location-row' })}
             empty={
@@ -270,6 +274,7 @@ export default function Locations() {
             ]}
           />
           )}
+          {agentPager.pages > 1 && <TablePager {...agentPager} />}
         </CardContent>
       </Card>
 

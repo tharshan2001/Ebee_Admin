@@ -26,7 +26,7 @@ const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionD
 export function CustomerOrderList({ customerId }: { customerId: string }) {
   const { result, loading, failed, pager } = useServerPage(
     async (page, size) => ({ page: await orderService.getCustomerOrdersPaginated(customerId, { page, size, sort: 'createdAt,desc' }) }),
-    customerId, "Couldn't load orders")
+    customerId, "Couldn't load orders", undefined, 5)
   const orders = result?.page.content ?? []
 
   if (loading) return <div className="py-4"><SkeletonTable rows={4} /></div>

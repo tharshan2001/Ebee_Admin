@@ -247,7 +247,7 @@ export default function Customers() {
                           {customer.firstName?.[0] || customer.lastName?.[0] || '?'}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="text-sm">{customer.firstName} {customer.lastName}</span>
+                      <span className="max-w-56 truncate text-sm" title={`${customer.firstName} ${customer.lastName}`}>{customer.firstName} {customer.lastName}</span>
                     </div>
                   </>
                 ) },
@@ -277,8 +277,8 @@ export default function Customers() {
                   <>
                     {customer.email ? (
                       <span className="inline-flex items-center gap-1 text-sm">
-                        <MailIcon className="w-3 h-3 text-muted-foreground" />
-                        {customer.email}
+                        <MailIcon className="w-3 h-3 shrink-0 text-muted-foreground" />
+                        <span className="max-w-48 truncate" title={customer.email}>{customer.email}</span>
                       </span>
                     ) : (
                       <span className="text-muted-foreground">—</span>

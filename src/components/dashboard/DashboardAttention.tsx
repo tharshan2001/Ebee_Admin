@@ -74,7 +74,7 @@ function ProblemCard({ problem, place, way, lost, onFix, onReload }: { problem: 
       <div className="mt-1.5 flex h-[38px] items-end justify-between gap-2.5">
         <div className="min-w-0 self-start text-[13px] leading-[19px] text-muted-foreground">
           <p className={lost ? 'truncate' : 'line-clamp-2'} title={who}>{who}</p>
-          {lost && <button type="button" onClick={onReload} className="block max-w-full truncate text-xs leading-[19px] font-medium text-destructive hover:underline focus-visible:outline-2 focus-visible:outline-ring" aria-label={lost} title={lost}>Some didn’t load. Retry</button>}
+          {lost && <button type="button" onClick={onReload} className="block max-w-full truncate text-xs leading-[19px] font-medium text-destructive hover:underline focus-visible:outline-2 focus-visible:outline-ring" aria-label={lost} title={lost}>Some couldn’t load. Retry</button>}
         </div>
         {page ? <Link data-fix to={page.to} className={cn(buttonVariants({ size: 'sm' }), FIX)}>{page.name}</Link>
           : <Button data-fix size="sm" className={FIX} onClick={onFix}>{problem.kind === 'failed' ? 'Retry delivery' : 'Confirm order'}</Button>}

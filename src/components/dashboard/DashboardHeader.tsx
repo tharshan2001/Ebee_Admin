@@ -22,8 +22,8 @@ export default function DashboardHeader({ period, onPeriodChange }: { period: Pe
   )
 
   return (
-    <div className="flex h-12 items-center gap-2.5">
-      <BeeMascot className="h-12 shrink-0" />
+    <div className="flex items-center gap-4">
+      <BeeMascot className="h-28 shrink-0" />
       <p className="flex-1 text-xl font-semibold tracking-tight">{greeting(new Date().getHours())}{first ? `, ${first}` : ''}</p>
       <Link to="/orders/quick" className={buttonVariants()}><Plus aria-hidden="true" /> Quick order</Link>
       <DropdownMenu onOpenChange={open => { if (open) setMore(false) }}>

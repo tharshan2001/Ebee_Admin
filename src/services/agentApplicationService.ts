@@ -1,4 +1,5 @@
 import api from './api'
+import type { PageResponse } from '../lib/pageResponse'
 import type { AgentApplicationResponse, AgentApplicationRequest } from '../types'
 
 interface ApiResponse<T> {
@@ -8,9 +9,9 @@ interface ApiResponse<T> {
 }
 
 export const agentApplicationService = {
-  getAll: async (): Promise<AgentApplicationResponse[]> => {
-    const response = await api.get<ApiResponse<AgentApplicationResponse[]>>('/agent-applications')
-    return response.data.data ?? []
+  getPage: async (page: number, size: number, search?: string): Promise<PageResponse<AgentApplicationResponse>> => {
+    const response = await api.get<ApiResponse<PageResponse<AgentApplicationResponse>>>('/agent-applications/page', { params: { page, size, search } })
+    return response.data.data!
   },
 
   getById: async (id: string): Promise<AgentApplicationResponse> => {

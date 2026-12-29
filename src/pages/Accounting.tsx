@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '../contexts/AuthContext'
 import { accountingService, type AccountingPeriod, type PeriodSummary } from '@/services/accountingService'
 import { expenseService } from '@/services/expenseService'
+import { fetchAllPages } from '@/lib/pageResponse'
 import { commissionService } from '@/services/commissionService'
 import { stockControlService } from '@/services/stockControlService'
 import { taxService } from '@/services/taxService'
@@ -99,16 +100,16 @@ export default function Accounting() {
     const from = iso(year, month, 1)
     const to = iso(year, month, new Date(year, month, 0).getDate())
     Promise.allSettled([
-      expenseService.getAllExpenses(0, 200), // the API caps page size at 200
+      fetchAllPages((page, size) => expenseService.getAllExpenses(page, size, 'PENDING')),
       stockControlService.reconcileCustomers(true),
-      commissionService.getCommissionsByStatus('PROCESSING'),
+      commissionService.getStageTotals(),
       taxService.getSettings(),
       taxService.vatReport(from, to),
     ]).then(([exp, mis, com, tax, vat]) => {
       if (cancelled) return
       const list: Check[] = []
       if (exp.status === 'fulfilled') {
-        const pending = exp.value.content.filter(e => e.status === 'PENDING' && e.dateIncurred >= from && e.dateIncurred <= to)
+        const pending = exp.value.filter(e => e.dateIncurred >= from && e.dateIncurred <= to)
         list.push({ key: 'exp', ok: pending.length === 0, href: '/expenses',
           title: pending.length ? `${pending.length} expense${pending.length === 1 ? '' : 's'} from ${MONTHS[month - 1]} not yet approved` : 'Every expense for the month is decided',
           detail: pending.length ? `${money(pending.reduce((s, e) => s + e.amount, 0))}. Approve or reject them so the month's costs are complete.` : 'No expenses waiting for approval.' })
@@ -116,9 +117,10 @@ export default function Accounting() {
       if (mis.status === 'fulfilled') list.push({ key: 'mis', ok: mis.value.length === 0, href: '/accounting/checks',
         title: mis.value.length ? `${mis.value.length} customer balance${mis.value.length === 1 ? '' : 's'} don't agree` : 'Customer balances agree',
         detail: mis.value.length ? 'Ledger, orders and stored balance differ. Look at them before you lock the month.' : 'Ledger, orders and stored balances match.' })
-      if (com.status === 'fulfilled') list.push({ key: 'com', ok: com.value.length === 0, href: '/commissions?view=ready',
-        title: com.value.length ? `${com.value.length} commission${com.value.length === 1 ? '' : 's'} ready to pay` : 'No commissions waiting to be paid',
-        detail: com.value.length ? `${money(com.value.reduce((s, c) => s + c.commissionAmount, 0))}. Pay them now if they belong to this month.` : 'Agents are up to date.' })
+      const ready = com.status === 'fulfilled' ? com.value.PROCESSING : null
+      if (ready) list.push({ key: 'com', ok: ready.count === 0, href: '/commissions?view=ready',
+        title: ready.count ? `${ready.count} commission${ready.count === 1 ? '' : 's'} ready to pay` : 'No commissions waiting to be paid',
+        detail: ready.count ? `${money(ready.amount)}. Pay them now if they belong to this month.` : 'Agents are up to date.' })
       if (tax.status === 'fulfilled' && tax.value.vatRegistered && vat.status === 'fulfilled') list.push({ key: 'vat', ok: true, href: '/finance/vat',
         title: `VAT for ${MONTHS[month - 1]}: ${money(Math.max(0, vat.value.vatPayable))} payable`,
         detail: `Output ${money(vat.value.outputTax)} − input ${money(vat.value.inputTax)}. Check it against your VAT return.` })

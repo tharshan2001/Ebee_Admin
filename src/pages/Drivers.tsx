@@ -1,10 +1,13 @@
 import { useRowGlow } from '@/hooks/useRowGlow'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
+import { TablePager } from '@/components/finance/TablePager'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useServerPage } from '@/hooks/useServerPage'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Truck, IdCard, CheckCircle, Navigation } from 'lucide-react'
-import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, ExternalLinkIcon, XIcon, UserIcon, UsersIcon, UserXIcon } from '@animateicons/react/lucide'
+import { SearchIcon, PlusIcon, ExternalLinkIcon, XIcon, UserIcon, UsersIcon, UserXIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -19,9 +22,6 @@ import { AVAILABILITY_CONFIG } from '@/components/drivers/driverAvailability'
 import { Label } from '@/components/ui/label'
 import { driverService, type DriverResponse } from '../services/driverService'
 
-const ITEMS_PER_PAGE = 10
-
-
 export default function Drivers() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -30,8 +30,6 @@ export default function Drivers() {
   const currentPage = parseInt(searchParams.get('page') || '1', 10)
   const mode = searchParams.get('mode')
 
-  const [drivers, setDrivers] = useState<DriverResponse[]>([])
-  const [loading, setLoading] = useState(true)
 
   const [formData, setFormData] = useState({ email: '', firstName: '', lastName: '', phoneNumber: '', licenseNumber: '' })
   const [submitting, setSubmitting] = useState(false)
@@ -50,25 +48,18 @@ export default function Drivers() {
     }, { replace: true })
   }, [setSearchParams])
 
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true)
-      try {
-        const data = await driverService.getAllDrivers()
-        setDrivers(data)
-      } catch {
-        toast.error("Couldn't load drivers")
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [])
+  const query = useDebounced(search.trim())
+  const { ref, result, scope, loading, reload, pager } = useServerPage(
+    async (page, size) => ({ page: await driverService.getAllDriversPaginated({ page, size, sort: 'createdAt,desc', search: query || undefined }) }),
+    query, "Couldn't load drivers",
+    { page: currentPage - 1, setPage: page => updateSearchParams({ page: page > 0 ? String(page + 1) : undefined }) })
+  const [counts, setCounts] = useState<Awaited<ReturnType<typeof driverService.getCounts>> | null>(null)
+  const loadCounts = useCallback(() => { driverService.getCounts().then(setCounts).catch(() => {}) }, [])
+  useEffect(loadCounts, [loadCounts])
+  const refresh = () => { reload(); loadCounts() }
 
-  const glow = useRowGlow(loading ? undefined : drivers)
-  useLiveSignal('/topic/drivers', () => {
-    driverService.getAllDrivers().then(setDrivers).catch(() => {})
-  })
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
+  useLiveSignal('/topic/drivers', refresh)
 
   const buildListParams = () => {
     const p = new URLSearchParams()
@@ -79,10 +70,6 @@ export default function Drivers() {
 
   const handleSearchChange = (value: string) => {
     updateSearchParams({ search: value || undefined, page: undefined })
-  }
-
-  const setPage = (page: number) => {
-    updateSearchParams({ page: page > 1 ? String(page) : undefined })
   }
 
   const openCreate = () => {
@@ -105,14 +92,14 @@ export default function Drivers() {
     }
     setSubmitting(true)
     try {
-      const created = await driverService.createDriver({
+      await driverService.createDriver({
         email: formData.email.trim(),
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         phoneNumber: formData.phoneNumber.trim() || undefined,
         licenseNumber: formData.licenseNumber.trim() || undefined,
       })
-      setDrivers(prev => [...prev, created])
+      refresh()
       toast.success('Driver created')
       closeModal()
     } catch (err: unknown) {
@@ -122,20 +109,6 @@ export default function Drivers() {
       setSubmitting(false)
     }
   }
-
-  const filteredDrivers = drivers.filter(d => {
-    if (!search.trim()) return true
-    const q = search.toLowerCase()
-    return (
-      d.firstName.toLowerCase().includes(q) ||
-      d.lastName.toLowerCase().includes(q) ||
-      `${d.firstName} ${d.lastName}`.toLowerCase().includes(q) ||
-      (d.licenseNumber ?? '').toLowerCase().includes(q)
-    )
-  })
-
-  const totalPages = Math.ceil(filteredDrivers.length / ITEMS_PER_PAGE)
-  const paginatedDrivers = filteredDrivers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
   const showCreateModal = mode === 'create'
 
@@ -159,16 +132,16 @@ export default function Drivers() {
         </div>
 
         <KpiStrip items={[
-          { label: 'Total Drivers', value: drivers.length, icon: UsersIcon, tone: 'info' },
-          { label: 'Available', value: drivers.filter(d => d.availability === 'AVAILABLE').length, icon: CheckCircle, tone: 'success' },
-          { label: 'On Trip', value: drivers.filter(d => d.availability === 'ON_TRIP').length, icon: Truck, tone: 'purple' },
-          { label: 'Offline', value: drivers.filter(d => d.availability === 'OFFLINE').length, icon: UserXIcon, tone: 'neutral' },
+          { label: 'Total Drivers', value: counts ? Object.values(counts).reduce((sum, n) => sum + n, 0) : '—', icon: UsersIcon, tone: 'info' },
+          { label: 'Available', value: counts?.AVAILABLE ?? '—', icon: CheckCircle, tone: 'success' },
+          { label: 'On Trip', value: counts?.ON_TRIP ?? '—', icon: Truck, tone: 'purple' },
+          { label: 'Offline', value: counts?.OFFLINE ?? '—', icon: UserXIcon, tone: 'neutral' },
         ]} />
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div ref={ref} className="flex-1 overflow-y-auto min-h-0">
         <DataTable
-            rows={paginatedDrivers.map((driver) => {
+            rows={(result?.page.content ?? []).map((driver) => {
           const av = AVAILABILITY_CONFIG[driver.availability] || AVAILABILITY_CONFIG.OFFLINE
           return { driver, av }
         })}
@@ -224,45 +197,7 @@ export default function Drivers() {
           />
       </div>
 
-      {!loading && totalPages > 1 && (
-        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
-          <p>
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;
-            {Math.min(currentPage * ITEMS_PER_PAGE, filteredDrivers.length)} of {filteredDrivers.length}
-          </p>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => setPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="h-8">
-              <ChevronLeftIcon className="size-4" /> Previous
-            </Button>
-            {(() => {
-              const pages: (number | string)[] = []
-              if (totalPages <= 5) {
-                for (let i = 1; i <= totalPages; i++) pages.push(i)
-              } else {
-                pages.push(1)
-                if (currentPage > 3) pages.push('...')
-                const start = Math.max(2, currentPage - 1)
-                const end = Math.min(totalPages - 1, currentPage + 1)
-                for (let i = start; i <= end; i++) pages.push(i)
-                if (currentPage < totalPages - 2) pages.push('...')
-                pages.push(totalPages)
-              }
-              return pages.map((page, i) =>
-                typeof page === 'string' ? (
-                  <span key={`e${i}`} className="px-1">...</span>
-                ) : (
-                  <Button key={page} variant={page === currentPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setPage(page)}>
-                    {page}
-                  </Button>
-                )
-              )
-            })()}
-            <Button variant="outline" size="sm" onClick={() => setPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="h-8">
-              Next <ChevronRightIcon className="size-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <TablePager {...pager} />
 
       <Dialog open={showCreateModal} onOpenChange={(open) => { if (!open) closeModal() }}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden" showCloseButton={false}>

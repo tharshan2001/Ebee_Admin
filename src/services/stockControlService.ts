@@ -1,4 +1,5 @@
 import api from './api'
+import type { PageResponse } from '@/lib/pageResponse'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T | null }
 
@@ -20,9 +21,11 @@ export interface ReconciliationRow {
 
 /** Batch expiry, write-offs, batch recall and the customer balance check. */
 export const stockControlService = {
-  async expiring(days: number, locationId?: string): Promise<ExpiringBatch[]> {
-    const { data } = await api.get<ApiResponse<ExpiringBatch[]>>('/inventory/expiring', { params: { days, locationId } })
-    return data.data ?? []
+  /** One page; `expired` counts every batch past its date, not just the page. */
+  async expiringPage(days: number, locationId: string | undefined, page: number, size: number): Promise<{ page: PageResponse<ExpiringBatch>; expired: number }> {
+    const { data } = await api.get<ApiResponse<{ page: PageResponse<ExpiringBatch>; expired: number }>>('/inventory/expiring/page',
+      { params: { days, locationId, page, size } })
+    return data.data!
   },
   /** Removes expired batches from stock (never below what open orders have reserved). */
   async writeOffExpired(locationId?: string): Promise<WriteOffResult> {

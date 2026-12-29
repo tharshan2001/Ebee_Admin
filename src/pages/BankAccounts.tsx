@@ -2,6 +2,7 @@ import { OverdrawnNote } from '@/components/finance/OverdrawnNote'
 import { isoDay } from '@/lib/date'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
+import { StatementLines } from '@/components/finance/StatementLines'
 import { Landmark, Wallet, Banknote, ArrowLeftRight, Plus, Pencil, FileText, Loader2, RefreshCw } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -9,13 +10,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { TableCell, TableRow } from '@/components/ui/table'
 import { DataTable } from '@/components/ui/data-table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import {
   financeService, ACCOUNT_PURPOSES,
-  type PaymentAccount, type PaymentAccountType, type AccountStatement,
+  type PaymentAccount, type PaymentAccountType,
 } from '@/services/financeService'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -30,14 +30,6 @@ const TYPE_LABEL: Record<PaymentAccountType, string> = {
 const TYPE_ICON: Record<PaymentAccountType, typeof Landmark> = {
   CASH: Banknote, BANK: Landmark, CHEQUES_IN_HAND: FileText, WALLET: Wallet,
 }
-const TXN_LABEL: Record<string, string> = {
-  OPENING: 'Opening balance', CUSTOMER_RECEIPT: 'Customer payment', CUSTOMER_REFUND: 'Customer refund',
-  SUPPLIER_PAYMENT: 'Supplier payment', EXPENSE: 'Expense', COMMISSION_PAYOUT: 'Commission payout',
-  TRANSFER: 'Transfer', CHEQUE_DEPOSIT: 'Cheque deposit', OWNER_DEPOSIT: 'Owner deposit',
-  OWNER_WITHDRAWAL: 'Owner withdrawal', ADJUSTMENT: 'Adjustment', VAT_PAYMENT: 'VAT payment',
-  SUPPLIER_REFUND: 'Supplier refund',
-}
-
 type MoveKind = 'transfer' | 'cheques' | 'ownerIn' | 'ownerOut'
 const MOVE_LABEL: Record<MoveKind, { title: string; help: string; needsTo: boolean }> = {
   transfer: { title: 'Transfer between accounts', help: 'e.g. banking the day’s cash. Not counted as income or spending.', needsTo: true },
@@ -71,10 +63,9 @@ export default function BankAccounts() {
   const [moveForm, setMoveForm] = useState({ fromAccountId: '', toAccountId: '', amount: '', date: today(), note: '' })
 
   // Statement
+  const [shownRange, setShownRange] = useState({ from: '', to: '' })
   const [statementFor, setStatementFor] = useState<PaymentAccount | null>(null)
   const [range, setRange] = useState({ from: daysAgo(30), to: today() })
-  const [statement, setStatement] = useState<AccountStatement | null>(null)
-  const [statementLoading, setStatementLoading] = useState(false)
 
   const [loadFailed, setLoadFailed] = useState(false)
 
@@ -188,17 +179,7 @@ export default function BankAccounts() {
   }
 
   // ── statement ──────────────────────────────────────────────────
-  const loadStatement = useCallback(async (a: PaymentAccount, from: string, to: string) => {
-    setStatementLoading(true)
-    try {
-      setStatement(await financeService.statement(a.id, from, to))
-    } catch (err) {
-      toast.error(errorMessage(err, "Couldn't load the statement"))
-    } finally {
-      setStatementLoading(false)
-    }
-  }, [])
-  const openStatement = (a: PaymentAccount) => { setStatementFor(a); setStatement(null); loadStatement(a, range.from, range.to) }
+  const openStatement = (a: PaymentAccount) => { setShownRange(range); setStatementFor(a) }
 
   // ── defaults ───────────────────────────────────────────────────
   const changeDefault = async (purpose: string, accountId: string) => {
@@ -459,46 +440,9 @@ export default function BankAccounts() {
               <Label className="text-xs text-muted-foreground mb-1 block">To</Label>
               <Input aria-label="To" type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="h-8" />
             </div>
-            <Button size="sm" variant="outline" onClick={() => statementFor && loadStatement(statementFor, range.from, range.to)}>Show</Button>
+            <Button size="sm" variant="outline" onClick={() => setShownRange(range)}>Show</Button>
           </div>
-          {statementLoading || !statement ? (
-            <div className="space-y-2 py-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-7 w-full" />)}</div>
-          ) : (
-            <div className="max-h-[55vh] overflow-y-auto">
-              <DataTable
-                rows={statement.lines}
-                getRowKey={(l) => l.id}
-                bodyPrefix={
-                  <TableRow className="bg-muted/30">
-                    <TableCell colSpan={4} className="text-xs text-muted-foreground">Balance before {statement.from}</TableCell>
-                    <TableCell className="text-right tabular-nums text-xs">{money(statement.openingBalance)}</TableCell>
-                  </TableRow>
-                }
-                footer={
-                  <TableRow className="bg-muted/30">
-                    <TableCell colSpan={4} className="text-xs font-medium">Balance at the end of {statement.to}</TableCell>
-                    <TableCell className="text-right tabular-nums text-xs font-medium">{money(statement.closingBalance)}</TableCell>
-                  </TableRow>
-                }
-                empty={<div className="py-6 text-center text-xs text-muted-foreground">No money moved in this period.</div>}
-                columns={[
-                  { id: 'date', header: 'Date', className: 'text-xs whitespace-nowrap', cell: (l) => l.date },
-                  {
-                    id: 'what', header: 'What', className: 'text-xs',
-                    cell: (l) => (
-                      <>
-                        <span className="font-medium">{TXN_LABEL[l.type] ?? l.type}</span>
-                        {l.description && <span className="text-muted-foreground"> · {l.description}</span>}
-                      </>
-                    ),
-                  },
-                  { id: 'in', header: 'In', align: 'right', className: 'tabular-nums text-xs text-emerald-700', cell: (l) => (l.direction === 'IN' ? money(l.amount) : '') },
-                  { id: 'out', header: 'Out', align: 'right', className: 'tabular-nums text-xs text-destructive', cell: (l) => (l.direction === 'OUT' ? money(l.amount) : '') },
-                  { id: 'balance', header: 'Balance', align: 'right', className: 'tabular-nums text-xs', cell: (l) => money(l.balanceAfter) },
-                ]}
-              />
-            </div>
-          )}
+          {statementFor && <StatementLines accountId={statementFor.id} from={shownRange.from} to={shownRange.to} />}
         </DialogContent>
       </Dialog>
     </div>

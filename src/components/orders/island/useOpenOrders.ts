@@ -7,7 +7,7 @@ import { toIslandOrder, withStatus, type OpenOrders } from './orders'
 
 async function load(isAdmin: boolean): Promise<OpenOrders> {
   if (!isAdmin) {
-    const { open, delivered } = await orderService.getMyOpenOrders()
+    const [open, delivered] = await Promise.all([orderService.getOpenOrders(true), orderService.countMyDelivered()])
     return { orders: open.map(toIslandOrder), delivered }
   }
   const [open, summary] = await Promise.all([orderService.getOpenOrders(), reportService.getOrderSummary('all')])

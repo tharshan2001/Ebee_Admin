@@ -1,4 +1,5 @@
 import api from './api';
+import type { PageResponse } from '../lib/pageResponse';
 import type { AxiosProgressEvent } from 'axios';
 
 interface ApiResponse<T> {
@@ -94,12 +95,9 @@ export const backupService = {
     return response.data.data;
   },
 
-  getAuditLogs: async (): Promise<BackupAuditLogEntry[]> => {
-    console.log('[backupService] fetching audit logs...')
-    const response = await api.get<ApiResponse<BackupAuditLogEntry[]>>('/admin/db/audit');
-    const logs = response.data.data ?? []
-    console.log(`[backupService] found ${logs.length} audit log(s)`)
-    return logs;
+  getAuditLogs: async (page: number, size: number): Promise<PageResponse<BackupAuditLogEntry>> => {
+    const response = await api.get<ApiResponse<PageResponse<BackupAuditLogEntry>>>('/admin/db/audit/page', { params: { page, size } });
+    return response.data.data!;
   },
 };
 

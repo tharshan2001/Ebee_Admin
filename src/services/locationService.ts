@@ -1,4 +1,5 @@
 import api from './api'
+import type { PageResponse } from '@/lib/pageResponse'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T | null }
 
@@ -56,9 +57,9 @@ export const locationService = {
     const { data } = await api.get<ApiResponse<LocationStock[]>>(`/locations/stock/${productId}`)
     return data.data ?? []
   },
-  async listTransfers(): Promise<StockTransfer[]> {
-    const { data } = await api.get<ApiResponse<StockTransfer[]>>('/locations/transfers')
-    return data.data ?? []
+  async transfersPage(page: number, size: number): Promise<PageResponse<StockTransfer>> {
+    const { data } = await api.get<ApiResponse<PageResponse<StockTransfer>>>('/locations/transfers/page', { params: { page, size } })
+    return data.data!
   },
   async createTransfer(r: StockTransferRequest): Promise<StockTransfer> {
     const { data } = await api.post<ApiResponse<StockTransfer>>('/locations/transfers', r)

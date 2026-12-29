@@ -84,8 +84,11 @@ test('what agents owe comes off the amount to pay', async ({ page }) => {
   const commission = (id: string, agentId: string, commissionAmount: number, agentOwes: number) => ({
     id, agentId, agentName: agentId, agentCode: agentId, orderId: id, orderNumber: `ORD-${id}`, orderAmount: 4000, commissionRate: 5,
     commissionAmount, agentOwes, status: 'PROCESSING', calculatedAt: null, approvedAt: '2026-12-01T10:00:00', paidAt: null, createdAt: '2026-12-01T10:00:00' })
-  await page.route('**/api/commissions/status/PROCESSING', route => route.fulfill(ok([
-    commission('1', 'Kavitha', 200, 135), commission('2', 'Kavitha', 50, 135), commission('3', 'Ravi', 75, 0), commission('4', 'Mala', 20, 90)])))
+  const ready = [commission('1', 'Kavitha', 200, 135), commission('2', 'Kavitha', 50, 135), commission('3', 'Ravi', 75, 0), commission('4', 'Mala', 20, 90)]
+  await page.route('**/api/commissions?**', route => route.fulfill(ok({ content: ready, totalElements: 4, totalPages: 1, size: 10, number: 0 })))
+  // The server takes off what each agent owes: 115 to Kavitha, 75 to Ravi, nothing to Mala
+  await page.route('**/api/commissions/stage-totals', route => route.fulfill(ok([{ status: 'PROCESSING', count: 4, amount: 345, toPay: 190 },
+    ...['CALCULATED', 'APPROVED', 'PAID'].map(status => ({ status, count: 0, amount: 0, toPay: 0 }))])))
   await page.goto('/commissions?view=ready')
   await expect(page.getByTestId('stage-ready')).toContainText('4 · LKR 190.00')
   await page.getByLabel('Select ORD-1').check()

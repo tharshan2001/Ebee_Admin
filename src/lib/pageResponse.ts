@@ -35,3 +35,13 @@ export function toPageResponse<T>(raw: T | T[] | PageResponse<T> | null | undefi
   if (page && Array.isArray(page.content)) return page;
   return { content: [], pageNumber: 0, pageSize: defaultSize, totalElements: 0, totalPages: 0, first: true, last: true };
 }
+
+/** The server returns at most this many rows a page. */
+const MAX_PAGE = 200;
+
+/** Every row of a paged list, for a count or a picker that has to cover them all. */
+export async function fetchAllPages<T>(fetchPage: (page: number, size: number) => Promise<Pick<PageResponse<T>, 'content' | 'totalPages'>>): Promise<T[]> {
+  const first = await fetchPage(0, MAX_PAGE);
+  const rest = await Promise.all(Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) => fetchPage(i + 1, MAX_PAGE)));
+  return [first, ...rest].flatMap(p => p.content);
+}

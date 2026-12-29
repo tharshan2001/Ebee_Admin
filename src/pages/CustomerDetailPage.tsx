@@ -6,6 +6,7 @@ import { itemName } from '@/components/orders/orderItem'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { toast } from '@/lib/toast'
+import { AdvanceHistoryList } from '@/components/customers/AdvanceHistoryList'
 import { isServerFailure } from '@/lib/pageLoad'
 import { Pencil, ShoppingBag, History, Loader2, ChevronRightIcon, PiggyBank, CheckCircle, FileDown } from 'lucide-react'
 
@@ -81,8 +82,6 @@ export default function CustomerDetailPage() {
 
   // Advance history state
   const [showAdvanceHistory, setShowAdvanceHistory] = useState(false)
-  const [fullAdvanceHistory, setFullAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
-  const [historyLoading, setHistoryLoading] = useState(false)
 
   // Credit limit state
   const [showCreditLimit, setShowCreditLimit] = useState(false)
@@ -276,18 +275,9 @@ export default function CustomerDetailPage() {
     }
   }
 
-  const handleViewAdvanceHistory = async () => {
+  const handleViewAdvanceHistory = () => {
     if (!id) return
     setShowAdvanceHistory(true)
-    setHistoryLoading(true)
-    try {
-      const hist = await customerService.getAdvanceHistory(id)
-      setFullAdvanceHistory(hist.content)
-    } catch {
-      toast.error("Couldn't load advance history")
-    } finally {
-      setHistoryLoading(false)
-    }
   }
 
   const refreshData = useCallback(async () => {
@@ -373,14 +363,14 @@ export default function CustomerDetailPage() {
     if (!customer || !id) return
     setGeneratingBook(true)
     try {
-      const allOrders = await orderService.getOrdersByCustomerId(id)
+      const [allOrders, allAdvances] = await Promise.all([orderService.getOrdersByCustomerId(id), customerService.getAllAdvanceHistory(id)])
       if (allOrders.length === 0) {
         toast.error('No orders found for this customer')
         return
       }
 
       const advanceUsedMap = new Map<string, number>()
-      advanceHistory
+      allAdvances
         .filter(t => t.transactionType === 'ADVANCE_USED' && t.orderId)
         .forEach(t => {
           advanceUsedMap.set(t.orderId!, (advanceUsedMap.get(t.orderId!) || 0) + t.amount)
@@ -567,7 +557,7 @@ export default function CustomerDetailPage() {
   const creditUsage = customer.creditLimit > 0 ? (outstandingBalance / customer.creditLimit) * 100 : 0
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-y-auto">
       {/* Top bar */}
       <div className="flex items-center justify-between shrink-0 mb-4">
         <div className="flex items-start gap-3 min-w-0">
@@ -1052,32 +1042,7 @@ export default function CustomerDetailPage() {
               Current Advance: {currency(advanceBalance)}
             </DialogDescription>
           </DialogHeader>
-          {historyLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : fullAdvanceHistory.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">No advance transactions yet</p>
-          ) : (
-            <div className="max-h-80 overflow-y-auto space-y-2">
-              {fullAdvanceHistory.map(tx => (
-                <div key={tx.id} className="flex items-start justify-between p-3 rounded-lg border">
-                  <div className="space-y-0.5">
-                    <p className="text-sm font-medium">{tx.description}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTime(tx.createdAt)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-700' : 'text-destructive')}>
-                      {tx.amount >= 0 ? '+' : ''}{currency(tx.amount)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Bal: {currency(tx.balanceAfter)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <AdvanceHistoryList customerId={customer.id} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAdvanceHistory(false)}>Close</Button>
           </DialogFooter>

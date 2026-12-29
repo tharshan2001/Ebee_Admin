@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { toast } from '@/lib/toast'
 import { FileText, RefreshCw } from 'lucide-react'
-import { PlusIcon, SearchIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon } from '@animateicons/react/lucide'
+import { PlusIcon, SearchIcon, UsersIcon, UserCheckIcon, UserXIcon, ExternalLinkIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -10,14 +9,12 @@ import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DataTable } from '@/components/ui/data-table'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { TablePager } from '@/components/finance/TablePager'
+import { useServerPage } from '@/hooks/useServerPage'
 import { agentService, agentApplicationService, type AgentResponse } from '../services'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import AgentCommissionDialog from '../components/agents/AgentCommissionDialog'
 import AgentEditModal from '../components/agents/AgentEditModal'
-
-const ITEMS_PER_PAGE = 10
-/** The list endpoint caps a page at 200. Agents are few, so one load serves search, filter and counts. */
-const LOAD_SIZE = 200
 
 type StatusFilter = 'all' | 'active' | 'suspended'
 
@@ -31,11 +28,6 @@ export default function Agents() {
   const mode = searchParams.get('mode')
   const agentIdParam = searchParams.get('agentId')
 
-  const [agents, setAgents] = useState<AgentResponse[]>([])
-  const [totalOnServer, setTotalOnServer] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-  const [reloadToken, setReloadToken] = useState(0)
   const [pendingApplications, setPendingApplications] = useState<number | null>(null)
   const [selectedAgent, setSelectedAgent] = useState<AgentResponse | null>(null)
   const [searchInput, setSearchInput] = useState(search)
@@ -51,29 +43,21 @@ export default function Agents() {
     }, { replace: true })
   }, [setSearchParams])
 
-  useEffect(() => {
-    let cancelled = false
-    agentService.getAllAgentsPaginated({ page: 0, size: LOAD_SIZE })
-      .then(res => {
-        if (cancelled) return
-        setAgents(res.content)
-        setTotalOnServer(res.totalElements)
-        setError(false)
-      })
-      .catch(err => {
-        if (cancelled) return
-        setError(true)
-        toast.error("Couldn't load agents")
-        console.error(err)
-      })
-      .finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [reloadToken])
+  const { ref, result, loading, failed: error, reload, pager } = useServerPage(
+    async (page, size) => ({ page: await agentService.getAllAgentsPaginated({
+      page, size, sort: 'createdAt,desc', search: search || undefined, active: status === 'all' ? undefined : status === 'active',
+    }) }),
+    `${search}|${status}`, "Couldn't load agents",
+    { page: currentPage - 1, setPage: page => updateSearchParams({ page: page > 0 ? String(page + 1) : undefined }) })
+  const [counts, setCounts] = useState<Awaited<ReturnType<typeof agentService.getCounts>> | null>(null)
+  const loadCounts = useCallback(() => { agentService.getCounts().then(setCounts).catch(() => {}) }, [])
+  useEffect(loadCounts, [loadCounts])
+  const refresh = () => { reload(); loadCounts() }
 
   useEffect(() => {
     let cancelled = false
-    agentApplicationService.getAll()
-      .then(list => { if (!cancelled) setPendingApplications(list.length) })
+    agentApplicationService.getPage(0, 1)
+      .then(list => { if (!cancelled) setPendingApplications(list.totalElements) })
       .catch(() => { if (!cancelled) setPendingApplications(null) })
     return () => { cancelled = true }
   }, [])
@@ -99,32 +83,13 @@ export default function Agents() {
     return () => clearTimeout(timer)
   }, [searchInput, search, updateSearchParams])
 
-  const counts = useMemo(() => {
-    const active = agents.filter(a => a.isActive).length
-    return { all: agents.length, active, suspended: agents.length - active }
-  }, [agents])
-
-  const filtered = useMemo(() => {
-    const q = searchInput.trim().toLowerCase()
-    return agents.filter(a => {
-      if (status === 'active' && !a.isActive) return false
-      if (status === 'suspended' && a.isActive) return false
-      if (!q) return true
-      return [a.fullName, a.firstName, a.lastName, a.agentCode, a.phoneNumber, a.nicNumber, a.email, a.district]
-        .some(v => v?.toLowerCase().includes(q))
-    })
-  }, [agents, searchInput, status])
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE))
-  const page = Math.min(Math.max(currentPage, 1), totalPages)
-  const pageRows = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
   const filtersOn = searchInput.trim() !== '' || status !== 'all'
 
   const buildListParams = () => {
     const p = new URLSearchParams()
     if (search) p.set('search', search)
     if (status !== 'all') p.set('status', status)
-    if (page > 1) p.set('page', String(page))
+    if (currentPage > 1) p.set('page', String(currentPage))
     return p.toString()
   }
 
@@ -132,22 +97,7 @@ export default function Agents() {
   const closeModal = () => navigate(`/agents?${buildListParams()}`)
   const viewAgent = (agent: AgentResponse) => navigate(`/agents/${agent.id}`)
   const setStatus = (next: StatusFilter) => updateSearchParams({ status: next === 'all' || next === status ? undefined : next, page: undefined })
-  const setAgentPage = (p: number) => updateSearchParams({ page: p > 1 ? String(p) : undefined })
   const clearFilters = () => { setSearchInput(''); updateSearchParams({ search: undefined, status: undefined, page: undefined }) }
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = []
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
-    } else {
-      pages.push(1)
-      if (page > 3) pages.push('...')
-      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i)
-      if (page < totalPages - 2) pages.push('...')
-      pages.push(totalPages)
-    }
-    return pages
-  }
 
   const showCreateModal = mode === 'create'
   const showEditModal = mode === 'edit' && !!selectedAgent
@@ -183,31 +133,31 @@ export default function Agents() {
 
         <KpiStrip items={[
           {
-            label: 'All agents', value: error ? '—' : counts.all, icon: UsersIcon, tone: 'info',
+            label: 'All agents', value: counts?.total ?? '—', icon: UsersIcon, tone: 'info',
             onClick: () => updateSearchParams({ status: undefined, page: undefined }), pressed: status === 'all',
           },
           {
-            label: 'Active', value: error ? '—' : counts.active, icon: UserCheckIcon, tone: 'success',
+            label: 'Active', value: counts?.active ?? '—', icon: UserCheckIcon, tone: 'success',
             onClick: () => setStatus('active'), pressed: status === 'active',
           },
           {
-            label: 'Suspended', value: error ? '—' : counts.suspended, icon: UserXIcon, tone: 'danger',
+            label: 'Suspended', value: counts?.suspended ?? '—', icon: UserXIcon, tone: 'danger',
             onClick: () => setStatus('suspended'), pressed: status === 'suspended',
           },
         ]} />
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div ref={ref} className="flex-1 overflow-y-auto min-h-0">
         {error && !loading && (
           <div role="alert" className="m-4 flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
             <span className="text-destructive">Couldn't load agents.</span>
-            <Button variant="outline" size="sm" onClick={() => { setLoading(true); setReloadToken(t => t + 1) }}>
+            <Button variant="outline" size="sm" onClick={refresh}>
               <RefreshCw className="h-3.5 w-3.5" /> Try again
             </Button>
           </div>
         )}
         <DataTable
-          rows={pageRows}
+          rows={result?.page.content ?? []}
           getRowKey={(agent) => agent.id}
           onRowClick={viewAgent}
           loading={loading}
@@ -268,46 +218,18 @@ export default function Agents() {
             },
           ]}
         />
-        {totalOnServer > agents.length && (
-          <p className="px-4 py-2 text-xs text-muted-foreground">Showing the first {agents.length} of {totalOnServer} agents. Narrow the search to find the rest.</p>
-        )}
       </div>
 
-      {!loading && filtered.length > 0 && (
-        <div className="shrink-0 border-t border-border py-3 pr-12 flex items-center justify-between text-sm text-muted-foreground">
-          <p>
-            Showing {(page - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} {filtersOn ? 'matching agents' : 'agents'}
-          </p>
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" className="h-8" disabled={page === 1} onClick={() => setAgentPage(page - 1)}>
-                <ChevronLeftIcon className="size-4" /> Previous
-              </Button>
-              {getPageNumbers().map((p, i) =>
-                typeof p === 'string' ? (
-                  <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
-                ) : (
-                  <Button key={p} variant={p === page ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setAgentPage(p)}>
-                    {p}
-                  </Button>
-                )
-              )}
-              <Button variant="outline" size="sm" className="h-8" disabled={page >= totalPages} onClick={() => setAgentPage(page + 1)}>
-                Next <ChevronRightIcon className="size-4" />
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      <TablePager {...pager} />
 
       {showCreateModal && (
-        <AgentCreateModal isOpen={true} onClose={closeModal} onSuccess={() => { setReloadToken(t => t + 1); closeModal() }} />
+        <AgentCreateModal isOpen={true} onClose={closeModal} onSuccess={() => { refresh(); closeModal() }} />
       )}
       {showEditModal && selectedAgent && (
-        <AgentEditModal isOpen={true} onClose={closeModal} onSuccess={(updated) => { setAgents(prev => prev.map(a => a.id === updated.id ? updated : a)); closeModal() }} agent={selectedAgent} />
+        <AgentEditModal isOpen={true} onClose={closeModal} onSuccess={() => { refresh(); closeModal() }} agent={selectedAgent} />
       )}
       {showCommissionDialog && selectedAgent && (
-        <AgentCommissionDialog isOpen={true} onClose={closeModal} agent={selectedAgent} onUpdate={(updated) => { setAgents(prev => prev.map(a => a.id === updated.id ? updated : a)); closeModal() }} />
+        <AgentCommissionDialog isOpen={true} onClose={closeModal} agent={selectedAgent} onUpdate={() => { refresh(); closeModal() }} />
       )}
     </div>
   )

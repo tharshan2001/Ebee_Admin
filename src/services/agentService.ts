@@ -1,5 +1,5 @@
 import api from './api';
-import { extractContent, toPageResponse } from '../lib/pageResponse';
+import { fetchAllPages, toPageResponse } from '../lib/pageResponse';
 
 export interface AgentRequest {
   email: string;
@@ -136,24 +136,23 @@ export const agentService = {
     return response.data.data!;
   },
 
-  getAllAgents: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<AgentResponse[]> => {
-    const queryParams = new URLSearchParams();
-    if (params?.page !== undefined) queryParams.set('page', String(params.page));
-    if (params?.size !== undefined) queryParams.set('size', String(params.size));
-    if (params?.sort) queryParams.set('sort', params.sort);
-    if (params?.search) queryParams.set('search', params.search);
-    if (!params?.size) queryParams.set('size', '100');
-    const query = queryParams.toString();
-    const response = await api.get<ApiResponse<PageResponse<AgentResponse> | AgentResponse[]>>(`/agents${query ? '?' + query : ''}`);
-    return extractContent(response.data.data);
+  /** Every agent, for pickers and lists of recipients. */
+  getAllAgents: (): Promise<AgentResponse[]> =>
+    fetchAllPages((page, size) => agentService.getAllAgentsPaginated({ page, size })),
+
+  /** The figures above the agent lists, over every agent. */
+  getCounts: async (): Promise<{ total: number; active: number; suspended: number; totalCommission: number }> => {
+    const response = await api.get<ApiResponse<{ total: number; active: number; suspended: number; totalCommission: number }>>('/agents/counts');
+    return response.data.data!;
   },
 
-  getAllAgentsPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string }): Promise<PageResponse<AgentResponse>> => {
+  getAllAgentsPaginated: async (params?: { page?: number; size?: number; sort?: string; search?: string; active?: boolean }): Promise<PageResponse<AgentResponse>> => {
     const queryParams = new URLSearchParams();
     if (params?.page !== undefined) queryParams.set('page', String(params.page));
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
     if (params?.sort) queryParams.set('sort', params.sort);
     if (params?.search) queryParams.set('search', params.search);
+    if (params?.active !== undefined) queryParams.set('active', String(params.active));
     const query = queryParams.toString();
     const response = await api.get<ApiResponse<PageResponse<AgentResponse> | AgentResponse[]>>(`/agents${query ? '?' + query : ''}`);
     return toPageResponse(response.data.data);

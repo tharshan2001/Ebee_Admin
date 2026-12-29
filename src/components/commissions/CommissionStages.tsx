@@ -1,7 +1,9 @@
 import { useRowGlow } from '@/hooks/useRowGlow'
 import { moneyToAgents } from './moneyToAgents'
 import { useLeavingRows } from '@/hooks/useLeavingRows'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { TablePager } from '@/components/finance/TablePager'
+import { useServerPage } from '@/hooks/useServerPage'
 import { Link } from 'react-router-dom'
 import { Download, FileText } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -22,36 +24,26 @@ const money = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionD
 const day = (s?: string | null) => s ? new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)) : '—'
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
+
+/** The order of each stage's list: what was counted or paid last, or what has waited longest. */
+const SORT: Record<string, string> = { waiting: 'calculatedAt,desc', hold: 'approvedAt,asc', ready: 'approvedAt,asc', paid: 'paidAt,desc' }
+
 /** One stage's commissions across every agent, with what can be done at that stage. */
-export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live: number; onChanged: () => void }) {
-  const [rows, setRows] = useState<CommissionResponse[] | null>(null)
-  const glow = useRowGlow(rows)
-  const [payouts, setPayouts] = useState<Payout[]>([])
+export function CommissionStage({ stage, live, total, onChanged }: { stage: Stage; live: number; total?: number; onChanged: () => void }) {
+  // The parent keys this component by stage, so a new stage mounts fresh.
+  const { ref, result, scope, loading, reload, pager } = useServerPage(
+    async (page, size) => ({ page: await commissionService.getStatusPage(stage.status, page, size, SORT[stage.key]) }),
+    stage.status, "Couldn't load commissions")
+  const rows = result?.page.content ?? []
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
   const [holdDays, setHoldDays] = useState<number | null>(null)
-  const [selected, setSelected] = useState<string[]>([])
+  /** Ticked commissions, which can be on other pages. */
+  const [picked, setPicked] = useState<CommissionResponse[]>([])
   const [confirm, setConfirm] = useState<'pay' | 'statement' | null>(null)
   const [rejecting, setRejecting] = useState<CommissionResponse | null>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const { leave, leavingClass } = useLeavingRows()
-
-  // The parent keys this component by stage, so a new stage mounts fresh.
-  const fetchStage = () => Promise.all([
-    commissionService.getCommissionsByStatus(stage.status),
-    stage.status === 'PAID' ? payoutService.getAllPayouts() : Promise.resolve([] as Payout[]),
-  ])
-  const load = async () => {
-    try { const [list, p] = await fetchStage(); setRows(list); setPayouts(p); setSelected([]) }
-    catch (err) { setRows([]); toast.error(errorMessage(err, "Couldn't load commissions")) }
-  }
-  useEffect(() => {
-    let cancelled = false
-    fetchStage()
-      .then(([list, p]) => { if (!cancelled) { setRows(list); setPayouts(p) } })
-      .catch(err => { if (!cancelled) { setRows([]); toast.error(errorMessage(err, "Couldn't load commissions")) } })
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   useEffect(() => {
     if (stage.status !== 'APPROVED') return
@@ -62,43 +54,60 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
     return () => { cancelled = true }
   }, [stage.status])
 
-  // Someone else's change: fetch again, keeping what is ticked.
+  // Someone else's change: fetch again, keeping what is ticked and still at this stage.
+  const [seen, setSeen] = useState(live)
   useEffect(() => {
-    if (!live) return
-    fetchStage().then(([list, p]) => { setRows(list); setPayouts(p) }).catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live])
+    if (live === seen) return
+    setSeen(live)
+    reload()
+    if (picked.length === 0) return
+    commissionService.getCommissionsByStatus(stage.status).then(list => {
+      const now = new Map(list.map(c => [c.id, c]))
+      setPicked(was => was.flatMap(c => now.get(c.id) ?? []))
+    }).catch(() => {})
+  }, [live, seen, reload, picked.length, stage.status])
 
-  const onStatement = useMemo(() => new Set(payouts.flatMap(p => p.commissionIds)), [payouts])
   const [now] = useState(() => Date.now())
   // Ready to pay and Paid (not yet on a statement) can be picked.
-  const pickable = (c: CommissionResponse) => stage.status === 'PROCESSING' || (stage.status === 'PAID' && !onStatement.has(c.id))
-  const picked = (rows ?? []).filter(c => selected.includes(c.id))
+  const pickable = (c: CommissionResponse) => stage.status === 'PROCESSING' || (stage.status === 'PAID' && !c.payoutId)
+  const selected = new Set(picked.map(c => c.id))
   const pickedTotal = stage.status === 'PROCESSING' ? moneyToAgents(picked) : picked.reduce((s, c) => s + c.commissionAmount, 0)
   const pickedAgents = [...new Set(picked.map(c => c.agentId))]
-  const total = stage.status === 'PROCESSING' ? moneyToAgents(rows ?? []) : (rows ?? []).reduce((s, c) => s + c.commissionAmount, 0)
 
   /** @param done rows this takes off the list */
   const run = async (fn: () => Promise<unknown>, ok: string, fail: string, done: string[] = []) => {
     setBusy(true)
-    try { await fn(); toast.success(ok); leave(done); setConfirm(null); setRejecting(null); setReason(''); await load(); onChanged() }
+    try { await fn(); toast.success(ok); leave(done); setConfirm(null); setRejecting(null); setReason(''); setPicked([]); reload(); onChanged() }
     catch (err) { toast.error(errorMessage(err, fail)) }
     finally { setBusy(false) }
   }
 
-  const toggle = (id: string) => setSelected(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
-  const pickableRows = (rows ?? []).filter(pickable)
-  const allPicked = pickableRows.length > 0 && pickableRows.every(c => selected.includes(c.id))
+  const toggle = (c: CommissionResponse) => setPicked(was => selected.has(c.id) ? was.filter(x => x.id !== c.id) : [...was, c])
+  const pickableRows = rows.filter(pickable)
+  const allPicked = pickableRows.length > 0 && pickableRows.every(c => selected.has(c.id))
+  const togglePage = () => {
+    const page = new Set(pickableRows.map(c => c.id))
+    setPicked(was => allPicked ? was.filter(c => !page.has(c.id)) : [...was, ...pickableRows.filter(c => !selected.has(c.id))])
+  }
+  const pickEvery = async () => {
+    setBusy(true)
+    try { setPicked(await commissionService.getCommissionsByStatus(stage.status)) }
+    catch (err) { toast.error(errorMessage(err, "Couldn't load commissions")) }
+    finally { setBusy(false) }
+  }
 
   return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid={`stage-${stage.key}`}>
-      <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
+    <div className="flex h-full flex-col bg-card border border-border rounded-xl overflow-hidden" data-testid={`stage-${stage.key}`}>
+      <div className="shrink-0 px-4 py-3 border-b border-border flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="type-card-title text-foreground">
-            {stage.label} <span className="text-xs font-normal text-muted-foreground">· {rows?.length ?? '…'} · {money(total)}</span>
+            {stage.label} <span className="text-xs font-normal text-muted-foreground">· {loading ? '…' : pager.total}{total !== undefined && ` · ${money(total)}`}</span>
           </h3>
           <p className="text-xs text-muted-foreground">{stage.hint}</p>
         </div>
+        {stage.status === 'PROCESSING' && allPicked && picked.length < pager.total && (
+          <Button size="sm" variant="ghost" className="ml-auto h-8 shrink-0" disabled={busy} onClick={pickEvery}>Select all {pager.total}</Button>
+        )}
         {stage.status === 'PROCESSING' && (
           <Button size="sm" className="h-8 shrink-0" disabled={picked.length === 0} onClick={() => setConfirm('pay')} data-testid="pay-selected">
             Pay {picked.length || ''} selected{picked.length ? ` · ${money(pickedTotal)}` : ''}
@@ -111,7 +120,8 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
         )}
       </div>
 
-      {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
+      <div ref={ref} className="min-h-0 flex-1 overflow-y-auto">
+      {loading ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
         <DataTable
             rows={rows.map((c) => {
           const release = releaseDate(c, holdDays)
@@ -125,11 +135,10 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
               <div className="py-8 text-center text-sm text-muted-foreground">Nothing at this stage.</div>
             }
             columns={[
-              { id: 'setselected-allpicked-pickablerows-map-c-c-id', header: (<><input type="checkbox" aria-label="Select all" checked={allPicked}
-                    onChange={() => setSelected(allPicked ? [] : pickableRows.map(c => c.id))} /></>), width: 'w-10', hidden: !(pickableRows.length > 0),
+              { id: 'setselected-allpicked-pickablerows-map-c-c-id', header: (<><input type="checkbox" aria-label="Select this page" checked={allPicked} onChange={togglePage} /></>), width: 'w-10', hidden: !(pickableRows.length > 0),
                 cell: ({ c }) => (
                   <>
-                    {pickable(c) && <input type="checkbox" aria-label={`Select ${c.orderNumber}`} checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />}
+                    {pickable(c) && <input type="checkbox" aria-label={`Select ${c.orderNumber}`} checked={selected.has(c.id)} onChange={() => toggle(c)} />}
                   </>
                 ) },
               { id: 'agent', header: 'Agent', className: 'whitespace-nowrap',
@@ -163,7 +172,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
                     {stage.status === 'CALCULATED' && day(c.calculatedAt ?? c.createdAt)}
                     {stage.status === 'APPROVED' && (release ? <>{day(release.toISOString())} <span className="text-xs text-muted-foreground">{daysLeft! > 0 ? `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}` : 'tonight'}</span></> : '—')}
                     {stage.status === 'PROCESSING' && day(c.approvedAt)}
-                    {stage.status === 'PAID' && <>{day(c.paidAt)} {onStatement.has(c.id) && <Badge variant="neutral" className="ml-1">On statement</Badge>}</>}
+                    {stage.status === 'PAID' && <>{day(c.paidAt)} {c.payoutId && <Badge variant="neutral" className="ml-1">On statement</Badge>}</>}
                   </>
                 ) },
               { id: 'c6', header: '', align: 'right', width: 'w-[1%]', className: 'whitespace-nowrap',
@@ -181,6 +190,8 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
             ]}
           />
       )}
+      </div>
+      <TablePager {...pager} />
 
       <Dialog open={confirm === 'pay'} onOpenChange={o => { if (!o) setConfirm(null) }}>
         <DialogContent className="max-w-sm">
@@ -192,7 +203,7 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button mark={busy && 'busy'} onClick={() => run(() => commissionService.payBatch({ commissionIds: selected }), `Paid ${picked.length} commission${picked.length === 1 ? '' : 's'}`, 'Payment failed', selected)}>Pay {money(pickedTotal)}</Button>
+            <Button mark={busy && 'busy'} onClick={() => run(() => commissionService.payBatch({ commissionIds: [...selected] }), `Paid ${picked.length} commission${picked.length === 1 ? '' : 's'}`, 'Payment failed', [...selected])}>Pay {money(pickedTotal)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -235,17 +246,13 @@ export function CommissionStage({ stage, live, onChanged }: { stage: Stage; live
 
 /** Payout statements: paid commissions grouped per agent, with a PDF to send them. */
 export function PayoutsPanel() {
-  const [rows, setRows] = useState<Payout[] | null>(null)
+  const { ref, result, loading, reload, pager } = useServerPage(
+    async (page, size) => ({ page: await payoutService.getPage(page, size) }), '', "Couldn't load payouts")
   const [busy, setBusy] = useState<string | null>(null)
-
-  const load = () => payoutService.getAllPayouts()
-    .then(p => setRows([...p].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))))
-    .catch(err => { setRows([]); toast.error(errorMessage(err, "Couldn't load payouts")) })
-  useEffect(() => { load() }, [])
 
   const markSent = async (p: Payout) => {
     setBusy(p.id)
-    try { await payoutService.processPayout(p.id); toast.success('Marked as sent'); await load() }
+    try { await payoutService.processPayout(p.id); toast.success('Marked as sent'); reload() }
     catch (err) { toast.error(errorMessage(err, "Couldn't update the statement")) }
     finally { setBusy(null) }
   }
@@ -261,14 +268,15 @@ export function PayoutsPanel() {
   }
 
   return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden" data-testid="payouts">
-      <div className="px-4 py-3 border-b border-border">
-        <h3 className="type-card-title text-foreground">Payout statements <span className="text-xs font-normal text-muted-foreground">· {rows?.length ?? '…'}</span></h3>
+    <div className="flex h-full flex-col bg-card border border-border rounded-xl overflow-hidden" data-testid="payouts">
+      <div className="shrink-0 px-4 py-3 border-b border-border">
+        <h3 className="type-card-title text-foreground">Payout statements <span className="text-xs font-normal text-muted-foreground">· {loading ? '…' : pager.total}</span></h3>
         <p className="text-xs text-muted-foreground">Make them from the Paid tab. Download the PDF, send it to the agent, then mark it sent.</p>
       </div>
-      {!rows ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
+      <div ref={ref} className="min-h-0 flex-1 overflow-y-auto">
+      {loading ? <div className="p-4 space-y-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-8" />)}</div> : (
         <DataTable
-            rows={rows}
+            rows={result?.page.content ?? []}
             getRowKey={(p) => p.id}
             rowProps={() => ({ 'data-testid': 'payout-row' })}
             empty={
@@ -317,6 +325,8 @@ export function PayoutsPanel() {
             ]}
           />
       )}
+      </div>
+      <TablePager {...pager} />
     </div>
   )
 }

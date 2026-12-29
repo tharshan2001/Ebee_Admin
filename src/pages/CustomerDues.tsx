@@ -23,14 +23,14 @@ import { Label } from '@/components/ui/label'
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
-import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalancePage, type CustomerBalanceResponse, type AdvanceTransactionResponse } from '../services/customerService'
+import { AdvanceHistoryList } from '@/components/customers/AdvanceHistoryList'
+import { customerService, type CustomerResponse, type CustomerPaymentResponse, type CustomerBalancePage, type CustomerBalanceResponse } from '../services/customerService'
 import { orderService, type OrderResponse, type PaymentMethod } from '../services/orderService'
 import RecordPaymentDialog from '@/components/orders/RecordPaymentDialog'
 import { useCustomerDuesFeed } from '../hooks/useCustomerDuesFeed'
 import { cn } from '@/lib/utils'
 import { pageTransition } from '@/lib/animation'
 import { statusLabel } from '@/lib/status'
-import { formatDateTime } from '@/lib/date'
 const formatCurrency = (n: number) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 
@@ -63,8 +63,6 @@ export default function CustomerDues() {
   const payDetails = useMoneyDetails()
   const adjustDetails = useMoneyDetails()
   const [showAdvanceHistory, setShowAdvanceHistory] = useState(false)
-  const [advanceHistory, setAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
-  const [historyLoading, setHistoryLoading] = useState(false)
   const [showAdjust, setShowAdjust] = useState(false)
   const [adjustTab, setAdjustTab] = useState<'advance' | 'outstanding'>('advance')
   const [adjustAmount, setAdjustAmount] = useState('')
@@ -190,18 +188,9 @@ export default function CustomerDues() {
     }
   }
 
-  const handleViewAdvanceHistory = async (customer: CustomerResponse) => {
+  const handleViewAdvanceHistory = (customer: CustomerResponse) => {
     setSelectedCustomer(customer)
     setShowAdvanceHistory(true)
-    setHistoryLoading(true)
-    try {
-      const hist = await customerService.getAdvanceHistory(customer.id)
-      setAdvanceHistory(hist.content)
-    } catch {
-      toast.error("Couldn't load advance history")
-    } finally {
-      setHistoryLoading(false)
-    }
   }
 
   const handleAdjustAdvance = async () => {
@@ -540,32 +529,7 @@ export default function CustomerDues() {
               Current Advance: {formatCurrency(balances[selectedCustomer?.id ?? '']?.advanceBalance ?? 0)}
             </DialogDescription>
           </DialogHeader>
-          {historyLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : advanceHistory.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">No advance transactions yet</p>
-          ) : (
-            <div className="max-h-80 overflow-y-auto space-y-2">
-              {advanceHistory.map(tx => (
-                <div key={tx.id} className="flex items-start justify-between p-3 rounded-lg border">
-                  <div className="space-y-0.5">
-                    <p className="text-sm font-medium">{tx.description}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTime(tx.createdAt)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className={cn('text-sm font-semibold tabular-nums', tx.amount >= 0 ? 'text-emerald-700' : 'text-destructive')}>
-                      {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Bal: {formatCurrency(tx.balanceAfter)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {selectedCustomer && <AdvanceHistoryList customerId={selectedCustomer.id} />}
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAdvanceHistory(false)}>Close</Button>
             <Button onClick={() => {

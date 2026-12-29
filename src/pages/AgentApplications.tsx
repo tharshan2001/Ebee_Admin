@@ -1,17 +1,19 @@
 import { useRowGlow } from '@/hooks/useRowGlow'
 import { useLeavingRows } from '@/hooks/useLeavingRows'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
+import { TablePager } from '@/components/finance/TablePager'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useServerPage } from '@/hooks/useServerPage'
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { ArrowLeft, FileText, Clock } from 'lucide-react'
-import { SearchIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, UserPlusIcon, XIcon, MailIcon, PhoneIcon, ExternalLinkIcon, UsersIcon } from '@animateicons/react/lucide'
+import { SearchIcon, Trash2Icon, UserPlusIcon, XIcon, MailIcon, PhoneIcon, ExternalLinkIcon, UsersIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { KpiStrip } from '@/components/ui/kpi-strip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DataTable } from '@/components/ui/data-table'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import {
@@ -29,8 +31,6 @@ import type { AgentApplicationResponse } from '../types'
 import AgentCreateModal from '../components/agents/AgentCreateModal'
 import { formatDateTime } from '@/lib/date'
 
-const ITEMS_PER_PAGE = 10
-
 export default function AgentApplications() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -39,8 +39,6 @@ export default function AgentApplications() {
   const mode = searchParams.get('mode')
   const appId = searchParams.get('appId')
 
-  const [applications, setApplications] = useState<AgentApplicationResponse[]>([])
-  const [loading, setLoading] = useState(true)
   const [selectedApp, setSelectedApp] = useState<AgentApplicationResponse | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AgentApplicationResponse | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -67,45 +65,22 @@ export default function AgentApplications() {
     if (appId && mode) {
       agentApplicationService.getById(appId).then(setSelectedApp).catch(() => setSelectedApp(null))
     } else {
-      setSelectedApp(null) // eslint-disable-line react-hooks/set-state-in-effect
+      setSelectedApp(null)
     }
   }, [appId, mode])
 
-  const fetchApplications = useCallback(async () => {
-    try {
-      setLoading(true)
-      const data = await agentApplicationService.getAll()
-      setApplications(data)
-    } catch {
-      toast.error("Couldn't load applications")
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const query = useDebounced(search.trim())
+  const { ref, result, scope, loading, reload, pager } = useServerPage(
+    async (page, size) => ({ page: await agentApplicationService.getPage(page, size, query || undefined) }),
+    query, "Couldn't load applications",
+    { page: currentPage - 1, setPage: page => updateSearchParams({ page: page > 0 ? String(page + 1) : undefined }) })
+  const [total, setTotal] = useState<number | null>(null)
+  const loadTotal = useCallback(() => { agentApplicationService.getPage(0, 1).then(p => setTotal(p.totalElements)).catch(() => {}) }, [])
+  useEffect(loadTotal, [loadTotal])
+  const refresh = () => { reload(); loadTotal() }
+  useLiveSignal('/topic/agent-applications', refresh)
 
-  useEffect(() => {
-    fetchApplications() // eslint-disable-line react-hooks/set-state-in-effect
-  }, [fetchApplications])
-
-  useLiveSignal('/topic/agent-applications', () => {
-    agentApplicationService.getAll().then(setApplications).catch(() => {})
-  })
-
-  const filtered = applications.filter(app => {
-    if (!search) return true
-    const q = search.toLowerCase()
-    return (
-      app.firstName.toLowerCase().includes(q) ||
-      app.lastName.toLowerCase().includes(q) ||
-      app.email.toLowerCase().includes(q) ||
-      app.phoneNumber.includes(q)
-    )
-  })
-
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
-  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
-
-  const glow = useRowGlow(loading ? undefined : applications)
+  const glow = useRowGlow(result?.page.content, scope, result?.page.totalElements)
   const { leave, leavingClass } = useLeavingRows()
   const handleDelete = async () => {
     if (!deleteTarget) return
@@ -114,7 +89,7 @@ export default function AgentApplications() {
       await agentApplicationService.delete(deleteTarget.id)
       toast.success('Application deleted')
       leave([deleteTarget.id])
-      setTimeout(() => setApplications(prev => prev.filter(a => a.id !== deleteTarget.id)), 150)
+      setTimeout(refresh, 150)
       setDeleteTarget(null)
       if (selectedApp?.id === deleteTarget.id) {
         closeModal()
@@ -134,14 +109,13 @@ export default function AgentApplications() {
     if (selectedApp) {
       try {
         await agentApplicationService.delete(selectedApp.id)
-        setApplications(prev => prev.filter(a => a.id !== selectedApp.id))
       } catch {
         // Silently handle - application might already be deleted
       }
     }
     closeModal()
     toast.success('Agent created from application')
-    await fetchApplications()
+    refresh()
   }
 
   const handleCreateFromApp = () => {
@@ -151,37 +125,6 @@ export default function AgentApplications() {
   const formatDate = (iso: string) => {
     return formatDateTime(iso)
   }
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = []
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
-    } else {
-      pages.push(1)
-      if (currentPage > 3) pages.push('...')
-      const start = Math.max(2, currentPage - 1)
-      const end = Math.min(totalPages - 1, currentPage + 1)
-      for (let i = start; i <= end; i++) pages.push(i)
-      if (currentPage < totalPages - 2) pages.push('...')
-      pages.push(totalPages)
-    }
-    return pages
-  }
-
-  const setPage = (page: number) => {
-    updateSearchParams({ page: page > 1 ? String(page) : undefined })
-  }
-
-  if (loading) return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Skeleton className="h-24 w-full rounded-lg" />
-        <Skeleton className="h-24 w-full rounded-lg" />
-        <Skeleton className="h-24 w-full rounded-lg" />
-      </div>
-      <Skeleton className="h-96 w-full rounded-lg" />
-    </div>
-  )
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -208,16 +151,17 @@ export default function AgentApplications() {
         </div>
 
         <KpiStrip items={[
-          { label: 'Total Applications', value: applications.length, icon: FileText, tone: 'info' },
-          { label: 'Pending Review', value: applications.length, icon: UsersIcon, tone: 'warning' },
+          { label: 'Total Applications', value: total ?? '—', icon: FileText, tone: 'info' },
+          { label: 'Pending Review', value: total ?? '—', icon: UsersIcon, tone: 'warning' },
           { label: 'Conversion Rate', value: "—", icon: UserPlusIcon, tone: 'purple' },
         ]} />
       </div>
 
       {/* Table area */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div ref={ref} className="flex-1 overflow-y-auto min-h-0">
         <DataTable
-            rows={paginated}
+            rows={result?.page.content ?? []}
+            loading={loading}
             getRowKey={(app) => app.id}
             rowClassName={(app) => leavingClass(app.id) ?? glow(app.id)}
             onRowClick={(app) => handleViewDetail(app)}
@@ -266,31 +210,7 @@ export default function AgentApplications() {
           />
       </div>
 
-      {/* Pagination */}
-      {filtered.length > 0 && (
-        <div className="shrink-0 border-t border-border py-3 flex items-center justify-between text-sm text-muted-foreground">
-          <p>
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;{Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} applications
-          </p>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" className="h-8" disabled={currentPage === 1} onClick={() => setPage(Math.max(1, currentPage - 1))}>
-              <ChevronLeftIcon className="size-4" /> Previous
-            </Button>
-            {getPageNumbers().map((page, i) =>
-              typeof page === 'string' ? (
-                <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">...</span>
-              ) : (
-                <Button key={page} variant={page === currentPage ? 'default' : 'outline'} size="sm" className="min-w-9 h-8 text-xs" onClick={() => setPage(page)}>
-                  {page}
-                </Button>
-              )
-            )}
-            <Button variant="outline" size="sm" className="h-8" disabled={currentPage === totalPages} onClick={() => setPage(Math.min(totalPages, currentPage + 1))}>
-              Next <ChevronRightIcon className="size-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <TablePager {...pager} />
 
       {/* Detail modal */}
       <Dialog open={mode === 'view' && !!selectedApp} onOpenChange={(open) => { if (!open) closeModal() }}>

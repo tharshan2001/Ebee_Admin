@@ -22,7 +22,7 @@ export interface AdjustmentLineRequest {
 }
 export interface AdjustmentRequest {
   locationId?: string | null; adjustmentDate?: string | null; type: AdjustmentType
-  reason: string; amountRecovered?: number | null; lines: AdjustmentLineRequest[]
+  reason: string; amountRecovered?: number | null; recoveredAccountId?: string | null; lines: AdjustmentLineRequest[]
 }
 
 /** Stock adjustment documents (/api/stock-adjustments). */

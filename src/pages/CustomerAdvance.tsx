@@ -1,3 +1,5 @@
+import { MoneyDetailsFields } from '@/components/finance/MoneyDetailsFields'
+import { useMoneyDetails } from '@/hooks/useMoneyDetails'
 import { useRowGlow } from '@/hooks/useRowGlow'
 import { pageTransition } from '@/lib/animation'
 import { useState, useCallback } from 'react'
@@ -43,6 +45,7 @@ export default function CustomerAdvance() {
   const [addAmount, setAddAmount] = useState('')
   const [addDescription, setAddDescription] = useState('')
   const [adding, setAdding] = useState(false)
+  const money = useMoneyDetails()
   const [showHistory, setShowHistory] = useState(false)
   const [advanceHistory, setAdvanceHistory] = useState<AdvanceTransactionResponse[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -83,9 +86,13 @@ export default function CustomerAdvance() {
       toast.error('Enter a valid positive amount')
       return
     }
+    if (money.missing) {
+      toast.error(money.missing)
+      return
+    }
     setAdding(true)
     try {
-      await customerService.adjustAdvance(selectedCustomer.id, amount, addDescription.trim())
+      await customerService.adjustAdvance(selectedCustomer.id, amount, addDescription.trim(), await money.payload())
       toast.success(`Added ${formatCurrency(amount)} to advance balance`)
       setShowAddAdvance(false)
       setAddAmount('')
@@ -198,7 +205,7 @@ export default function CustomerAdvance() {
                         setSelectedCustomer(customer)
                         setAddAmount('')
                         setAddDescription('')
-                        setShowAddAdvance(true)
+                        money.reset(); setShowAddAdvance(true)
                       }} className="h-7 px-3 text-xs">
                         <Plus className="h-3.5 w-3.5" /> Add
                       </Button>
@@ -237,13 +244,14 @@ export default function CustomerAdvance() {
                 placeholder="0.00"
               />
             </div>
+            <MoneyDetailsFields details={money} />
             <div className="space-y-2">
               <Label htmlFor="add-description">Description</Label>
               <Input
                 id="add-description"
                 value={addDescription}
                 onChange={e => setAddDescription(e.target.value)}
-                placeholder="e.g., Customer prepaid, Cash deposit"
+                placeholder="e.g., Paid ahead for the festival order"
               />
             </div>
           </div>
@@ -298,7 +306,7 @@ export default function CustomerAdvance() {
               setShowHistory(false)
               setAddAmount('')
               setAddDescription('')
-              setShowAddAdvance(true)
+              money.reset(); setShowAddAdvance(true)
             }}>
               <Plus className="h-4 w-4 mr-1" />
               Add Advance

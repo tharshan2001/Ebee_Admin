@@ -8,13 +8,15 @@ interface Props {
   onChange: (accountId: string) => void
   label?: string
   id?: string
+  /** Wording of the empty choice. */
+  emptyLabel?: string
 }
 
 /**
  * Which bank / cash account a payment went into (or came out of). Hidden when no accounts are set up
  * or the user can't read them; an empty choice means "default account for this payment method".
  */
-export default function AccountSelect({ value, onChange, label = 'Account', id = 'payment-account' }: Props) {
+export default function AccountSelect({ value, onChange, label = 'Account', id = 'payment-account', emptyLabel = 'Default account for this method' }: Props) {
   const [accounts, setAccounts] = useState<PaymentAccount[]>([])
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function AccountSelect({ value, onChange, label = 'Account', id =
       <Label htmlFor={id} className="text-xs text-muted-foreground mb-1.5 block">{label}</Label>
       <select id={id} data-testid={id} value={value} onChange={(e) => onChange(e.target.value)}
         className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm">
-        <option value="">Default account for this method</option>
+        <option value="">{emptyLabel}</option>
         {accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.bankName ? ` — ${a.bankName}` : ''}</option>)}
       </select>
     </div>

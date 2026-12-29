@@ -182,6 +182,7 @@ export default function VatSettings() {
       ['VAT on purchase returns', report.purchaseReturnsTax],
       ['Input VAT', report.inputTax],
       [report.vatPayable >= 0 ? 'VAT to pay' : 'VAT to claim back', Math.abs(report.vatPayable)],
+      ...(report.broughtForward ? [['From earlier periods', report.broughtForward] as [string, number]] : []),
       ['Paid to the tax authority', report.vatPaid ?? 0],
       ['Still due', report.balanceDue ?? report.vatPayable],
     ]
@@ -373,6 +374,7 @@ export default function VatSettings() {
               </div>
               <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4 text-sm print:hidden">
                 <div className="flex flex-wrap gap-x-8 gap-y-1">
+                  {!!report.broughtForward && <span>From earlier periods <strong className="ml-1 tabular-nums" data-testid="vat-brought-forward">{money(report.broughtForward)}</strong></span>}
                   <span>Paid to the tax authority <strong className="ml-1 tabular-nums" data-testid="vat-paid">{money(report.vatPaid ?? 0)}</strong></span>
                   <span>Still due <strong className="ml-1 tabular-nums" data-testid="vat-balance-due">{money(report.balanceDue ?? report.vatPayable)}</strong></span>
                 </div>

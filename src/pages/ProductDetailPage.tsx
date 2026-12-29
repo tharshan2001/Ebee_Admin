@@ -50,10 +50,10 @@ const STOCK_PAGE_SIZE = 5
 
 const ADJUST_TYPES: { value: StockMovementType; label: string; hint: string }[] = [
   { value: 'IN', label: 'Stock In', hint: 'Adds stock.' },
-  { value: 'OUT', label: 'Stock Out', hint: 'Takes stock out.' },
+  { value: 'OUT', label: 'Stock Out', hint: 'Takes stock out without a sale. Counts as a loss.' },
   { value: 'ADJUSTMENT', label: 'Adjustment', hint: 'Fixes the count, up or down.' },
-  { value: 'RETURN', label: 'Return', hint: 'Takes out stock sent back.' },
-  { value: 'DAMAGE', label: 'Damaged', hint: 'Takes damaged stock out.' },
+  { value: 'RETURN', label: 'Return', hint: 'Takes stock out as a loss. To send goods back to a supplier, use the purchase order.' },
+  { value: 'DAMAGE', label: 'Damaged', hint: 'Takes damaged stock out. Counts as a loss.' },
   { value: 'RESERVE', label: 'Reserve', hint: 'Holds stock, so it can’t be sold.' },
   { value: 'RELEASE', label: 'Release', hint: 'Frees stock that was held.' },
 ]

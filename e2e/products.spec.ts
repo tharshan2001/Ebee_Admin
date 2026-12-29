@@ -32,8 +32,12 @@ test('a product can be created with its details, edited and taken off sale', asy
   expect(Number((await apiGet(request, `/products/${productId}`)).price)).toBe(800)
 
   await page.goto('/products')
+  // Until the search answers, the whole list is on screen; the answer redraws it and closes an open menu
+  const found = page.waitForResponse(r => r.url().includes('/api/products') && new URL(r.url()).search.includes(id))
   await page.getByPlaceholder('Search by name or item code').fill(name)
+  await found
   const row = page.getByRole('row').filter({ hasText: name })
+  await expect(page.getByRole('row')).toHaveCount(2)
   await expect(row).toContainText('800.00')
   await row.getByRole('button', { name: /^Actions for/ }).click()
   await page.getByRole('menuitem', { name: 'Deactivate' }).click()

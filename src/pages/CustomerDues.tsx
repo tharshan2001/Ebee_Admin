@@ -88,7 +88,7 @@ export default function CustomerDues() {
     setOrdersLoading(true)
     try {
       const data = await orderService.getOrdersByCustomerId(customer.id, 'UNPAID,PARTIALLY_PAID')
-      setOrders(data)
+      setOrders(data.filter(o => o.outstandingBalance > 0))
     } catch {
       toast.error("Couldn't load orders")
     } finally {
@@ -127,7 +127,7 @@ export default function CustomerDues() {
       loadCustomers()
       if (showOrders) {
         const data = await orderService.getOrdersByCustomerId(selectedCustomer.id, 'UNPAID,PARTIALLY_PAID')
-        setOrders(data)
+        setOrders(data.filter(o => o.outstandingBalance > 0))
       }
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Couldn't record payment")
@@ -145,7 +145,7 @@ export default function CustomerDues() {
       setPayingOrder(null)
       if (selectedCustomer) {
         const data = await orderService.getOrdersByCustomerId(selectedCustomer.id, 'UNPAID,PARTIALLY_PAID')
-        setOrders(data)
+        setOrders(data.filter(o => o.outstandingBalance > 0))
       }
       loadCustomers()
     } catch {
@@ -162,7 +162,7 @@ export default function CustomerDues() {
       setPayingOrder(null)
       if (selectedCustomer) {
         const data = await orderService.getOrdersByCustomerId(selectedCustomer.id, 'UNPAID,PARTIALLY_PAID')
-        setOrders(data)
+        setOrders(data.filter(o => o.outstandingBalance > 0))
       }
       loadCustomers()
     } catch (e: unknown) {
@@ -259,7 +259,7 @@ export default function CustomerDues() {
         { label: 'Owed to us', value: formatCurrency(totalOutstanding), tone: totalOutstanding > 0 ? 'danger' : undefined },
         { label: 'Customers with dues', value: count },
         { label: 'Average owed', value: formatCurrency(avgDue) },
-        { label: 'Advances they hold', value: formatCurrency(totalAdvance), tone: totalAdvance > 0 ? 'good' : undefined },
+        { label: 'Advances of those who owe', value: formatCurrency(totalAdvance), tone: totalAdvance > 0 ? 'good' : undefined },
       ]} />
 
       <section className="flex min-h-64 flex-1 flex-col rounded-xl border border-border bg-card">

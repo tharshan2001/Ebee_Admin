@@ -235,8 +235,9 @@ function AppLayout() {
   const [pinned] = useSidebarPinned()
   // The order details panes run to the edges of the window.
   const fullBleed = /^\/orders\/(?!quick$)[^/]+$/.test(location.pathname)
-  const currentPage = pageNames[location.pathname] || pageNames[Object.keys(pageNames).find(k => location.pathname.startsWith(k + '/')) as string] || ''
-  const currentSubtitle = pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
+  const editingPurchase = location.pathname === '/purchase-orders/new' && !!(location.state as { purchaseOrder?: unknown } | null)?.purchaseOrder
+  const currentPage = editingPurchase ? 'Edit purchase order' : pageNames[location.pathname] || pageNames[Object.keys(pageNames).find(k => location.pathname.startsWith(k + '/')) as string] || ''
+  const currentSubtitle = editingPurchase ? '' : pageSubtitles[location.pathname] || pageSubtitles[Object.keys(pageSubtitles).find(k => location.pathname.startsWith(k + '/')) as string] || ''
 
   useEffect(() => { document.title = currentPage ? `${currentPage} · Ebee` : 'Ebee' }, [currentPage])
 

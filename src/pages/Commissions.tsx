@@ -1,4 +1,5 @@
 import { RollingCount } from '@/components/ui/rolling-count'
+import { moneyToAgents } from '@/components/commissions/moneyToAgents'
 import { GlideHighlight } from '@/components/ui/glide-highlight'
 import { useLiveSignal } from '@/hooks/useLiveSignal'
 import { useState, useEffect, useCallback } from 'react';
@@ -65,7 +66,7 @@ export default function Commissions() {
     Promise.allSettled(STAGES.map(st => commissionService.getCommissionsByStatus(st.status))).then(results => {
       const next: Record<string, { n: number; total: number }> = {};
       results.forEach((r, i) => {
-        if (r.status === 'fulfilled') next[STAGES[i].key] = { n: r.value.length, total: r.value.reduce((s, c) => s + c.commissionAmount, 0) };
+        if (r.status === 'fulfilled') next[STAGES[i].key] = { n: r.value.length, total: STAGES[i].status === 'PROCESSING' ? moneyToAgents(r.value) : r.value.reduce((s, c) => s + c.commissionAmount, 0) };
       });
       setStageCounts(next);
     });
@@ -737,7 +738,7 @@ export default function Commissions() {
                     </Card>
                     <Card>
                       <CardContent className="p-4 text-center">
-                        <p className="text-sm text-muted-foreground">Remaining</p>
+                        <p className="text-sm text-muted-foreground">Still to pay them</p>
                         <p className="text-xl font-semibold tabular-nums text-purple-600">
                           LKR {payResult.remainingAvailable.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </p>

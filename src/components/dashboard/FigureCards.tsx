@@ -58,7 +58,7 @@ export default function FigureCards({ figures: f, period }: { figures: Figures; 
       <Card label="Customers owe us" to="/customer-money" hue={38} icon={Users} value={owed && lkr(owed.summary.totalOutstanding)}>
         right now, {count(customers)} {customers === 1 ? 'customer' : 'customers'}
       </Card>
-      <Card label="Ready to pay agents" to="/commissions?view=ready" hue={300} icon={Wallet} value={commission && lkr(commission.processingAmount)}>
+      <Card label="Ready to pay agents" to="/commissions?view=ready" hue={300} icon={Wallet} value={commission && lkr(commission.readyToPay ?? commission.processingAmount)}>
         right now{agents !== undefined && `, ${count(agents)} ${agents === 1 ? 'agent' : 'agents'}`}
       </Card>
     </div>

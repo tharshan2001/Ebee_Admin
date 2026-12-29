@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isoDay } from '@/lib/date'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { locationService, type StockLocation } from '@/services/locationService'
@@ -49,6 +50,7 @@ export function StockBatchFields({ value, onChange, incoming, tracksExpiry }: Pr
             <Label htmlFor="adjust-expiry" className="text-sm text-foreground">Expiry date <span className="text-destructive">*</span></Label>
             <Input id="adjust-expiry" type="date" value={value.expiryDate}
               onChange={e => set({ expiryDate: e.target.value })} className="h-8 text-sm" />
+            {value.expiryDate && value.expiryDate < isoDay() && <p className="text-xs text-destructive" role="alert">Already expired</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="adjust-lot" className="text-sm text-foreground">Lot number</Label>

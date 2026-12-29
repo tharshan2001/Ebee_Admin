@@ -11,6 +11,8 @@ export interface CommissionResponse {
   id: string;
   agentId: string;
   agentName: string;
+  /** What the agent owes us from returns; it comes off the next payment. */
+  agentOwes?: number | null;
   agentCode: string;
   orderId: string;
   orderNumber: string;

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { isoDay } from '@/lib/date'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { Loader2, Package } from 'lucide-react'
@@ -464,7 +465,9 @@ export default function PurchaseOrderNew() {
                     <span>Batch received</span>
                     <Input value={item.lotNumber} onChange={e => patchLine(idx, { lotNumber: e.target.value })} placeholder="Lot no" className="h-8 w-32 text-xs" />
                     <Input type="date" value={item.expiryDate} onChange={e => patchLine(idx, { expiryDate: e.target.value })} aria-label="Expiry date" className="h-8 w-36 text-xs" />
-                    <span>expiry (required)</span>
+                    {item.expiryDate && item.expiryDate < isoDay()
+                      ? <span className="text-destructive" role="alert">already expired</span>
+                      : <span>expiry (required)</span>}
                   </div>
                 )}
                 </div>

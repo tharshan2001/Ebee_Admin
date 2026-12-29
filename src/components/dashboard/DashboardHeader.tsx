@@ -5,6 +5,7 @@ import BeeMascot from '@/components/assistant/BeeMascot'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/contexts/AuthContext'
+import DashboardAttention from './DashboardAttention'
 import { PERIODS, periodOf, type PeriodKey } from './periods'
 
 /** How many periods the menu shows before "More". */
@@ -25,6 +26,7 @@ export default function DashboardHeader({ period, onPeriodChange }: { period: Pe
     <div className="flex items-center gap-4">
       <BeeMascot className="h-28 shrink-0" />
       <p className="flex-1 text-xl font-semibold tracking-tight">{greeting(new Date().getHours())}{first ? `, ${first}` : ''}</p>
+      <DashboardAttention />
       <Link to="/orders/quick" className={buttonVariants()}><Plus aria-hidden="true" /> Quick order</Link>
       <DropdownMenu onOpenChange={open => { if (open) setMore(false) }}>
         <DropdownMenuTrigger render={<Button variant="outline" className="min-w-34 justify-between px-4" />}>

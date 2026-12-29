@@ -39,3 +39,14 @@ export function step(deck: Deck, way: 1 | -1): Deck {
   const n = deck.problems.length
   return n < 2 ? deck : { ...deck, at: (deck.at + way + n) % n, way }
 }
+
+/** Straight to one of them. */
+export const pick = (deck: Deck, at: number): Deck => at === deck.at ? deck : { ...deck, at, way: at > deck.at ? 1 : -1 }
+
+/** Which problems have an icon, three at most. Open: the one shown and its neighbours. Closed: the one shown, then the next ones round. */
+export function marks({ problems, at }: Deck, open: boolean): number[] {
+  const n = problems.length
+  const size = Math.min(3, n)
+  const first = open ? Math.max(0, Math.min(at - 1, n - size)) : at
+  return Array.from({ length: size }, (_, i) => (first + i) % n)
+}

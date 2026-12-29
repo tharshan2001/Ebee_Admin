@@ -27,14 +27,20 @@ async function serve(page: Page, lists: Partial<Lists>) {
 
 const card = (page: Page) => page.getByTestId('needs-attention')
 const top = (page: Page) => card(page).locator('[data-top]')
-/** The mouse over the heading keeps the card still. */
-const hold = (page: Page) => card(page).getByRole('heading').hover()
+const pill = (page: Page) => card(page).getByRole('button', { name: /^Needs attention, / })
+/** The first icon in the row, and the one the closed card would open. */
+const front = (page: Page) => card(page).locator('[data-mark][aria-pressed="true"]')
+/** Opens the card at the oldest problem. The mouse stays over it, so it keeps still. */
+async function open(page: Page) {
+  await pill(page).click()
+  while (!/(^|\D)1 \/ /.test(await top(page).innerText())) await card(page).getByRole('button', { name: 'Previous problem' }).click()
+}
 
 test('shows every kind in one line, oldest first, and goes round', async ({ page }) => {
   await serve(page, { failed: [failed(1, 3)], orders: [order(1, 1)], driver: [order(2, 4)], low: [low(1, 0, 2)] })
   await page.goto('/')
-  await hold(page)
   await expect(card(page).locator('[data-count]')).toHaveText('4')
+  await open(page)
   await expect(top(page)).toContainText('LKR 1,000')
   await expect(top(page)).toContainText('Buyer 1 · Mannar')
   await expect(top(page).getByRole('link', { name: 'Open ORD-O1' })).toHaveAttribute('href', '/orders/o1')
@@ -56,10 +62,11 @@ test('shows every kind in one line, oldest first, and goes round', async ({ page
 test('moves on by itself, and stops for the mouse and the pause button', async ({ page }) => {
   await serve(page, { failed: [failed(1), failed(2), failed(3)] })
   await page.goto('/')
+  await open(page)
   await page.mouse.move(0, 0)
   await expect(top(page)).toContainText('Reason 1')
   await expect(top(page)).toContainText('Reason 2', { timeout: 9000 })
-  await hold(page)
+  await top(page).hover()
   await page.waitForTimeout(6500)
   await expect(top(page)).toContainText('Reason 2')
   await card(page).getByRole('button', { name: 'Pause' }).click()
@@ -68,9 +75,43 @@ test('moves on by itself, and stops for the mouse and the pause button', async (
   await expect(top(page)).toContainText('Reason 2')
 })
 
+test('closed, the icons take turns and the front one is what opens', async ({ page }) => {
+  await serve(page, { failed: [failed(1), failed(2), failed(3), failed(4)] })
+  await page.goto('/')
+  await page.mouse.move(0, 0)
+  await expect(front(page)).toHaveAttribute('aria-label', 'Failed delivery, 3 of 4', { timeout: 9000 })
+  await pill(page).hover()
+  const shown = (await front(page).getAttribute('aria-label'))!.match(/\d/)![0]
+  await page.waitForTimeout(3000)
+  await pill(page).click()
+  await expect(top(page)).toContainText(`Reason ${shown}`)
+  await card(page).getByRole('button', { name: 'Failed delivery, 4 of 4' }).click()
+  await expect(top(page)).toContainText('Reason 4')
+})
+
+test('opens over the page without moving it, and closes from outside or with Escape', async ({ page }) => {
+  await serve(page, { failed: [failed(1)] })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const trips = page.getByRole('region', { name: 'Active trips' })
+  await expect(page.getByRole('region', { name: 'Where these orders are' })).toBeVisible()
+  await expect(pill(page)).toBeVisible()
+  const before = await trips.boundingBox()
+  await pill(page).click()
+  await expect(card(page).getByRole('button', { name: 'Close needs attention' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(card(page).getByRole('button', { name: 'Next problem' })).toHaveCount(0)
+  expect(await trips.boundingBox()).toEqual(before)
+  await page.keyboard.press('Escape')
+  await expect(pill(page)).toBeFocused()
+  await pill(page).click()
+  await page.getByRole('heading', { name: 'Sales', exact: true }).click()
+  await expect(pill(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('an order picked for a trip is already ticked in the planner', async ({ page }) => {
   await serve(page, { driver: [order(1), order(2)] })
   await page.goto('/')
+  await open(page)
   await top(page).getByRole('link', { name: 'Put on a trip' }).click()
   await expect(page.getByRole('checkbox', { name: 'Select order ORD-O1' })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Select order ORD-O2' })).not.toBeChecked()
@@ -85,7 +126,7 @@ test('retrying a delivery asks first, then the next problem takes its place', as
     await route.fulfill({ json: { success: true, data: { ...failed(1), status: 'PENDING' } } })
   })
   await page.goto('/')
-  await hold(page)
+  await open(page)
   await top(page).getByRole('button', { name: 'Retry delivery' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   expect(sent).toBe('')
@@ -102,14 +143,13 @@ test('says all clear only when every list has loaded and is empty', async ({ pag
   await page.goto('/')
   const retry = card(page).getByRole('button', { name: 'Low stock couldn’t load. Retry' })
   await expect(retry).toBeVisible()
-  await expect(card(page).getByText('Nothing else to fix')).toBeVisible()
   await expect(card(page).getByText('All clear')).toHaveCount(0)
   lists.down = []
   await retry.click()
   await expect(card(page).getByText('All clear')).toBeVisible()
   lists.down = ['failed', 'orders', 'driver', 'low']
   await page.reload()
-  await expect(card(page).getByRole('alert')).toContainText('Couldn’t load this')
+  await expect(card(page).getByRole('alert')).toContainText('Needs attention couldn’t load')
   lists.down = []
   await card(page).getByRole('button', { name: 'Try again' }).click()
   await expect(card(page).getByText('All clear')).toBeVisible()
@@ -121,7 +161,7 @@ test('a new order arrives live without replacing the card, and confirming it is 
   await page.unroute(/\/api\/orders\?.*status=PENDING/)
   await seedOrder(request)
   await page.goto('/')
-  await hold(page)
+  await open(page)
   await expect(top(page)).toContainText('Reason 1')
   const waiting = async () => Number(await card(page).locator('[data-count]').innerText())
   const before = await waiting()

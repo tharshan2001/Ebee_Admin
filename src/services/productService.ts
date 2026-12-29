@@ -242,7 +242,7 @@ class ProductService {
     return extractContent(data.data);
   }
 
-  async getAllProductsPaginated(params?: { page?: number; size?: number; sort?: string; search?: string; category?: string; stock?: string }): Promise<PageResponse<ProductResponse>> {
+  async getAllProductsPaginated(params?: { page?: number; size?: number; sort?: string; search?: string; category?: string; stock?: string; active?: 'true' | 'false' | 'all' }): Promise<PageResponse<ProductResponse>> {
     const queryParams = new URLSearchParams();
     if (params?.page !== undefined) queryParams.set('page', String(params.page));
     if (params?.size !== undefined) queryParams.set('size', String(params.size));
@@ -250,6 +250,7 @@ class ProductService {
     if (params?.search) queryParams.set('search', params.search);
     if (params?.category) queryParams.set('category', params.category);
     if (params?.stock) queryParams.set('stock', params.stock);
+    if (params?.active) queryParams.set('active', params.active);
     const query = queryParams.toString();
     const { data } = await api.get<ApiResponse<PageResponse<ProductResponse> | ProductResponse[]>>(`/products${query ? '?' + query : ''}`);
     return data.data as PageResponse<ProductResponse>;
@@ -259,18 +260,6 @@ class ProductService {
     const MAX_SIZE = 100;
     const { data } = await api.get<ApiResponse<PageResponse<ProductResponse> | ProductResponse[]>>(`/products/active?page=0&size=${MAX_SIZE}`);
     return extractContent(data.data);
-  }
-
-  async getActiveProductsPaginated(params?: { page?: number; size?: number; sort?: string; category?: string; stock?: string }): Promise<PageResponse<ProductResponse>> {
-    const queryParams = new URLSearchParams();
-    if (params?.page !== undefined) queryParams.set('page', String(params.page));
-    if (params?.size !== undefined) queryParams.set('size', String(params.size));
-    if (params?.sort) queryParams.set('sort', params.sort);
-    if (params?.category) queryParams.set('category', params.category);
-    if (params?.stock) queryParams.set('stock', params.stock);
-    const query = queryParams.toString();
-    const { data } = await api.get<ApiResponse<PageResponse<ProductResponse>>>(`/products/active${query ? '?' + query : ''}`);
-    return data.data!;
   }
 
   async searchProducts(search: string, size = 20, forSale = false): Promise<ProductResponse[]> {
@@ -294,8 +283,8 @@ class ProductService {
     return data.data!;
   }
 
-  async getProductStats(): Promise<{ total: number; active: number; lowStock: number }> {
-    const { data } = await api.get<ApiResponse<{ total: number; active: number; lowStock: number }>>('/products/stats');
+  async getProductStats(): Promise<{ total: number; active: number; lowStock: number; outOfStock: number }> {
+    const { data } = await api.get<ApiResponse<{ total: number; active: number; lowStock: number; outOfStock: number }>>('/products/stats');
     return data.data!;
   }
 

@@ -1,0 +1,29 @@
+/* A text button: Change, Edit, Apply. */
+.order-link {
+  color: var(--brand-green-deep);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.order-link:hover { color: var(--foreground); }
+
+/* A new discount in the summary, tinted for a moment. */
+@keyframes order-wash {
+  from { background-color: color-mix(in oklch, var(--brand-green) 25%, transparent); }
+}
+.order-wash {
+  animation: order-wash 1.4s ease-out;
+}
+
+/* The Place order button while the order is being saved. */
+.order-bar {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s var(--ease-out);
+}
+/* It slows down short of the end and only fills once the server has answered. */
+.order-bar[data-phase='slip'] { transform: scaleX(0.4); transition-duration: 1.5s; }
+.order-bar[data-phase='placing'] { transform: scaleX(0.9); transition-duration: 4s; }
+.order-bar[data-phase='done'] { transform: scaleX(1); }

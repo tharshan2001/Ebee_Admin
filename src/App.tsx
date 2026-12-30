@@ -170,7 +170,7 @@ const pageSubtitles: Record<string, string> = {
   '/agent-applications': 'People who applied to become agents',
   '/customers': 'View and manage customers',
   '/orders': 'Track customer orders and status',
-  '/orders/quick': 'Search products, assign a customer, place the order',
+  '/orders/quick': 'Who it is for, what they want, how they pay',
   '/products': 'What you sell, with stock and price',
   '/products/new': 'Add a product to your catalog',
   '/categories': 'Organize products by categories',

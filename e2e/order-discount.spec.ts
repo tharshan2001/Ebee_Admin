@@ -40,7 +40,7 @@ test.describe('order discount workflow', () => {
       customerPhone,
       productName,
       quantity: '1',
-      discount: { type: 'PERCENTAGE', value: '10' },
+      discount: '10',
     })
 
     await page.goto('/orders')
@@ -82,7 +82,7 @@ test.describe('order discount workflow', () => {
       customerPhone,
       productName,
       quantity: '1',
-      discount: { type: 'FIXED', value: '150' },
+      discount: '150',
     })
 
     await page.goto('/orders')

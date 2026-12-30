@@ -81,6 +81,9 @@ export interface CreateOrderRequest {
   accountId?: string;
   /** Location the stock ships from; omit = agent's home location, else the default. */
   locationId?: string;
+  /** Admin only: a flat discount on the whole bill, in LKR, saved with the order. Needs its reason. */
+  billDiscount?: number;
+  billDiscountReason?: string;
 }
 
 export interface OrderPreviewRequest {
@@ -94,7 +97,8 @@ export interface OrderPreviewRequest {
 /** What an unsaved order would cost, as the server will charge it. */
 export interface OrderPreview {
   /** One per requested item, in request order. */
-  lines: Array<{ unitPrice: number; listUnitPrice: number; subtotal: number }>;
+  /** `productUnitPrice` is after the product's own discount, before an admin's extra one. */
+  lines: Array<{ unitPrice: number; listUnitPrice: number; productUnitPrice: number; subtotal: number }>;
   total: number;
   taxTotal: number;
   /** Quantities are in stock units. */

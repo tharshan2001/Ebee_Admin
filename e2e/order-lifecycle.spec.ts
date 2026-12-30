@@ -306,7 +306,6 @@ test('the order search finds an order that is not on the first page', async ({ p
 test('the quick order page asks before throwing away an order', async ({ page, request }) => {
   const order = await seedOrder(request)
   await page.goto('/orders/quick')
-  await page.getByTestId('direct-order-toggle').click()
   await page.getByLabel('Search products or combos').fill(order.product.name)
   await page.getByRole('option', { name: new RegExp(order.product.name) }).click()
 

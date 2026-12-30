@@ -11,7 +11,7 @@ test.describe('as agent', () => {
   test('orders, commissions and a new order open without being refused anything', async ({ page }) => {
     const refused: string[] = []
     page.on('response', r => { if (r.status() === 403) refused.push(r.url()) })
-    for (const [path, says] of [['/orders', 'Create Order'], ['/commissions', 'Total Paid'], ['/orders/quick', 'Customer *'], ['/expenses', 'New Expense'], ['/customers', 'Add Customer']]) {
+    for (const [path, says] of [['/orders', 'Create Order'], ['/commissions', 'Total Paid'], ['/orders/quick', 'Who is it for?'], ['/expenses', 'New Expense'], ['/customers', 'Add Customer']]) {
       await page.goto(path)
       await expect(page.getByRole('main')).toContainText(says, { ignoreCase: true })
       await page.waitForLoadState('networkidle')
@@ -30,6 +30,7 @@ test.describe('as agent', () => {
     const item = await product(request, 'Agent sale')
     const orders = new OrdersPage(page)
     await orders.createOwnOrder({ customerPhone: customer.phone, productName: item.name, quantity: '1', paymentMethod: 'COD' })
+    await orders.goto('/orders')
     await expect(orders.row(customer.phone)).toBeVisible()
     // Moving an order on is for admins.
     await expect(page.getByTestId('row-confirm-button')).toHaveCount(0)

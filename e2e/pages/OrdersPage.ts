@@ -4,15 +4,15 @@ import { testFiles } from '../fixtures/files'
 
 type Method = 'CASH' | 'COD' | 'BANK_TRANSFER' | 'CREDIT' | 'CARD_PAYMENT'
 
-const METHOD_LABELS: Record<Method, string> = {
-  CASH: 'Cash', COD: 'COD', BANK_TRANSFER: 'Bank Transfer', CREDIT: 'Credit', CARD_PAYMENT: 'Card Payment',
-}
+const WAY_LABELS = { CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CARD_PAYMENT: 'Card' }
 
 interface OrderData {
   customerPhone: string
   productName: string
   quantity: string
-  discount?: { type: 'PERCENTAGE' | 'FIXED'; value: string }
+  /** The admin's extra discount, in the unit of the product's limit. */
+  discount?: string
+  billDiscount?: { amount: string; reason: string }
   paymentMethod?: Method
   paidAmount?: string
 }
@@ -27,7 +27,7 @@ async function fakeProofUpload(page: Page) {
 export class OrdersPage extends BasePage {
   async createDirectOrder(data: OrderData) {
     await this.openOrderForm()
-    await this.clickByTestId('direct-order-toggle')
+    await this.pickAgent('No agent')
     await this.fillOrder(data)
   }
 
@@ -39,10 +39,13 @@ export class OrdersPage extends BasePage {
 
   async createAgentOrder(data: OrderData & { agentCode: string }) {
     await this.openOrderForm()
-    // Agent mode is the default.
-    await this.fillByTestId('agent-search-input', data.agentCode)
-    await this.page.getByRole('option', { name: new RegExp(data.agentCode) }).click()
+    await this.pickAgent(data.agentCode)
     await this.fillOrder(data)
+  }
+
+  private async pickAgent(text: string) {
+    await this.fillByTestId('agent-search-input', text)
+    await this.page.getByRole('option', { name: new RegExp(text) }).click()
   }
 
   private async openOrderForm() {
@@ -55,36 +58,45 @@ export class OrdersPage extends BasePage {
     await this.fillByTestId('customer-search-input', data.customerPhone)
     await this.page.getByRole('option', { name: new RegExp(data.customerPhone) }).click()
 
-    const method = data.paymentMethod ?? 'CASH'
-    await this.clickByTestId('payment-method-select')
-    await this.page.getByRole('option', { name: METHOD_LABELS[method], exact: true }).click()
-    if (method === 'BANK_TRANSFER' || method === 'CARD_PAYMENT') {
-      await fakeProofUpload(this.page)
-      await this.page.locator('input[type="file"]').setInputFiles(testFiles.receipt)
-    }
-    if (data.paidAmount !== undefined) await this.fillByTestId('paid-amount-input', data.paidAmount)
-    if (method === 'CREDIT' && data.paidAmount !== undefined) {
-      await this.clickByTestId('paid-method-select')
-      await this.page.getByRole('option', { name: 'Cash', exact: true }).click()
-    }
-
     await this.page.getByLabel('Search products or combos').fill(data.productName)
     await this.page.getByRole('option', { name: new RegExp(data.productName) }).click()
-    await this.page.getByLabel('Quantity', { exact: true }).fill(data.quantity)
-
+    await this.page.getByLabel(`Quantity of ${data.productName}`).fill(data.quantity)
     if (data.discount) {
-      await this.page.getByRole('button', { name: 'Discount', exact: true }).click()
-      const popover = this.page.getByRole('dialog')
-      if (data.discount.type === 'FIXED') {
-        await popover.getByRole('combobox').click()
-        await this.page.getByRole('option', { name: 'Fixed LKR' }).click()
-      }
-      await popover.getByPlaceholder('Value').fill(data.discount.value)
-      await this.page.keyboard.press('Escape')
+      await this.page.getByRole('button', { name: 'Add discount' }).click()
+      await this.page.getByLabel(`Extra discount for ${data.productName}`).fill(data.discount)
+      await this.page.getByRole('button', { name: 'Apply', exact: true }).click()
+    }
+    if (data.billDiscount) {
+      await this.page.getByRole('button', { name: 'Add bill discount' }).click()
+      await this.page.getByLabel('Bill discount (LKR)').fill(data.billDiscount.amount)
+      await this.page.getByLabel('Reason').fill(data.billDiscount.reason)
+      await this.page.getByRole('button', { name: 'Apply', exact: true }).click()
     }
 
-    await this.clickByTestId('create-order-submit')
-    await expect(this.page).toHaveURL(/\/orders(\?|$)/, { timeout: 10_000 })
+    const method = data.paymentMethod ?? 'CASH'
+    if (method === 'COD') {
+      await this.clickByTestId('pay-delivery')
+    } else if (method === 'CREDIT') {
+      await this.clickByTestId('pay-credit')
+      if (data.paidAmount !== undefined) {
+        await this.page.getByRole('button', { name: 'Customer is paying part of it now' }).click()
+        await this.page.getByRole('radio', { name: 'Cash', exact: true }).click()
+      }
+    } else {
+      await this.clickByTestId('pay-now')
+      await this.page.getByRole('radio', { name: WAY_LABELS[method], exact: true }).click()
+      if (method !== 'CASH') {
+        await fakeProofUpload(this.page)
+        await this.page.locator('input[type="file"]').setInputFiles(testFiles.receipt)
+      }
+    }
+    if (data.paidAmount !== undefined) await this.fillByTestId('paid-amount-input', data.paidAmount)
+
+    const place = this.page.getByTestId('create-order-submit')
+    await expect(place).toHaveText('Place order')
+    await place.click()
+    // The new order opens by itself.
+    await expect(this.page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/, { timeout: 10_000 })
   }
 
   row(customerPhone: string) {

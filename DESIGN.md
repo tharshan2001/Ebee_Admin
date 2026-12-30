@@ -9,6 +9,8 @@ This document describes the **actual** design system used across the Ebee React 
 - **Mode:** Light
 - **Page background:** `bg-gray-50`
 - **Card surface:** white (`bg-card`)
+- **Sidebar:** white, with pale green (`bg-sidebar-rail`) only behind the page you are on
+- **Green is for meaning:** the main action, the current page, and data in charts (`brand-green-mid`). Large backgrounds and decorative icons stay neutral
 - **Primary accent:** brand green (`bg-primary`, `text-primary`, `text-brand-green-deep`)
 - **Typography:** Outfit (body) + Geist Mono (code) — `@fontsource-variable/outfit`, `@fontsource-variable/geist-mono`
 - **Base radius:** `--radius: 0.625rem` (rounded-xl cards, rounded-lg buttons)

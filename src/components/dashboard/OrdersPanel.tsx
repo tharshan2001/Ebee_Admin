@@ -33,7 +33,7 @@ function Chart({ figures: f, period }: { figures: Figures; period: PeriodKey }) 
       ) : (
         <>
           <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px] bg-[oklch(0.62_0.15_165)]" />{name}</span>
+            <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px] bg-brand-green-mid" />{name}</span>
             {compared && <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[3px] bg-[oklch(0.89_0_0)]" />{than[0].toUpperCase() + than.slice(1)}</span>}
           </div>
           <div
@@ -65,7 +65,7 @@ function Chart({ figures: f, period }: { figures: Figures; period: PeriodKey }) 
                       {b.orders > 0 && (
                         <i
                           data-bar
-                          className={cn('absolute bottom-0 left-[18%] w-[82%] rounded-t-[3px]', at === i ? 'bg-brand-green-deep' : b.around ? 'bg-[oklch(0.86_0.07_165)]' : 'bg-[oklch(0.62_0.15_165)]')}
+                          className={cn('absolute bottom-0 left-[18%] w-[82%] rounded-t-[3px]', at === i ? 'bg-brand-green-deep' : b.around ? 'bg-[oklch(0.86_0.07_165)]' : 'bg-brand-green-mid')}
                           style={{ height: share(b.orders) }}
                         />
                       )}

@@ -460,7 +460,7 @@ export default function Sidebar() {
     <aside ref={aside} className="fixed inset-y-0 left-0 z-50">
       <div className="relative h-full flex">
         {/* Icon bar - always 80px */}
-        <div className="w-[80px] h-full bg-sidebar-rail text-sidebar-rail-foreground border-r border-black/5 flex flex-col py-4 items-center shrink-0 relative z-50">
+        <div className="w-[80px] h-full bg-sidebar text-foreground border-r border-border flex flex-col py-4 items-center shrink-0 relative z-50">
           <GuardedLink href="/" onGo={handleItemClick} className="mt-0 mb-5 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ebee home">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
@@ -481,11 +481,11 @@ export default function Sidebar() {
                   'relative w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
                     ? 'text-sidebar-rail-foreground font-medium'
-                    : 'text-sidebar-rail-foreground hover:bg-white/25'
+                    : 'text-foreground hover:bg-muted'
                 )
                 const content = (
                   <>
-                    {isActive && <motion.span layoutId="rail-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-white/70" />}
+                    {isActive && <motion.span layoutId="rail-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-sidebar-rail" />}
                     <Icon className="relative w-5 h-5" strokeWidth={2} aria-hidden="true" />
                     <span className="relative text-xs leading-none">{label}</span>
                   </>
@@ -517,14 +517,14 @@ export default function Sidebar() {
               </nav>
             </div>
             {/* Shows there is more below when the window is short. */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-sidebar-rail to-transparent" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-sidebar to-transparent" />
           </div>
 
-          <div className="mt-auto pt-3 border-t border-black/10 flex flex-col items-center gap-1">
+          <div className="mt-auto pt-3 border-t border-border flex flex-col items-center gap-1">
             <GuardedLink
               href="/settings"
               onGo={handleItemClick}
-              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Settings"
               aria-label="Settings"
             >
@@ -535,7 +535,7 @@ export default function Sidebar() {
                 type="button"
                 onClick={toggleMenu}
                 aria-expanded={!!selectedSection}
-                className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-sidebar-rail-foreground hover:bg-white/25"
+                className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-foreground hover:bg-muted"
                 title={selectedSection ? 'Close panel' : 'Open panel'}
                 aria-label={selectedSection ? 'Close menu panel' : 'Open menu panel'}
               >
@@ -547,8 +547,8 @@ export default function Sidebar() {
 
         {/* Panel: slides out over the page, or stays open beside it when pinned */}
         <div inert={!panelVisible} className={cn(
-          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-panel flex flex-col overflow-y-auto transition-all duration-200 z-40',
-          pinned ? 'border-r border-sidebar-rail/70' : 'rounded-r-xl shadow-xl',
+          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar flex flex-col overflow-y-auto transition-all duration-200 z-40',
+          pinned ? 'border-r border-border' : 'rounded-r-xl shadow-xl',
           panelVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
           {/* Section label and pin */}
@@ -652,7 +652,7 @@ export default function Sidebar() {
           </nav>
 
           {/* Profile and log out */}
-          <div className="flex items-center gap-3 px-4 py-3 border-t border-sidebar-rail/70 shrink-0">
+          <div className="flex items-center gap-3 px-4 py-3 border-t border-border shrink-0">
             <Avatar className="h-9 w-9 shrink-0">
               <AvatarImage src={profile?.profilePictureUrl || undefined} />
               <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">

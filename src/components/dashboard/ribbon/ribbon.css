@@ -1,5 +1,5 @@
 /* --x and --y are where the marker stands. The plot takes the height the text leaves. */
-.ribbon{--ink:#10b981;flex:1;min-height:0;display:flex;flex-direction:column;font-variant-numeric:tabular-nums;user-select:none}
+.ribbon{--ink:var(--brand-green-mid);flex:1;min-height:0;display:flex;flex-direction:column;font-variant-numeric:tabular-nums;user-select:none}
 .ribbon-delta{display:inline-flex;align-items:center;gap:5px;height:24px;padding-inline:8px;border-radius:8px;color:#bf373a;background:color-mix(in srgb,currentcolor 10%,transparent)}
 .ribbon-delta[data-up=true]{color:#07784e}
 .ribbon-number{display:inline-grid;white-space:pre}

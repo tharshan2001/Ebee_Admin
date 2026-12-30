@@ -24,7 +24,7 @@ function Card({ label, to, icon: Icon, value, children }: {
       <canvas aria-hidden="true" />
       <span className="flex items-center justify-between text-[13px] leading-5 font-medium text-muted-foreground">
         {label}
-        <Icon className="size-4.5 text-success-foreground" aria-hidden="true" />
+        <Icon className="size-4.5 text-muted-foreground" aria-hidden="true" />
       </span>
       <span className="mt-1.5 block truncate text-[23px] leading-[30px] font-semibold tracking-[-0.015em] tabular-nums">{value ?? '—'}</span>
       <span className="mt-3 block h-4 truncate text-xs tracking-[-0.015em] text-muted-foreground tabular-nums">{value === undefined ? 'Couldn’t load' : children}</span>

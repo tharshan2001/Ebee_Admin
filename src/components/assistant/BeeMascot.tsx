@@ -8,6 +8,15 @@ export type Mood = 'calm' | 'happy' | 'excited' | 'thinking' | 'wink' | 'surpris
 const art = import.meta.glob<string>('./bee/*.webp', { eager: true, query: '?url', import: 'default' })
 const url = (name: string) => art[`./bee/${name}.webp`]
 
+const PARTS = ['ant', 'body', 'eyes', 'face']
+let ready = false
+/** Fetches the faces a poke can bring up, so he doesn't blink out while one loads. */
+const readyPokes = () => {
+  if (ready) return
+  ready = true
+  for (const mood of POKES) for (const part of PARTS) new Image().src = url(`${mood}-${part}`)
+}
+
 // What a poke makes him do, one after the other.
 const POKES: Mood[] = ['excited', 'happy', 'wink', 'surprised']
 
@@ -88,7 +97,7 @@ export default function BeeMascot({ className = '', head = false, mood = 'calm' 
   if (head) return <span className={`bee head-only ${className}`} data-face={face}>{drawing}</span>
 
   return (
-    <button ref={ref} type="button" className={`bee ${className}`} data-face={face} data-poked={poked ? '' : undefined} onClick={poke} aria-label="Say hello to Mr. Buzz">
+    <button ref={ref} type="button" className={`bee ${className}`} data-face={face} data-poked={poked ? '' : undefined} onPointerEnter={readyPokes} onFocus={readyPokes} onClick={poke} aria-label="Say hello to Mr. Buzz">
       {drawing}
     </button>
   )

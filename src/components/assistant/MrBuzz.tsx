@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useAuth } from '@/contexts/AuthContext'
 import { assistantService } from '@/services/assistantService'
-import AssistantPanel from './AssistantPanel'
 import BeeMascot from './BeeMascot'
 import BuzzButton from './BuzzButton'
 import { useConversation } from './useConversation'
+
+const AssistantPanel = lazy(() => import('./AssistantPanel'))
 
 const SHORTCUT = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘J' : 'Ctrl J'
 
@@ -65,7 +66,9 @@ export default function MrBuzz() {
             {turns.length > 0 && <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={reset} disabled={busy}>New chat</Button>}
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col pt-3">
-            <AssistantPanel turns={turns} busy={busy} onSend={send} onOpen={openPage} onAction={setAction} onForm={setForm} />
+            <Suspense fallback={null}>
+              <AssistantPanel turns={turns} busy={busy} onSend={send} onOpen={openPage} onAction={setAction} onForm={setForm} />
+            </Suspense>
           </div>
         </SheetContent>
       </Sheet>

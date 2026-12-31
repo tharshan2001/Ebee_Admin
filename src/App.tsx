@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'rea
 import { MotionConfig } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider } from './contexts/AuthContext'
+import { useAuthStore } from './stores/authStore'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { OfflineGate } from '@/components/layout/OfflineGate'
@@ -96,6 +97,18 @@ const Login = lazy(() => import('./pages/Login'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const VerifyOtp = lazy(() => import('./pages/VerifyOtp'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+
+/** The pages people open the app on. Their files load while the session is being renewed, not after it. */
+const OPENED_FIRST: Record<string, () => Promise<unknown>> = {
+  '/': () => import('./pages/Dashboard'),
+  '/orders': () => import('./pages/Orders'),
+  '/orders/quick': () => import('./pages/QuickOrder'),
+  '/products': () => import('./pages/ProductList'),
+  '/customers': () => import('./pages/Customers'),
+  '/delivery': () => import('./pages/Delivery'),
+}
+// A failure here shows up again, and is handled, when the page itself is drawn.
+if (useAuthStore.getState().isAuthenticated) OPENED_FIRST[window.location.pathname]?.().catch(() => {})
 import './index.css'
 
 const pageNames: Record<string, string> = {

@@ -4,6 +4,11 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 import { sockjsPermissionsPatch } from './vite/sockjs-permissions-patch'
+import { treeShakeAnimatedIcons } from './vite/tree-shake-animated-icons'
+
+/** Saved in the background on the first visit: what every page needs, and the pages themselves. */
+const STARTUP = /^assets\/(index|vendor)-/
+const SAVE_UP_TO = 100 * 1024
 
 export default defineConfig({
   resolve: {
@@ -13,6 +18,7 @@ export default defineConfig({
   },
   plugins: [
     sockjsPermissionsPatch(),
+    treeShakeAnimatedIcons(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -33,11 +39,43 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,webm,png,webp,svg,ico}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB - allows large chunks with postal data
+        globPatterns: ['**/*.{js,css,html}', 'assets/outfit-latin-wght-*.woff2'],
+        // Maps, 3D, PDFs and the postcode list are big and rarely needed, so they are saved when first used.
+        manifestTransforms: [entries => ({
+          manifest: entries.filter(entry => entry.size <= SAVE_UP_TO || STARTUP.test(entry.url)),
+        })],
+        runtimeCaching: [{
+          // Every file here has its version in its name, so a saved copy is never out of date.
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'assets',
+            expiration: { maxEntries: 150, maxAgeSeconds: 60 * 24 * 60 * 60 },
+            plugins: [{
+              // A file that is gone can be answered with the start page; never save that in its place.
+              cacheWillUpdate: async ({ response }) =>
+                response.status === 200 && !response.headers.get('content-type')?.includes('text/html') ? response : null,
+            }],
+          },
+        }],
       },
     }),
   ],
+  build: {
+    // Mr. Buzz's faces are small enough to be written into the script, but there are 29 and he shows one at a time.
+    assetsInlineLimit: file => (/[\\/]assistant[\\/]bee[\\/]/.test(file) ? false : undefined),
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{
+            // Changes only when a library is updated, so a deploy doesn't make everyone download it again.
+            name: 'vendor',
+            test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|motion|motion-dom|motion-utils|framer-motion|axios|zustand|tailwind-merge)[\\/]/,
+          }],
+        },
+      },
+    },
+  },
   define: {
     global: 'globalThis',
   },

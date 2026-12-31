@@ -10,6 +10,7 @@ import { profileService, type ProfileResponse } from '@/services/profileService'
 import type { Role } from '../../types'
 import { useSidebarPinned } from '@/lib/sidebarPin'
 import NavSearch, { type NavSearchPage } from './NavSearch'
+import './sidebar.css'
 
 interface NavItem {
   name: string
@@ -298,6 +299,12 @@ const GLIDE = { duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const
 /** Short names shown under the rail icons (section keys stay as they are for routing / roles). */
 const SECTION_LABELS: Record<string, string> = { Main: 'Home' }
 
+/** How each rail icon moves, once, when pointed at (see sidebar.css). */
+const SECTION_MOTION: Record<string, string> = {
+  Main: 'nav-lift', Orders: 'nav-drive', Delivery: 'nav-drive', Products: 'nav-lift', Shop: 'nav-tilt', Inventory: 'nav-lift',
+  Accounts: 'nav-tilt', Finance: 'nav-lift', Calendar: 'nav-tilt', Inbox: 'nav-lift', Admin: 'nav-tilt',
+}
+
 /** Where a section with only one page goes; null when there are pages to choose between. */
 function getSectionHref(section: Section): string | null {
   const pages = flattenSectionItems(section)
@@ -329,6 +336,7 @@ export default function Sidebar() {
   const [pinnedSection, setPinnedSection] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [hoverHref, setHoverHref] = useState<string | null>(null)
+  const [hoverSection, setHoverSection] = useState<string | null>(null)
   const [seenPath, setSeenPath] = useState(location.pathname)
   const aside = useRef<HTMLElement>(null)
   /** What opened the menu, to go back to; and whether the keyboard did, so focus should follow it in. */
@@ -464,28 +472,42 @@ export default function Sidebar() {
           <GuardedLink href="/" onGo={handleItemClick} className="mt-0 mb-5 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ebee home">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
-              <img src="/logo.png" alt="" width="40" height="34" className="w-10 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
+              <img src="/logo.png" alt="" width="40" height="34" className="nav-tilt w-10 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
             </picture>
           </GuardedLink>
 
           <div className="relative flex-1 min-h-0 w-full">
             <div className="h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex flex-col items-center">
               {/* Icon + visible name: operators shouldn't have to hover to find a section. */}
-              <nav aria-label="Main navigation" className="flex flex-col items-center gap-1 pb-6">
+              <nav aria-label="Main navigation" onPointerLeave={() => setHoverSection(null)} className="flex flex-col items-center gap-1 pb-6">
               {sections.map((section) => {
                 const Icon = section.icon
                 const isActive = activeSection === section.name
                 const label = SECTION_LABELS[section.name] ?? section.name
                 const directHref = getSectionHref(section)
                 const className = cn(
-                  'relative w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  SECTION_MOTION[section.name],
+                  'nav-press relative w-16 py-1.5 flex flex-col items-center gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
                     ? 'text-sidebar-rail-foreground font-medium'
-                    : 'text-foreground hover:bg-muted'
+                    : 'text-foreground'
                 )
                 const content = (
                   <>
                     {isActive && <motion.span layoutId="rail-active" aria-hidden="true" transition={GLIDE} className="absolute inset-0 rounded-lg bg-sidebar-rail" />}
+                    <AnimatePresence>
+                      {!isActive && hoverSection === section.name && (
+                        <motion.span
+                          layoutId="rail-hover"
+                          aria-hidden="true"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={GLIDE}
+                          className="absolute inset-0 rounded-lg bg-muted"
+                        />
+                      )}
+                    </AnimatePresence>
                     <Icon className="relative w-5 h-5" strokeWidth={2} aria-hidden="true" />
                     <span className="relative text-xs leading-none">{label}</span>
                   </>
@@ -495,6 +517,7 @@ export default function Sidebar() {
                     key={section.name}
                     href={directHref}
                     onGo={handleItemClick}
+                    onPointerEnter={() => setHoverSection(section.name)}
                     aria-current={isActive ? 'page' : undefined}
                     className={className}
                   >
@@ -505,6 +528,7 @@ export default function Sidebar() {
                     key={section.name}
                     type="button"
                     onClick={event => handleSectionClick(section, event)}
+                    onPointerEnter={() => setHoverSection(section.name)}
                     aria-expanded={panelVisible && panelSection === section.name}
                     aria-label={label}
                     aria-current={isActive ? 'page' : undefined}
@@ -524,7 +548,7 @@ export default function Sidebar() {
             <GuardedLink
               href="/settings"
               onGo={handleItemClick}
-              className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="nav-gear nav-press w-11 h-11 grid place-items-center rounded-lg transition-colors text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Settings"
               aria-label="Settings"
             >
@@ -535,7 +559,7 @@ export default function Sidebar() {
                 type="button"
                 onClick={toggleMenu}
                 aria-expanded={!!selectedSection}
-                className="w-11 h-11 grid place-items-center rounded-lg transition-colors text-foreground hover:bg-muted"
+                className="nav-press w-11 h-11 grid place-items-center rounded-lg transition-colors text-foreground hover:bg-muted"
                 title={selectedSection ? 'Close panel' : 'Open panel'}
                 aria-label={selectedSection ? 'Close menu panel' : 'Open menu panel'}
               >
@@ -547,7 +571,7 @@ export default function Sidebar() {
 
         {/* Panel: slides out over the page, or stays open beside it when pinned */}
         <div inert={!panelVisible} className={cn(
-          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar flex flex-col overflow-y-auto transition-all duration-200 z-40',
+          'absolute top-0 bottom-0 left-[80px] w-[220px] bg-sidebar-panel flex flex-col overflow-y-auto transition-all duration-200 ease-(--ease-out) z-40',
           pinned ? 'border-r border-border' : 'rounded-r-xl shadow-xl',
           panelVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'
         )}>
@@ -562,9 +586,18 @@ export default function Sidebar() {
               aria-pressed={pinned}
               aria-label={pinned ? 'Unpin panel' : 'Pin panel open'}
               title={pinned ? 'Unpin panel' : 'Pin panel open'}
-              className="h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="nav-press h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:bg-sidebar-panel-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {pinned ? <PinOff className="w-4 h-4" strokeWidth={2} /> : <Pin className="w-4 h-4" strokeWidth={2} />}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={pinned ? 'unpin' : 'pin'}
+                  initial={{ opacity: 0, rotate: -35, scale: 0.8 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  transition={GLIDE}
+                >
+                  {pinned ? <PinOff className="w-4 h-4" strokeWidth={2} /> : <Pin className="w-4 h-4" strokeWidth={2} />}
+                </motion.span>
+              </AnimatePresence>
             </button>
           </div>
 
@@ -610,7 +643,7 @@ export default function Sidebar() {
                           aria-current={isActive ? 'page' : undefined}
                           onPointerEnter={() => setHoverHref(item.href)}
                           className={cn(
-                            'relative flex items-center gap-2.5 h-9 w-full px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            'nav-press nav-shift relative flex items-center h-9 w-full px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
                               ? 'text-foreground font-medium'
                               : 'text-muted-foreground hover:text-foreground'
@@ -626,12 +659,15 @@ export default function Sidebar() {
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
                                 transition={GLIDE}
-                                className="absolute inset-0 rounded-lg bg-sidebar-rail/50"
+                                className="absolute inset-0 rounded-lg bg-sidebar-panel-hover"
                               />
                             )}
                           </AnimatePresence>
-                          <Icon className="relative w-5 h-5 shrink-0" strokeWidth={2} />
-                          <span className="relative">{item.name}</span>
+                          {/* The pages follow one another in. The highlight stays out of it, so its glide is measured right. */}
+                          <span className="nav-enter relative flex items-center gap-2.5" style={{ animationDelay: `${i * 14}ms` }}>
+                            <Icon className="w-5 h-5 shrink-0" strokeWidth={2} />
+                            {item.name}
+                          </span>
                         </GuardedLink>
                       </div>
                     )
@@ -668,7 +704,7 @@ export default function Sidebar() {
               onClick={handleLogout}
               title="Log out"
               aria-label="Log out"
-              className="h-8 w-8 grid place-items-center rounded-md text-muted-foreground hover:bg-sidebar-rail/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="nav-press nav-shift h-8 w-8 grid place-items-center rounded-md text-muted-foreground hover:bg-sidebar-panel-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <LogOut className="w-4 h-4" strokeWidth={2} />
             </button>

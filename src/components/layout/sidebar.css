@@ -1,0 +1,17 @@
+/* Small movements in the sidebar. Each plays once, and none with reduced motion. */
+@keyframes nav-drive{40%{transform:translateX(3px)}70%{transform:translateX(-1px)}}
+@keyframes nav-lift{45%{transform:translateY(-3px)}75%{transform:translateY(.5px)}}
+@keyframes nav-tilt{35%{transform:rotate(-9deg)}70%{transform:rotate(6deg)}}
+@keyframes nav-enter{from{opacity:0;transform:translateX(-6px)}}
+@media (prefers-reduced-motion:no-preference){
+  .nav-enter{animation:nav-enter .2s var(--ease-out) backwards}
+  .nav-press svg{transition:transform .2s var(--ease-out)}
+  @media (hover:hover){
+    .nav-drive:hover svg{animation:nav-drive .4s var(--ease-out)}
+    .nav-lift:hover svg{animation:nav-lift .4s var(--ease-out)}
+    .nav-tilt:hover svg,img.nav-tilt:hover{animation:nav-tilt .4s var(--ease-out)}
+    .nav-shift:hover svg{transform:translateX(2px)}
+    .nav-gear:hover svg{transform:rotate(60deg)}
+  }
+  .nav-press:active svg{transform:scale(.88)}
+}

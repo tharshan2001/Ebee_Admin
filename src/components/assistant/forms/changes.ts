@@ -152,13 +152,13 @@ const customerEdit: FormDefinition = {
   record: {
     noun: 'customer',
     find: async query => query.trim()
-      ? (await customerService.searchCustomers(query.trim())).map(c => ({ value: c.id, label: `${c.firstName} ${c.lastName}, ${c.phoneNumber}` }))
+      ? (await customerService.searchCustomers(query.trim())).map(c => ({ value: c.id, label: `${`${c.firstName} ${c.lastName}`.trim()}, ${c.phoneNumber}` }))
       : [],
     load: customerValues,
   },
   fields: [
     { key: 'firstName', label: 'First name', type: 'text', required: true },
-    { key: 'lastName', label: 'Last name', type: 'text', required: true },
+    { key: 'lastName', label: 'Last name', type: 'text' },
     { key: 'phoneNumber', label: 'Phone', type: 'text', required: true },
     { key: 'phoneNumber2', label: 'Second phone', type: 'text' },
     { key: 'email', label: 'Email', type: 'text' },
@@ -169,7 +169,7 @@ const customerEdit: FormDefinition = {
       .map(f => ({ ...f, required: false, initial: undefined })),
   ],
   check: (v, before) => (before?.district && !text(v, 'district') ? "District can't be emptied here." : changedPhone(v, before, 'phoneNumber', 'phoneNumber2')),
-  // Names, phone and the whole address are required or replaced by the server, so they are read again just before saving.
+  // First name, phone and the whole address are required or replaced by the server, so they are read again just before saving.
   save: async (v, picked) => {
     const now = await customerValues(picked!.id)
     const changed = (key: string) => differs(v[key], picked!.before[key])
@@ -183,7 +183,7 @@ const customerEdit: FormDefinition = {
     if (changed('email')) Object.assign(request, text(v, 'email') ? { email: text(v, 'email') } : { clearEmail: true })
     if (changed('bookNo')) request.bookNo = text(v, 'bookNo')
     const saved = await customerService.updateCustomer(picked!.id, request)
-    return { message: `Saved ${saved.firstName} ${saved.lastName}.`, route: `/customers/${saved.id}` }
+    return { message: `Saved ${`${saved.firstName} ${saved.lastName}`.trim()}.`, route: `/customers/${saved.id}` }
   },
 }
 

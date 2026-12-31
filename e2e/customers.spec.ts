@@ -20,6 +20,11 @@ test('a customer can be added and edited', async ({ page }) => {
   await expectToast(page, `${customer.firstName} Test updated`)
 })
 
+test('a customer can be added without a last name', async ({ page }) => {
+  const customer = { firstName: `Solo ${tag()}`, lastName: '', phone: phone() }
+  await new CustomersPage(page).createCustomer({ ...customer, email: `solo-${tag()}@example.com`, district: 'Jaffna', street: '1 Main St', city: 'Jaffna', postalCode: '40000' })
+})
+
 test('the form needs a 10 digit phone and a district', async ({ page }) => {
   await page.goto('/customers')
   await page.getByTestId('add-customer-button').click()

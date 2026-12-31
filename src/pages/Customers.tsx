@@ -119,7 +119,7 @@ export default function Customers() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.phoneNumber.trim()) return;
+    if (!formData.firstName.trim() || !formData.phoneNumber.trim()) return;
     if (!/^0\d{9}$/.test(formData.phoneNumber.trim())) {
       toast.error('Phone must be 10 digits');
       return;
@@ -162,7 +162,7 @@ export default function Customers() {
           },
         };
         const updated = await customerService.updateCustomer(selectedCustomer.id, updateData);
-        toast.success(`${updated.firstName} ${updated.lastName} updated`);
+        toast.success(`${`${updated.firstName} ${updated.lastName}`.trim()} updated`);
       } else {
         await customerService.createCustomer({
           firstName: formData.firstName.trim(),
@@ -333,7 +333,7 @@ export default function Customers() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Last Name:</span>
-                    <span className="font-medium text-right">{selectedCustomer.lastName}</span>
+                    <span className="font-medium text-right">{selectedCustomer.lastName || '—'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Phone:</span>
@@ -453,11 +453,10 @@ export default function Customers() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm text-muted-foreground">Last Name *</Label>
+                <Label className="text-sm text-muted-foreground">Last Name</Label>
                 <Input aria-label="Last Name"
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  required
                   className="h-8 text-sm"
                   data-testid="customer-last-name"
                 />

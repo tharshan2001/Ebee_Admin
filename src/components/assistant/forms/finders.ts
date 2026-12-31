@@ -22,7 +22,7 @@ export const findSuppliers = async (query: string): Promise<Found[]> =>
     .filter(o => o.label.toLowerCase().includes(query.trim().toLowerCase()))
 
 export const findCustomers = async (query: string): Promise<Found[]> => query.trim()
-  ? (await customerService.searchCustomers(query.trim())).map(c => ({ value: c.id, label: `${c.firstName} ${c.lastName}, ${c.phoneNumber}`, data: c.phoneNumber }))
+  ? (await customerService.searchCustomers(query.trim())).map(c => ({ value: c.id, label: `${`${c.firstName} ${c.lastName}`.trim()}, ${c.phoneNumber}`, data: c.phoneNumber }))
   : []
 
 export const findAgents = async (query: string): Promise<Found[]> => query.trim()

@@ -970,7 +970,7 @@ export default function CustomerDetailPage() {
           <DialogHeader>
             <DialogTitle>Record payment</DialogTitle>
             <DialogDescription>
-              {customer.firstName} {customer.lastName}, outstanding {currency(outstandingBalance)}
+              {`${customer.firstName} ${customer.lastName}`.trim()}, outstanding {currency(outstandingBalance)}
             </DialogDescription>
           </DialogHeader>
           {bulkPayResult ? (

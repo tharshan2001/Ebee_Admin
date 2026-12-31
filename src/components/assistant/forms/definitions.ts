@@ -98,7 +98,7 @@ export const CREATE_FORMS: Record<string, FormDefinition> = {
     approveLabel: 'Create customer',
     fields: [
       { key: 'firstName', label: 'First name', type: 'text', required: true },
-      { key: 'lastName', label: 'Last name', type: 'text', required: true },
+      { key: 'lastName', label: 'Last name', type: 'text' },
       { key: 'phoneNumber', label: 'Phone', type: 'text', required: true },
       { key: 'phoneNumber2', label: 'Second phone', type: 'text' },
       { key: 'email', label: 'Email', type: 'text' },
@@ -118,7 +118,7 @@ export const CREATE_FORMS: Record<string, FormDefinition> = {
           district: text(v, 'district'), postalCode: text(v, 'postalCode'), country: optional(v, 'country'),
         },
       })
-      return { message: `Created ${created.firstName} ${created.lastName}. Ebee sends them the usual welcome message.`, route: `/customers/${created.id}` }
+      return { message: `Created ${`${created.firstName} ${created.lastName}`.trim()}. Ebee sends them the usual welcome message.`, route: `/customers/${created.id}` }
     },
   },
   expense: {

@@ -26,7 +26,7 @@ async function byName(query: string, search: (word: string) => Promise<Found[]>)
 const customer: View = {
   noun: 'customer',
   find: query => byName(query, async word => (await customerService.searchCustomers(word))
-    .map(c => ({ value: c.id, label: `${c.firstName} ${c.lastName}, ${c.phoneNumber}` }))),
+    .map(c => ({ value: c.id, label: `${`${c.firstName} ${c.lastName}`.trim()}, ${c.phoneNumber}` }))),
   load: async id => {
     const c = await customerService.getCustomerById(id)
     return details(`${c.firstName} ${c.lastName}`, `/customers/${c.id}`, [
